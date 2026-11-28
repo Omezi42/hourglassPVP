@@ -224,6 +224,16 @@ const EFFECTS := {
 	"marionette": preload("res://scripts/ui/signature/moves/marionette_effect.gd"),
 	"traitor": preload("res://scripts/ui/signature/moves/traitor_effect.gd"),
 	"piper": preload("res://scripts/ui/signature/moves/piper_effect.gd"),
+	"copysand": preload("res://scripts/ui/signature/moves/copysand_effect.gd"),
+	"mask": preload("res://scripts/ui/signature/moves/mask_effect.gd"),
+	"portrait": preload("res://scripts/ui/signature/moves/portrait_effect.gd"),
+	"doll": preload("res://scripts/ui/signature/moves/doll_effect.gd"),
+	"mimic": preload("res://scripts/ui/signature/moves/mimic_effect.gd"),
+	"sanddoll": preload("res://scripts/ui/signature/moves/sanddoll_effect.gd"),
+	"twins": preload("res://scripts/ui/signature/moves/twins_effect.gd"),
+	"parallel": preload("res://scripts/ui/signature/moves/parallel_effect.gd"),
+	"shade": preload("res://scripts/ui/signature/moves/shade_effect.gd"),
+	"doppel": preload("res://scripts/ui/signature/moves/doppel_effect.gd"),
 }
 
 
