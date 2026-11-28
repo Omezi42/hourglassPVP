@@ -71,6 +71,7 @@ enum Sfx {
 	SIG_SLUICE,
 	SIG_LEECH,
 	SIG_MAELSTROM,
+	SIG_PIPER,
 }
 
 const SETTINGS_PATH := "user://sound_settings.json"
@@ -144,6 +145,7 @@ const SFX_PATHS := {
 	Sfx.SIG_SLUICE: "res://assets/sfx/sig_sluice.wav",
 	Sfx.SIG_LEECH: "res://assets/sfx/sig_leech.wav",
 	Sfx.SIG_MAELSTROM: "res://assets/sfx/sig_maelstrom.wav",
+	Sfx.SIG_PIPER: "res://assets/sfx/sig_piper.wav",
 }
 
 static var _players: Array[AudioStreamPlayer] = []

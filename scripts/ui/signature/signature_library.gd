@@ -215,6 +215,15 @@ const EFFECTS := {
 	"barter": preload("res://scripts/ui/signature/moves/barter_effect.gd"),
 	"aquifer": preload("res://scripts/ui/signature/moves/aquifer_effect.gd"),
 	"maelstrom": preload("res://scripts/ui/signature/moves/maelstrom_effect.gd"),
+	"infight": preload("res://scripts/ui/signature/moves/infight_effect.gd"),
+	"charm": preload("res://scripts/ui/signature/moves/charm_effect.gd"),
+	"whistle": preload("res://scripts/ui/signature/moves/whistle_effect.gd"),
+	"defect": preload("res://scripts/ui/signature/moves/defect_effect.gd"),
+	"lure_sand": preload("res://scripts/ui/signature/moves/lure_sand_effect.gd"),
+	"lure": preload("res://scripts/ui/signature/moves/lure_effect.gd"),
+	"marionette": preload("res://scripts/ui/signature/moves/marionette_effect.gd"),
+	"traitor": preload("res://scripts/ui/signature/moves/traitor_effect.gd"),
+	"piper": preload("res://scripts/ui/signature/moves/piper_effect.gd"),
 }
 
 

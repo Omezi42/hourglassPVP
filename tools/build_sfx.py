@@ -1078,6 +1078,29 @@ def sig_maelstrom():
     x = layer(x, bubbles(0.35, 8, 400, 1400, 0.04), -4, hit)
     return layer(x, whoosh(2, 0.7), -12, hit - 0.08)
 
+## パイパーの笛が現れるまでと、最初の音符が駒へ届くまで(`piper_effect.gd` の APPEAR・FLIGHT)。
+PIPER_APPEAR = 0.14
+PIPER_FLIGHT = 0.28
+
+
+def flute(midi, dur, amp=1.0):
+    """息の混じった木の笛の1音。基音に弱い倍音と、帯を絞った息の音を重ね、伸ばすほど小さく揺らす。"""
+    t = t_axis(dur)
+    f = note(midi) * (1.0 + 0.006 * np.sin(2 * np.pi * 5.5 * t) * np.clip(t / 0.15, 0, 1))
+    phase = 2 * np.pi * np.cumsum(f) / SR
+    tone = np.sin(phase) + 0.28 * np.sin(2 * phase) + 0.1 * np.sin(3 * phase)
+    breath = bandpass(RNG.standard_normal(len(t)), note(midi) * 0.8, note(midi) * 2.5) * 0.18
+    env = np.clip(t / 0.025, 0, 1) * np.clip((dur - t) / 0.06, 0, 1)
+    return amp * (tone + breath) * env
+
+
+def sig_piper():
+    """パイパー:木の笛が誘うように4つの音を上がって吹き、最後の音を揺らして伸ばすあいだに、音符が駒へ届いて鈴がきらめく。"""
+    lead = PIPER_APPEAR * 0.4
+    x = sequence(flute, [(lead, 76, 0.8, 0.12), (lead + 0.11, 79, 0.85, 0.12), (lead + 0.22, 81, 0.9, 0.12), (lead + 0.33, 83, 1.0, 0.44)], 1.4)
+    return layer(x, chime([1976, 2637], 0.03, 0.3), -12, PIPER_APPEAR + PIPER_FLIGHT)
+
+
 SIGNATURES = [
     sig_freeze, sig_relic, sig_middle, sig_phase, sig_grain, sig_dash, sig_shield, sig_sand,
     sig_watcher, sig_glass, sig_vamp, sig_drill, sig_lance, sig_twin, sig_lock, sig_gate,
@@ -1085,7 +1108,7 @@ SIGNATURES = [
     sig_obelisk, sig_tower, sig_anchor, sig_sage, sig_grimoire,
     sig_maestro, sig_zero_hour, sig_necropolis,
     sig_hold, sig_bastion, sig_chaser, sig_carillon, sig_clockwork, sig_meteor,
-    sig_sibyl, sig_sluice, sig_leech, sig_maelstrom,
+    sig_sibyl, sig_sluice, sig_leech, sig_maelstrom, sig_piper,
 ]
 
 

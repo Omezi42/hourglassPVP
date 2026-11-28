@@ -134,6 +134,10 @@ const COIN_GOLD := Color(0.96, 0.76, 0.30)
 const AQUIFER_BLUE := Color(0.20, 0.44, 0.88)
 const MAELSTROM := Color(0.34, 0.90, 0.94)
 const ABYSS := Color(0.02, 0.10, 0.16)
+## 寝返りの刻の演出(GameDesign.md 9章)。共通の操り糸と、連れ去った駒に立つ相手の色の小旗、各札の道具の素材。
+const TURN_CORD := Color(0.80, 0.14, 0.22)
+const TURN_FLAG := Color(0.86, 0.22, 0.26)
+const HEART_PINK := Color(1.0, 0.50, 0.66)
 ## 払拭の型(`EmblemStrikeFx` の DRAIN)のくすんだ輪と、そこへ向かう筋の色。
 const DRAIN_INK := Color(0.2, 0.18, 0.22)
 const DRAIN_TRAIL := Color(0.58, 0.56, 0.62)
