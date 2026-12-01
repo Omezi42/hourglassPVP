@@ -353,7 +353,13 @@ func _test_shop_catalog() -> void:
 		)
 		if item["kind"] == ShopCatalog.Kind.PACK:
 			packs += 1
-	_assert.call(packs == 1 and ShopCatalog.pack_ids() == [PACK_ID], "the first pack is on sale")
+	_assert.call(
+		(
+			packs == PackDefinition.PACK_IDS.size()
+			and ShopCatalog.pack_ids() == PackDefinition.PACK_IDS
+		),
+		"every pack is on sale"
+	)
 	_assert.call(
 		ShopCatalog.price(ShopCatalog.Kind.PACK, PACK_ID) == _pack.price,
 		"pack price comes from the .tres"
