@@ -1101,6 +1101,23 @@ def sig_piper():
     return layer(x, chime([1976, 2637], 0.03, 0.3), -12, PIPER_APPEAR + PIPER_FLIGHT)
 
 
+## トールの遮断棒が倒れきるまでと、硬貨が箱へ落ちるまで(`toll_entrance.gd` の SWING・COIN)。
+TOLL_SWING = 0.22
+TOLL_COIN = 0.34
+
+
+def sig_toll():
+    """トール:着地し、遮断棒が「ぶん」と倒れて「がたん」と止まり、跳ねた硬貨が回って箱へ「ちゃりん」と落ちる。"""
+    x = landing(1.4)
+    x = layer(x, whoosh(2, 1.3), -14, LAND_AT)
+    swing = LAND_AT + TOLL_SWING
+    x = layer(x, strike(0.5, wood(180, 0.12), 0.003), -6, swing)
+    x = layer(x, thump(0.2, 140, 80, 0.06, width=0.003), -10, swing)
+    coin = LAND_AT + TOLL_SWING * 0.6 + TOLL_COIN
+    x = layer(x, strike(0.8, brass(1900, 0.5), 0.0003), -8, coin)
+    return layer(x, tink(3100, 0.25), -14, coin + 0.06)
+
+
 SIGNATURES = [
     sig_freeze, sig_relic, sig_middle, sig_phase, sig_grain, sig_dash, sig_shield, sig_sand,
     sig_watcher, sig_glass, sig_vamp, sig_drill, sig_lance, sig_twin, sig_lock, sig_gate,
@@ -1108,7 +1125,7 @@ SIGNATURES = [
     sig_obelisk, sig_tower, sig_anchor, sig_sage, sig_grimoire,
     sig_maestro, sig_zero_hour, sig_necropolis,
     sig_hold, sig_bastion, sig_chaser, sig_carillon, sig_clockwork, sig_meteor,
-    sig_sibyl, sig_sluice, sig_leech, sig_maelstrom, sig_piper,
+    sig_sibyl, sig_sluice, sig_leech, sig_maelstrom, sig_piper, sig_toll,
 ]
 
 

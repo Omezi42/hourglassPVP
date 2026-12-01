@@ -40,6 +40,7 @@ const ENTRANCES := {
 	"sibyl": preload("res://scripts/ui/signature/moves/sibyl_entrance.gd"),
 	"sluice": preload("res://scripts/ui/signature/moves/sluice_entrance.gd"),
 	"leech": preload("res://scripts/ui/signature/moves/leech_entrance.gd"),
+	"toll": preload("res://scripts/ui/signature/moves/toll_entrance.gd"),
 }
 
 ## 効果が対象へ届くまで(設置・落砂・砂術など、紋章が飛ぶ場面の代わり)。
@@ -234,6 +235,15 @@ const EFFECTS := {
 	"parallel": preload("res://scripts/ui/signature/moves/parallel_effect.gd"),
 	"shade": preload("res://scripts/ui/signature/moves/shade_effect.gd"),
 	"doppel": preload("res://scripts/ui/signature/moves/doppel_effect.gd"),
+	"stasis_hold": preload("res://scripts/ui/signature/moves/stasis_hold_effect.gd"),
+	"chain": preload("res://scripts/ui/signature/moves/chain_effect.gd"),
+	"frost": preload("res://scripts/ui/signature/moves/frost_effect.gd"),
+	"seal_flip": preload("res://scripts/ui/signature/moves/seal_flip_effect.gd"),
+	"cage": preload("res://scripts/ui/signature/moves/cage_effect.gd"),
+	"amber": preload("res://scripts/ui/signature/moves/amber_effect.gd"),
+	"timelock": preload("res://scripts/ui/signature/moves/timelock_effect.gd"),
+	"shatter_still": preload("res://scripts/ui/signature/moves/shatter_still_effect.gd"),
+	"jailer": preload("res://scripts/ui/signature/moves/jailer_effect.gd"),
 }
 
 
