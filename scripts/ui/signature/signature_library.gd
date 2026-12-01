@@ -41,6 +41,7 @@ const ENTRANCES := {
 	"sluice": preload("res://scripts/ui/signature/moves/sluice_entrance.gd"),
 	"leech": preload("res://scripts/ui/signature/moves/leech_entrance.gd"),
 	"toll": preload("res://scripts/ui/signature/moves/toll_entrance.gd"),
+	"fencer": preload("res://scripts/ui/signature/moves/fencer_entrance.gd"),
 }
 
 ## 効果が対象へ届くまで(設置・落砂・砂術など、紋章が飛ぶ場面の代わり)。
@@ -244,6 +245,15 @@ const EFFECTS := {
 	"timelock": preload("res://scripts/ui/signature/moves/timelock_effect.gd"),
 	"shatter_still": preload("res://scripts/ui/signature/moves/shatter_still_effect.gd"),
 	"jailer": preload("res://scripts/ui/signature/moves/jailer_effect.gd"),
+	"duel": preload("res://scripts/ui/signature/moves/duel_effect.gd"),
+	"duelist": preload("res://scripts/ui/signature/moves/duelist_effect.gd"),
+	"squire": preload("res://scripts/ui/signature/moves/squire_effect.gd"),
+	"gladiator": preload("res://scripts/ui/signature/moves/gladiator_effect.gd"),
+	"knight": preload("res://scripts/ui/signature/moves/knight_effect.gd"),
+	"gauntlet": preload("res://scripts/ui/signature/moves/gauntlet_effect.gd"),
+	"deathmatch": preload("res://scripts/ui/signature/moves/deathmatch_effect.gd"),
+	"veteran": preload("res://scripts/ui/signature/moves/veteran_effect.gd"),
+	"champion": preload("res://scripts/ui/signature/moves/champion_effect.gd"),
 }
 
 

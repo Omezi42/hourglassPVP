@@ -1118,6 +1118,22 @@ def sig_toll():
     return layer(x, tink(3100, 0.25), -14, coin + 0.06)
 
 
+## フェンサーの突きと払い(`fencer_entrance.gd` の LUNGE・PARRY)。払いの刃が光るのは払いの6割の時点。
+FENCER_LUNGE = 0.14
+FENCER_PARRY = 0.2
+
+
+def sig_fencer():
+    """フェンサー:着地し、細剣が「ひゅっ」と突き出て、引き戻しざまに刃を払って「しゃりん」と鳴る。"""
+    x = landing(1.2)
+    x = layer(x, whoosh(3, 1.5), -6, LAND_AT - 0.02)
+    parry = LAND_AT + FENCER_LUNGE
+    x = layer(x, rec("drawKnife3.ogg", 0.05, 0.4), -10, parry)
+    ring = parry + FENCER_PARRY * 0.6
+    x = layer(x, strike(0.8, brass(2400, 0.3), 0.0002), -12, ring)
+    return layer(x, tink(4300, 0.25), -16, ring + 0.02)
+
+
 SIGNATURES = [
     sig_freeze, sig_relic, sig_middle, sig_phase, sig_grain, sig_dash, sig_shield, sig_sand,
     sig_watcher, sig_glass, sig_vamp, sig_drill, sig_lance, sig_twin, sig_lock, sig_gate,
@@ -1125,7 +1141,7 @@ SIGNATURES = [
     sig_obelisk, sig_tower, sig_anchor, sig_sage, sig_grimoire,
     sig_maestro, sig_zero_hour, sig_necropolis,
     sig_hold, sig_bastion, sig_chaser, sig_carillon, sig_clockwork, sig_meteor,
-    sig_sibyl, sig_sluice, sig_leech, sig_maelstrom, sig_piper, sig_toll,
+    sig_sibyl, sig_sluice, sig_leech, sig_maelstrom, sig_piper, sig_toll, sig_fencer,
 ]
 
 

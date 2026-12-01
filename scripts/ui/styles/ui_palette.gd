@@ -157,6 +157,11 @@ const WAX_RED := Color(0.80, 0.12, 0.16)
 const TOLL_RED := Color(0.82, 0.18, 0.16)
 const AMBER_RESIN := Color(0.94, 0.56, 0.10)
 const FROST_BREATH := Color(0.90, 0.96, 1.0)
+## 決闘の刻の演出(GameDesign.md 9章)。細剣の握りの革、決闘の紅、月桂樹の緑、騎士の紺。
+const DUEL_GRIP := Color(0.40, 0.22, 0.12)
+const DUEL_CRIMSON := Color(0.80, 0.16, 0.24)
+const LAUREL_GREEN := Color(0.36, 0.62, 0.28)
+const KNIGHT_BLUE := Color(0.18, 0.30, 0.66)
 ## 払拭の型(`EmblemStrikeFx` の DRAIN)のくすんだ輪と、そこへ向かう筋の色。
 const DRAIN_INK := Color(0.2, 0.18, 0.22)
 const DRAIN_TRAIL := Color(0.58, 0.56, 0.62)
