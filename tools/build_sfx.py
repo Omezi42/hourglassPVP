@@ -1134,6 +1134,55 @@ def sig_fencer():
     return layer(x, tink(4300, 0.25), -16, ring + 0.02)
 
 
+## スカウトの三脚が立つ・筒が伸びる長さ(`scout_entrance.gd` の RAISE・EXTEND)。レンズが光るのは伸びきった時点。
+SCOUT_RAISE = 0.14
+SCOUT_EXTEND = 0.14
+
+
+def sig_scout():
+    """スカウト:着地し、三脚が「とん」と立って、真鍮の筒が「しゅっ」と伸び、レンズが「ちん」と光る。"""
+    x = landing(1.2)
+    stand = LAND_AT + SCOUT_RAISE * 0.6
+    x = layer(x, strike(0.3, wood(420, 0.08), 0.002), -12, stand)
+    slide = LAND_AT + SCOUT_RAISE
+    x = layer(x, highpass(scrape(SCOUT_EXTEND, 2500, 7000), 1800), -16, slide)
+    glint = slide + SCOUT_EXTEND
+    x = layer(x, strike(0.6, brass(2800, 0.25), 0.0002), -14, glint)
+    return layer(x, tink(4600, 0.3), -16, glint + 0.03)
+
+
+## ミラージュの陽炎が広がる長さと、駒が揺らいで入れ替わるまで(`mirage_effect.gd` の SHIMMER・WAVER)。
+MIRAGE_SHIMMER = 0.26
+MIRAGE_WAVER = 0.3
+
+
+def sig_mirage():
+    """ミラージュ:陽炎が「ふわぁ」と立ちのぼり、硝子の粒が揺らぐようにきらめいて、入れ替わる瞬間に澄んだ和音が鳴る。"""
+    hit = MIRAGE_SHIMMER + MIRAGE_WAVER
+    x = np.zeros(n_of(hit + 1.4))
+    x = layer(x, pitch(whoosh(1, 0.6), 0.8), -6, 0.0)
+    x = layer(x, chime([1320, 1568, 1760, 1976, 2349], MIRAGE_WAVER / 5.0, 0.3), -10, MIRAGE_SHIMMER)
+    x = layer(x, whoosh(2, 0.8), -12, hit - 0.12)
+    return layer(x, chime([1046, 1318, 1568], 0.012, 0.6), -6, hit)
+
+
+## ヤヌスの牌が現れる・半回転する・筋が行き交う長さ(`janus_effect.gd` の APPEAR・TURN・SWAP)。
+JANUS_APPEAR = 0.1
+JANUS_TURN = 0.24
+JANUS_SWAP = 0.3
+
+
+def sig_janus():
+    """ヤヌス:金銀の牌が「きぃん」と回り、2本の筋が「ひゅうっ」と行き交って、届くと低い金と高い銀の鐘が重なって鳴る。"""
+    hit = JANUS_APPEAR + JANUS_TURN + JANUS_SWAP
+    x = np.zeros(n_of(hit + 1.6))
+    x = layer(x, strike(0.8, brass(1700, 0.4), 0.0003), -4, JANUS_APPEAR)
+    x = layer(x, whoosh(3, 1.1), -8, JANUS_APPEAR + JANUS_TURN)
+    x = layer(x, pitch(whoosh(3, 1.1), 0.8), -10, JANUS_APPEAR + JANUS_TURN + 0.05)
+    x = layer(x, strike(1.4, brass(660, 0.9), 0.0006), -2, hit)
+    return layer(x, strike(1.2, glass(1980, 0.6), 0.0002), -6, hit + 0.02)
+
+
 SIGNATURES = [
     sig_freeze, sig_relic, sig_middle, sig_phase, sig_grain, sig_dash, sig_shield, sig_sand,
     sig_watcher, sig_glass, sig_vamp, sig_drill, sig_lance, sig_twin, sig_lock, sig_gate,
@@ -1142,6 +1191,7 @@ SIGNATURES = [
     sig_maestro, sig_zero_hour, sig_necropolis,
     sig_hold, sig_bastion, sig_chaser, sig_carillon, sig_clockwork, sig_meteor,
     sig_sibyl, sig_sluice, sig_leech, sig_maelstrom, sig_piper, sig_toll, sig_fencer,
+    sig_scout, sig_mirage, sig_janus,
 ]
 
 

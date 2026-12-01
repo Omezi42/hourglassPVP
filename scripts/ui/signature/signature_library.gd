@@ -42,6 +42,7 @@ const ENTRANCES := {
 	"leech": preload("res://scripts/ui/signature/moves/leech_entrance.gd"),
 	"toll": preload("res://scripts/ui/signature/moves/toll_entrance.gd"),
 	"fencer": preload("res://scripts/ui/signature/moves/fencer_entrance.gd"),
+	"scout": preload("res://scripts/ui/signature/moves/scout_entrance.gd"),
 }
 
 ## 効果が対象へ届くまで(設置・落砂・砂術など、紋章が飛ぶ場面の代わり)。
@@ -254,6 +255,16 @@ const EFFECTS := {
 	"deathmatch": preload("res://scripts/ui/signature/moves/deathmatch_effect.gd"),
 	"veteran": preload("res://scripts/ui/signature/moves/veteran_effect.gd"),
 	"champion": preload("res://scripts/ui/signature/moves/champion_effect.gd"),
+	"pickpocket": preload("res://scripts/ui/signature/moves/pickpocket_effect.gd"),
+	"watchman": preload("res://scripts/ui/signature/moves/watchman_effect.gd"),
+	"spy": preload("res://scripts/ui/signature/moves/spy_effect.gd"),
+	"gossip": preload("res://scripts/ui/signature/moves/gossip_effect.gd"),
+	"thief": preload("res://scripts/ui/signature/moves/thief_effect.gd"),
+	"forger": preload("res://scripts/ui/signature/moves/forger_effect.gd"),
+	"dreameater": preload("res://scripts/ui/signature/moves/dreameater_effect.gd"),
+	"phantom": preload("res://scripts/ui/signature/moves/phantom_effect.gd"),
+	"mirage": preload("res://scripts/ui/signature/moves/mirage_effect.gd"),
+	"janus": preload("res://scripts/ui/signature/moves/janus_effect.gd"),
 }
 
 

@@ -162,6 +162,17 @@ const DUEL_GRIP := Color(0.40, 0.22, 0.12)
 const DUEL_CRIMSON := Color(0.80, 0.16, 0.24)
 const LAUREL_GREEN := Color(0.36, 0.62, 0.28)
 const KNIGHT_BLUE := Color(0.18, 0.30, 0.66)
+## 盗み見の刻の演出(GameDesign.md 9章)。覗き窓の奥の光と闇、各札の道具の素材。
+const PEEK_LIGHT := Color(0.70, 0.92, 1.0)
+const PEEK_DARK := Color(0.05, 0.05, 0.12)
+const FAN_PINK := Color(0.98, 0.62, 0.72)
+const HOOD_VIOLET := Color(0.32, 0.22, 0.46)
+const PARCHMENT := Color(0.90, 0.82, 0.62)
+const DREAM_MOON := Color(0.88, 0.80, 1.0)
+const SILK_HAT := Color(0.14, 0.13, 0.18)
+## 第3弾のテーマ外のレジェンドの演出。陽炎の金、蜃気楼の淡い青。
+const HEAT_HAZE := Color(1.0, 0.86, 0.56)
+const MIRAGE_GHOST := Color(0.70, 0.80, 1.0)
 ## 払拭の型(`EmblemStrikeFx` の DRAIN)のくすんだ輪と、そこへ向かう筋の色。
 const DRAIN_INK := Color(0.2, 0.18, 0.22)
 const DRAIN_TRAIL := Color(0.58, 0.56, 0.62)
