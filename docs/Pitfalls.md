@@ -28,6 +28,8 @@
   (`godot --headless --main-pack build/web/index.pck --script res://tools/tests/run_tests.gd`)。
   `.tres` が `.tres.remap` になることに起因するパス解決の差異は、これでしか出ない
 
+- **終局と同時に走る後始末で、送信待ちの列を捨てない。**直前の手の送信中に押した投了は列で待っており、`OnlineMatch.stop()` が列を空にしていたため、投了の棋譜30局すべてで `surrender` が欠けていた。止めるのはポーリングだけにする
+
 ### データとコードの境目
 
 - **`CardEnums` の enum の並びは保存データである。**`.tres` は enum を整数で保存するため、

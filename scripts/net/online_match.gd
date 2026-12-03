@@ -50,12 +50,12 @@ func start(p_match_id: String, p_known_action_count: int = 0) -> void:
 	_poll_loop()
 
 
-## ポーリングと送信を止める。**ノードの解放は行わない**。ポーリング・送信のコルーチンが
-## awaitの途中で残っている可能性があり、解放すると「Resumed function on a freed object」に
-## なるため。_pollingをfalseにした時点で以降は何もしない不活性なノードとして残す。
+## ポーリングを止める。**積んだ手の送信は止めない**。決着の手(投了)は直前の手の送信中に
+## 積まれると列で待っており、終局と同時に呼ばれるここで捨てると相手にも棋譜にも届かない。
+## **ノードの解放は行わない**。ポーリング・送信のコルーチンがawaitの途中で残っている
+## 可能性があり、解放すると「Resumed function on a freed object」になるため。
 func stop() -> void:
 	_polling = false
-	_send_queue.clear()
 	_inbox.clear()
 
 

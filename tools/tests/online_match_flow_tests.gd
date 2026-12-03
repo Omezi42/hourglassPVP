@@ -37,6 +37,7 @@ func run(assert_true: Callable) -> void:
 	await _test_opponent_actions_are_delivered_one_at_a_time(assert_true, client, online, tree)
 	await _test_send_retries_until_the_write_lands(assert_true, client, online, tree)
 	await _test_final_action_lands_before_record_reads(assert_true, client, online, tree)
+	await _test_surrender_queued_behind_a_send_survives_stop(assert_true, client, online, tree)
 	_test_repeated_failures_report_a_lost_connection(assert_true, client)
 	await _test_setup_wait_can_be_aborted(assert_true, client, tree)
 
@@ -133,6 +134,29 @@ func _test_final_action_lands_before_record_reads(
 	assert_true.call(
 		not actions.is_empty() and actions[-1].get("type", "") == "surrender",
 		"the match record should end with the final action"
+	)
+	state.free()
+
+
+## 直前の手の送信中に投了を積み、`CardMatchScreen` と同じく終局と同時に `stop()` しても、
+## 投了は送られて記録の棋譜の末尾に残る(以前は `stop()` が送信待ちの列を捨てていた)。
+func _test_surrender_queued_behind_a_send_survives_stop(
+	assert_true: Callable, client, online: OnlineMatch, tree: SceneTree
+) -> void:
+	var record_path := "%s/m_test" % MatchRecordService.COLLECTION
+	client.store.erase(record_path)
+	online.send({"type": "end_turn", "side": 0})
+	online.send({"type": "surrender", "side": 0})
+	online.stop()
+	var state := MatchState.new()
+	state.winner = MatchState.Side.B
+	state.end_reason = MatchState.EndReason.SURRENDER
+	await _wait_until(tree, func() -> bool: return not online.is_busy(), 2.0)
+	await MatchRecordService.submit(client, "m_test", CurrencyRules.MatchKind.RANDOM, state)
+	var actions: Array = client.store.get(record_path, {}).get("fields", {}).get("actions", [])
+	assert_true.call(
+		actions.size() >= 2 and actions[-1].get("type", "") == "surrender",
+		"a surrender queued behind another send should still land after stop()"
 	)
 	state.free()
 
