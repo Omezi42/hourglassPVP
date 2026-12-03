@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/frame_full.png-0d9a1be4841a755054a693629d142e
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.85
+compress/lossy_quality=0.65
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

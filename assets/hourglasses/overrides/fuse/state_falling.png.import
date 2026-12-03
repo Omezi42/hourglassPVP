@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/state_falling.png-5a66a52ac140d64b593e55f2e64
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.85
+compress/lossy_quality=0.65
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -24,7 +24,7 @@ const BAKE_SCALE := 0.5
 ## 焼いた絵の取り込み設定。非可逆のWebP(0.85)。可逆で持つと3倍近くになる(Architecture.md 4.1節)。
 const IMPORT_SETTINGS := (
 	'[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n'
-	+ "[params]\n\ncompress/mode=1\ncompress/lossy_quality=0.85\n"
+	+ "[params]\n\ncompress/mode=1\ncompress/lossy_quality=0.65\n"
 )
 
 var _viewport: SubViewport

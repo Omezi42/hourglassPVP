@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/state_empty.png-a16df404a8a13b9e36ef44a50f06d
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.85
+compress/lossy_quality=0.65
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
