@@ -60,7 +60,7 @@ static func best_cast(
 	grave_hint: Dictionary,
 	attack: Callable
 ) -> Dictionary:
-	var card := CardEffectResolver.acting_card(
+	var card := CardCastRules.acting_card(
 		state, side, MatchDeckTop.card_at(state, side, hand_index)
 	)
 	var best := {"value": 0.0, "target": {}}

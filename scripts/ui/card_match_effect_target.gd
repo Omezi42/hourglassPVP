@@ -136,11 +136,11 @@ static func choose_from_grave(screen: Control, card: CardData, perform: Callable
 		return choose_from_peek(screen, card, perform)
 	if CardPeekEffects.choice_effect(card) != null:
 		return choose_from_foe(screen, card, perform)
-	var effect := CardEffectResolver.grave_choice_effect(card)
+	var effect := CardCastRules.grave_choice_effect(card)
 	if effect == null:
 		return false
-	var spells := CardEffectResolver.picks_spell(effect)
-	var choices := CardEffectResolver.grave_choices(screen.state, screen.my_side, spells)
+	var spells := CardCastRules.picks_spell(effect)
+	var choices := CardCastRules.grave_choices(screen.state, screen.my_side, spells)
 	if choices.is_empty():
 		return false
 	screen._pile.open_choice(

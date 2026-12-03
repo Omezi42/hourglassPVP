@@ -152,7 +152,7 @@ func _live_body(card: CardData, unit: CardInstance = null) -> String:
 		or not MatchDeckTop.playable_hand(_screen.state, _screen.my_side).has(card)
 	):
 		return ""
-	return CardEffectResolver.live_rules_text(_screen.state, _screen.my_side, card)
+	return CardCastRules.live_rules_text(_screen.state, _screen.my_side, card)
 
 
 ## **カーソルの近くへ置く**(GameDesign.md 9章)。置き場の規則そのものは

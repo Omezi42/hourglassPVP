@@ -129,7 +129,7 @@ func _revive_all(side: int, from_slot: int, origin: int) -> void:
 		if _state.board[side][slot] != null:
 			continue
 		var choices: Array[int] = []
-		for index in CardEffectResolver.grave_choices(_state, side):
+		for index in CardCastRules.grave_choices(_state, side):
 			if not taken.has(index):
 				choices.append(index)
 		if choices.is_empty():
@@ -171,7 +171,7 @@ static func cpu_value(state: MatchState, side: int, effect: CardEffectData) -> f
 				value += float(foe.attack) * CardCpuStrategy.FACE_WEIGHT
 		CardEnums.EffectType.REVIVE_RANDOM_ALL:
 			var room := MatchState.BOARD_SIZE - state.units(side).size() - 1
-			var choices := CardEffectResolver.grave_choices(state, side)
+			var choices := CardCastRules.grave_choices(state, side)
 			var revived := mini(room, choices.size())
 			for index in choices:
 				var card: CardData = state.graveyard[side][index]

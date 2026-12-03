@@ -28,7 +28,7 @@ static func _choose_play(state: MatchState, side: int, rng: RandomNumberGenerato
 		if card.is_spell:
 			if not state.can_cast(side, index):
 				continue
-			var acting := CardEffectResolver.acting_card(state, side, card)
+			var acting := CardCastRules.acting_card(state, side, card)
 			if acting.effects_for(CardEnums.Trigger.ON_PLAY).any(
 				func(e: CardEffectData) -> bool: return _needs_target(state, side, e)
 			):

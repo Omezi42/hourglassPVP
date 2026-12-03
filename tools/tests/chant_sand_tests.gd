@@ -179,8 +179,7 @@ func _test_archive_skips_units() -> void:
 	state.play_card(MatchState.Side.A, 0, 0, {"grave_index": 0})
 	_assert.call(state.hand[MatchState.Side.A].is_empty(), "墓地に砂術が無ければアーカイブは何も戻さない")
 	_assert.call(
-		CardEffectResolver.grave_choices(state, MatchState.Side.A, true).is_empty(),
-		"墓地の砂時計は砂術の選択肢に入らない"
+		CardCastRules.grave_choices(state, MatchState.Side.A, true).is_empty(), "墓地の砂時計は砂術の選択肢に入らない"
 	)
 
 
@@ -255,7 +254,7 @@ func _test_recite_counts_as_one_spell() -> void:
 func _test_recite_rules_text_names_source() -> void:
 	var state := _new_match(["recite"])
 	state.graveyard[MatchState.Side.A] = [CardLibrary.find_by_id("shot")]
-	var text := CardEffectResolver.live_rules_text(
+	var text := CardCastRules.live_rules_text(
 		state, MatchState.Side.A, CardLibrary.find_by_id("recite")
 	)
 	_assert.call(text.ends_with("(いま撃ち直すのはサンドショット)"), "写し詠みの文はいま撃ち直す砂術を添える")

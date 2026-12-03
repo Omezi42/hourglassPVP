@@ -522,7 +522,7 @@ func can_cast(side: int, hand_index: int) -> bool:
 	var card := MatchDeckTop.card_at(self, side, hand_index)
 	if card == null or not card.is_spell:
 		return false
-	return mana[side] >= play_cost(side, card) and CardEffectResolver.castable(self, side, card)
+	return mana[side] >= play_cost(side, card) and CardCastRules.castable(self, side, card)
 
 
 ## 手札の砂術を1枚撃つ。盤面へは置かず、効果を解決して墓地へ積む。

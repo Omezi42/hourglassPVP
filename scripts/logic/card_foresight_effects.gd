@@ -80,7 +80,7 @@ static func top_usable(state: MatchState, side: int) -> bool:
 		return false
 	var card: CardData = state.deck[side][0]
 	if card.is_spell:
-		return CardEffectResolver.castable(state, side, card)
+		return CardCastRules.castable(state, side, card)
 	return not state.empty_slots(side).is_empty()
 
 

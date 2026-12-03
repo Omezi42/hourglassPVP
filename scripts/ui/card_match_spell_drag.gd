@@ -36,13 +36,13 @@ func begin(view: CardView, index: int) -> void:
 	_view = view
 	_index = index
 	_card = MatchDeckTop.card_at(_screen.state, _screen.my_side, index)
-	_aim_card = CardEffectResolver.acting_card(_screen.state, _screen.my_side, _card)
+	_aim_card = CardCastRules.acting_card(_screen.state, _screen.my_side, _card)
 	_done = false
 	_above = false
 	_pointed = {}
 	var side: int = _screen._spell.target_side(_aim_card)
 	_targeted = (
-		CardEffectResolver.grave_choice_effect(_aim_card) == null
+		CardCastRules.grave_choice_effect(_aim_card) == null
 		and side >= 0
 		and CardMatchEffectTarget.has_candidate(_screen.state, _aim_card, side)
 	)

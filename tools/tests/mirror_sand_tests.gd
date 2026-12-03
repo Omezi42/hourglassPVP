@@ -129,7 +129,7 @@ func _test_copy_not_revived_or_returned() -> void:
 	state.play_card(A, 0, 0)
 	state.destroy_unit(A, 1)
 	_assert.call(state.graveyard[A].back().is_token, "砕けた写しはトークンとして墓地に積もる")
-	var picks := CardEffectResolver.grave_choices(state, A)
+	var picks := CardCastRules.grave_choices(state, A)
 	_assert.call(not picks.has(state.graveyard[A].size() - 1), "写しは蘇生・回収の対象にならない")
 	var state2 := _new_match(["recall"])
 	var source := CardLibrary.find_by_id("sand")

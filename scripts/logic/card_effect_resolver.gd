@@ -10,8 +10,6 @@ extends RefCounted
 const MAX_CHAIN_DEPTH := 160
 ## 1つの起点から連なる解決の回数の上限。深さだけでは、1段ごとに枝分かれする連鎖の総量を抑えられないため。
 const MAX_CHAIN_STEPS := 4096
-## 対局中の写し詠みの札の文に添える、いま撃ち直す砂術(GameDesign.md 6章)。
-const RECAST_NOTE := "(いま撃ち直すのは%s)"
 ## 条件の分岐を1行へ収めるための略称。
 const _SCOPE := CardEnums.ConditionScope
 
@@ -200,7 +198,7 @@ func _apply(side: int, unit: CardInstance, effect: CardEffectData, hint: Diction
 		CardEnums.EffectType.DAMAGE_PLAYER_PLUS_FLIPS:
 			var to_side := _player_side_for(side, effect.target)
 			_strike(side, from_slot, to_side, -1, CardEnums.EffectVisualStyle.STRIKE, origin)
-			_state.damage_player(to_side, flip_damage(_state, side, effect))
+			_state.damage_player(to_side, CardCastRules.flip_damage(_state, side, effect))
 		CardEnums.EffectType.DAMAGE_PLAYER_BY_OWN_ATTACK:
 			# 攻撃力0なら鳴らす鐘が無い。紋章も飛ばさない。
 			if unit.attack > 0:
@@ -212,7 +210,7 @@ func _apply(side: int, unit: CardInstance, effect: CardEffectData, hint: Diction
 			_state.damage_player(foe_side, _state.units(foe_side).size() * effect.value)
 		CardEnums.EffectType.DAMAGE_PLAYER_PER_GRAVE_SPELL:
 			# 墓地に砂術が無ければ0点。届くものが無いため紋章も飛ばさない。
-			var spell_damage := grave_spell_count(_state, side) * effect.value
+			var spell_damage := CardCastRules.grave_spell_count(_state, side) * effect.value
 			if spell_damage > 0:
 				var spell_side := _player_side_for(side, effect.target)
 				_strike(side, from_slot, spell_side, -1, CardEnums.EffectVisualStyle.STRIKE, origin)
@@ -371,7 +369,7 @@ func _apply(side: int, unit: CardInstance, effect: CardEffectData, hint: Diction
 				_return_to_hand(entry["side"], entry["slot"])
 		CardEnums.EffectType.ADD_TOTAL_PER_GRAVE:
 			var grave_entries := _targets(side, unit, effect, hint)
-			var amount := grave_unit_count(_state, side) * effect.value
+			var amount := CardCastRules.grave_unit_count(_state, side) * effect.value
 			if amount > 0:
 				_strike_for_targets(
 					side,
@@ -389,7 +387,7 @@ func _apply(side: int, unit: CardInstance, effect: CardEffectData, hint: Diction
 			var index := (
 				_graveyard_index_of(side, unit.data)
 				if effect.target == CardEnums.EffectTarget.SELF
-				else _grave_pick(side, hint, picks_spell(effect))
+				else _grave_pick(side, hint, CardCastRules.picks_spell(effect))
 			)
 			if index >= 0:
 				# 手札が増える効果なのでドロー(DRAW)と同じ合図を使う。
@@ -399,7 +397,7 @@ func _apply(side: int, unit: CardInstance, effect: CardEffectData, hint: Diction
 					_strike(side, from_slot, side, -1, CardEnums.EffectVisualStyle.PULSE, origin)
 				_recover(side, index)
 		CardEnums.EffectType.RECAST_SPELL:
-			var source := recast_source(_state, side)
+			var source := CardCastRules.recast_source(_state, side)
 			if source != null:
 				_strike(side, from_slot, side, -1, CardEnums.EffectVisualStyle.PULSE, origin)
 				resolve(side, CardInstance.new(source), CardEnums.Trigger.ON_PLAY, hint)
@@ -508,48 +506,10 @@ func _return_to_hand(side: int, slot: int) -> void:
 ## 墓地から選ばれた1体の位置(GameDesign.md 6章「墓地を読む効果」)。指定が無い・選べない
 ## ものを指している場合は、選べる中で最もコストの高い1体(同じなら新しいほう)へ向け直す。
 func _grave_pick(side: int, hint: Dictionary, spells := false) -> int:
-	var choices := grave_choices(_state, side, spells)
+	var choices := CardCastRules.grave_choices(_state, side, spells)
 	if hint.has("grave_index") and choices.has(int(hint["grave_index"])):
 		return int(hint["grave_index"])
-	return best_grave_choice(_state, side, spells)
-
-
-## 墓地から選べる位置(GameDesign.md 6章「墓地を読む効果」)。`spells` が偽なら砂時計
-## (トークンは選べない)、真なら砂術だけを選べる。
-static func grave_choices(state: MatchState, side: int, spells := false) -> Array[int]:
-	var found: Array[int] = []
-	for index in state.graveyard[side].size():
-		var card: CardData = state.graveyard[side][index]
-		if card.is_spell == spells and not card.is_token:
-			found.append(index)
-	return found
-
-
-## 墓地から砂術を選ぶ効果か(アーカイブ)。
-static func picks_spell(effect: CardEffectData) -> bool:
-	return effect != null and effect.effect_type == CardEnums.EffectType.RECOVER_SPELL_FROM_GRAVE
-
-
-## 墓地にある砂時計の数(トークンを含む。砂術は含まない)。
-static func grave_unit_count(state: MatchState, side: int) -> int:
-	var count := 0
-	for card in state.graveyard[side]:
-		if not (card as CardData).is_spell:
-			count += 1
-	return count
-
-
-## 墓地にある砂術の数(GameDesign.md 6章「墓地を読む効果」)。
-static func grave_spell_count(state: MatchState, side: int) -> int:
-	return state.graveyard[side].size() - grave_unit_count(state, side)
-
-
-static func best_grave_choice(state: MatchState, side: int, spells := false) -> int:
-	var best := -1
-	for index in grave_choices(state, side, spells):
-		if best < 0 or state.graveyard[side][index].cost >= state.graveyard[side][best].cost:
-			best = index
-	return best
+	return CardCastRules.best_grave_choice(_state, side, spells)
 
 
 ## 余砂で砕けたそのカード自身の位置。砕けた直後に積まれているため後ろから探す。
@@ -575,103 +535,6 @@ func _revive(side: int, index: int, slot: int) -> void:
 	_state.board[side][slot] = CardInstance.new(card)
 	_state.board_changed.emit(side)
 	CardPourSandEffects.fire_entered(_state, side, slot)
-
-
-## 撃てる砂術か(GameDesign.md 6章「撃つ条件のある砂術」)。自分の駒を払う砂術は払う駒が、
-## 蘇生の砂術は選べる砂時計と空き枠がいるときだけ撃てる。写し詠みは撃ち直す砂術が撃てるときだけ撃てる。
-static func castable(state: MatchState, side: int, card: CardData) -> bool:
-	for effect in card.effects_for(CardEnums.Trigger.ON_PLAY):
-		if (
-			not CardTurncoatEffects.castable(state, side, effect)
-			or not CardMirrorEffects.castable(state, side, effect)
-			or not CardDuelEffects.castable(state, side, effect)
-		):
-			return false
-		match effect.effect_type:
-			CardEnums.EffectType.RECAST_SPELL:
-				var source := recast_source(state, side)
-				if source == null or not castable(state, side, source):
-					return false
-			CardEnums.EffectType.DESTROY_UNIT:
-				if (
-					effect.target == CardEnums.EffectTarget.ALLY_UNIT
-					and state.units(side).is_empty()
-				):
-					return false
-			CardEnums.EffectType.REVIVE_FROM_GRAVE:
-				if grave_choices(state, side).is_empty() or state.empty_slots(side).is_empty():
-					return false
-			CardEnums.EffectType.PLAY_DECK_TOP:
-				if state.deck[side].is_empty():
-					return false
-			CardEnums.EffectType.DESTROY_AND_REPEAT_DEATH:
-				if not state.units(side).any(
-					func(unit: CardInstance) -> bool: return eligible_target(unit, effect)
-				):
-					return false
-	return true
-
-
-## クレッシェンドの与えるダメージ。札の値に、このターン自分の砂時計が反転した回数を足す。
-static func flip_damage(state: MatchState, side: int, effect: CardEffectData) -> int:
-	return effect.value + int(state.flips_this_turn.get(side, 0))
-
-
-## 対局中に見せる札の文。反転の回数で伸びるダメージは、札の「%dダメージ」をいまの値へ置き換える
-## (数えながら遊ばせないため。GameDesign.md 6章)。写し詠みには、いま撃ち直す砂術を添える。
-static func live_rules_text(state: MatchState, side: int, card: CardData) -> String:
-	var text := card.rules_text
-	if _recasts(card):
-		var source := recast_source(state, side)
-		if source != null:
-			text += RECAST_NOTE % source.display_name
-	text += CardPourSandEffects.live_note(state, side, card)
-	for effect in card.effects_for(CardEnums.Trigger.ON_PLAY):
-		if effect.effect_type == CardEnums.EffectType.DAMAGE_PLAYER_PLUS_FLIPS:
-			text = text.replace(
-				"%dダメージ" % effect.value, "%dダメージ" % flip_damage(state, side, effect)
-			)
-	return text
-
-
-## 撃ち直す砂術(GameDesign.md 6章「墓地の砂術を撃ち直す効果」)。墓地でいちばん新しい砂術のうち、
-## 撃ち直す効果を持たないもの。無ければ null。
-static func recast_source(state: MatchState, side: int) -> CardData:
-	var pile: Array = state.graveyard[side]
-	for index in range(pile.size() - 1, -1, -1):
-		var card: CardData = pile[index]
-		if card.is_spell and not _recasts(card):
-			return card
-	return null
-
-
-static func _recasts(card: CardData) -> bool:
-	return card.effects_for(CardEnums.Trigger.ON_PLAY).any(
-		func(effect: CardEffectData) -> bool:
-			return effect.effect_type == CardEnums.EffectType.RECAST_SPELL
-	)
-
-
-## 撃ったときに実際に効果を起こす札。写し詠みなら撃ち直す砂術、それ以外はその札自身。
-## 対象の選び方・墓地からの選び方は、この札の効果で決める。
-static func acting_card(state: MatchState, side: int, card: CardData) -> CardData:
-	if card == null or not _recasts(card):
-		return card
-	var source := recast_source(state, side)
-	return source if source != null else card
-
-
-## 出したときに墓地から1枚を選ばせる効果(レリック・目覚めの砂・アーカイブ)。無ければ null。
-static func grave_choice_effect(card: CardData) -> CardEffectData:
-	for effect in card.effects_for(CardEnums.Trigger.ON_PLAY):
-		var picks := (
-			effect.effect_type == CardEnums.EffectType.RECOVER_FROM_GRAVE
-			or effect.effect_type == CardEnums.EffectType.REVIVE_FROM_GRAVE
-			or effect.effect_type == CardEnums.EffectType.RECOVER_SPELL_FROM_GRAVE
-		)
-		if picks and effect.target != CardEnums.EffectTarget.SELF:
-			return effect
-	return null
 
 
 ## 紋章の出どころ(GameDesign.md 9章 2026-09-21・Architecture.md 4.0節)。

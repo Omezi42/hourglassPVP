@@ -285,14 +285,12 @@ func _spell_cast(state: MatchState, side: int, index: int) -> Dictionary:
 	if _baseline_key != key:
 		_baseline_key = key
 		_baseline = CardCpuSpellSearch.baseline(state, side, _face_weight(), _choose_attack)
-	var card := CardEffectResolver.acting_card(
-		state, side, MatchDeckTop.card_at(state, side, index)
-	)
+	var card := CardCastRules.acting_card(state, side, MatchDeckTop.card_at(state, side, index))
 	var grave_hint := CardForesightEffects.cpu_peek_hint(state, side, card, _peek_value)
-	var grave_effect := CardEffectResolver.grave_choice_effect(card)
+	var grave_effect := CardCastRules.grave_choice_effect(card)
 	if grave_effect != null:
-		var pick := CardEffectResolver.best_grave_choice(
-			state, side, CardEffectResolver.picks_spell(grave_effect)
+		var pick := CardCastRules.best_grave_choice(
+			state, side, CardCastRules.picks_spell(grave_effect)
 		)
 		if pick >= 0:
 			grave_hint = {"grave_index": pick}
@@ -325,7 +323,7 @@ func _defer_until_attacked(state: MatchState, side: int, target: Dictionary) -> 
 ## **対象を1体取る砂術は、対象がいなければ撃たない**(自動選択に任せると、
 ## 対象のいない除去を無駄撃ちする)。
 func _spell_value(state: MatchState, side: int, hand_card: CardData) -> float:
-	var card := CardEffectResolver.acting_card(state, side, hand_card)
+	var card := CardCastRules.acting_card(state, side, hand_card)
 	var value := 0.0
 	for effect in card.effects_for(CardEnums.Trigger.ON_PLAY):
 		if effect.target == CardEnums.EffectTarget.ENEMY_UNIT:
@@ -514,9 +512,9 @@ func _on_play_value(state: MatchState, side: int, effect: CardEffectData) -> flo
 		CardEnums.EffectType.DAMAGE_PLAYER_PER_ENEMY_UNIT:
 			value = state.units(foe_side).size() * effect.value * FACE_WEIGHT
 		CardEnums.EffectType.DAMAGE_PLAYER_PER_GRAVE_SPELL:
-			value = CardEffectResolver.grave_spell_count(state, side) * effect.value * FACE_WEIGHT
+			value = CardCastRules.grave_spell_count(state, side) * effect.value * FACE_WEIGHT
 		CardEnums.EffectType.DAMAGE_PLAYER_PLUS_FLIPS:
-			value = CardEffectResolver.flip_damage(state, side, effect) * FACE_WEIGHT
+			value = CardCastRules.flip_damage(state, side, effect) * FACE_WEIGHT
 		CardEnums.EffectType.DRAW:
 			value = effect.value * 3.0
 		CardEnums.EffectType.TUTOR_SPELL:
@@ -644,13 +642,13 @@ func _on_play_value(state: MatchState, side: int, effect: CardEffectData) -> flo
 			elif effect.keyword == CardEnums.Keyword.STILL:
 				value = CardSealEffects.still_value(state, side, effect)
 		CardEnums.EffectType.ADD_TOTAL_PER_GRAVE:
-			value = CardEffectResolver.grave_unit_count(state, side) * effect.value * 2.0
+			value = CardCastRules.grave_unit_count(state, side) * effect.value * 2.0
 		CardEnums.EffectType.RECOVER_FROM_GRAVE, CardEnums.EffectType.RECOVER_SPELL_FROM_GRAVE:
-			var spells := CardEffectResolver.picks_spell(effect)
-			if not CardEffectResolver.grave_choices(state, side, spells).is_empty():
+			var spells := CardCastRules.picks_spell(effect)
+			if not CardCastRules.grave_choices(state, side, spells).is_empty():
 				value = RECOVER_VALUE
 		CardEnums.EffectType.REVIVE_FROM_GRAVE:
-			var pick := CardEffectResolver.best_grave_choice(state, side)
+			var pick := CardCastRules.best_grave_choice(state, side)
 			if pick >= 0:
 				var revived: CardData = state.graveyard[side][pick]
 				value = _lifetime_damage(revived)
@@ -679,7 +677,7 @@ static func swap_value(unit: CardInstance) -> float:
 
 ## 対象を1体選ぶ設置効果のための指定。選ばない効果なら空を返す。
 func _effect_target(state: MatchState, side: int, hand_card: CardData) -> Dictionary:
-	var card := CardEffectResolver.acting_card(state, side, hand_card)
+	var card := CardCastRules.acting_card(state, side, hand_card)
 	var foe_side := MatchState.other_side(side)
 	for effect in card.effects_for(CardEnums.Trigger.ON_PLAY):
 		if effect.target == CardEnums.EffectTarget.ENEMY_UNIT:
@@ -705,10 +703,10 @@ func _effect_target(state: MatchState, side: int, hand_card: CardData) -> Dictio
 				slot = CardPourSandEffects.cpu_transfer_slot(state, side, effect.value)
 			if slot >= 0:
 				return {"side": side, "slot": slot}
-	var grave_effect := CardEffectResolver.grave_choice_effect(card)
+	var grave_effect := CardCastRules.grave_choice_effect(card)
 	if grave_effect != null:
-		var pick := CardEffectResolver.best_grave_choice(
-			state, side, CardEffectResolver.picks_spell(grave_effect)
+		var pick := CardCastRules.best_grave_choice(
+			state, side, CardCastRules.picks_spell(grave_effect)
 		)
 		if pick >= 0:
 			return {"grave_index": pick}

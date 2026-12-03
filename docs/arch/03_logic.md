@@ -177,6 +177,9 @@ UIに依存しない、対局ルールそのものを扱う層。
   `_apply()` の入口で `CardLegendEffects.handles()` に当たる種別を渡す(この表が1000行の上限に近いため)。
   紋章の知らせ・対象の並べ方・墓地から出す処理は `CardEffectResolver` のものを使い、CPUの見積もり(`cpu_value()`)も同じクラスが持つ。
   `ALL_OTHER_UNITS`(アイオーン)は `_targets()` が自分の駒を左から、次に相手の駒を左から並べる
+- **墓地を読む効果と「撃てる砂術か」の判定は `CardCastRules`(`scripts/logic/card_cast_rules.gd`, RefCounted, すべて static)が持つ。**
+  `grave_choices` / `best_grave_choice` / `castable` / `recast_source` / `acting_card` / `live_rules_text` など盤面を書き換えない読み取りだけを分け、
+  `CardEffectResolver` の行数を抑える。実際に墓地から選ぶ `_grave_pick()` は resolver に残り、ここを呼ぶ
 
 ## 3.3 検証
 

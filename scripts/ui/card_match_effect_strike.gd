@@ -225,7 +225,7 @@ func _play_signature(card: CardData, from: Vector2, targets: Array) -> bool:
 		zoom = _screen.view_at(_origin_side, _origin_slot).base_scale
 	move.place(from, zoom, _screen.layout.table_rect.position.y)
 	move.style = _style
-	move.grave_spells = CardEffectResolver.grave_spell_count(_screen.state, _origin_side)
+	move.grave_spells = CardCastRules.grave_spell_count(_screen.state, _origin_side)
 	var foe_side := MatchState.other_side(_origin_side)
 	for slot in MatchState.BOARD_SIZE:
 		if _screen.state.board[foe_side][slot] != null:

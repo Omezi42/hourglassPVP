@@ -357,22 +357,18 @@ func _test_live_rules_note() -> void:
 	var state := _new_match(["cask", "overflow", "deluge", "sand"], 7)
 	var cask := CardLibrary.find_by_id("cask")
 	_assert.call(
-		CardEffectResolver.live_rules_text(state, A, cask).ends_with("(いま使うと +5)"),
-		"キャスクの文にいま使うと得る量が添う"
+		CardCastRules.live_rules_text(state, A, cask).ends_with("(いま使うと +5)"), "キャスクの文にいま使うと得る量が添う"
 	)
 	var overflow := CardLibrary.find_by_id("overflow")
 	_assert.call(
-		CardEffectResolver.live_rules_text(state, A, overflow).ends_with("(いま使うと 6ダメージ)"),
-		"溢れ砂の文に添う"
+		CardCastRules.live_rules_text(state, A, overflow).ends_with("(いま使うと 6ダメージ)"), "溢れ砂の文に添う"
 	)
 	var deluge := CardLibrary.find_by_id("deluge")
 	_assert.call(
-		CardEffectResolver.live_rules_text(state, A, deluge).ends_with("(いま使うと +2)"), "デリュージの文に添う"
+		CardCastRules.live_rules_text(state, A, deluge).ends_with("(いま使うと +2)"), "デリュージの文に添う"
 	)
 	var plain := CardLibrary.find_by_id("sand")
-	_assert.call(
-		CardEffectResolver.live_rules_text(state, A, plain) == plain.rules_text, "ほかの札には添わない"
-	)
+	_assert.call(CardCastRules.live_rules_text(state, A, plain) == plain.rules_text, "ほかの札には添わない")
 
 
 func _test_cpu_plays_pour_cards() -> void:

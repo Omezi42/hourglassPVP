@@ -9,7 +9,7 @@ extends RefCounted
 ## 撃つと体力が変わる駒の一覧。[{"side", "slot", "health", "dead"}]。
 ## ランダムな効果を含む砂術は結果が定まらないため、空を返す。
 static func compute(state: MatchState, side: int, hand_index: int, target := {}) -> Array:
-	var card := CardEffectResolver.acting_card(
+	var card := CardCastRules.acting_card(
 		state, side, MatchDeckTop.card_at(state, side, hand_index)
 	)
 	if is_random(card):
