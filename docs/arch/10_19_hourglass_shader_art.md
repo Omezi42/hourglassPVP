@@ -30,7 +30,7 @@
 | `resources/shaders/hourglass/frame_parts.gdshaderinc` | 枠の部品(柱・輪・玉・板・受け金・目・象嵌)と共通の色 |
 | `resources/shaders/hourglass/art_main.gdshaderinc` | `fragment()`。uniform `layer`(0=後ろ / 1=枠)で `art_back()` / `art_frame()` を描く |
 | `assets/hourglasses/overrides/{art_key}/state_{full,falling,empty}.png` | 焼いた完成形(手札・一覧などに出す止めた絵。生成物だがcommitする) |
-| `assets/hourglasses/overrides/{art_key}/{back,frame}_{full,falling,empty}.png` | 焼いた層(動く絵の下地と上張り。後ろが空のカードは back を持たない) |
+| `assets/hourglasses/overrides/{art_key}/{back,frame}_{full,falling,empty}.png` | 焼いた層(動く絵の下地と上張り。後ろが空のカードは back を持たない。満杯と同じ状態の層は焼かず、`HourglassLive.layer_path` が満杯の絵で代える。pckの容量を抑えるため) |
 | `tools/bake_hourglass_art.gd` | 全シェーダーを焼いて上へ書き出す。ウィンドウありで回す(headlessは描画しない)。`-- {art_key}` で1枚だけ |
 
 カードのシェーダーは次の形に書く。

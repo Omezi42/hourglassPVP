@@ -185,7 +185,15 @@ static func load_layer(art_key: String, state: int, layer: String) -> Texture2D:
 	return load(path) if ResourceLoader.exists(path) else null
 
 
+## 状態で変わらない層は満杯(先頭の状態)の1枚だけを焼くため、その状態の絵が無ければ満杯の絵を返す。
 static func layer_path(art_key: String, state: int, layer: String) -> String:
+	var path := _layer_file(art_key, state, layer)
+	if state == 0 or ResourceLoader.exists(path):
+		return path
+	return _layer_file(art_key, 0, layer)
+
+
+static func _layer_file(art_key: String, state: int, layer: String) -> String:
 	return "%s/%s/%s_%s.png" % [HourglassArt.ART_DIR, art_key, layer, LAYER_STATES[state]]
 
 

@@ -58,12 +58,9 @@ def main():
     art_keys = sorted(f[:-9] for f in os.listdir(os.path.join(SHADERS, "hourglasses")) if f.endswith(".gdshader"))
     for art_key in art_keys:
         folder = os.path.join(OVERRIDES, art_key)
-        missing = [
-            "%s_%s.png" % (kind, state)
-            for kind in ("state", "frame")
-            for state in STATES
-            if not os.path.exists(os.path.join(folder, "%s_%s.png" % (kind, state)))
-        ]
+        # 枠は満杯と同じ状態の絵を焼かない(HourglassLive.layer_path が満杯の絵で代える)。
+        required = ["state_%s.png" % state for state in STATES] + ["frame_full.png"]
+        missing = [name for name in required if not os.path.exists(os.path.join(folder, name))]
         if missing:
             problems.append("%s: 焼いた絵が無い (%s)" % (art_key, ", ".join(missing)))
         elif manifest.get(art_key) != source_hash(art_key):

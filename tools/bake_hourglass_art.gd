@@ -79,24 +79,44 @@ func _save(image: Image, path: String) -> void:
 func bake(art_key: String) -> void:
 	var dir := ProjectSettings.globalize_path("%s/%s" % [OUTPUT_DIR, art_key])
 	DirAccess.make_dir_recursive_absolute(dir)
+	var full_layers: Array[Image] = []
 	for state in STATE_NAMES.size():
 		var layers: Array[Image] = []
 		for layer in 2:
 			layers.append(await _render_static(art_key, state, layer))
-		var back_path := "%s/back_%s.png" % [dir, HourglassLive.LAYER_STATES[state]]
+		if state == 0:
+			full_layers = layers
 		var no_back := _is_empty(layers[0])
-		if no_back:
-			if FileAccess.file_exists(back_path):
-				DirAccess.remove_absolute(back_path)
-		else:
-			_save(layers[0], back_path)
-		_save(layers[1], "%s/frame_%s.png" % [dir, HourglassLive.LAYER_STATES[state]])
+		if no_back and state > 0 and not _is_empty(full_layers[0]):
+			push_error("%s: 後ろの層が満杯にだけある(満杯の絵で代わりに描かれてしまう)" % art_key)
+		var back_same := state > 0 and _same(layers[0], full_layers[0])
+		_save_layer(layers[0], _layer_path(dir, "back", state), no_back or back_same)
+		var frame_same := state > 0 and _same(layers[1], full_layers[1])
+		_save_layer(layers[1], _layer_path(dir, "frame", state), frame_same)
 		var back_tex: Texture2D = null if no_back else ImageTexture.create_from_image(layers[0])
 		var frame_tex := ImageTexture.create_from_image(layers[1])
 		var full := await _render_stack(art_key, state, back_tex, frame_tex)
 		_save(full, "%s/%s.png" % [dir, STATE_NAMES[state]])
 	_write_manifest(art_key)
 	print("baked ", art_key)
+
+
+## 層を焼く。満杯と同じ層は焼かない(読む側が満杯の絵で代える。`HourglassLive.layer_path`)。
+func _save_layer(image: Image, path: String, skip: bool) -> void:
+	if not skip:
+		_save(image, path)
+		return
+	for file in [path, path + ".import"]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(file)
+
+
+func _layer_path(dir: String, layer: String, state: int) -> String:
+	return "%s/%s_%s.png" % [dir, layer, HourglassLive.LAYER_STATES[state]]
+
+
+func _same(a: Image, b: Image) -> bool:
+	return a.get_size() == b.get_size() and a.get_data() == b.get_data()
 
 
 ## 層(0=後ろ / 1=枠)。
