@@ -76,8 +76,9 @@
 | `ranked_*` | `RankedWaitFunnel`(下記) |
 | `daily_puzzle` | `Main._on_puzzle_stage_selected()`(今日の1問を選んだとき) |
 | `solo_start` / `solo_again` | `CardSoloMapScreen._on_theme_chosen()`。`solo_start` を既に通っていれば `solo_again` |
-| `solo_floor3` | `CardSoloMapScreen._on_destination_chosen()`(選ぶ前の段が3段目以降) |
+| `solo_floor3`〜`solo_floor6` | `CardSoloMapScreen._on_destination_chosen()`。選ぶ段が3段目以降のとき、その段の番号で `FunnelService.solo_floor(n)` を立てる |
 | `solo_win` / `solo_clear` | `CardMatchSolo._settle()`(勝ったとき / 踏破したとき) |
+| `solo_clear_<作戦id>` | `solo_clear` と同時に `FunnelService.solo_clear_with(theme_id)` で立てる(作戦idは `SoloRun.theme_id`) |
 | `solo_b1_start` | `CardMatchSolo.start()` |
 | `solo_b1_win` / `solo_b1_lose` / `solo_b1_quit` | `CardMatchSolo._settle()`。投了は `MatchState.end_reason` が `SURRENDER` で、`SoloBattleRules.decided`(特殊勝利条件で決めた)が false のとき `solo_b1_quit` |
 | `solo_b1_quit`(閉じた) | `SoloProgress.load_run()` が `in_battle` のまま残った遠征を負けにしたとき |

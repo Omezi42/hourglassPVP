@@ -30,7 +30,7 @@ const ABANDON_TITLE := "遠征をやめますか"
 const ABANDON_MESSAGE := "ここでやめると、いまの遠征は終わります。"
 const ABANDON_CONFIRM_TEXT := "やめる"
 const ABANDON_CANCEL_TEXT := "キャンセル"
-## 通過数「遠征の3段目に着いた」の段(0始まり。GameDesign.md 22章)。
+## 通過数を段ごとに数え始める段(0始まり。3段目。GameDesign.md 22章)。
 const FUNNEL_FLOOR_INDEX := 2
 ## 週替わりの遠征(GameDesign.md 27章「週替わりの遠征」)。出発の画面は左に札、右に順位表を置く。
 ## 縦は上に札、下に順位表を積む。
@@ -494,7 +494,7 @@ func _on_departure_depth_changed(delta: int) -> void:
 func _on_destination_chosen(index: int) -> void:
 	var rng := WeeklyExpedition.rng_for_run(_run, "choose:%d" % _run.floor)
 	if _run.floor >= FUNNEL_FLOOR_INDEX and not _weekly:
-		FunnelService.reach(FunnelService.SOLO_FLOOR3)
+		FunnelService.reach(FunnelService.solo_floor(_run.floor + 1))
 	_run.choose(index, rng)
 	# `in_battle`を立てたまま保存しておく。対局の途中で抜けたら負けにする(27章「中断と再開」)ため。
 	SoloProgress.save_run(_uid(), _run)

@@ -144,6 +144,7 @@ func _settle(won: bool) -> void:
 		FunnelService.reach(FunnelService.SOLO_WIN)
 	if _run.cleared and not weekly:
 		FunnelService.reach(FunnelService.SOLO_CLEAR)
+		FunnelService.reach(FunnelService.solo_clear_with(_run.theme_id))
 	var reached := SoloProgress.record(uid, _run)
 	if _run.over:
 		SoloProgress.end_run(uid, _run, "")

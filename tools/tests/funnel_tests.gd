@@ -83,6 +83,7 @@ func run(assert_true: Callable) -> void:
 	)
 	_check_ranked_wait_first_only(tree)
 	_check_first_solo_battle_only()
+	_check_solo_floor_and_theme_keys()
 	_check_tutorial_skip_first_only()
 
 	_check_existing_player_excluded()
@@ -130,6 +131,21 @@ func _check_first_solo_battle_only() -> void:
 	_assert.call(
 		not FunnelService.has_reached(FunnelService.SOLO_B1_WIN),
 		"a later expedition's first floor should not be counted"
+	)
+
+
+## 3段目のキーは段ごとに数える前と同じ名前のまま(日をまたいで同じ段を比べるため)。踏破は作戦ごとに別に数える。
+func _check_solo_floor_and_theme_keys() -> void:
+	_assert.call(
+		FunnelService.solo_floor(3) == "solo_floor3", "the third floor key should keep its old name"
+	)
+	FunnelService.reach(FunnelService.solo_clear_with("rush"))
+	_assert.call(
+		(
+			FunnelService.has_reached(FunnelService.solo_clear_with("rush"))
+			and not FunnelService.has_reached(FunnelService.solo_clear_with("heavy"))
+		),
+		"a clear should be counted per strategy"
 	)
 
 

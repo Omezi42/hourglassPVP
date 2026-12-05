@@ -85,10 +85,15 @@ FUNNEL_STEPS = [
     ("solo_b1_quit", "遠征の1戦目の途中で抜けた"),
     ("solo_win", "遠征で1勝した"),
     ("solo_floor3", "遠征の3段目に着いた"),
+    ("solo_floor4", "遠征の4段目に着いた"),
+    ("solo_floor5", "遠征の5段目に着いた"),
+    ("solo_floor6", "遠征の6段目(最終戦)に着いた"),
     ("solo_clear", "遠征を踏破した"),
     ("solo_again", "2回目の遠征を始めた"),
     ("return", "別の日に来た"),
 ]
+# 作戦ごとの踏破(funnel_service.gd の SOLO_CLEAR_FORMAT と同じ)。
+SOLO_CLEAR_PREFIX = "solo_clear_"
 TUTORIAL_SCRIPT = ROOT / "resources" / "tutorial" / "tutorial_script.tres"
 TUTORIAL_STEP_KEY = "tutorial_%02d"
 TUTORIAL_SKIP_KEY = "tutorial_skip_%02d"
@@ -248,6 +253,19 @@ def ratio_table(totals, steps, base_key, base_label):
     return lines
 
 
+def solo_clear_table(totals):
+    themes = sorted(
+        (key[len(SOLO_CLEAR_PREFIX):], count)
+        for key, count in totals.items()
+        if key.startswith(SOLO_CLEAR_PREFIX)
+    )
+    if not themes:
+        return ["(まだありません)"]
+    lines = ["| 作戦 | 踏破 |", "|---|---|"]
+    lines += ["| %s | %d |" % (theme, count) for theme, count in themes]
+    return lines
+
+
 def tutorial_table(totals):
     """手順ごとに、入った人数(始めた人に対する割合)と、その手順で飛ばした人数を出す。"""
     lines = [
@@ -294,6 +312,8 @@ def funnel_report(fields, within_days):
     lines += tutorial_table(totals)
     lines += ["", "## ランクマッチの最初の待機", ""]
     lines += ratio_table(totals, RANKED_STEPS, "ranked_wait", "待機を始めた人")
+    lines += ["", "## 作戦ごとの踏破(その作戦で初めて踏破した端末の数)", ""]
+    lines += solo_clear_table(totals)
     sites = dict(
         (site, sum_days(days, within_days)[0])
         for site, days in sorted(fields.get("portals", {}).items())

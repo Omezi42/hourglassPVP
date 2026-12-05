@@ -23,8 +23,11 @@ const DAILY_PUZZLE := "daily_puzzle"
 ## ソロモードの遠征(GameDesign.md 27章)。
 const SOLO_START := "solo_start"
 const SOLO_WIN := "solo_win"
-const SOLO_FLOOR3 := "solo_floor3"
+## 遠征の3段目から先の段(`solo_floor()` で段の番号を付ける)。
+const SOLO_FLOOR_FORMAT := "solo_floor%d"
 const SOLO_CLEAR := "solo_clear"
+## 作戦ごとの踏破(`solo_clear_with()` で作戦のidを付ける)。
+const SOLO_CLEAR_FORMAT := "solo_clear_%s"
 const SOLO_AGAIN := "solo_again"
 ## 最初の遠征の1段目(`reach_first_solo_battle()` で立てる)。
 const SOLO_B1_START := "solo_b1_start"
@@ -183,6 +186,14 @@ static func tutorial_done(index: int) -> String:
 
 static func tutorial_skip_at(index: int) -> String:
 	return TUTORIAL_SKIP_STEP_FORMAT % index
+
+
+static func solo_floor(number: int) -> String:
+	return SOLO_FLOOR_FORMAT % number
+
+
+static func solo_clear_with(theme_id: String) -> String:
+	return SOLO_CLEAR_FORMAT % theme_id
 
 
 static func ranked_wait_after(seconds: int) -> String:
