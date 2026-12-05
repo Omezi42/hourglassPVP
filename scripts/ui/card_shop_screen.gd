@@ -28,7 +28,8 @@ const MESSAGE_FONT_SIZE := UiPalette.T_BODY
 ## 縦画面(GameDesign.md 9章「縦画面」)。品種のタブを上に3列で並べ、その下の一覧と詳細を切り替えて1つずつ出す
 ## (3つを並べる幅が無いため)。一覧と詳細はパネルごと拡大して置く。
 const PORTRAIT_SWITCH := ["一覧", "詳細"]
-const PORTRAIT_SWITCH_WIDTH := 200.0
+## 切り替えは残高の札の残りの幅を2つで分ける。桁が増えて札が伸びても行からはみ出さないよう、下限だけ決める。
+const PORTRAIT_SWITCH_MIN_WIDTH := 110.0
 const PORTRAIT_KIND_COLUMNS := 3
 const PORTRAIT_KIND_HEIGHT := 84.0
 const PORTRAIT_GAP := 12.0
@@ -37,7 +38,8 @@ const PORTRAIT_LIST_ZOOM := 1.6
 const PORTRAIT_ICON_COLUMNS := 3
 const PORTRAIT_MESSAGE_HEIGHT := 48.0
 const PORTRAIT_MESSAGE_FONT_SIZE := 24
-const PORTRAIT_CHIP_SCALE := 1.4
+## 縦の残高の札の高さ。切り替えのボタン(72px)より低くし、押せない札だと分かるようにして行の幅を空ける。
+const PORTRAIT_CHIP_HEIGHT := 56.0
 
 ## タブの並び(対局への効き目が大きい順。GameDesign.md 21章)。
 const KINDS: Array[Dictionary] = [
@@ -367,8 +369,13 @@ func _build() -> void:
 	header.set_title("ショップ")
 	header.back_pressed.connect(func() -> void: back_pressed.emit())
 	_switch = PortraitTabs.make(
-		header, PORTRAIT_SWITCH, PORTRAIT_SWITCH_WIDTH, func(i: int) -> void: _select_view(i == 1)
+		header,
+		PORTRAIT_SWITCH,
+		PORTRAIT_SWITCH_MIN_WIDTH,
+		func(i: int) -> void: _select_view(i == 1)
 	)
+	for tab in _switch:
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# 残高はここでの購入で必ず動くため、ヘッダーの主アクションの位置へ常時出す
 	# (GameDesign.md 21章)。押すものではないのでボタンにはしない。
 	_dust = CurrencyChip.new()
@@ -393,10 +400,15 @@ func _build() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	TouchScroll.enable(_scroll)
 	grid_panel.add_child(_scroll)
+	# 無料の札がタイルの上辺から張り出すぶん、先頭の行の上を空ける(スクロールの縁で切れないように)。
+	var top_room := MarginContainer.new()
+	top_room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_room.add_theme_constant_override("margin_top", ceili(ShopItemTile.FREE_TAG_OVERHANG))
+	_scroll.add_child(top_room)
 	_grid = GridContainer.new()
 	_grid.add_theme_constant_override("h_separation", GRID_SEPARATION)
 	_grid.add_theme_constant_override("v_separation", GRID_SEPARATION)
-	_scroll.add_child(_grid)
+	top_room.add_child(_grid)
 
 	_message = Label.new()
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -446,8 +458,7 @@ func apply_orientation(portrait: bool) -> void:
 	PortraitTabs.mark(_switch, int(_show_detail), portrait)
 	_header.apply_orientation(portrait)
 	for chip in [_balance, _dust]:
-		chip.scale_factor = PORTRAIT_CHIP_SCALE if portrait else 1.0
-		chip.height_override = ScreenHeader.PORTRAIT_ACTION_HEIGHT if portrait else 0.0
+		chip.height_override = PORTRAIT_CHIP_HEIGHT if portrait else 0.0
 	_layout()
 	_refresh()
 

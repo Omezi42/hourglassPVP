@@ -32,9 +32,13 @@ const OWNED_CHECK_SIZE := 9.0
 const ICON_SEAL_RATIO := 0.4
 ## 選択枠(水色の線)。角はタイル自身の角丸に、太さは面の縁に合わせる(小さなタイルで枠だけ太く見せない)。
 const SELECT_INSET := 2.0
-## 「今日の無料 1パック」の札(右上)。
+## 「今日の無料 1パック」の札(右上)。タイルの上辺にまたがって貼り、弾の名前の行と重ならないようにする
+## (縦はタイルが細く、名前の横に札を置く幅が無い)。
 const FREE_TAG_TEXT := "今日の無料 1パック"
 const FREE_TAG_SIZE := Vector2(150, 28)
+## 札の高さのうち、タイルの上辺より上へ出す割合。
+const FREE_TAG_RISE := 0.4
+const FREE_TAG_OVERHANG := FREE_TAG_SIZE.y * FREE_TAG_RISE
 const FREE_TAG_FONT := UiPalette.T_SMALL
 ## 残高が足りない品の暗さ(GameDesign.md 21章「買えないことは品を暗くすることで示す」)。
 const UNAFFORDABLE_TONE := Color(0.62, 0.6, 0.58, 1.0)
@@ -138,11 +142,12 @@ func _draw() -> void:
 			ShopItemArt.card_set_row(self, art, id, _font)
 		ShopCatalog.Kind.PACK:
 			ShopItemArt.pack_summary(self, art, id, _font)
-			if free_today:
-				_draw_free_tag()
 	_draw_footer()
 	if selected:
 		_draw_select_ring()
+	# 札は上辺の選択枠をまたぐため、枠より後に描く。
+	if kind == ShopCatalog.Kind.PACK and free_today:
+		_draw_free_tag()
 
 
 func _draw_select_ring() -> void:
@@ -252,7 +257,6 @@ func _draw_price(baseline: float) -> void:
 func _draw_free_tag() -> void:
 	var inner := _inner_rect()
 	var rect := Rect2(
-		Vector2(inner.end.x - FREE_TAG_SIZE.x - TEXT_PAD, inner.position.y + TEXT_PAD),
-		FREE_TAG_SIZE
+		Vector2(inner.end.x - FREE_TAG_SIZE.x - TEXT_PAD, -FREE_TAG_OVERHANG), FREE_TAG_SIZE
 	)
 	UiKit.tag(get_canvas_item(), _font, rect, FREE_TAG_TEXT, FREE_TAG_FONT)

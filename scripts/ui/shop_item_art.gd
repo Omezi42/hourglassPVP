@@ -217,9 +217,6 @@ static func pack_summary(ci: CanvasItem, rect: Rect2, pack_id: String, font: Fon
 	for set_id in pack.set_ids:
 		if not CardSetLibrary.card_ids(set_id).is_empty():
 			lines.append(["・" + CardSetLibrary.display_name(set_id), UiPalette.IVORY])
-	var legends := legend_count(pack)
-	if legends > 0:
-		lines.append(["・レジェンド%d枚" % legends, UiPalette.RARITY_LEGEND])
 	var column_w := width * 0.5
 	y += UiPalette.S4
 	for i in lines.size():
@@ -232,6 +229,18 @@ static func pack_summary(ci: CanvasItem, rect: Rect2, pack_id: String, font: Fon
 			column_w,
 			UiPalette.T_SMALL,
 			lines[i][1]
+		)
+	# レジェンドの枚数はテーマの2列より長いため、最後に1行を丸ごと使う(縦の細いタイルで切れないように)。
+	var legends := legend_count(pack)
+	if legends > 0:
+		ci.draw_string(
+			font,
+			Vector2(left, y + PACK_LINE_STEP * (1 + ceili(lines.size() / 2.0))),
+			"・レジェンド%d枚" % legends,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			width,
+			UiPalette.T_SMALL,
+			UiPalette.RARITY_LEGEND
 		)
 
 
