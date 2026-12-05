@@ -6,6 +6,7 @@ extends RefCounted
 const SECONDS_PER_MINUTE := 60
 const MSEC_PER_SECOND := 1000
 const OTHERS_TEXT := "%s ・ ほかに %d人が待っています"
+const BUSY_TEXT := "%s ・ %s"
 
 
 ## 待機を始めた時刻(`Time.get_ticks_msec()`)からの経過秒。
@@ -17,8 +18,10 @@ static func clock(seconds: int) -> String:
 	return "%d:%02d" % [seconds / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE]
 
 
-## `others` は自分を除く待機人数。0人・読めていない(負)ときは時間だけにする。
-static func line(seconds: int, others: int) -> String:
-	if others <= 0:
+## `others` は自分を除く待機人数。0人・読めていない(負)ときは、`busy`(人が多い時間帯)があれば添え、無ければ時間だけにする。
+static func line(seconds: int, others: int, busy := "") -> String:
+	if others > 0:
+		return OTHERS_TEXT % [clock(seconds), others]
+	if busy.is_empty():
 		return clock(seconds)
-	return OTHERS_TEXT % [clock(seconds), others]
+	return BUSY_TEXT % [clock(seconds), busy]

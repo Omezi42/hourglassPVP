@@ -173,7 +173,11 @@
   `match_records/{id}` は create だけを、書き手が記録の `player_a` / `player_b` のどちらかで、かつ
   `matches/{id}` の対局者と一致するときに許す(update は不可。先着1件の `exists:false` は create として評価される)。
   `players/{uid}` は本人の書き込みでも `owned_titles` を変えられず(付与は `lab_admin.js` の Admin SDK)、
-  `login_id` は `login_id + "@" + FirebaseAuth.SYNTHETIC_EMAIL_DOMAIN` が認証トークンのメールと一致するときだけ書ける
+  `login_id` は `login_id + "@" + FirebaseAuth.SYNTHETIC_EMAIL_DOMAIN` が認証トークンのメールと一致するときだけ書ける。
+  `stats/{id}` は `funnel` / `global` / `play_time` の3つだけを作成・更新でき、削除は不可。更新で変えてよい項目は文書ごとに決め
+  (funnel=`days`・`portals`、play_time=`days`、global=`counts`・`cards`、どれも `updated_at` を含む)、日付・カードのキーを減らせない。
+  `global` の `counts.games` はちょうど1だけ増やす。ルールは入れ子のキーを順に確かめられないため、日ごとの数が1ずつ増えたかは見ない
+  `stats/` のルールは `tools/firestore_rules_test.js` をエミュレーター(demoプロジェクト)で回して確かめる(本番に触れない。check.sh には入れない)
 
 ---
 
@@ -307,6 +311,8 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
 
 **待機中の1行(`EmptyState` のヒント)は経過時間と待機人数**で、経過時間は `RankedWaitBanner` と同じ待機開始の時刻から、
 人数は `RankedMatchmakingQueue.count_waiting()`(自分を除く)を待機画面が見えている間だけ一定間隔で読む。
+ほかに待っている人がいないときは、`RankedBusyHours`(`scripts/net/ranked_busy_hours.gd`, static)が起動中に1度だけ読んだ
+`public_stats/ranked_hours`(10.21節)の時間帯を添える。読めない・`start_hour` が負なら何も添えない。
 砂が落ちる動きは `EmptyState` が巡回ドットと同じ条件で持ち、印が返る動きは待機画面だけが `EmptyState` へ指示する
 (返すのはこの画面だけの例外のため、`EmptyState` の既定にしない)。CPUボタンはヒントの直下、キャンセルはその下に置く。
 成立したら見出しを替えて1秒(帯の `FOUND_NOTICE_SECONDS` と同じ値)待ってから `matched` を発行する。

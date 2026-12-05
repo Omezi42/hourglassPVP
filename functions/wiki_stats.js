@@ -3,12 +3,21 @@
  * match_records を全件読み直し、誰でも読める public_stats/ へ書き出す。
  */
 
-const RECORD_FIELDS = ["build", "version", "kind", "winner", "end_reason", "turns", "deck_a", "deck_b"];
+const RECORD_FIELDS = [
+  "build", "version", "kind", "winner", "end_reason", "turns", "deck_a", "deck_b", "started_at",
+];
 const END_REASONS = ["hp", "surrender", "timeout", "draw"];
 const KINDS = ["ranked", "room"];
 // 記録はランクマッチ(と統合前のランダムマッチ)を "random" で持つ(Architecture.md 10.9節)。
 const KIND_ALIASES = {random: "ranked"};
 const BATCH_LIMIT = 400;
+// 待機画面に出す「人が多い時間帯」(GameDesign.md 11章)。
+const RANKED_HOURS_DAYS = 30;
+const RANKED_HOURS_SPAN = 2;
+const RANKED_HOURS_MIN_GAMES = 10;
+const JST_OFFSET_SECONDS = 9 * 3600;
+const SECONDS_PER_HOUR = 3600;
+const HOURS_PER_DAY = 24;
 
 function emptyKind() {
   const end = {};
@@ -66,9 +75,37 @@ function aggregate(records) {
   return {all, builds};
 }
 
+// 直近30日のランクマッチが最も多い連続2時間の始まり(日本時間の時)。局数が足りなければ -1。
+function rankedHours(records, nowSeconds) {
+  const since = nowSeconds - RANKED_HOURS_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR;
+  const hours = new Array(HOURS_PER_DAY).fill(0);
+  let games = 0;
+  for (const record of records) {
+    const kind = KIND_ALIASES[record.kind] || record.kind;
+    const started = Number(record.started_at) || 0;
+    if (kind !== "ranked" || started < since || started > nowSeconds) continue;
+    const hour = Math.floor((started + JST_OFFSET_SECONDS) / SECONDS_PER_HOUR) % HOURS_PER_DAY;
+    hours[hour] += 1;
+    games += 1;
+  }
+  if (games < RANKED_HOURS_MIN_GAMES) return {start_hour: -1, games};
+  let best = 0;
+  let bestCount = -1;
+  for (let start = 0; start < HOURS_PER_DAY; start += 1) {
+    let count = 0;
+    for (let i = 0; i < RANKED_HOURS_SPAN; i += 1) count += hours[(start + i) % HOURS_PER_DAY];
+    if (count > bestCount) {
+      best = start;
+      bestCount = count;
+    }
+  }
+  return {start_hour: best, games};
+}
+
 async function publishWikiStats(db) {
   const snapshot = await db.collection("match_records").select(...RECORD_FIELDS).get();
-  const {all, builds} = aggregate(snapshot.docs.map((doc) => doc.data()));
+  const records = snapshot.docs.map((doc) => doc.data());
+  const {all, builds} = aggregate(records);
   const updatedAt = Date.now() / 1000;
   const index = {
     updated_at: updatedAt,
@@ -78,7 +115,10 @@ async function publishWikiStats(db) {
         .sort((a, b) => b.build.localeCompare(a.build)),
   };
 
-  const writes = [["wiki_all", {...all, updated_at: updatedAt}]];
+  const writes = [
+    ["wiki_all", {...all, updated_at: updatedAt}],
+    ["ranked_hours", {...rankedHours(records, updatedAt), updated_at: updatedAt}],
+  ];
   for (const [build, entry] of builds) {
     writes.push([`wiki_b${build}`, {...entry.bucket, updated_at: updatedAt}]);
   }
@@ -94,4 +134,4 @@ async function publishWikiStats(db) {
   return index;
 }
 
-module.exports = {publishWikiStats, aggregate};
+module.exports = {publishWikiStats, aggregate, rankedHours};

@@ -117,10 +117,37 @@ service cloud.firestore {
         && record.player_b == game.player_b;
     }
 
-    // みんなの戦績の集計(同22章)。記録を書けた側だけが増分で更新する。
-    // 正しく増えているかは検証しない(クライアントを信頼する方針。11章)。
+    // みんなの戦績・通過数・1局の時間の集計(同22章)。決まった3つの文書だけを、消さず、日付・カードのキーを
+    // 減らさずに更新させる(集計を消されると次に直すものを決められなくなるため。11章の例外)。
+    // クライアントは文書全体を読み直して書くため、入れ子の日ごとの数が1ずつ増えたかはルールでは確かめられない。
+    // 戦績の対局数(counts.games)だけは1局ずつしか増やせない。
+    function statsFields(docId) {
+      return docId == 'funnel' ? ['days', 'portals', 'updated_at']
+        : docId == 'play_time' ? ['days', 'updated_at']
+        : ['counts', 'cards', 'updated_at'];
+    }
+
+    function statsKeysKept(next, prev, field) {
+      return !(field in prev) || next[field].keys().hasAll(prev[field].keys());
+    }
+
+    function statsKept(docId) {
+      let next = request.resource.data;
+      let prev = resource.data;
+      return next.diff(prev).affectedKeys().hasOnly(statsFields(docId))
+        && (docId == 'global'
+          ? statsKeysKept(next, prev, 'cards')
+            && next.counts.get('games', 0) == prev.get('counts', {}).get('games', 0) + 1
+          : statsKeysKept(next, prev, 'days')
+            && (docId != 'funnel' || statsKeysKept(next, prev, 'portals')));
+    }
+
     match /stats/{docId} {
-      allow read, write: if signedIn();
+      allow read: if signedIn();
+      allow create: if signedIn() && docId in ['funnel', 'global', 'play_time']
+        && request.resource.data.keys().hasOnly(statsFields(docId));
+      allow update: if signedIn() && docId in ['funnel', 'global', 'play_time'] && statsKept(docId);
+      allow delete: if false;
     }
 
     // 攻略サイトの公開用の集計(GameDesign.md 32章 / Architecture.md 10.21節)。

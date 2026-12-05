@@ -93,6 +93,14 @@ func _test_wait_line() -> void:
 	_assert.call(RankedWaitLine.line(42, 0) == "0:42", "0人なら時間だけにすること")
 	_assert.call(RankedWaitLine.line(42, -1) == "0:42", "人数が読めていなければ時間だけにすること")
 	_assert.call(RankedWaitLine.line(42, 3) == "0:42 ・ ほかに 3人が待っています", "待つ人がいれば人数を添えること")
+	var busy := RankedBusyHours.text_for(21)
+	_assert.call(busy == "人が多いのは21〜23時ごろ", "時間帯は始まりから2時間で書くこと")
+	_assert.call(RankedBusyHours.text_for(23) == "人が多いのは23〜1時ごろ", "0時をまたぐ時間帯は1時で閉じること")
+	_assert.call(RankedBusyHours.text_for(-1).is_empty(), "時間帯が無ければ何も出さないこと")
+	_assert.call(
+		RankedWaitLine.line(42, 0, busy) == "0:42 ・ 人が多いのは21〜23時ごろ", "ほかに待つ人がいなければ人が多い時間帯を添えること"
+	)
+	_assert.call(RankedWaitLine.line(42, 3, busy) == "0:42 ・ ほかに 3人が待っています", "待つ人がいれば時間帯より人数を出すこと")
 
 
 func _add_waiter(queue: MatchmakingQueue, uid: String, cpu: bool) -> void:

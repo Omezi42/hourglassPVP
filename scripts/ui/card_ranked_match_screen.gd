@@ -202,6 +202,7 @@ func begin_match() -> void:
 	_queue.join()
 	_poll_timer.start()
 	_refresh_others_waiting()
+	_refresh_busy_hours()
 	_wait_funnel.begin()
 	_browse_button.disabled = false
 	# 表彰式を読んでいる間にボタンが出ないよう、閉じてから出す
@@ -281,9 +282,11 @@ func _set_status(text: String, hint := "", clock := false) -> void:
 		_place_action_buttons()
 
 
-## 見出しの下の1行(「0:42」「0:42 ・ ほかに 2人が待っています」)。
+## 見出しの下の1行(「0:42」「0:42 ・ ほかに 2人が待っています」「0:42 ・ 人が多いのは21〜23時ごろ」)。
 func _wait_line() -> String:
-	return RankedWaitLine.line(RankedWaitLine.elapsed_seconds(started_msec), _others_waiting)
+	return RankedWaitLine.line(
+		RankedWaitLine.elapsed_seconds(started_msec), _others_waiting, RankedBusyHours.text()
+	)
 
 
 ## 見つかった後の1行。待機人数を添えず、経過時間だけを止めた値で出す。
@@ -300,6 +303,13 @@ func _refresh_others_waiting() -> void:
 		return
 	_others_waiting = count
 	if _clock_hint:
+		_empty_state.set_hint(_wait_line())
+
+
+## 人が多い時間帯は起動中に1度だけ読み、読めたら1行を描き直す。
+func _refresh_busy_hours() -> void:
+	await RankedBusyHours.fetch(NetSession.client)
+	if is_waiting() and _clock_hint:
 		_empty_state.set_hint(_wait_line())
 
 

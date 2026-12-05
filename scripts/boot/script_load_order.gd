@@ -231,6 +231,7 @@ const PATHS: Array[String] = [
 	"res://scripts/ui/card_season_ceremony_panel.gd",
 	"res://scripts/net/unityroom_ranking_client.gd",
 	"res://scripts/logic/rank_progress.gd",
+	"res://scripts/net/ranked_busy_hours.gd",
 	"res://scripts/ui/card_ranked_match_screen.gd",
 	"res://scripts/ui/rank_own_panel.gd",
 	"res://scripts/ui/card_rank_screen.gd",
