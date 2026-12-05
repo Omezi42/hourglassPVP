@@ -1453,73 +1453,119 @@
 		"date": "2026-12-08",
 		"kind": "puzzle",
 		"id": "73",
-		"label": "とどめ問題 #73"
+		"label": "とどめ問題 #73",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-08",
 		"kind": "card",
 		"id": "legacy",
-		"label": "レガシー"
+		"label": "レガシー",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-09",
 		"kind": "puzzle",
 		"id": "74",
-		"label": "とどめ問題 #74"
+		"label": "とどめ問題 #74",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-09",
 		"kind": "card",
 		"id": "bloom",
-		"label": "ブルーム"
+		"label": "ブルーム",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-10",
 		"kind": "puzzle",
 		"id": "75",
-		"label": "とどめ問題 #75"
+		"label": "とどめ問題 #75",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-10",
 		"kind": "card",
 		"id": "seed",
-		"label": "シード"
+		"label": "シード",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-11",
 		"kind": "puzzle",
 		"id": "76",
-		"label": "とどめ問題 #76"
+		"label": "とどめ問題 #76",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-11",
 		"kind": "card",
 		"id": "rewind",
-		"label": "巻き戻し"
+		"label": "巻き戻し",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-12",
 		"kind": "puzzle",
 		"id": "77",
-		"label": "とどめ問題 #77"
+		"label": "とどめ問題 #77",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-12",
 		"kind": "card",
 		"id": "goad",
-		"label": "揺さぶりの一手"
+		"label": "揺さぶりの一手",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-13",
 		"kind": "puzzle",
 		"id": "78",
-		"label": "とどめ問題 #78"
+		"label": "とどめ問題 #78",
+		"reserved": [
+			"x"
+		]
 	},
 	{
 		"date": "2026-12-13",
 		"kind": "card",
 		"id": "pinch",
-		"label": "ひとつまみ"
+		"label": "ひとつまみ",
+		"reserved": [
+			"x"
+		]
 	},
 	{
 		"date": "2026-12-14",
