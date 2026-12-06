@@ -10,6 +10,9 @@
 開始時刻 `started_at` も `matches/{id}` の `created_at`(対局が決まって作られた時刻)を写す。
 `analyze_matches.py` は `finished_at - started_at` の平均と中央値を出す(切断からの復帰で長く伸びた局があるため中央値も見る)。
 `--surrenders` は棋譜も取得し、`tools/replay_match_records.gd` を Godot で回して投了した時点の局面(HP・駒・手札・直近2手番に出たカード)を出す。棋譜は手札の位置しか持たないため局面はエンジンで並べ直すしかなく、**今のカードで再生する**ので、記録の最終HP・手数と合わない局は信用しない印を付ける。
+時間切れ(`end_reason` が `timeout`)の記録だけ、`MatchRecordService._build()` が `timeout_turn`(終局時の `turn_count`)と
+`timeout_hand`(負けた側の手札の枚数)を足す。`firestore.rules` は記録の中身を縛らないため、ルールの変更は要らない。
+`analyze_matches.py` は決着の要因の下に、その平均を出す。
 `started_at` を持たない記録は、`matches/{id}` が残っていればその `created_at` で補う(`matches` は30件で消えるため、補えるのは残っている間だけ)。
 対局画面へ棋譜の写しを持たせる案は採らない——オンライン対戦は自分の手しか手元に残しておらず、
 相手の手を含めた並びを正しく持つのは Firestore の側だけであるため。
@@ -75,7 +78,13 @@
 | `tutorial_skip_NN` | `tutorial_skip` と同時に `FunnelService.reach_tutorial_skip(index)` で立てる(NN は飛ばしたときの手順。端末で最初のスキップだけ数え、合計を `tutorial_skip` と揃える) |
 | `ranked_*` | `RankedWaitFunnel`(下記) |
 | `daily_puzzle` | `Main._on_puzzle_stage_selected()`(今日の1問を選んだとき) |
-| `solo_start` / `solo_again` | `CardSoloMapScreen._on_theme_chosen()`。`solo_start` を既に通っていれば `solo_again` |
+| `solo_start` / `solo_again` | `CardSoloMapScreen._on_theme_chosen()` が `FunnelService.reach_solo_departure()` を呼ぶ。`solo_start` を既に通っていれば `solo_again` |
+| `solo_start_depth<N>` | 同上。出発した深さ N(その端末で初めて出発した深さごと) |
+| `solo_again_same` / `solo_again_changed` | 同上。前回の出発の作戦を端末の控え(`last_solo_theme`)へ持ち、2回目以降の出発で比べる(その端末で最初の1回だけ) |
+| `solo_resume` | `CardSoloMapScreen.open()`。`open_in()` から開いた最初の1回で、`SoloProgress.load_run()` が遠征を返したとき(対局から戻っての開き直しは数えない) |
+| `ranked_matched_in_<秒>` / `ranked_matched_over` | `RankedWaitFunnel.end()`。成立のとき、待機を始めてからの秒数を `FunnelService.ranked_matched_band()` で帯へ変える |
+| `season_reward` | `RankProgress.ensure_current_season()` が月末報酬を渡せたとき(額が0より大きい) |
+| `match_end_cpu_lv<N>` / `match_end_cpu_set_<弾>` | `CardMatchOutcome.finish()`。誘導対局・練習ルールを除くCPU戦で、`FunnelService.reach_first_cpu_end()` が最初の1局だけ立てる(N は `CardCpuStrategy.Difficulty` の値。弾は `main_set_of()` が最多枚数の `set_id`) |
 | `solo_floor3`〜`solo_floor6` | `CardSoloMapScreen._on_destination_chosen()`。選ぶ段が3段目以降のとき、その段の番号で `FunnelService.solo_floor(n)` を立てる |
 | `solo_win` / `solo_clear` | `CardMatchSolo._settle()`(勝ったとき / 踏破したとき) |
 | `solo_clear_<作戦id>` | `solo_clear` と同時に `FunnelService.solo_clear_with(theme_id)` で立てる(作戦idは `SoloRun.theme_id`) |
@@ -90,7 +99,8 @@
 `CardRankedMatchScreen` が1つ持ち、キューへ参加した時点で `begin()` を呼ぶ。`ranked_wait` をまだ通っていない
 (=その端末の最初の待機)ときだけ追い始め、`RANKED_WAIT_SECONDS` の各秒数にタイマーで `ranked_wait_N` を立てる。
 成立(`ranked_matched`)・キャンセル(`ranked_cancel`)・通信失敗で `end()` し、以後のタイマーは番号で無効にする
-(`WaitingCpuOffer` の予約の取り消しと同じ流儀)。CPU戦のボタンは `ranked_cpu` を立てるだけで追跡は続ける。
+(`WaitingCpuOffer` の予約の取り消しと同じ流儀)。CPU戦のボタンは切り替えを覚えるだけで追跡は続け、
+**`end()` で1つだけ数える**(成立なら `ranked_matched` と秒数の帯、成立せずCPU戦へ切り替えていたら `ranked_cpu`、それ以外のキャンセルは `ranked_cancel`)。
 
 **配信先ごとの人数は `portals` の下に `{"itch": {"d20260926": {"launch": 1, ...}}}` の形で、`days` と同じ書き込みで
 足す。**配信先は `PortalInfo.site()` が返す(自前の起動部でなければ `unityroom`、起動部ならホスト名と参照元に

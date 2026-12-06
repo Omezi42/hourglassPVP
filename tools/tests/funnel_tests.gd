@@ -7,6 +7,7 @@ extends RefCounted
 ## 遠征の1戦目は最初の遠征の1段目だけを数えること、
 ## 誘導対局を飛ばした手順は最初のスキップだけを数えること。
 
+const FunnelKeysTests = preload("res://tools/tests/funnel_keys_tests.gd")
 const FakeClient = preload("res://tools/tests/fake_firestore_client.gd")
 const TEST_SAVE := "user://funnel_test.json"
 const TEST_UI_SAVE := "user://funnel_test_ui_state.json"
@@ -86,6 +87,7 @@ func run(assert_true: Callable) -> void:
 	_check_solo_floor_and_theme_keys()
 	_check_tutorial_skip_first_only()
 
+	FunnelKeysTests.new().run(_assert)
 	_check_existing_player_excluded()
 
 	client.queue_free()
@@ -102,9 +104,9 @@ func _check_ranked_wait_first_only(tree: SceneTree) -> void:
 		(
 			FunnelService.has_reached(FunnelService.RANKED_WAIT)
 			and FunnelService.has_reached(FunnelService.RANKED_CPU)
-			and FunnelService.has_reached(FunnelService.RANKED_CANCEL)
+			and not FunnelService.has_reached(FunnelService.RANKED_CANCEL)
 		),
-		"the first wait should be followed to its end"
+		"the first wait should end in exactly one of cpu / cancel / matched"
 	)
 	var second := RankedWaitFunnel.new(tree.root)
 	second.begin()

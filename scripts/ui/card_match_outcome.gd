@@ -39,6 +39,9 @@ func finish(kind: int, deck: Array) -> String:
 	FunnelService.reach(
 		FunnelService.MATCH_END if kind == CurrencyRules.MatchKind.CPU else FunnelService.ONLINE_END
 	)
+	var cpu: CardCpuStrategy = _screen._cpu as CardCpuStrategy
+	if kind == CurrencyRules.MatchKind.CPU and cpu != null and not _screen._tutorial.ran_this_match:
+		FunnelService.reach_first_cpu_end(cpu.difficulty, deck)
 	DailyMissionService.commit(uid, won, state.turn_count)
 	save_replay()
 	_submit_record(kind)

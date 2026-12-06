@@ -96,6 +96,8 @@ static func ensure_current_season(
 		# 報酬を渡せないまま段位を切り替えると、旧シーズンの報酬を受け取る機会が消える
 		if reward == REWARD_FAILED:
 			return none
+		if reward > 0:
+			FunnelService.reach(FunnelService.SEASON_REWARD)
 	for _attempt in range(RETRY):
 		var doc: Dictionary = await client.get_document_meta(AccountService.path(uid))
 		if not AccountService.read_succeeded(doc):

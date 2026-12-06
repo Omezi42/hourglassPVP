@@ -29,6 +29,13 @@ const SOLO_CLEAR := "solo_clear"
 ## 作戦ごとの踏破(`solo_clear_with()` で作戦のidを付ける)。
 const SOLO_CLEAR_FORMAT := "solo_clear_%s"
 const SOLO_AGAIN := "solo_again"
+## 出発した深さ(`solo_start_depth()` で深さを付ける)。
+const SOLO_START_DEPTH_FORMAT := "solo_start_depth%d"
+## 2回目以降の出発で、前回と同じ作戦を選んだか変えたか(その端末の最初の1回)。
+const SOLO_AGAIN_SAME := "solo_again_same"
+const SOLO_AGAIN_CHANGED := "solo_again_changed"
+## 中断した遠征を開き直した。
+const SOLO_RESUME := "solo_resume"
 ## 最初の遠征の1段目(`reach_first_solo_battle()` で立てる)。
 const SOLO_B1_START := "solo_b1_start"
 const SOLO_B1_WIN := "solo_b1_win"
@@ -48,11 +55,21 @@ const RANKED_WAIT_FORMAT := "ranked_wait_%d"
 const RANKED_CPU := "ranked_cpu"
 const RANKED_MATCHED := "ranked_matched"
 const RANKED_CANCEL := "ranked_cancel"
+## 人と当たるまでの秒数の帯(`ranked_matched_band()`)。`RANKED_WAIT_SECONDS` の秒数未満、最後より長ければ over。
+const RANKED_MATCHED_WITHIN_FORMAT := "ranked_matched_in_%d"
+const RANKED_MATCHED_OVER := "ranked_matched_over"
+## ランクの月末報酬を受け取った。
+const SEASON_REWARD := "season_reward"
+## CPU戦を終えたときの思考レベル / 自分のデッキの主な弾(`reach_first_cpu_end()` が最初の1局だけ立てる)。
+const MATCH_END_CPU_LEVEL_FORMAT := "match_end_cpu_lv%d"
+const MATCH_END_CPU_LEVEL_PREFIX := "match_end_cpu_lv"
+const MATCH_END_CPU_SET_FORMAT := "match_end_cpu_set_%s"
 
 const KEY_FIRST_DAY := "first_day"
 const KEY_SENT := "sent"
 const KEY_PENDING := "pending"
 const KEY_EXCLUDED := "excluded"
+const KEY_LAST_THEME := "last_solo_theme"
 
 const SAVE_PATH := "user://funnel.json"
 
@@ -99,6 +116,37 @@ static func reach_first_solo_battle(step: String, floor_index: int) -> void:
 	if not _enabled or floor_index != 0 or has_reached(SOLO_AGAIN):
 		return
 	reach(step)
+
+
+## 遠征の出発。初めてなら `solo_start`、2回目以降なら `solo_again` と、前回との作戦の同異を数える。
+## 深さは出発のたびに数える(その端末で初めて出発した深さだけが立つ)。
+static func reach_solo_departure(theme_id: String, depth: int) -> void:
+	if not _enabled:
+		return
+	_ensure_loaded()
+	if is_excluded():
+		return
+	var previous := str(_state.get(KEY_LAST_THEME, ""))
+	_state[KEY_LAST_THEME] = theme_id
+	_save()
+	if has_reached(SOLO_START):
+		var first_repeat := not has_reached(SOLO_AGAIN)
+		reach(SOLO_AGAIN)
+		if first_repeat and not previous.is_empty():
+			reach(SOLO_AGAIN_SAME if previous == theme_id else SOLO_AGAIN_CHANGED)
+	else:
+		reach(SOLO_START)
+	reach(solo_start_depth(depth))
+
+
+## CPU戦の思考レベルと自分のデッキの主な弾は、その端末で最初に終えた1局だけを数える(GameDesign.md 22章)。
+static func reach_first_cpu_end(level: int, deck: Array) -> void:
+	if not _enabled or has_reached_prefix(MATCH_END_CPU_LEVEL_PREFIX):
+		return
+	reach(cpu_end_level(level))
+	var set_id := main_set_of(deck)
+	if not set_id.is_empty():
+		reach(cpu_end_set(set_id))
 
 
 ## 飛ばした手順は端末で最初のスキップだけ数え、合計を `tutorial_skip` と揃える(GameDesign.md 22章)。
@@ -200,6 +248,43 @@ static func ranked_wait_after(seconds: int) -> String:
 	return RANKED_WAIT_FORMAT % seconds
 
 
+static func solo_start_depth(depth: int) -> String:
+	return SOLO_START_DEPTH_FORMAT % depth
+
+
+static func cpu_end_level(level: int) -> String:
+	return MATCH_END_CPU_LEVEL_FORMAT % level
+
+
+static func cpu_end_set(set_id: String) -> String:
+	return MATCH_END_CPU_SET_FORMAT % set_id
+
+
+## 人と当たるまでに待った秒数の帯のキー。
+static func ranked_matched_band(seconds: float) -> String:
+	for limit: int in RANKED_WAIT_SECONDS:
+		if seconds < limit:
+			return RANKED_MATCHED_WITHIN_FORMAT % limit
+	return RANKED_MATCHED_OVER
+
+
+## デッキ(`Array[CardData]`)で最も枚数の多い弾。同数なら id の小さいほう。弾を持たないカードだけなら空。
+static func main_set_of(deck: Array) -> String:
+	var counts: Dictionary = {}
+	for card: CardData in deck:
+		if card != null and not card.set_id.is_empty():
+			counts[card.set_id] = int(counts.get(card.set_id, 0)) + 1
+	var best := ""
+	for set_id: String in counts:
+		if (
+			best.is_empty()
+			or counts[set_id] > counts[best]
+			or (counts[set_id] == counts[best] and set_id < best)
+		):
+			best = set_id
+	return best
+
+
 ## Firestoreのフィールドパスで数字始まりを避けるため、先頭に英字を付ける。
 static func today_key() -> String:
 	var date := Time.get_date_dict_from_system()
@@ -219,6 +304,17 @@ static func is_excluded() -> bool:
 static func has_reached(step: String) -> bool:
 	_ensure_loaded()
 	return (_state.get(KEY_SENT, []) as Array).has(step) or pending().has(step)
+
+
+static func has_reached_prefix(prefix: String) -> bool:
+	_ensure_loaded()
+	for step: String in _state.get(KEY_SENT, []):
+		if step.begins_with(prefix):
+			return true
+	for step: String in pending():
+		if step.begins_with(prefix):
+			return true
+	return false
 
 
 ## テストが実データを触らずに動かすための差し替え。`path` を空にすると元へ戻す。

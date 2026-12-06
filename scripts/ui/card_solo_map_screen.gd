@@ -70,6 +70,8 @@ var _route_tween: Tween
 var _weekly := false
 var _week := ""
 var _weekly_board: SoloWeeklyBoard
+## 入口から開いた最初の `open()` か(対局から戻っての開き直しと分ける。再開の通過数用)。
+var _entering := false
 
 
 func _ready() -> void:
@@ -79,6 +81,7 @@ func _ready() -> void:
 ## いつもの遠征か週替わりの遠征かを決めて開く(ソロモードの選択モーダルから)。
 func open_in(weekly: bool) -> void:
 	_weekly = weekly
+	_entering = true
 	open()
 
 
@@ -89,6 +92,9 @@ func open() -> void:
 		_run = SoloProgress.weekly_run(_uid(), _week)
 	else:
 		_run = SoloProgress.load_run(_uid())
+		if _entering and _run != null:
+			FunnelService.reach(FunnelService.SOLO_RESUME)
+	_entering = false
 	_layout_departure()
 	_refresh()
 	if _run != null:
@@ -474,10 +480,7 @@ func _on_theme_chosen(theme_id: String) -> void:
 	rng.randomize()
 	_run = SoloRun.create(theme_id, _departure_depth, rng, _departure_boss)
 	_departure_themes = []
-	if FunnelService.has_reached(FunnelService.SOLO_START):
-		FunnelService.reach(FunnelService.SOLO_AGAIN)
-	else:
-		FunnelService.reach(FunnelService.SOLO_START)
+	FunnelService.reach_solo_departure(theme_id, _departure_depth)
 	SoloProgress.save_run(_uid(), _run)
 	_refresh()
 

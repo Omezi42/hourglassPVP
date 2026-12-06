@@ -55,6 +55,8 @@ SUMMARY_FIELDS = [
     "deck_b",
     "player_a",
     "player_b",
+    "timeout_turn",
+    "timeout_hand",
 ]
 END_REASON_LABELS = {
     "hp": "HPが0",
@@ -110,11 +112,25 @@ RANKED_STEPS = (
     [("ranked_wait", "待機を始めた")]
     + [("ranked_wait_%d" % s, "%d秒待った" % s) for s in RANKED_WAIT_SECONDS]
     + [
-        ("ranked_cpu", "CPU戦へ切り替えた"),
+        ("ranked_cpu", "CPU戦へ切り替えた(人と当たらず終えた)"),
         ("ranked_matched", "人と対戦が成立した"),
         ("ranked_cancel", "自分でやめた"),
     ]
+    + [("ranked_matched_in_%d" % s, "成立まで%d秒未満" % s) for s in RANKED_WAIT_SECONDS]
+    + [("ranked_matched_over", "成立まで%d秒以上" % RANKED_WAIT_SECONDS[-1])]
 )
+# 遠征の出発(funnel_service.gd のキーと同じ)。
+SOLO_DEPART_STEPS = [
+    ("solo_again_same", "2回目の遠征で前回と同じ作戦"),
+    ("solo_again_changed", "2回目の遠征で前回と別の作戦"),
+    ("solo_resume", "中断した遠征を再開した"),
+]
+SOLO_DEPTH_PREFIX = "solo_start_depth"
+# CPU戦を最初に終えたときの思考レベル(CardCpuStrategy.Difficulty の並び)と、デッキの主な弾。
+CPU_LEVEL_PREFIX = "match_end_cpu_lv"
+CPU_LEVEL_LABELS = {"0": "初級", "1": "中級", "2": "上級"}
+CPU_SET_PREFIX = "match_end_cpu_set_"
+SEASON_REWARD_KEY = "season_reward"
 # これに満たないカードは、勝率が偶然で大きく振れるため一覧から省く。
 MIN_CARD_SAMPLES = 5
 GODOT = os.environ.get("GODOT", "C:/Users/omezi/Documents/Godot_v4.6.2-stable_win64_console.exe")
@@ -268,6 +284,18 @@ def solo_clear_table(totals):
     return lines
 
 
+def prefixed_table(totals, prefix, head, label_of):
+    """キーの先頭が prefix のものを、見出し付きの表にする。無ければ「まだありません」。"""
+    rows = sorted(
+        (key[len(prefix):], count) for key, count in totals.items() if key.startswith(prefix)
+    )
+    if not rows:
+        return ["(まだありません)"]
+    lines = ["| %s | 端末数 |" % head, "|---|---|"]
+    lines += ["| %s | %d |" % (label_of(name), count) for name, count in rows]
+    return lines
+
+
 def tutorial_table(totals):
     """手順ごとに、入った人数(始めた人に対する割合)と、その手順で飛ばした人数を出す。"""
     lines = [
@@ -321,6 +349,15 @@ def funnel_report(fields, within_days):
     lines += ratio_table(totals, RANKED_STEPS, "ranked_wait", "待機を始めた人")
     lines += ["", "## 作戦ごとの踏破(その作戦で初めて踏破した端末の数)", ""]
     lines += solo_clear_table(totals)
+    lines += ["", "## 遠征の出発(深さ別・2回目以降・再開)", ""]
+    lines += prefixed_table(totals, SOLO_DEPTH_PREFIX, "出発した深さ", lambda n: "深さ%s" % n)
+    lines += [""] + ratio_table(totals, SOLO_DEPART_STEPS, "solo_again", "2回目の遠征を始めた人")
+    lines += ["", "## CPU戦を最初に終えたときの思考レベル", ""]
+    lines += prefixed_table(totals, CPU_LEVEL_PREFIX, "思考レベル", lambda n: CPU_LEVEL_LABELS.get(n, n))
+    lines += ["", "## CPU戦を最初に終えたときのデッキの主な弾", ""]
+    sets = set_display_names()
+    lines += prefixed_table(totals, CPU_SET_PREFIX, "主な弾", lambda n: sets.get(n, n))
+    lines += ["", "- ランクの月末報酬を受け取った端末: %d" % totals.get(SEASON_REWARD_KEY, 0)]
     sites = dict(
         (site, sum_days(days, within_days)[0])
         for site, days in sorted(fields.get("portals", {}).items())
@@ -497,6 +534,20 @@ def turn_band_line(records):
     return "- 手数の分布: " + " / ".join(parts)
 
 
+def timeout_line(records):
+    """時間切れで終わった局の、切れた手番の番号と、その時の手札の枚数の平均。"""
+    timed = [r for r in records if r.get("end_reason") == "timeout" and "timeout_turn" in r]
+    if not timed:
+        return "- 時間切れの内訳: (記録のある局がありません)"
+    turns = sum(int(r["timeout_turn"]) for r in timed)
+    hands = sum(int(r.get("timeout_hand", 0)) for r in timed)
+    return "- 時間切れの内訳(%d戦): 切れた手番 平均%.1f / そのときの手札 平均%.1f枚" % (
+        len(timed),
+        turns / len(timed),
+        hands / len(timed),
+    )
+
+
 def overview_lines(records):
     total = len(records)
     first_wins = sum(1 for r in records if r.get("winner") == "a")
@@ -518,6 +569,7 @@ def overview_lines(records):
         duration_line(records),
         "- 種別: " + " / ".join("%s %d戦" % (k, v) for k, v in kinds.most_common()),
         "- 決着の要因: " + reason_text,
+        timeout_line(records),
         "- ビルド: " + " / ".join("%s %d戦" % (k, v) for k, v in builds.most_common(5)),
         "",
     ]

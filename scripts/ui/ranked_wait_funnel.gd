@@ -7,6 +7,8 @@ var _host: Node
 var _active := false
 ## 待機が終わった後に残ったタイマーを無効にするための番号。
 var _serial := 0
+var _switched_to_cpu := false
+var _began_msec := 0
 
 
 func _init(host: Node) -> void:
@@ -17,23 +19,33 @@ func begin() -> void:
 	if _active or FunnelService.has_reached(FunnelService.RANKED_WAIT):
 		return
 	_active = true
+	_switched_to_cpu = false
+	_began_msec = Time.get_ticks_msec()
 	FunnelService.reach(FunnelService.RANKED_WAIT)
 	_count_seconds(_serial)
 
 
+## 切り替えは覚えておくだけで、数えるのは待機が終わったとき(下の `end()`)。
 func switched_to_cpu() -> void:
-	if _active:
-		FunnelService.reach(FunnelService.RANKED_CPU)
+	_switched_to_cpu = _active
 
 
-## `step` が空なら何も数えずに追跡だけを終える(通信の失敗など)。
+## 当たった / CPUへ / やめた のうち、終わり方に合う1つだけを数える。人と当たったら当たった、
+## CPU戦へ切り替えたあとに当たらないまま終えたらCPUへ。`step` が空で切り替えてもいなければ何も数えない(通信の失敗など)。
 func end(step: String = "") -> void:
 	if not _active:
 		return
 	_active = false
 	_serial += 1
-	if not step.is_empty():
-		FunnelService.reach(step)
+	var final := step
+	if _switched_to_cpu and step != FunnelService.RANKED_MATCHED:
+		final = FunnelService.RANKED_CPU
+	if final.is_empty():
+		return
+	FunnelService.reach(final)
+	if final == FunnelService.RANKED_MATCHED:
+		var waited := float(Time.get_ticks_msec() - _began_msec) / 1000.0
+		FunnelService.reach(FunnelService.ranked_matched_band(waited))
 
 
 func _count_seconds(serial: int) -> void:

@@ -67,7 +67,7 @@ static func kind_key(kind: int) -> String:
 
 
 static func _build(source: Dictionary, kind: int, state: MatchState) -> Dictionary:
-	return {
+	var record := {
 		"build": GameVersion.build_id(),
 		"version": GameVersion.version(),
 		"kind": kind_key(kind),
@@ -85,6 +85,11 @@ static func _build(source: Dictionary, kind: int, state: MatchState) -> Dictiona
 		"player_a": source.get("player_a", ""),
 		"player_b": source.get("player_b", ""),
 	}
+	if state.end_reason == MatchState.EndReason.TIMEOUT:
+		var timed_out := MatchState.other_side(state.winner)
+		record["timeout_turn"] = state.turn_count
+		record["timeout_hand"] = (state.hand.get(timed_out, []) as Array).size()
+	return record
 
 
 ## 集計を増分で更新する。`AccountService.grant()` と同じく updateTime を前提条件にし、
