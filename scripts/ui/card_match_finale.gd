@@ -92,7 +92,7 @@ func _try_start() -> void:
 		_screen.bar_for(side).play_shatter()
 	if not broken.is_empty():
 		SoundBank.play(SoundBank.Sfx.VESSEL_SHATTER)
-		var wait := HpVesselFx.SHATTER_DURATION + BREATH_SECONDS
+		var wait := HpVesselFx.shatter_seconds() + BREATH_SECONDS
 		await _screen.get_tree().create_timer(wait).timeout
 		if _screen.state != _state:
 			return

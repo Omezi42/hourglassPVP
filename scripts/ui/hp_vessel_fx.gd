@@ -83,11 +83,16 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## 砕けの実際の長さ。「演出を短く」(`ShortFx`)のときは縮む。
+static func shatter_seconds() -> float:
+	return SHATTER_DURATION * ShortFx.factor()
+
+
 func play_shatter() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_tween = create_tween()
-	_tween.tween_method(_set_shatter, 0.0, 1.0, SHATTER_DURATION)
+	_tween.tween_method(_set_shatter, 0.0, 1.0, shatter_seconds())
 
 
 func reset() -> void:
@@ -215,7 +220,7 @@ func _draw_shards(t: float) -> void:
 
 ## 破裂の瞬間、器が白く光って引く。
 func _draw_burst_flash(t: float) -> void:
-	var seconds := t * SHATTER_DURATION * (1.0 - BURST_AT)
+	var seconds := t * shatter_seconds() * (1.0 - BURST_AT)
 	var alpha := BURST_FLASH_ALPHA * (1.0 - clampf(seconds / BURST_FLASH_SECONDS, 0.0, 1.0))
 	if alpha <= 0.0:
 		return

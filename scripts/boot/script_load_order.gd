@@ -59,6 +59,7 @@ const PATHS: Array[String] = [
 	"res://scripts/ui/click_area.gd",
 	"res://scripts/ui/press_tracker.gd",
 	"res://scripts/ui/seal_mark_paint.gd",
+	"res://scripts/logic/short_fx.gd",
 	"res://scripts/ui/hp_vessel_fx.gd",
 	"res://scripts/logic/hourglass_live.gd",
 	"res://scripts/logic/text_size.gd",

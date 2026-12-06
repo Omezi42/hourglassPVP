@@ -31,13 +31,19 @@ const LINK_BUTTON_SIZE := Vector2(88, 88)
 const LINK_ROW_SEPARATION := 22
 ## 文字の大きさ「標準 / 大」(GameDesign.md 9章)。並びは `TextSize.is_large()` の false / true の順。
 const TEXT_SIZE_LABELS := ["標準", "大"]
+## 演出を短く(GameDesign.md 9章)。並びは `ShortFx.is_on()` の false / true の順。
+const SHORT_FX_CAPTION := "演出を短く"
+const SHORT_FX_LABELS := ["切", "入"]
 const TEXT_SIZE_BUTTON_SIZE := Vector2(110, 56)
 const ROW_CAPTION_FONT := UiPalette.T_LEAD
+## 選択の行の見出しの幅。ボタンの左端を行どうしでそろえる。
+const ROW_CAPTION_WIDTH := 160.0
 const DIM_ALPHA := 0.6
 const SELECTED_GROUP := CodedButton.PRIMARY_ACTION_GROUP
 const UNSELECTED_GROUP := "wide_text"
 
 var _text_size_buttons: Array[Button] = []
+var _short_fx_buttons: Array[Button] = []
 
 @onready var dim: ColorRect = $Dim
 @onready var sfx_slider: HSlider = $CenterBox/Panel/Margin/VBox/SfxRow/Slider
@@ -55,6 +61,7 @@ func _ready() -> void:
 	title_label.add_theme_font_size_override("font_size", UiPalette.T_HEAD)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_text_size_row()
+	_build_short_fx_row()
 	_build_link_row()
 	_sync_from_settings()
 	sfx_slider.value_changed.connect(_on_sfx_changed)
@@ -86,36 +93,53 @@ func _build_link_row() -> void:
 
 ## 音量の下に「文字の大きさ 標準 / 大」を挿す。窓口の列と同じくボタンの面をコードで決めるため、シーンに持たない。
 func _build_text_size_row() -> void:
+	_build_choice_row("文字の大きさ", TEXT_SIZE_LABELS, _text_size_buttons, _on_text_size_pressed)
+
+
+## 「演出を短く 切 / 入」を文字の大きさの下へ挿す。
+func _build_short_fx_row() -> void:
+	_build_choice_row(SHORT_FX_CAPTION, SHORT_FX_LABELS, _short_fx_buttons, _on_short_fx_pressed)
+
+
+## 見出しと2つの選択ボタンの行を、閉じるボタンの上へ挿す。右のボタンが「入」にあたる。
+func _build_choice_row(
+	caption_text: String, labels: Array, buttons: Array[Button], on_pressed: Callable
+) -> void:
 	var vbox := close_button.get_parent() as VBoxContainer
 	if vbox == null:
 		return
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", LINK_ROW_SEPARATION)
 	var caption := Label.new()
-	caption.text = "文字の大きさ"
+	caption.text = caption_text
 	caption.add_theme_font_size_override("font_size", ROW_CAPTION_FONT)
 	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption.custom_minimum_size.x = ROW_CAPTION_WIDTH
 	row.add_child(caption)
-	for i in TEXT_SIZE_LABELS.size():
-		var button := CodedButton.make(TEXT_SIZE_LABELS[i], TEXT_SIZE_BUTTON_SIZE)
-		button.pressed.connect(_on_text_size_pressed.bind(i == 1))
+	for i in labels.size():
+		var button := CodedButton.make(labels[i], TEXT_SIZE_BUTTON_SIZE)
+		button.pressed.connect(on_pressed.bind(i == 1))
 		row.add_child(button)
-		_text_size_buttons.append(button)
+		buttons.append(button)
 	vbox.add_child(row)
 	vbox.move_child(row, close_button.get_index())
 
 
 func _on_text_size_pressed(large: bool) -> void:
 	TextSize.set_large(large)
-	_refresh_text_size_buttons()
+	_refresh_choice_buttons(_text_size_buttons, TextSize.is_large())
 
 
-func _refresh_text_size_buttons() -> void:
-	for i in _text_size_buttons.size():
-		var active: bool = (i == 1) == TextSize.is_large()
-		CodedButton.apply_styles(
-			_text_size_buttons[i], SELECTED_GROUP if active else UNSELECTED_GROUP
-		)
+func _on_short_fx_pressed(on: bool) -> void:
+	ShortFx.set_on(on)
+	_refresh_choice_buttons(_short_fx_buttons, ShortFx.is_on())
+
+
+## 選んでいる側のボタンを主操作の面にする。
+func _refresh_choice_buttons(buttons: Array[Button], right_selected: bool) -> void:
+	for i in buttons.size():
+		var active: bool = (i == 1) == right_selected
+		CodedButton.apply_styles(buttons[i], SELECTED_GROUP if active else UNSELECTED_GROUP)
 
 
 func open() -> void:
@@ -146,7 +170,8 @@ func _sync_from_settings() -> void:
 	sfx_slider.value = roundi(SoundBank.get_sfx_volume() * 100.0)
 	bgm_slider.value = roundi(SoundBank.get_bgm_volume() * 100.0)
 	_refresh_value_labels()
-	_refresh_text_size_buttons()
+	_refresh_choice_buttons(_text_size_buttons, TextSize.is_large())
+	_refresh_choice_buttons(_short_fx_buttons, ShortFx.is_on())
 
 
 func _refresh_value_labels() -> void:

@@ -67,16 +67,17 @@ static func _place_bars(screen: Control, layout: CardMatchLayout) -> void:
 
 
 static func _place_rows(screen: Control, layout: CardMatchLayout) -> void:
+	var stat_text := layout.stat_text_factor()
 	for i in MatchState.BOARD_SIZE:
 		var foe: CardView = screen._foe_slots[i]
 		foe.position = layout.slot_position(true, i)
 		foe.base_scale = layout.piece_scale * CardMatchLayout.FOE_ROW_SCALE
-		foe.stat_scale = layout.stat_scale
+		foe.stat_scale = layout.stat_scale * stat_text
 		foe.label_scale = layout.label_scale
 		var own: CardView = screen._own_slots[i]
 		own.position = layout.slot_position(false, i)
 		own.base_scale = layout.piece_scale
-		own.stat_scale = layout.stat_scale
+		own.stat_scale = layout.stat_scale * stat_text
 		own.label_scale = layout.label_scale
 	for view in screen._hand_views:
 		view.base_scale = layout.hand_scale

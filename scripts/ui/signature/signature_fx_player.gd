@@ -29,8 +29,9 @@ func _ready() -> void:
 
 
 ## 尺の割合。短縮版は `CardView.play_land()` にも同じ割合を渡して着地を揃える。
+## 設定の「演出を短く」(`ShortFx`)が入っていれば、さらにその倍率を掛ける。
 static func rate(short: bool) -> float:
-	return SHORT_RATE if short else 1.0
+	return (SHORT_RATE if short else 1.0) * ShortFx.factor()
 
 
 func is_playing() -> bool:
@@ -50,8 +51,9 @@ func play(move: SignatureMove, short := false, short_sfx := -1) -> void:
 	_reached.fill(false)
 	# 対局画面の `silent`(能力の実演)。型は書かない(対局画面の輪を作らないため。Architecture.md 4.0.6節)。
 	var audible := not bool(get_parent().get("silent"))
-	_impact_sfx = short_sfx if short and audible else -1
-	if not short and move.sound() >= 0 and audible:
+	var sped_up := short or ShortFx.is_on()
+	_impact_sfx = short_sfx if sped_up and audible else -1
+	if not sped_up and move.sound() >= 0 and audible:
 		SoundBank.play(move.sound())
 	_tween = create_tween()
 	_tween.tween_method(_set_t, 0.0, move.duration(), move.duration() * rate(short))

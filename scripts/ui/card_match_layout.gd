@@ -25,6 +25,8 @@ const PORTRAIT_SIDE := 10.0
 const PORTRAIT_BAR_SCALE := 1.5
 const PORTRAIT_PIECE_SCALE := 0.88
 const PORTRAIT_STAT_SCALE := 1.4
+## 文字の大きさ「大」で場のバッジへ掛ける倍率。縦は既に1.4倍で、隣の駒のバッジと触れない上限。
+const PORTRAIT_STAT_LARGE_FACTOR := 1.1
 const PORTRAIT_HISTORY_SCALE := 1.3
 const PORTRAIT_HISTORY_TILES := 3
 const PORTRAIT_HAND_HEIGHT := 262.0
@@ -153,6 +155,13 @@ static func portrait_set() -> CardMatchLayout:
 	if _portrait == null:
 		_portrait = _make_portrait()
 	return _portrait
+
+
+## 文字の大きさ「大」のとき、場の攻撃力・体力のバッジへ掛ける倍率。
+func stat_text_factor() -> float:
+	if not TextSize.is_large():
+		return 1.0
+	return PORTRAIT_STAT_LARGE_FACTOR if portrait else TextSize.factor()
 
 
 ## 盤面の1枠の左上(縮める前の大きさ基準)。
