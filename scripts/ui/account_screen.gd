@@ -30,6 +30,9 @@ const ACCOUNT_BUTTON_SIZE := Vector2(220, 50)
 const PORTRAIT_GAP := 16.0
 const PORTRAIT_SMALL_FONT_SIZE := 16
 const PORTRAIT_BUTTON_SIZE := Vector2(208, 52)
+## 縦の見本の高さ。名札の帯とマットの縁が見える分だけにして、下の見た目の一覧へ高さを回す
+## (見た目は見本を見ながら選ぶため、一覧が1段も収まらないと選べない)。
+const PORTRAIT_PREVIEW_HEIGHT := 100
 ## 選んでから保存するまでの待ち。続けて選び直したときに書き込みを重ねない。
 const SAVE_DELAY := 0.5
 
@@ -95,7 +98,8 @@ func refresh() -> void:
 	var ok: bool = await NetSession.sign_in()
 	_set_busy(false)
 	if not ok:
-		_set_message("接続できませんでした(%s)。オフラインのままでも遊べます。" % NetSession.last_error, ERROR_COLOR)
+		var reason := "(%s)" % NetSession.last_error if not NetSession.last_error.is_empty() else ""
+		_set_message("接続できませんでした%s。オフラインのままでも遊べます。" % reason, ERROR_COLOR)
 	else:
 		_set_message("", UiPalette.MUTED)
 	_load_from_account()
@@ -285,6 +289,7 @@ func apply_orientation(portrait: bool) -> void:
 		label.add_theme_font_size_override(
 			"font_size", PORTRAIT_SMALL_FONT_SIZE if portrait else SMALL_FONT_SIZE
 		)
+	_preview.custom_minimum_size.y = PORTRAIT_PREVIEW_HEIGHT if portrait else PREVIEW_HEIGHT
 	for button in _account_buttons:
 		var landscape: Vector2 = button.get_meta("landscape_size")
 		button.custom_minimum_size = PORTRAIT_BUTTON_SIZE if portrait else landscape

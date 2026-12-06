@@ -66,6 +66,10 @@ func set_portrait(portrait: bool) -> void:
 	_tab_row.add_theme_constant_override("separation", PORTRAIT_TAB_GAP if portrait else TAB_GAP)
 	for button in _tab_buttons:
 		button.custom_minimum_size = PORTRAIT_TAB_SIZE if portrait else TAB_SIZE
+		# 縦は行の幅を4つで分ける(「プレイマット」が最小の幅では面の縁に触れるため)。
+		button.size_flags_horizontal = (
+			Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_SHRINK_BEGIN
+		)
 	_icon_grid.columns = PORTRAIT_ICON_COLUMNS if portrait else ICON_COLUMNS
 	_mat_grid.columns = PORTRAIT_MAT_COLUMNS if portrait else MAT_COLUMNS
 	_emote_page.set_portrait(portrait)
@@ -75,9 +79,10 @@ func select_tab(index: int) -> void:
 	for i in _tab_buttons.size():
 		var active := i == index
 		_tab_buttons[i].set_pressed_no_signal(active)
-		var color := UiPalette.SAND if active else UiPalette.IVORY
-		for slot in ["font_color", "font_pressed_color", "font_hover_pressed_color"]:
-			_tab_buttons[i].add_theme_color_override(slot, color)
+		# 選んでいるタブは真鍮の面(ショップ・図鑑の切り替えと同じ。文字の色だけでは選んだと読み取りにくい)。
+		CodedButton.apply_styles(
+			_tab_buttons[i], CodedButton.PRIMARY_ACTION_GROUP if active else CodedButton.WIDE_GROUP
+		)
 		_pages[i].visible = active
 
 
