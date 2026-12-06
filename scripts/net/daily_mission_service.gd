@@ -11,6 +11,7 @@ extends RefCounted
 const SAVE_PATH := "user://daily_missions.json"
 ## 日付の境目は日本時間の0時(GameDesign.md 23章)。
 const JST_OFFSET_SECONDS := 9 * 3600
+const SECONDS_PER_DAY := 24 * 3600
 ## 報酬の対象になる最低の手数。開始直後に投げ捨てて回すのを防ぐ(GameDesign.md 15章と同じ線)。
 const MIN_MOVES := CurrencyRules.MIN_MOVES
 
@@ -27,6 +28,21 @@ static func today() -> String:
 		Time.get_unix_time_from_system() + JST_OFFSET_SECONDS
 	)
 	return "%04d-%02d-%02d" % [t["year"], t["month"], t["day"]]
+
+
+## 日本時間の「明日」(`YYYY-MM-DD`)。
+static func tomorrow() -> String:
+	var t := Time.get_datetime_dict_from_unix_time(
+		Time.get_unix_time_from_system() + JST_OFFSET_SECONDS + SECONDS_PER_DAY
+	)
+	return "%04d-%02d-%02d" % [t["year"], t["month"], t["day"]]
+
+
+## 明日のミッションのうち、予告する1件(提示する3つの先頭)。`{"text":, "reward":}`。
+## **選び方は日付から決まる**ため、今日のうちに分かる。空なら予告しない。
+static func tomorrow_preview() -> Dictionary:
+	var ids := _pick(tomorrow())
+	return DailyMissionData.find(str(ids[0])) if not ids.is_empty() else {}
 
 
 ## 今日のミッション3件。`{"id":, "text":, "goal":, "reward":, "progress":, "claimed":}`。

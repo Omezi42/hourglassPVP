@@ -58,6 +58,7 @@ var _notice_panel: NoticeBoardPanel
 var _mission_panel: DailyMissionPanel
 var _learn_menu: LearnMenu
 var _welcome_panel: WelcomeDaysPanel
+var _sunaeru_hint: HomeSunaeruHint
 var _welcome_checking := false
 ## 日曜イベント(GameDesign.md 15章・25章)の表示。通常時は空文字で隠れる。
 var _sunday_banner: Label
@@ -298,6 +299,8 @@ func apply_orientation(portrait: bool) -> void:
 	battle_tab.apply_orientation(portrait)
 	deck_tab.apply_orientation(portrait)
 	_learn_menu.apply_orientation(portrait)
+	if _sunaeru_hint != null and is_instance_valid(_sunaeru_hint):
+		_sunaeru_hint.apply_orientation(portrait)
 
 
 ## 縦では知らせをヘッダーから外し、その下の行へ置く。横はアカウント帯の中(残高の右)。
@@ -513,6 +516,17 @@ func offer_welcome_days() -> void:
 	else:
 		move_child(_welcome_panel, get_child_count() - 1)
 	_welcome_panel.open()
+
+
+## 誘導対局を飛ばして初めてホームへ来た人へ、すなえるが練習の入口(ルールブック)を示す(GameDesign.md 18章)。
+## 1回きり(出すかどうかは `Main` が決める)。ルールブックを開く・吹き出しを押す・ほかへ移ると消える。
+func offer_sunaeru_hint() -> void:
+	if _sunaeru_hint != null and is_instance_valid(_sunaeru_hint):
+		return
+	_sunaeru_hint = HomeSunaeruHint.new(_rulebook_button)
+	add_child(_sunaeru_hint)
+	_sunaeru_hint.show_hint(_portrait)
+	_rulebook_button.pressed.connect(_sunaeru_hint.dismiss, CONNECT_ONE_SHOT)
 
 
 func _on_welcome_reward_claimed(from_rect: Rect2, _amount: int) -> void:

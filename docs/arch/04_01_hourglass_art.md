@@ -132,6 +132,9 @@ pckから除外した後も true を返すことがあり、有無の判定に�
 | `TutorialMoves`(`scripts/logic/tutorial_moves.gd`) | 台本の1手を盤面の実際の駒・手札へ結びつける。台本の参照名 → `CardInstance` の表(`CardMatchTutorial._refs` と共有)から、CPUの手(`cpu_action()`)・関門の判定(`allows_*()`)・出来事が台本の手の達成か(`played_unit()` / `matches_*()`)を答える。進行は持たない。`watch()` のたびに作り直す |
 | `TutorialCpuStrategy`(`scripts/logic/tutorial_cpu_strategy.gd`) | `CardCpuStrategy`を継承するが貪欲法は呼ばず、`CardMatchTutorial.cpu_action()`へ委譲するだけの台本用の代役 |
 | `SunaeruPortrait`(`scripts/ui/sunaeru_portrait.gd`) | 指示の帯の左端に置くすなえるの立ち絵。**絵を持つだけのノード**にし、何を言うかは `CardMatchTutorial` が持つ |
+| `HomeSunaeruHint`(`scripts/ui/home_sunaeru_hint.gd`) | 誘導対局を飛ばした人の最初のホームに出す吹き出し(立ち絵 + 1行)。指す先(ルールブックのボタン)の真下へ置き、三角の先端を `ShapePaint` で描く。`HomeScreen.offer_sunaeru_hint()` が作り、出すかどうかは `Main._show_only()` が「ホームを開く前の `UiState.has_seen_home()` が偽で `has_done_tutorial()` も偽」から決める(別の控えは持たない)。ルールブックの押下・吹き出しの押下・ホームが隠れたときに消える |
+
+**誘導対局の結果パネルの出口。**`CardMatchResult` が誘導対局のときだけ「ログ」「ホームへ」を隠し、主ボタンを `expedition_pressed` にする。`CardMatchBuild` が `CardMatchScreen.expedition_pressed` へ中継し、`Main._on_tutorial_expedition_requested()` が対局を捨てて `UiState.mark_home_seen()` のうえ `solo_map_screen.open_in(false)` を出す。誘導対局へ入った日(`UiState.first_play_date()`)は `Main._on_title_start_requested()` が初回だけ控える。
 
 **指示は「文」だけでなく「いま触るもの」も示す**(GameDesign.md 18章)。`CardMatchTutorial`
 は `watch()` で対局画面そのものを受け取り、段階ごとの対象(出せる手札 / ターン終了ボタン /

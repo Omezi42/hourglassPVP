@@ -8,6 +8,10 @@ extends Control
 
 signal back_pressed
 signal matchmaking_pressed
+## 誘導対局の結果パネルの「遠征へ」(GameDesign.md 18章)。
+signal expedition_pressed
+## 初めてのCPU戦の敗北で出す、ルール画面への導線(GameDesign.md 9章)。
+signal rules_pressed
 
 var state: MatchState
 ## 自分の側。CPU戦・オンラインでは固定する。

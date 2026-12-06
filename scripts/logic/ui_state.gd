@@ -10,6 +10,7 @@ const SAVE_PATH := "user://ui_state.json"
 const KEY_HOME_SEEN := "home_seen"
 const KEY_TUTORIAL_DONE := "tutorial_done"
 const KEY_DECK_AS_LIST := "deck_as_list"
+const KEY_FIRST_PLAY_DATE := "first_play_date"
 
 static var _save_path := SAVE_PATH
 static var _loaded := false
@@ -41,6 +42,21 @@ static func mark_tutorial_done() -> void:
 	if _state.get(KEY_TUTORIAL_DONE, false):
 		return
 	_state[KEY_TUTORIAL_DONE] = true
+	_save()
+
+
+## この端末で初めて遊んだ日(日本時間の `YYYY-MM-DD`。空なら控えが無い)。誘導対局へ入った日を控える
+## (GameDesign.md 18章)。以前から遊んでいた端末には控えが無く、「初日」の案内は出ない。
+static func first_play_date() -> String:
+	_ensure_loaded()
+	return str(_state.get(KEY_FIRST_PLAY_DATE, ""))
+
+
+static func mark_first_play_date(date: String) -> void:
+	_ensure_loaded()
+	if not str(_state.get(KEY_FIRST_PLAY_DATE, "")).is_empty():
+		return
+	_state[KEY_FIRST_PLAY_DATE] = date
 	_save()
 
 

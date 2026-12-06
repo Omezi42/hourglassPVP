@@ -39,3 +39,5 @@
 7日目のアイコンは `AccountService.unlock_icon()`(既に持っていれば何もしない)。
 日付の境目は `DailyMissionService.today()`(日本時間)を使う。
 CPU戦の結果パネルの1行は `WelcomeDays.tomorrow_line()` が返し、空文字なら出さない。
+初日の予告は `CardMatchOutcome.tomorrow_mission_line()`(`UiState.first_play_date()` が今日のときだけ。控えが無ければ空)が返し、`DailyMissionService.tomorrow_preview()`(`_pick(tomorrow())` の先頭)から組む。
+`CardMatchOutcome.finish()` が上の行に続けて結果パネルの文字列へ足す(行の数は `CardMatchResult.LINE_COUNT`)。

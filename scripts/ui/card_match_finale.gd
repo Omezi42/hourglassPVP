@@ -127,5 +127,6 @@ func _show_close() -> void:
 				_reward,
 				can_rematch,
 				is_tutorial,
-				can_matchmaking
+				can_matchmaking,
+				_screen._outcome.rules_hint
 			)

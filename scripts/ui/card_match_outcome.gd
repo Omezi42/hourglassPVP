@@ -10,6 +10,12 @@ const PRACTICE_LINE := "練習ルールのため、報酬と戦績の対象外"
 ## 最後の手が送り終わるのを待つ上限。届かないまま待ち続けないための保険。
 const SEND_WAIT_FRAMES := 600
 
+## 初日の結果パネルへ添える、明日のミッションの1行(GameDesign.md 23章)。
+const TOMORROW_MISSION_FORMAT := "明日のミッション ・ %s(%s %d)"
+
+## 直近の `finish()` が、結果パネルへ「ルール」への導線を出すべき局か(初めてのCPU戦の敗北。GameDesign.md 9章)。
+var rules_hint := false
+
 var _screen: Control
 
 
@@ -19,6 +25,7 @@ func _init(screen: Control) -> void:
 
 ## 結果パネルへ出す行(砂金。CPU戦ははじめの7日の明日のぶんを改行で続ける)を返し、リプレイと戦績を残す。
 func finish(kind: int, deck: Array) -> String:
+	rules_hint = false
 	var state: MatchState = _screen.state
 	if state.winner < 0:
 		return ""
@@ -28,8 +35,16 @@ func finish(kind: int, deck: Array) -> String:
 		FunnelService.reach(FunnelService.MATCH_END)
 		return PRACTICE_LINE
 	var uid := _uid()
+	var is_tutorial: bool = _screen._tutorial.ran_this_match
+	# 戦績へ入れる前に決める(入れたあとでは、いまの敗北が「前にも負けた」に数えられる)。
+	rules_hint = (
+		kind == CurrencyRules.MatchKind.CPU
+		and not won
+		and not is_tutorial
+		and _never_lost_to_cpu(uid)
+	)
 	# 誘導対局は台本どおりに指すだけで、成績ではない(GameDesign.md 19章)。
-	if not _screen._tutorial.ran_this_match:
+	if not is_tutorial:
 		MatchStats.record(uid, kind, won, state.turn_count, deck)
 		MatchStatsService.push(_screen._client, uid, kind, won, state.turn_count, deck)
 		if kind == CurrencyRules.MatchKind.CPU:
@@ -48,10 +63,32 @@ func finish(kind: int, deck: Array) -> String:
 	if kind == CurrencyRules.MatchKind.RANKED:
 		RankProgress.apply_result(_screen._client, _screen, uid, won, state.turn_count)
 	var reward := _grant(kind, won, state.turn_count, uid)
-	var tomorrow := WelcomeDays.tomorrow_line()
-	if kind == CurrencyRules.MatchKind.CPU and not tomorrow.is_empty():
-		reward = tomorrow if reward.is_empty() else "%s\n%s" % [reward, tomorrow]
+	if kind == CurrencyRules.MatchKind.CPU:
+		var extras: Array[String] = [WelcomeDays.tomorrow_line(), tomorrow_mission_line()]
+		for extra in extras:
+			if not extra.is_empty():
+				reward = extra if reward.is_empty() else "%s\n%s" % [reward, extra]
 	return reward
+
+
+## CPU戦で1度も負けていないか(これから記録する対局は含めない)。
+func _never_lost_to_cpu(uid: String) -> bool:
+	var totals := MatchStats.totals(uid, CurrencyRules.MatchKind.CPU)
+	return int(totals["games"]) <= int(totals["wins"])
+
+
+## その端末で初めて遊んだ日だけ、明日のミッションを1つ予告する。以前から遊んでいる端末には控えが無く、出さない。
+static func tomorrow_mission_line() -> String:
+	var first_day := UiState.first_play_date()
+	if first_day.is_empty() or first_day != DailyMissionService.today():
+		return ""
+	var mission := DailyMissionService.tomorrow_preview()
+	if mission.is_empty():
+		return ""
+	return (
+		TOMORROW_MISSION_FORMAT
+		% [mission["text"], CurrencyRules.CURRENCY_NAME, int(mission["reward"])]
+	)
 
 
 ## 分析用の記録(GameDesign.md 22章)。**オンライン対戦だけ**が対象で、CPU戦・

@@ -319,6 +319,7 @@ func _on_title_start_requested() -> void:
 	var first_visit := not UiState.has_seen_home()
 	if first_visit:
 		FunnelService.reach(FunnelService.TUTORIAL_START)
+		UiState.mark_first_play_date(DailyMissionService.today())
 	await title_screen.play_launch()
 	await _sand_transition.cover()
 	await warm_up()
@@ -429,6 +430,29 @@ func _on_matchmaking_requested() -> void:
 	_match_return_screen = home_screen
 	_show_only(card_ranked_match_screen)
 	card_ranked_match_screen.begin_match()
+
+
+## 誘導対局の結果パネルの「遠征へ」(GameDesign.md 18章)。ホームを経ずに遠征の出発へ進む。
+## ホームを開いた扱いにして、ここで閉じても次の起動で誘導対局へ戻さない。
+func _on_tutorial_expedition_requested() -> void:
+	_match_screen().abandon_match()
+	UiState.mark_home_seen()
+	home_screen.reset_battle_tab()
+	_match_return_screen = home_screen
+	solo_map_screen.open_in(false)
+	_show_only(solo_map_screen)
+
+
+## 初めてのCPU戦の敗北の結果パネルから、ルール画面へ(GameDesign.md 9章)。戻る先はホーム。
+func _on_match_rules_requested() -> void:
+	_match_screen().abandon_match()
+	_match_return_screen = home_screen
+	home_screen.reset_battle_tab()
+	if waiting_cpu.finish() == card_ranked_match_screen:
+		card_ranked_match_screen.resume_waiting()
+	else:
+		card_ranked_match_screen.reset_after_match()
+	_on_rules_requested()
 
 
 func _on_account_requested(from_title: bool) -> void:
@@ -781,6 +805,8 @@ func _match_screen() -> Control:
 	card_match_screen = _add_screen((load(CARD_MATCH_SCREEN_SCRIPT) as GDScript).new())
 	card_match_screen.connect("back_pressed", _on_card_match_back)
 	card_match_screen.connect("matchmaking_pressed", _on_matchmaking_requested)
+	card_match_screen.connect("expedition_pressed", _on_tutorial_expedition_requested)
+	card_match_screen.connect("rules_pressed", _on_match_rules_requested)
 	return card_match_screen
 
 
@@ -836,9 +862,13 @@ func _show_only(screen: Control, going_back: bool = false) -> void:
 	# `HomeScreen._ready()` は表示されなくても起動時に走るため、印は実際に出した時点で立てる。
 	# 通過数の「ホーム」も同じ時点で数える(誘導対局を終えて初めてホームへ来た人を含めるため)。
 	if screen == home_screen:
+		var first_home := not UiState.has_seen_home()
 		UiState.mark_home_seen()
 		FunnelService.reach(FunnelService.HOME)
 		home_screen.offer_welcome_days()
+		# 誘導対局を飛ばして初めてホームへ来た人にだけ、すなえるが練習の入口を示す(GameDesign.md 18章)。
+		if first_home and not UiState.has_done_tutorial():
+			home_screen.offer_sunaeru_hint()
 
 	for s in _screens:
 		if s != previous and s != screen:

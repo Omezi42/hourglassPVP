@@ -178,6 +178,8 @@ static func overlays(screen: Control) -> void:
 	screen._result.home_pressed.connect(func() -> void: screen.back_pressed.emit())
 	screen._result.rematch_pressed.connect(screen._cpu_ctl.rematch)
 	screen._result.matchmaking_pressed.connect(func() -> void: screen.matchmaking_pressed.emit())
+	screen._result.expedition_pressed.connect(func() -> void: screen.expedition_pressed.emit())
+	screen._result.rules_pressed.connect(func() -> void: screen.rules_pressed.emit())
 	screen._result.log_pressed.connect(func() -> void: screen._log.set_open(true))
 	screen.add_child(screen._result)
 	screen._log = CardMatchLog.new()

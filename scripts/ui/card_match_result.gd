@@ -12,14 +12,24 @@ signal rematch_pressed
 signal matchmaking_pressed
 signal home_pressed
 signal log_pressed
+## 誘導対局の結果パネルの「遠征へ」(GameDesign.md 18章)。
+signal expedition_pressed
+## 初めてのCPU戦の敗北で出す「ルール」への導線(GameDesign.md 9章)。
+signal rules_pressed
 
 ## 内訳の行の役割。文字の大きさ(横 / 縦)・色・行の送り・縮めてよい下限を役割ごとに持つ。
 enum Role { HP, MOVES, REASON, GOLD, WELCOME }
 
-## ボタン3つ(「CPUともう1局」が最長)を枠の内側へ収める幅にする。高さは内訳の行数で決まる(`_arrange_lines()`)。
+## ボタン3つ(「再度マッチング」が最長)を枠の内側へ収める幅にする。高さは内訳の行数で決まる(`_arrange_lines()`)。
 const PANEL_WIDTH := 640.0
-## 内訳の行の数(HP・手数・決め手・砂金・はじめの7日)。
-const LINE_COUNT := 5
+## 内訳の行の数(HP・手数・決め手・砂金・はじめの7日・明日のミッション)。
+const LINE_COUNT := 6
+## 誘導対局の結果パネルの、唯一のボタン。
+const EXPEDITION_LABEL := "遠征へ"
+## 初めてのCPU戦の敗北で、内訳の下へ1行だけ出す導線。最適手や勝ち筋は書かない。
+const RULES_LINK_TEXT := "分からないところは「ルール」で読み返せます"
+const RULES_LINK_FONT := Vector2i(15, 17)
+const RULES_LINK_PITCH := 34.0
 ## 行の組み方。最後の行の下端から、ボタン列とその下の余白までがパネルの高さ。
 const LINE_START_Y := 112.0
 const REWARD_GAP := 10.0
@@ -78,6 +88,9 @@ var _panel: Control
 var _title: Label
 var _lines: Array[Label] = []
 var _rematch: Button
+var _log_button: Button
+var _home_button: Button
+var _rules_link: LinkButton
 var _buttons: Array[Button] = []
 var _button_row: HBoxContainer
 var _tween: Tween
@@ -92,6 +105,7 @@ var _line_y: Array[float] = []
 var _won := false
 var _neutral := false
 var _matchmaking_mode := false
+var _tutorial_mode := false
 var _reveal_elapsed := 0.0
 var _revealing := false
 var _flash := 0.0
@@ -127,8 +141,8 @@ func apply_layout(layout: CardMatchLayout) -> void:
 
 
 ## 勝敗を表示する。my_side が負なら「先手/後手の勝利」と第三者視点で書く。
-## 誘導対局だけ主/副を入れ替える(GameDesign.md 18章)。「CPUともう1局」を真鍮の主要ボタンへ
-## 昇格させ、「ホームへ」は既定の硝子のまま残す。
+## 誘導対局だけ次の一歩を「遠征へ」の1つに絞り、真鍮の主要ボタンにする(GameDesign.md 18章)。
+## `rules_hint` は初めてのCPU戦の敗北で、内訳の下に「ルール」への導線を出す(GameDesign.md 9章)。
 func show_for(
 	state: MatchState,
 	my_side: int,
@@ -136,11 +150,20 @@ func show_for(
 	reward: String = "",
 	can_rematch: bool = false,
 	is_tutorial: bool = false,
-	can_matchmaking: bool = false
+	can_matchmaking: bool = false,
+	rules_hint: bool = false
 ) -> void:
 	_matchmaking_mode = can_matchmaking
-	_rematch.visible = can_rematch or can_matchmaking
-	_rematch.text = ("再度マッチング" if can_matchmaking else ("CPUともう1局" if is_tutorial else "もう一度"))
+	_tutorial_mode = is_tutorial
+	_rematch.visible = can_rematch or can_matchmaking or is_tutorial
+	_rematch.text = (
+		"再度マッチング" if can_matchmaking else (EXPEDITION_LABEL if is_tutorial else "もう一度")
+	)
+	# 誘導対局は次の一歩を1つに絞る(GameDesign.md 18章)。
+	_log_button.visible = not is_tutorial
+	_home_button.visible = not is_tutorial
+	_rules_link.visible = rules_hint and not is_tutorial
+	_rules_link.modulate.a = 0.0
 	CodedButton.apply_styles(
 		_rematch,
 		(
@@ -235,6 +258,11 @@ func _process(delta: float) -> void:
 			label.modulate.a = t
 			label.position.y = _line_y[i] + (1.0 - t) * 10.0
 			last_needed = maxf(last_needed, start + LINE_FADE)
+		if _rules_link.visible:
+			var link_start: float = ENTRANCE_DURATION * 0.55 + float(_lines.size()) * LINE_STAGGER
+			var link_t: float = clampf((_reveal_elapsed - link_start) / LINE_FADE, 0.0, 1.0)
+			_rules_link.modulate.a = link_t
+			last_needed = maxf(last_needed, link_start + LINE_FADE)
 		var button_t := clampf((_reveal_elapsed - last_needed) / BUTTON_FADE, 0.0, 1.0)
 		_set_buttons_shown(button_t)
 		if button_t < 1.0:
@@ -257,6 +285,7 @@ func _set_buttons_shown(progress: float) -> void:
 	var filter := Control.MOUSE_FILTER_STOP if progress >= 1.0 else Control.MOUSE_FILTER_IGNORE
 	for button in _buttons:
 		button.mouse_filter = filter
+	_rules_link.mouse_filter = filter
 
 
 ## 行の大きさ・色・縦位置と、それに合わせたパネルの高さ・位置を決める。
@@ -294,6 +323,9 @@ func _arrange_lines() -> void:
 		_line_y.append(y)
 		label.position = Vector2(0, y)
 		y += pitch
+	if _rules_link.visible:
+		_place_rules_link(y, width)
+		y += RULES_LINK_PITCH
 	_panel_size = Vector2(
 		width, maxf(y + LINES_TO_BUTTONS + BUTTON_ROW_HEIGHT + BUTTON_ROW_BOTTOM, MIN_PANEL_HEIGHT)
 	)
@@ -306,6 +338,15 @@ func _arrange_lines() -> void:
 	_button_row.position = Vector2(0, _button_rest_y)
 	_button_row.size = Vector2(width, BUTTON_ROW_HEIGHT)
 	_panel.queue_redraw()
+
+
+## 内訳の下の導線を、文の長さのまま中央へ置く(`LinkButton` は文字の幅に縮むため)。
+func _place_rules_link(y: float, width: float) -> void:
+	_rules_link.add_theme_font_size_override("font_size", RULES_LINK_FONT[1 if _portrait else 0])
+	_rules_link.reset_size()
+	_rules_link.position = Vector2(
+		(width - _rules_link.size.x) * 0.5, y + (RULES_LINK_PITCH - _rules_link.size.y) * 0.5
+	)
 
 
 ## 勝敗と中身の重みで色を分ける。砂金は勝ちタイトルと同じ金(負けの局でも金)。
@@ -362,8 +403,20 @@ func _build() -> void:
 	_rematch.pressed.connect(_on_rematch_pressed)
 	_buttons.append(_rematch)
 	row.add_child(_rematch)
-	row.add_child(_make_button("ログ", log_pressed))
-	row.add_child(_make_button("ホームへ", home_pressed))
+	_log_button = _make_button("ログ", log_pressed)
+	row.add_child(_log_button)
+	_home_button = _make_button("ホームへ", home_pressed)
+	row.add_child(_home_button)
+
+	_rules_link = LinkButton.new()
+	_rules_link.text = RULES_LINK_TEXT
+	_rules_link.underline = LinkButton.UNDERLINE_MODE_ALWAYS
+	_rules_link.visible = false
+	_rules_link.add_theme_color_override("font_color", UiPalette.SAND_HI)
+	_rules_link.add_theme_color_override("font_hover_color", UiPalette.GOLD_HI)
+	_rules_link.add_theme_color_override("font_pressed_color", UiPalette.GOLD_HI)
+	_rules_link.pressed.connect(func() -> void: rules_pressed.emit())
+	_panel.add_child(_rules_link)
 
 
 ## パネル本体の質感は `ResultPanelFrame` が持つ。勝利の瞬間だけ光条を重ねる。
@@ -375,7 +428,9 @@ func _draw_panel() -> void:
 
 
 func _on_rematch_pressed() -> void:
-	if _matchmaking_mode:
+	if _tutorial_mode:
+		expedition_pressed.emit()
+	elif _matchmaking_mode:
 		matchmaking_pressed.emit()
 	else:
 		rematch_pressed.emit()
