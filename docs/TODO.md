@@ -117,7 +117,6 @@ Fableには判断だけを任せる。1項目を次の順に回す(手順の詳�
 
 - [ ] unityroom側のゲーム管理画面でボードを「常に記録」に設定し、`RANK_SCOREBOARD_ID` を実際のボード番号に合わせる
 - [ ] `/card` `/deck` `/link` `/profile` とカードスポットライトを Discord 上で実際に打つ(デプロイ・登録は済み)
-- [ ] `firestore.rules` を Firebase コンソールへ貼って公開する(`stats/` を3文書・消せない・キーを減らせない・戦績は1局ずつに絞った。`tools/firestore_rules_test.js` でエミュレーター上は確認済み)
 
 ---
 
