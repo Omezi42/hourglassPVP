@@ -124,7 +124,7 @@
 ## 4.0.5 デッキ編集・デッキ一覧
 
 - **2カラム**(`GRID_RECT` / `SIDE_RECT`)。高さは `ScreenHeader.CONTENT_TOP` / `CONTENT_HEIGHT` から取り、画面ごとに数えない
-- 絞り込みと検索は `CardDeckFilter` / `CardDeckFilterModal` が `matches(card)` として合成し、画面は `changed` を受けて並べ直す
+- 絞り込みと検索は `CardDeckFilter` / `CardDeckFilterModal` が `matches(card)` として合成し、画面は `changed` を受けて並べ直す。テーマの条件は `theme_matches(card, theme)`(空=指定なし / `THEME_BASE` / `CardSetLibrary` のid)で、チップは `theme_groups()`(`ShopCatalog.pack_ids()` の弾ごとのテーマ)から作る
 - **`CardDeckShelf` は1つの `Control` が30枠を `_draw()` で描き、当たり判定を矩形の表として持つ**(30個のノードだと1枚動かすたびに生成と破棄が走る)。枠の数は `MatchState.DECK_SIZE` から実行時に読む(横 `COLUMNS`=6)。空き枠も枠として描き当たり判定にも積む。バッジ半径は `clampf(art_w * 0.20, 8, 13)`。**共有のデッキ表(`CardDeckSheet`)も同じ棚**(`columns=10` / `readonly=true`)
 - **`CardDeckList` は同じ場所へ出すリスト表示**(1種類1行・1列・行の高さ固定。`ScrollContainer` の中に置き、種類数から `custom_minimum_size.y` を決める。行は `PressTracker` で離したときに確定し、指のスクロールで戻さない)。シグナルと `global_rect_for_card()` は `CardDeckShelf` と同じ形で、画面は見えている方を `_deck_rect()` で選ぶ。どちらを出すかは `UiState.deck_as_list()` に保存
 - **カードを並べる画面(`CardDeckShelf` / `CardDeckList` / `WorkshopStockItem` / `AlmanacEntry`)の攻撃力・体力の丸は `CardStatBadge.pair()` が描く**(場に出た時点の値。砂術は体力の位置へ「術」だけ)。紋章(`EmblemSeal`)は右上、手札の札(`HandCardPaint`)と同じ四隅

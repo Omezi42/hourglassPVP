@@ -528,7 +528,7 @@ func _v7_almanac() -> void:
 		node.visible = false
 	await _swap_screen(list_screen)
 	var length := _say(6)
-	var scroll := list_screen._grid.get_parent() as ScrollContainer
+	var scroll := list_screen._stack.get_parent() as ScrollContainer
 	_cam_cut(_center_of(scroll), ZOOM_UNIT * 0.6)
 	_cam_to(_center_of(scroll), ZOOM_PAIR * 0.75, length)
 	var max_scroll := scroll.get_v_scroll_bar().max_value - scroll.size.y

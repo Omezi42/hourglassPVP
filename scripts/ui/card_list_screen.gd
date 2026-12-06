@@ -6,10 +6,10 @@ extends Control
 
 signal back_pressed
 
-## 並び順(GameDesign.md 9章)。既定はコスト順で、押すたびに追加順と往復する。
-enum Order { COST, POOL }
+## 並び順(GameDesign.md 9章)。既定はコスト順で、押すたびに追加順・テーマ順へ順に切り替わる。
+enum Order { COST, POOL, THEME }
 
-const ORDER_LABELS := {Order.COST: "コスト順", Order.POOL: "追加順"}
+const ORDER_LABELS := {Order.COST: "コスト順", Order.POOL: "追加順", Order.THEME: "テーマ順"}
 const SCREEN_SIZE := Vector2(1280, 720)
 const COLUMNS := 3
 const SCROLLBAR_WIDTH := 14.0
@@ -59,7 +59,9 @@ const TAB_GROUP := "wide_text"
 var _page: AlmanacPage
 var _keyword_popup: KeywordPopup
 var _views: Array[AlmanacEntry] = []
-var _grid: GridContainer
+var _stack: VBoxContainer
+var _grids: Array[GridContainer] = []
+var _headings: Array[AlmanacThemeHeading] = []
 var _selected: CardData
 var _order_button: Button
 var _craft_button: Button
@@ -133,13 +135,9 @@ func _build() -> void:
 	TouchScroll.enable(scroll)
 	add_child(scroll)
 	_scroll = scroll
-	_grid = GridContainer.new()
-	_grid.columns = COLUMNS
-	_grid.add_theme_constant_override(
-		"h_separation", _h_separation(INDEX_RECT.size.x, COLUMNS, 1.0)
-	)
-	_grid.add_theme_constant_override("v_separation", 2)
-	scroll.add_child(_grid)
+	_stack = VBoxContainer.new()
+	_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_stack)
 	_fill_grid()
 
 	_page = AlmanacPage.new()
@@ -187,8 +185,10 @@ func apply_orientation(portrait: bool) -> void:
 	_scroll.size = index.size
 	var columns := PORTRAIT_COLUMNS if portrait else COLUMNS
 	var zoom := PORTRAIT_ENTRY_ZOOM if portrait else 1.0
-	_grid.columns = columns
-	_grid.add_theme_constant_override("h_separation", _h_separation(index.size.x, columns, zoom))
+	for grid in _grids:
+		_style_grid(grid)
+	for heading in _headings:
+		heading.zoom = zoom
 	for view in _views:
 		view.zoom = zoom
 	if portrait:
@@ -329,24 +329,68 @@ func _on_crafted(card: CardData) -> void:
 	_select(card)
 
 
+## 列の数と間隔を、いまの向きと一覧の幅へ合わせる。
+func _style_grid(grid: GridContainer) -> void:
+	var columns := PORTRAIT_COLUMNS if _portrait else COLUMNS
+	var zoom := PORTRAIT_ENTRY_ZOOM if _portrait else 1.0
+	grid.columns = columns
+	grid.add_theme_constant_override(
+		"h_separation", _h_separation(_index_rect().size.x, columns, zoom)
+	)
+	grid.add_theme_constant_override("v_separation", 2)
+
+
 ## いま選んでいる並び順でカードを並べ直す。選択中のカードは並びが変わっても保つ。
 func _fill_grid() -> void:
 	# **remove_child してから解放する。**queue_free() だけだとフレームの終わりまで
 	# 子として残り、並べ直したカードがその後ろへ付いて並び順が1フレーム崩れる。
-	for view in _views:
-		_grid.remove_child(view)
-		view.queue_free()
+	for child in _stack.get_children():
+		_stack.remove_child(child)
+		child.queue_free()
+	_grids.clear()
+	_headings.clear()
 	_views.clear()
-	var cards := _cards_in_order()
-	for i in cards.size():
-		var view := AlmanacEntry.new()
-		view.zoom = PORTRAIT_ENTRY_ZOOM if _portrait else 1.0
-		_grid.add_child(view)
-		view.show_card(cards[i], i + 1)
-		view.locked = AccountService.card_count(cards[i].id) == 0
-		view.selected = cards[i] == _selected
-		view.pressed.connect(_select)
-		_views.append(view)
+	var number := 1
+	for section in _sections():
+		var cards: Array[CardData] = section["cards"]
+		if section.has("name"):
+			_stack.add_child(_make_heading(section["name"], cards))
+		var grid := GridContainer.new()
+		_style_grid(grid)
+		_stack.add_child(grid)
+		_grids.append(grid)
+		for card in cards:
+			var view := AlmanacEntry.new()
+			view.zoom = PORTRAIT_ENTRY_ZOOM if _portrait else 1.0
+			grid.add_child(view)
+			view.show_card(card, number)
+			view.locked = AccountService.card_count(card.id) == 0
+			view.selected = card == _selected
+			view.pressed.connect(_select)
+			_views.append(view)
+			number += 1
+
+
+## 一覧の区切り。コスト順・追加順は1つの束、テーマ順はテーマごとに見出しを付けた束(GameDesign.md 9章)。
+func _sections() -> Array[Dictionary]:
+	var sections: Array[Dictionary] = []
+	if _order != Order.THEME:
+		sections.append({"cards": _cards_in_order()})
+		return sections
+	for group in AlmanacGroups.by_theme(CardLibrary.all_cards()):
+		sections.append(group)
+	return sections
+
+
+func _make_heading(theme_name: String, cards: Array[CardData]) -> AlmanacThemeHeading:
+	var heading := AlmanacThemeHeading.new()
+	heading.zoom = PORTRAIT_ENTRY_ZOOM if _portrait else 1.0
+	var owned := AlmanacGroups.owned_kinds(
+		cards, func(card: CardData) -> int: return AccountService.card_count(card.id)
+	)
+	heading.show_theme(theme_name, owned, cards.size())
+	_headings.append(heading)
+	return heading
 
 
 func _cards_in_order() -> Array[CardData]:
@@ -358,6 +402,6 @@ func _cards_in_order() -> Array[CardData]:
 
 
 func _on_order_pressed() -> void:
-	_order = Order.POOL if _order == Order.COST else Order.COST
+	_order = ((_order + 1) % Order.size()) as Order
 	_order_button.text = "並び替え:%s" % ORDER_LABELS[_order]
 	_fill_grid()

@@ -71,6 +71,7 @@
 ## 砂時計図鑑・辞書・ルール・画面の見かた・一覧
 
 - `CardListScreen.apply_orientation()`: `AlmanacBook.portrait` で1ページの本(`PORTRAIT_BOOK` / `PORTRAIT_PAGE`)を描き、`_select_tab()` で一覧と解説の片方だけを出す。
+  一覧は `_stack`(`VBoxContainer`)の中に「テーマ順の見出し(`AlmanacThemeHeading`。`zoom` を札と同じ1.6倍にする)+ `GridContainer`」を並べる(コスト順・追加順は見出しなしの1束)。束の分け方と「所持 n / m」の数えは `AlmanacGroups`(`scripts/logic/almanac_groups.gd`, static)。
   `AlmanacEntry.zoom`(縦=1.6)は `WorkshopStockItem` と同じく `CELL_SIZE` の座標のまま拡大して描く。
   `AlmanacPage.set_page(size, scale)` はページを細く組み直して `scale` を掛ける(めくりの `scale:x` はこの倍率へ戻す。データ欄の間隔は紙の幅から決め、文は幅で折り返して実演をその下へ続けて置く)
 - `KeywordPopup` は開くたびと向きの変化で `_fit()` し、`PortraitModal` の幅で組んで拡大する。`KeywordEntryView.set_layout()` が実演の幅と文字の大きさを持ち替える

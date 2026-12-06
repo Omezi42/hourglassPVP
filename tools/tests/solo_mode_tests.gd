@@ -374,7 +374,7 @@ func _test_solo_run_bundle_offer_excludes_owned_pairs_and_repeated_themes() -> v
 				"a bundle should not offer an owned pair: " + str(id)
 			)
 			_assert.call(
-				CardCpuDecks.card_ids_of(theme_id).has(str(id)),
+				SoloBundleThemes.card_ids_of(theme_id).has(str(id)),
 				"a bundle's cards should belong to its own theme: " + str(id)
 			)
 

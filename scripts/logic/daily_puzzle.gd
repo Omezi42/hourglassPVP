@@ -11,7 +11,10 @@ const EYEBROW := "リーサルパズル ・ 今日の1問"
 const DAY_SECONDS := 24 * 3600
 ## 解いた後に次の問題がいつ出るかを添える文(GameDesign.md 24章)。明日の問題が同梱されているときだけ出す。
 const DONE_LINE := "今日の1問 クリア済み"
+const OPEN_LINE := "今日の1問 まだ解いていません"
 const DONE_NEXT_SUFFIX := " ・ 次は0:00"
+## 連続日数を添えるときの区切り(GameDesign.md 24章)。
+const STREAK_JOINT := " ・ "
 const RESULT_NEXT_NOTE := "次の問題は明日0:00"
 
 
@@ -46,9 +49,23 @@ static func has_tomorrow(at_unix_time: int = -1) -> bool:
 	return for_date(date_key(unix_time + DAY_SECONDS)) != null
 
 
-## 解いた後のホームの1行。
-static func done_line() -> String:
+## 解いた後のホームの1行。`owner_uid` の連続日数が `DailyStreak.SHOW_FROM` 以上なら「次は0:00」の代わりに添える
+## (狭い札で文字が縮まないよう、明日も来る理由を1つに絞る)。
+static func done_line(owner_uid := "") -> String:
+	var streak := _streak_suffix(owner_uid)
+	if not streak.is_empty():
+		return DONE_LINE + streak
 	return DONE_LINE + DONE_NEXT_SUFFIX if has_tomorrow() else DONE_LINE
+
+
+## まだ解いていないときのホームの1行。昨日まで続いている連続日数があれば添える。
+static func open_line(owner_uid := "") -> String:
+	return OPEN_LINE + _streak_suffix(owner_uid)
+
+
+static func _streak_suffix(owner_uid: String) -> String:
+	var note := DailyStreak.note(owner_uid, date_key())
+	return "" if note.is_empty() else STREAK_JOINT + note
 
 
 static func is_daily(stage: PuzzleStageData) -> bool:

@@ -177,6 +177,8 @@ func _grant() -> StageReward:
 		reward.already_cleared = true
 		return reward
 	reward.grant_gold(uid, PuzzleProgress.CLEAR_REWARD)
+	if DailyPuzzle.is_daily(_stage):
+		DailyStreak.record(uid, DailyPuzzle.date_key())
 	return reward
 
 

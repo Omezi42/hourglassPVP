@@ -153,6 +153,10 @@ GameDesign.md 27章の実装方針。**遠征の規則(道・山札・HP・束�
 
 **束の生成**: 1つは選んだ作戦(`theme_id`)の束、残りは他の作戦から重ならないように選ぶ。作戦ごとの15種から、山札に
 既に2枚あるカードを除いて3枚。3枚そろわない作戦は束にしない。数は`BUNDLE_COUNT + extra_bundles()`。
+**候補が2つ以上なら最後の1つは弾のテーマの束**(`SoloRun._set_bundle()`)。`SoloBundleThemes`(`scripts/logic/solo_bundle_themes.gd`, static)が
+`PackDefinition` に並ぶテーマ(`CardSetLibrary` のid)から、レジェンドを除いて3枚以上あるものを束にでき、束の`theme`へ`set:` を付けて作戦のidと区別する。
+束の名前・説明・カードは`SoloBundleThemes.bundle_name()` / `summary_of()` / `card_ids_of()`が作戦・テーマの両方を引く(`SoloBundleOverlay`が使う)。
+他の束に入ったカードと山札に2枚あるカードは除く。
 
 **恩恵の生成**: まだ持っていない恩恵から`BOON_OFFER_SIZE`つ。◆(`changes_play`)が残っていれば1つは必ずそこから選ぶ。
 
@@ -206,8 +210,8 @@ GameDesign.md 27章の実装方針。**遠征の規則(道・山札・HP・束�
 **10.8.1節の所持数の仕組みをそのまま使う。**3枚は `set_id` = `solo_chime` / `solo_ward` / `solo_goad` の
 1枚セットで、どの `PackDefinition` にも含めない(ガチャに入らず、ショップに並ばない)。到達で `unlock_card_set()` を呼ぶと2枚を持つ扱いになる。
 デッキ編集・図鑑は所持0枚のカードを弾く(10.8.1節)。
-**パックに含まれないセットのカードは、CPUデッキにも遠征の束にも入れない**(束は各作戦の`CardCpuDecks`の15種だけから
-選ぶため、構造上そもそも混ざらない。`tools/tests/cpu_deck_tests.gd` / `solo_mode_tests.gd` が確かめる)。
+**パックに含まれないセットのカードは、CPUデッキにも遠征の束にも入れない**(束は各作戦の`CardCpuDecks`の15種と、
+`PackDefinition` に並ぶテーマ(`SoloBundleThemes`)だけから選ぶため、構造上そもそも混ざらない。`tools/tests/cpu_deck_tests.gd` / `solo_mode_tests.gd` / `collection_display_tests.gd` が確かめる)。
 
 ## 画面の監査
 

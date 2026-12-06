@@ -48,7 +48,6 @@ const SAMPLE_LINK_REACH := 0.4
 const RECORD := "いちばん多く勝った数 %d ・ 踏破 %d回"
 const RECORD_SHORT := "最多 %d勝 ・ 踏破 %d回"
 const PUZZLE_LINE := "1手番で仕留める"
-const DAILY_OPEN := "今日の1問 まだ解いていません"
 
 var portrait := false:
 	set(value):
@@ -60,6 +59,7 @@ var _best_wins := 0
 var _clears := 0
 ## 今日の1問の状態。0=無い日 / 1=まだ / 2=クリア済み(GameDesign.md 24章)。
 var _daily := 0
+var _uid := ""
 var _font: Font
 var _display: Font
 
@@ -76,6 +76,7 @@ func _ready() -> void:
 
 
 func refresh(uid: String) -> void:
+	_uid = uid
 	_run = SoloProgress.load_run(uid)
 	_best_wins = SoloProgress.best_wins(uid)
 	_clears = SoloProgress.clears(uid)
@@ -138,9 +139,9 @@ func _expedition_lines() -> Array:
 func _puzzle_lines() -> Array:
 	var lines: Array = [[PUZZLE_LINE, UiPalette.IVORY]]
 	if _daily == 1:
-		lines.append([DAILY_OPEN, UiPalette.SAND_HI])
+		lines.append([DailyPuzzle.open_line(_uid), UiPalette.SAND_HI])
 	elif _daily == 2:
-		lines.append([DailyPuzzle.done_line(), UiPalette.MUTED])
+		lines.append([DailyPuzzle.done_line(_uid), UiPalette.MUTED])
 	return lines
 
 

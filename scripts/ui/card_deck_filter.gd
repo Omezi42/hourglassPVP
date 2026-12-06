@@ -20,6 +20,10 @@ const KIND_CHIP_WIDTH := 88.0
 const KIND_ALL := 0
 const KIND_UNIT := 1
 const KIND_SPELL := 2
+## テーマの選択値。空は指定なし、`THEME_BASE` は基本セット、それ以外は `CardSetLibrary` のid(GameDesign.md 9章)。
+const THEME_BASE := "base"
+const THEME_BASE_LABEL := "基本"
+const THEME_CHIP_WIDTH := 116.0
 ## 押したボタンの位置から膨らんで開く尺(GameDesign.md 9章「手触り」)。
 const BULGE_MIN_SCALE := 0.12
 const CHIP_GAP := 6
@@ -37,11 +41,13 @@ var _cost := 0
 var _keyword := -1
 ## カードの種類。0=すべて / 1=砂時計だけ / 2=砂術だけ(GameDesign.md 6章)。
 var _kind := 0
+var _theme := ""
 var _query := ""
 var _search_input: LineEdit
 var _cost_buttons: Dictionary = {}
 var _keyword_buttons: Dictionary = {}
 var _kind_buttons: Dictionary = {}
+var _theme_buttons: Dictionary = {}
 var _dim: ColorRect
 var _center: CenterContainer
 var _panel: PanelContainer
@@ -123,9 +129,31 @@ func matches(card: CardData) -> bool:
 		return false
 	if _keyword >= 0 and not card.keywords.has(_keyword):
 		return false
-	if not _query.is_empty() and not card.display_name.containsn(_query):
-		return false
-	return true
+	var name_ok := _query.is_empty() or card.display_name.containsn(_query)
+	return name_ok and theme_matches(card, _theme)
+
+
+## `theme` は空(指定なし)・`THEME_BASE`・`CardSetLibrary` のid。
+static func theme_matches(card: CardData, theme: String) -> bool:
+	if theme.is_empty():
+		return true
+	if theme == THEME_BASE:
+		return card.set_id.is_empty()
+	return card.set_id == theme
+
+
+## 絞り込みに並べるテーマ。弾ごとに `{"pack": 弾の名前, "sets": [テーマのid]}`(GameDesign.md 9章)。
+## 弾を足すとここへ自動で並ぶ。
+static func theme_groups() -> Array[Dictionary]:
+	var groups: Array[Dictionary] = []
+	for pack_id in ShopCatalog.pack_ids():
+		var pack := PackDefinition.load_pack(pack_id)
+		var sets: Array[String] = []
+		for set_id in pack.set_ids:
+			if not CardSetLibrary.card_ids(set_id).is_empty():
+				sets.append(set_id)
+		groups.append({"pack": pack.display_name, "sets": sets})
+	return groups
 
 
 ## 現在適用されている絞り込み条件の数。ボタンのバッジ表示に使う。
@@ -137,6 +165,8 @@ func active_filter_count() -> int:
 		count += 1
 	if _kind > 0:
 		count += 1
+	if not _theme.is_empty():
+		count += 1
 	if not _query.is_empty():
 		count += 1
 	return count
@@ -146,12 +176,14 @@ func reset_filters() -> void:
 	_cost = 0
 	_keyword = -1
 	_kind = 0
+	_theme = ""
 	_query = ""
 	if _search_input != null:
 		_search_input.text = ""
 	_mark_selected(_cost_buttons, _cost)
 	_mark_selected(_keyword_buttons, _keyword)
 	_mark_selected(_kind_buttons, _kind)
+	_mark_selected(_theme_buttons, _theme)
 	changed.emit()
 
 
@@ -252,6 +284,9 @@ func _build() -> void:
 		keyword_row.add_child(button)
 		_keyword_buttons[keyword] = button
 
+	# テーマ選択(弾ごとに小見出しを置いて並べる)
+	_build_theme_section()
+
 	# 名前検索
 	var name_label := Label.new()
 	name_label.text = "名前検索"
@@ -279,6 +314,43 @@ func _build() -> void:
 	var confirm_button := CodedButton.make("閉じる", BUTTON_SIZE)
 	confirm_button.pressed.connect(close)
 	footer_row.add_child(confirm_button)
+
+
+func _build_theme_section() -> void:
+	var theme_label := Label.new()
+	theme_label.text = "テーマ"
+	theme_label.add_theme_font_size_override("font_size", UiPalette.T_BODY)
+	theme_label.add_theme_color_override("font_color", UiPalette.GOLD)
+	_body.add_child(theme_label)
+	var head_row := _chip_row()
+	_body.add_child(head_row)
+	_add_theme_chip(head_row, "すべて", "", ALL_CHIP_WIDTH)
+	_add_theme_chip(head_row, THEME_BASE_LABEL, THEME_BASE, ALL_CHIP_WIDTH)
+	for group in theme_groups():
+		var pack_label := Label.new()
+		pack_label.text = str(group["pack"])
+		pack_label.add_theme_font_size_override("font_size", UiPalette.T_SMALL)
+		pack_label.add_theme_color_override("font_color", UiPalette.MUTED)
+		_body.add_child(pack_label)
+		var row := _chip_row()
+		_body.add_child(row)
+		for set_id in group["sets"]:
+			_add_theme_chip(row, CardSetLibrary.display_name(set_id), set_id, THEME_CHIP_WIDTH)
+	_mark_selected(_theme_buttons, _theme)
+
+
+func _add_theme_chip(parent: Control, label: String, theme: String, width: float) -> void:
+	var button := CodedButton.make(label, Vector2(width, CHIP_HEIGHT))
+	button.toggle_mode = true
+	button.pressed.connect(_on_theme_pressed.bind(theme))
+	parent.add_child(button)
+	_theme_buttons[theme] = button
+
+
+func _on_theme_pressed(theme: String) -> void:
+	_theme = "" if theme == _theme else theme
+	_mark_selected(_theme_buttons, _theme)
+	changed.emit()
 
 
 func _chip_row() -> HFlowContainer:
@@ -336,7 +408,7 @@ func _on_keyword_pressed(keyword: int) -> void:
 
 
 ## 選択中のチップは、凹んだ見た目だけでは弱いため文字色も琥珀へ変える。
-func _mark_selected(buttons: Dictionary, selected: int) -> void:
+func _mark_selected(buttons: Dictionary, selected: Variant) -> void:
 	for key in buttons:
 		var button: Button = buttons[key]
 		button.button_pressed = key == selected

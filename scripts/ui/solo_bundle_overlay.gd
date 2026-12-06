@@ -208,7 +208,7 @@ func _build_row(rect: Rect2, bundle: Dictionary, index: int) -> void:
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	name_label.position = rect.position + name_rect.position
 	name_label.size = name_rect.size
-	name_label.text = "%sの束" % CardCpuDecks.name_of(theme)
+	name_label.text = SoloBundleThemes.bundle_name(theme)
 	root.add_child(name_label)
 
 	if is_own:
@@ -259,7 +259,7 @@ func _build_row(rect: Rect2, bundle: Dictionary, index: int) -> void:
 		summary_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	summary_label.position = rect.position + summary_rect.position
 	summary_label.size = summary_rect.size
-	summary_label.text = CardCpuDecks.summary_of(theme)
+	summary_label.text = SoloBundleThemes.summary_of(theme)
 	root.add_child(summary_label)
 
 	var button := SoloUiPaint.choice_button(root, rect.get_center())

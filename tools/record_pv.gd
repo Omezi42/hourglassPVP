@@ -403,7 +403,7 @@ func _cut6() -> void:
 	list_screen._order_button.visible = false
 	for node in get_tree().get_nodes_in_group(CardListScreen.BACK_GROUP):
 		node.visible = false
-	var scroll := list_screen._grid.get_parent() as ScrollContainer
+	var scroll := list_screen._stack.get_parent() as ScrollContainer
 	var max_scroll := scroll.get_v_scroll_bar().max_value - scroll.size.y
 	var scroll_tween := create_tween()
 	scroll_tween.tween_property(scroll, "scroll_vertical", int(max_scroll), C6_SCROLL_DURATION)

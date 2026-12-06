@@ -672,25 +672,48 @@ func _build_boon_offer(rng: RandomNumberGenerator) -> Array[String]:
 
 
 ## 束の候補(GameDesign.md 27章「山札を育てる」)。1つは選んだ作戦の束、残りは他の作戦から
-## 重ならないように選ぶ。3枚そろわない作戦は束にしない。数は`BUNDLE_COUNT + extra_bundles()`。
+## 重ならないように選ぶ。**候補が2つ以上のとき、最後の1つは第1〜3弾のテーマの束に替える**
+## (`SoloBundleThemes`。他の束のカードは除く)。3枚そろわないものは束にしない。数は`BUNDLE_COUNT + extra_bundles()`。
 func _build_bundle_offer(rng: RandomNumberGenerator) -> Array[Dictionary]:
 	var counts := _deck_counts()
 	var target := bundle_target()
 	var themes: Array[String] = []
 	if _theme_pool(theme_id, counts).size() >= BUNDLE_CARDS:
 		themes.append(theme_id)
+	var strategy_target := target - 1 if target >= 2 else target
 	for id in _string_array(_shuffled(CardCpuDecks.deck_ids(), rng)):
-		if themes.size() >= target:
+		if themes.size() >= strategy_target:
 			break
 		if themes.has(id):
 			continue
 		if _theme_pool(id, counts).size() >= BUNDLE_CARDS:
 			themes.append(id)
 	var bundles: Array[Dictionary] = []
+	var used: Array[String] = []
 	for t in themes:
 		var pool := _string_array(_shuffled(_theme_pool(t, counts), rng))
-		bundles.append({"theme": t, "cards": pool.slice(0, BUNDLE_CARDS)})
+		var cards := pool.slice(0, BUNDLE_CARDS)
+		used.append_array(cards)
+		bundles.append({"theme": t, "cards": cards})
+	if target >= 2:
+		var set_bundle := _set_bundle(counts, used, rng)
+		if not set_bundle.is_empty():
+			bundles.append(set_bundle)
 	return bundles
+
+
+## 弾のテーマの束を1つ。山札に2枚ある札と、`used`(他の束)の札は除く。3枚そろうテーマが無ければ空。
+func _set_bundle(counts: Dictionary, used: Array[String], rng: RandomNumberGenerator) -> Dictionary:
+	for theme in _string_array(_shuffled(SoloBundleThemes.set_theme_ids(), rng)):
+		var pool: Array[String] = []
+		for id in SoloBundleThemes.card_ids_of(theme):
+			if int(counts.get(id, 0)) < MAX_DECK_COPIES and not used.has(id):
+				pool.append(id)
+		if pool.size() >= BUNDLE_CARDS:
+			return {
+				"theme": theme, "cards": _string_array(_shuffled(pool, rng)).slice(0, BUNDLE_CARDS)
+			}
+	return {}
 
 
 ## 作戦の15種のうち、山札に既に2枚あるカードを除いたもの。
