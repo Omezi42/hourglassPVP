@@ -13,6 +13,7 @@
     python tools/analyze_matches.py --funnel --days 7     # 来た人がどの段階まで進んだか
     python tools/analyze_matches.py --play-time --days 7  # CPU戦・遠征の1局の時間
     python tools/analyze_matches.py --surrenders --days 60  # 投了した局の局面
+    python tools/analyze_matches.py --sets --days 14      # デッキのカードをセット(set_id)ごとの採用率で
 
 読み取りは匿名サインインで行う(ゲーム本体と同じ経路)。棋譜(actions)は既定では
 取得しない。1局あたりの大半を占めるうえ、集計には要らないため。
@@ -35,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "data" / "firebase_config.tres"
 CARDS_DIR = ROOT / "data" / "cards"
+SET_LIBRARY = ROOT / "scripts" / "data" / "card_set_library.gd"
 COLLECTION = "match_records"
 PAGE_SIZE = 300
 # 集計に要るフィールドだけを取りに行く。actions は1局あたりの大半を占めるため既定では外す。
@@ -373,6 +375,58 @@ def card_names():
     return names
 
 
+def card_set_ids():
+    sets = {}
+    for path in sorted(CARDS_DIR.glob("*.tres")):
+        text = path.read_text(encoding="utf-8")
+        card_id = re.search(r'^id\s*=\s*"([^"]+)"', text, re.M)
+        set_id = re.search(r'^set_id\s*=\s*"([^"]*)"', text, re.M)
+        if card_id:
+            sets[card_id.group(1)] = set_id.group(1) if set_id and set_id.group(1) else "(未分類)"
+    return sets
+
+
+def set_display_names():
+    text = SET_LIBRARY.read_text(encoding="utf-8")
+    pairs = re.findall(r'"id":\s*"([^"]+)",\s*"display_name":\s*"([^"]+)"', text)
+    return dict(pairs)
+
+
+def set_adoption_report(records):
+    """デッキ(1局につき2つ)のうち、そのセットのカードを1枚でも入れていた割合と、平均の枚数。"""
+    card_sets = card_set_ids()
+    names = set_display_names()
+    decks = 0
+    with_set = Counter()
+    copies = Counter()
+    for record in records:
+        for key in ("deck_a", "deck_b"):
+            deck = record.get(key) or []
+            if not deck:
+                continue
+            decks += 1
+            per_set = Counter(card_sets.get(card_id, "(未分類)") for card_id in deck)
+            for set_id, count in per_set.items():
+                with_set[set_id] += 1
+                copies[set_id] += count
+    if not decks:
+        return "デッキのカードIDを持つ対局がありません。"
+    lines = [
+        "## セット別の採用率(%d デッキ)" % decks,
+        "",
+        "採用率 = そのセットのカードを1枚でも入れていたデッキの割合。",
+        "",
+        "| セット | 採用デッキ | 採用率 | 1デッキの平均枚数 |",
+        "|---|---|---|---|",
+    ]
+    for set_id, count in with_set.most_common():
+        label = names.get(set_id, set_id)
+        lines.append(
+            "| %s | %d | %.1f%% | %.1f |" % (label, count, 100.0 * count / decks, copies[set_id] / decks)
+        )
+    return "\n".join(lines)
+
+
 def select(records, args):
     picked = records
     if args.build:
@@ -619,6 +673,9 @@ def main():
     parser.add_argument(
         "--play-time", action="store_true", help="CPU戦・遠征の1局の時間を出す"
     )
+    parser.add_argument(
+        "--sets", action="store_true", help="デッキのカードをセット(set_id)ごとの採用率で集計して足す"
+    )
     parser.add_argument("--with-actions", action="store_true", help="棋譜も取得する(重い)")
     parser.add_argument(
         "--surrenders", action="store_true", help="投了した局を棋譜から再生して局面を出す(棋譜を取得する)"
@@ -638,6 +695,8 @@ def main():
         fill_started_at(records, project, token)
         picked = select(records, args)
         report = summarize(picked, card_names(), args.top)
+        if args.sets:
+            report += "\n\n" + set_adoption_report(picked)
         if args.surrenders and picked:
             report += "\n\n" + surrender_report(picked, replay_records(picked))
     print(report)
