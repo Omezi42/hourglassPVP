@@ -230,7 +230,7 @@ func _mark_allies(
 	_state.board_changed.emit(side)
 
 
-## CPUの見積もり(`CardCpuStrategy._themed_value()` から)。戦わせる得は、いま場にいる駒の組でいちばん大きいもので数える。
+## CPUの見積もり(`CardCpuEffectValue._themed_value()` から)。戦わせる得は、いま場にいる駒の組でいちばん大きいもので数える。
 static func cpu_value(state: MatchState, side: int, effect: CardEffectData) -> float:
 	match effect.effect_type:
 		CardEnums.EffectType.FIGHT_FOE, CardEnums.EffectType.FIGHT_FOE_TO_DEATH:

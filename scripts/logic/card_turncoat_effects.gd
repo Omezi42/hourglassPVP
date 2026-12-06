@@ -240,7 +240,7 @@ func _swap_side(
 	_state.board_changed.emit(foe_side)
 
 
-## CPUの見積もり(`CardCpuStrategy._themed_value()` から)。奪える駒・同士討ちで削れる砂は、いま場にいる相手の駒で数える。
+## CPUの見積もり(`CardCpuEffectValue._themed_value()` から)。奪える駒・同士討ちで削れる砂は、いま場にいる相手の駒で数える。
 static func cpu_value(state: MatchState, side: int, effect: CardEffectData) -> float:
 	var foe_side := MatchState.other_side(side)
 	match effect.effect_type:

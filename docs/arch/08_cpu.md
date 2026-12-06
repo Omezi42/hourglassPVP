@@ -2,6 +2,9 @@
 
 - CPUの思考は `CardCpuStrategy`(`scripts/logic/card_cpu_strategy.gd`、`RefCounted`)へ切り出し、
   `CardMatchScreen` は思考の中身を知らずに `choose_action(state, side) -> Dictionary` を呼ぶだけにする
+- **設置効果1件の値打ちの見積もり(`_on_play_value()`)は `CardCpuEffectValue`(`scripts/logic/card_cpu_effect_value.gd`, RefCounted)が持つ。**
+  効果の種類ごとの見積もりとテーマごとの固有効果(`Card*Effects.cpu_value()`)への振り分けを分け、`CardCpuStrategy` の行数を抑える。
+  対象の選び方(`strongest_enemy()` / `damage_value()` など)は `CardCpuStrategy` のものを呼ぶ。`CardCpuStrategy._on_play_value()` は呼び出し口として残る
 - 1手番の中の順序は「場に出す → 攻撃する → 反転する → 終える」の貪欲法。**攻撃してから
   反転する**のが要点で、逆にすると攻撃力の高い状態を捨ててしまう。価値の物差しは
   `CardInstance.lifetime_damage()`(GameDesign.md 1章)を使う

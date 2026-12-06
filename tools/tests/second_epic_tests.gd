@@ -253,7 +253,7 @@ func _test_cpu_values() -> void:
 	)
 	var sluice := CardLibrary.find_by_id("sluice")
 	_assert.call(
-		cpu._card_value(full, A, sluice) > CardCpuStrategy._lifetime_damage(sluice),
+		cpu._card_value(full, A, sluice) > CardCpuStrategy.lifetime_damage(sluice),
 		"スルースは持ち越しぶんの値打ちが乗る"
 	)
 	var vision := CardLibrary.find_by_id("vision")

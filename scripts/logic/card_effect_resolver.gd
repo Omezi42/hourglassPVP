@@ -36,20 +36,8 @@ var _fuse_sand: CardFuseSandEffects
 var _foresight: CardForesightEffects
 ## 第2弾「注砂の刻」とテルミヌスの固有効果(GameDesign.md 6章)。
 var _pour_sand: CardPourSandEffects
-## 第3弾「汲砂の刻」の固有効果(GameDesign.md 6章)。
-var _draw_sand: CardDrawSandEffects
-## 第3弾「寝返りの刻」の固有効果(GameDesign.md 6章)。
-var _turncoat: CardTurncoatEffects
-## 第3弾「写し身の刻」の固有効果(GameDesign.md 6章)。
-var _mirror: CardMirrorEffects
-## 第3弾「封じの刻」の固有効果(GameDesign.md 6章)。
-var _seal: CardSealEffects
-## 第3弾「決闘の刻」の固有効果(GameDesign.md 6章)。
-var _duel: CardDuelEffects
-## 第3弾「盗み見の刻」の固有効果(GameDesign.md 6章)。
-var _peek: CardPeekEffects
-## 第3弾テーマ外のレジェンド(ミラージュ・ヤヌス)の固有効果(GameDesign.md 6章)。
-var _exchange: CardExchangeEffects
+## 第3弾の固有効果(GameDesign.md 6章)。この表が1000行の上限に近いため切り出している。
+var _third: CardThirdEffects
 
 
 func _init(p_state: MatchState) -> void:
@@ -61,13 +49,7 @@ func _init(p_state: MatchState) -> void:
 	_fuse_sand = CardFuseSandEffects.new(p_state, self)
 	_foresight = CardForesightEffects.new(p_state, self)
 	_pour_sand = CardPourSandEffects.new(p_state, self)
-	_draw_sand = CardDrawSandEffects.new(p_state, self)
-	_turncoat = CardTurncoatEffects.new(p_state, self)
-	_mirror = CardMirrorEffects.new(p_state, self)
-	_seal = CardSealEffects.new(p_state, self)
-	_duel = CardDuelEffects.new(p_state, self)
-	_peek = CardPeekEffects.new(p_state, self)
-	_exchange = CardExchangeEffects.new(p_state, self)
+	_third = CardThirdEffects.new(p_state, self)
 
 
 ## unit が持つ trigger の効果をすべて適用する。
@@ -163,18 +145,14 @@ func _apply(side: int, unit: CardInstance, effect: CardEffectData, hint: Diction
 		[CardFuseSandEffects, _fuse_sand],
 		[CardForesightEffects, _foresight],
 		[CardPourSandEffects, _pour_sand],
-		[CardDrawSandEffects, _draw_sand],
-		[CardTurncoatEffects, _turncoat],
-		[CardMirrorEffects, _mirror],
-		[CardSealEffects, _seal],
-		[CardDuelEffects, _duel],
-		[CardPeekEffects, _peek],
-		[CardExchangeEffects, _exchange],
 	]
 	for theme: Array in hinted:
 		if theme[0].handles(effect.effect_type):
 			theme[1].apply(side, unit, effect, hint, from_slot, origin)
 			return
+	if CardThirdEffects.handles(effect.effect_type):
+		_third.apply(side, unit, effect, hint, from_slot, origin)
+		return
 	match effect.effect_type:
 		CardEnums.EffectType.DAMAGE_PLAYER:
 			var to_side := _player_side_for(side, effect.target)

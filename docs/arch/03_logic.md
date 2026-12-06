@@ -180,6 +180,8 @@ UIに依存しない、対局ルールそのものを扱う層。
 - **墓地を読む効果と「撃てる砂術か」の判定は `CardCastRules`(`scripts/logic/card_cast_rules.gd`, RefCounted, すべて static)が持つ。**
   `grave_choices` / `best_grave_choice` / `castable` / `recast_source` / `acting_card` / `live_rules_text` など盤面を書き換えない読み取りだけを分け、
   `CardEffectResolver` の行数を抑える。実際に墓地から選ぶ `_grave_pick()` は resolver に残り、ここを呼ぶ
+- **第3弾の固有効果は `CardThirdEffects`(`scripts/logic/card_third_effects.gd`, RefCounted)が束ねる。**汲砂・寝返り・写し身・封じ・決闘・盗み見の刻とテーマ外のレジェンドの7テーマの
+  インスタンスを持ち、`handles()` / `apply()` / `cpu_value()` を当たるテーマへ振り分ける。`CardEffectResolver._apply()` は `CardThirdEffects.handles()` に当たる種別をここへ渡す
 
 ## 3.3 検証
 

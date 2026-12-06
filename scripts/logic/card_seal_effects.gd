@@ -187,7 +187,7 @@ static func adjusted_unit_value(unit: CardInstance, value: float) -> float:
 	return value
 
 
-## CPUの見積もり(`CardCpuStrategy._themed_value()` から)。止める相手の駒は、いま場にいる駒で数える。
+## CPUの見積もり(`CardCpuEffectValue._themed_value()` から)。止める相手の駒は、いま場にいる駒で数える。
 static func cpu_value(state: MatchState, side: int, effect: CardEffectData) -> float:
 	var foe_side := MatchState.other_side(side)
 	var foes := state.units(foe_side)

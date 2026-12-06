@@ -295,7 +295,7 @@ static func _copy_total(effect: CardEffectData, source_total: int) -> int:
 	return effect.value if effect.value > 0 else source_total
 
 
-## CPUの見積もり(`CardCpuStrategy._themed_value()` から)。対象の写し元が分かる効果だけをここで見る。
+## CPUの見積もり(`CardCpuEffectValue._themed_value()` から)。対象の写し元が分かる効果だけをここで見る。
 static func cpu_value(state: MatchState, side: int, effect: CardEffectData) -> float:
 	var foe_side := MatchState.other_side(side)
 	var room := state.empty_slots(side).size()

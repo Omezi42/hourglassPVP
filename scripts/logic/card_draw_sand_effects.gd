@@ -254,7 +254,7 @@ func _strike_ally(side: int, from_slot: int, ally: CardInstance, origin: int) ->
 		_resolver._strike(side, from_slot, side, slot, CardEnums.EffectVisualStyle.DESCEND, origin)
 
 
-## CPUの見積もり(`CardCpuStrategy._themed_value()` から)。抜ける量・移る量は、いま場にいる相手の駒で数える。
+## CPUの見積もり(`CardCpuEffectValue._themed_value()` から)。抜ける量・移る量は、いま場にいる相手の駒で数える。
 static func cpu_value(state: MatchState, side: int, effect: CardEffectData) -> float:
 	var foe_side := MatchState.other_side(side)
 	var has_ally := not state.units(side).is_empty()
