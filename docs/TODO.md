@@ -92,6 +92,7 @@ Fableには判断だけを任せる。1項目を次の順に回す(手順の詳�
 ### 技術的負債
 
 - [ ] `run_tests.gd` と `v5_rules_tests.gd` が上限に近い。新しいテストは別ファイルへ
+- [ ] 900行を超えた `card_view.gd`(974)・`match_state.gd`(940)・`main.gd`(約920)・`player_info_bar.gd`(918)は、次に足す前に切り出す
 - [ ] 本文用フォント1.66MBがpckの4割。自由入力があるためサブセット化できず、起動時間を詰める必要が出た時点で判断
 
 ---
@@ -108,6 +109,8 @@ Fableには判断だけを任せる。1項目を次の順に回す(手順の詳�
 ---
 
 ## 5. ユーザー作業
+
+- [ ] 次のビルドの公開前に `firebase deploy --only firestore:rules,firestore:indexes`(今週のランク勝利数 `weekly_ranked` のルールとインデックス。無いと順位表が空になる)
 
 - [ ] unityroom側のゲーム管理画面でボードを「常に記録」に設定し、`RANK_SCOREBOARD_ID` を実際のボード番号に合わせる
 - [ ] `/card` `/deck` `/link` `/profile` とカードスポットライトを Discord 上で実際に打つ(デプロイ・登録は済み)
