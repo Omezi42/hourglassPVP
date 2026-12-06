@@ -18,6 +18,7 @@ const ICON_COLUMNS := 6
 const ICON_ASPECT := 1.32
 const ICON_GAP := 6.0
 const ICON_ROW_GAP := 10.0
+const SPELL_EMBLEM_RATIO := 0.62
 const ICON_GRID_TOP_OFFSET := 96.0
 const HEADING_FONT_SIZE := UiPalette.T_HEAD
 const NAME_FONT_SIZE := UiPalette.T_HEAD
@@ -382,6 +383,9 @@ func _build_icon(parent: Control, rect: Rect2, card_id: String) -> void:
 	var card: CardData = CardLibrary.find_by_id(card_id)
 	if card == null:
 		return
+	if card.is_spell:
+		_build_spell_icon(parent, rect, card)
+		return
 	var texture := HourglassArt.texture(card.art_key(), HourglassArt.State.UPRIGHT)
 	var box := Control.new()
 	box.position = rect.position
@@ -405,6 +409,39 @@ func _build_icon(parent: Control, rect: Rect2, card_id: String) -> void:
 					Vector2((rect.size.x - draw_size.x) * 0.5, rect.size.y - draw_size.y), draw_size
 				),
 				false
+			)
+	)
+	parent.add_child(box)
+
+
+## 砂術は砂時計の絵を持たないので、編成の棚と同じく紋章の札で置く(GameDesign.md 9章)。
+func _build_spell_icon(parent: Control, rect: Rect2, card: CardData) -> void:
+	var plate := Rect2(
+		rect.size * CardDeckShelf.SPELL_PLATE_INSET,
+		rect.size * (1.0 - CardDeckShelf.SPELL_PLATE_INSET * 2.0)
+	)
+	var box := Control.new()
+	box.position = rect.position
+	box.size = rect.size
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.draw.connect(
+		func() -> void:
+			UiKit.glass(
+				box.get_canvas_item(),
+				plate,
+				-1.0,
+				0.0,
+				UiKit.GLASS_ALPHA,
+				UiKit.rim_color(CardView.SPELL_BORDER)
+			)
+			if card.emblem == null:
+				return
+			var side: float = plate.size.x * SPELL_EMBLEM_RATIO
+			box.draw_texture_rect(
+				card.emblem,
+				Rect2(plate.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)),
+				false,
+				UiPalette.IVORY
 			)
 	)
 	parent.add_child(box)
