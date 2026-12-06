@@ -16,6 +16,7 @@ var _refs: Dictionary = {}
 func run(assert_true: Callable) -> void:
 	_assert = assert_true
 	_test_script_is_legal_and_player_wins()
+	_test_funnel_numbers_fold_auto_steps()
 
 
 func _test_script_is_legal_and_player_wins() -> void:
@@ -44,6 +45,20 @@ func _test_script_is_legal_and_player_wins() -> void:
 
 	_assert.call(_state.is_match_over(), "the scripted match should finish")
 	_assert.call(_state.winner == SIDE_A, "the player should win the scripted tutorial match")
+
+
+## 自動で進む手は直前の手順の番号へ畳まれ、番号は欠けずに増える(最初の手は自動にしない)。
+func _test_funnel_numbers_fold_auto_steps() -> void:
+	var script: TutorialScriptData = load(TutorialScriptData.RESOURCE_PATH)
+	var numbers := script.funnel_numbers()
+	_assert.call(numbers.size() == script.steps.size(), "funnel numbers should cover every step")
+	_assert.call(
+		not bool(script.steps[0].get("auto", false)), "the first step should not be an auto step"
+	)
+	for i in range(1, numbers.size()):
+		var step: Dictionary = script.steps[i]
+		var expected: int = numbers[i - 1] + (0 if bool(step.get("auto", false)) else 1)
+		_assert.call(numbers[i] == expected, "step %d: funnel number should fold auto steps" % i)
 
 
 func _apply_step(step: Dictionary, index: int) -> void:

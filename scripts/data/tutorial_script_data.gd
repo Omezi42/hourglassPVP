@@ -27,7 +27,20 @@ const RESOURCE_PATH := "res://resources/tutorial/tutorial_script.tres"
 ##   done: 手を終えたときの説明(実際の数値は実行時に組み込む)
 ##   wait_text: side=="b" のとき、CPUの手を待つ間に出す文
 ##   topic: 説明を読んでいる間に光らせる数字("mana"/"stats"/"foe_hp"/"flip_right")
+##   auto: true なら前の手順の続きとして自動で進む手(プレイヤーのターン終了と、その後のCPUの手)。
+##     手順(ファネル・スキップの番号)には数えず、直前の手順へ含める
 @export var steps: Array[Dictionary] = []
+
+
+## `steps` の各手の手順番号。`auto` の手は直前の手順と同じ番号になる。
+func funnel_numbers() -> Array[int]:
+	var numbers: Array[int] = []
+	var current := -1
+	for step in steps:
+		if not bool(step.get("auto", false)):
+			current += 1
+		numbers.append(maxi(current, 0))
+	return numbers
 
 
 func deck_a() -> Array:

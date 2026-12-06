@@ -81,6 +81,10 @@ var _my_side := MatchState.Side.A
 var _screen: Control
 var _steps: Array = []
 var _index := 0
+## `_steps` の各手の手順番号(自動で進む手は直前の手順へ含める)。ファネル・スキップの記録に使う。
+var _funnel_of: Array[int] = []
+## 台本の手を盤面へ結びつける(`watch()` から)。
+var _moves: TutorialMoves
 ## 台本の「置いた駒」を後の手から参照するための表(参照名 → CardInstance)。
 var _refs: Dictionary = {}
 ## 台本を読み込んでいる間(マリガンの選択を塞ぐ範囲)。`visible`(帯の表示)より広い——
@@ -246,6 +250,7 @@ func request_skip() -> void:
 ## `_active` だけを見るため、これを呼んでからでないと引き直しを塞げない。
 func load_script(script: TutorialScriptData) -> void:
 	_steps = script.steps
+	_funnel_of = script.funnel_numbers()
 	_index = 0
 	_refs.clear()
 	_active = true
@@ -261,7 +266,8 @@ func watch(screen: Control, state: MatchState, my_side: int) -> void:
 	_callout_active = ""
 	_callout_shown = false
 	_tick_pending = {}
-	_focus = TutorialFocus.new(screen, state, my_side, _slot_of)
+	_moves = TutorialMoves.new(state, my_side, _refs)
+	_focus = TutorialFocus.new(screen, state, my_side, _moves.slot_of)
 	state.unit_played.connect(_on_unit_played)
 	state.attack_performed.connect(_on_attack_performed)
 	state.unit_flipped.connect(_on_unit_flipped)
@@ -287,143 +293,57 @@ func reset_for_new_match() -> void:
 	_active = false
 	ran_this_match = false
 	_steps = []
+	_funnel_of = []
 	_index = 0
 	_refs.clear()
 
 
 ## CPUの手番。台本の現在の手が `side` のものであれば `MatchAction` の形で返す。
 ## 一致しなければ空を返し、呼び出し側(`TutorialCpuStrategy`)がターン終了で埋める。
-func cpu_action(state: MatchState, side: int) -> Dictionary:
+func cpu_action(side: int) -> Dictionary:
 	var step := _current_step()
-	if step.is_empty() or _side_for(str(step.get("side", ""))) != side:
+	if step.is_empty() or _moves == null or _moves.side_for(str(step.get("side", ""))) != side:
 		return {}
-	return _cpu_action_for(state, side, step)
-
-
-func _cpu_action_for(state: MatchState, side: int, step: Dictionary) -> Dictionary:
-	match str(step.get("kind", "")):
-		"play":
-			return _cpu_play_action(state, side, step)
-		"attack":
-			return _cpu_attack_action(side, step)
-		"flip":
-			var slot := _slot_of(side, str(step.get("actor_ref", "")))
-			return {} if slot < 0 else MatchAction.flip(side, slot)
-		"flip_right":
-			return _cpu_flip_right_action(side, step)
-		"end_turn":
-			return MatchAction.end_turn(side)
-	return {}
-
-
-func _cpu_play_action(state: MatchState, side: int, step: Dictionary) -> Dictionary:
-	var hand_index := _hand_index_of(state, side, str(step.get("card_id", "")))
-	var empty: Array = state.empty_slots(side)
-	if hand_index < 0 or empty.is_empty():
-		return {}
-	return MatchAction.play(side, hand_index, empty[0])
-
-
-func _cpu_attack_action(side: int, step: Dictionary) -> Dictionary:
-	var actor_slot := _slot_of(side, str(step.get("actor_ref", "")))
-	if actor_slot < 0:
-		return {}
-	if str(step.get("target_kind", "")) == "face":
-		return MatchAction.attack(side, actor_slot, -1)
-	var target_slot := _slot_of(MatchState.other_side(side), str(step.get("target_ref", "")))
-	return {} if target_slot < 0 else MatchAction.attack(side, actor_slot, target_slot)
-
-
-func _cpu_flip_right_action(side: int, step: Dictionary) -> Dictionary:
-	var target_side := (
-		side if str(step.get("target_side", "")) == "own" else MatchState.other_side(side)
-	)
-	var target := _slot_of(target_side, str(step.get("target_ref", "")))
-	return {} if target < 0 else MatchAction.flip_right(side, target_side, target)
+	return _moves.cpu_action(side, step)
 
 
 # --- 関門(GameDesign.md 18章) -------------------------------------------
-# 通常の対局(`_active == false`)では常にtrueを返す。
+# 通常の対局(`_active == false`)では常にtrueを返す。判定の中身は `TutorialMoves`。
 
 
 func gate_hand_select(index: int) -> bool:
-	if not _active:
-		return true
-	var step := _current_step()
-	if step.is_empty() or step.get("side", "") != "a" or step.get("kind", "") != "play":
-		return false
-	var hand: Array = _state.hand[_my_side]
-	return index >= 0 and index < hand.size() and hand[index].id == str(step.get("card_id", ""))
+	return not _active or _moves.allows_hand_select(_current_step(), index)
 
 
 ## 手札を選ばずに自分の駒を選ぶ操作(攻撃/反転の手を始める)。
 func gate_board_select(slot: int) -> bool:
-	if not _active:
-		return true
-	var step := _current_step()
-	if step.is_empty() or step.get("side", "") != "a":
-		return false
-	var kind := str(step.get("kind", ""))
-	if kind != "attack" and kind != "flip":
-		return false
-	return _slot_of(_my_side, str(step.get("actor_ref", ""))) == slot
+	return not _active or _moves.allows_board_select(_current_step(), slot)
 
 
 func gate_flip_confirm() -> bool:
-	if not _active:
-		return true
-	var step := _current_step()
-	return not step.is_empty() and step.get("side", "") == "a" and step.get("kind", "") == "flip"
+	return not _active or TutorialMoves.is_step(_current_step(), "a", "flip")
 
 
 ## target_slot が -1 なら本体。
 func gate_attack_target(target_slot: int) -> bool:
-	if not _active:
-		return true
-	var step := _current_step()
-	if step.is_empty() or step.get("side", "") != "a" or step.get("kind", "") != "attack":
-		return false
-	var wants_face := str(step.get("target_kind", "")) == "face"
-	if wants_face:
-		return target_slot < 0
-	if target_slot < 0:
-		return false
-	return _slot_of(MatchState.other_side(_my_side), str(step.get("target_ref", ""))) == target_slot
+	return not _active or _moves.allows_attack_target(_current_step(), target_slot)
 
 
 func gate_flip_right_begin() -> bool:
 	if not _active:
 		return true
-	var step := _current_step()
-	var allowed: bool = (
-		not step.is_empty() and step.get("side", "") == "a" and step.get("kind", "") == "flip_right"
-	)
+	var allowed := TutorialMoves.is_step(_current_step(), "a", "flip_right")
 	if allowed:
-		FunnelService.reach(FunnelService.tutorial_armed(_index))
+		FunnelService.reach(FunnelService.tutorial_armed(_funnel_number()))
 	return allowed
 
 
 func gate_flip_right_target(target_side: int, slot: int) -> bool:
-	if not _active:
-		return true
-	var step := _current_step()
-	if step.is_empty() or step.get("side", "") != "a" or step.get("kind", "") != "flip_right":
-		return false
-	var wants_side := (
-		_my_side if str(step.get("target_side", "")) == "own" else MatchState.other_side(_my_side)
-	)
-	if target_side != wants_side:
-		return false
-	return _slot_of(wants_side, str(step.get("target_ref", ""))) == slot
+	return not _active or _moves.allows_flip_right_target(_current_step(), target_side, slot)
 
 
 func gate_end_turn() -> bool:
-	if not _active:
-		return true
-	var step := _current_step()
-	return (
-		not step.is_empty() and step.get("side", "") == "a" and step.get("kind", "") == "end_turn"
-	)
+	return not _active or TutorialMoves.is_step(_current_step(), "a", "end_turn")
 
 
 ## マリガンは札を選べず「このままで開始」だけを受け付ける(GameDesign.md 18章)。
@@ -438,33 +358,9 @@ func _current_step() -> Dictionary:
 	return _steps[_index] if _index >= 0 and _index < _steps.size() else {}
 
 
-func _side_for(tag: String) -> int:
-	if tag == "a":
-		return _my_side
-	if tag == "b":
-		return MatchState.other_side(_my_side)
-	return -1
-
-
-func _slot_of(side: int, ref: String) -> int:
-	if ref.is_empty():
-		return -1
-	var target: CardInstance = _refs.get(ref)
-	if target == null:
-		return -1
-	for slot in MatchState.BOARD_SIZE:
-		if _state.board[side][slot] == target:
-			return slot
-	return -1
-
-
-func _hand_index_of(state: MatchState, side: int, card_id: String) -> int:
-	var hand: Array = state.hand[side]
-	for i in hand.size():
-		var card: CardData = hand[i]
-		if card.id == card_id:
-			return i
-	return -1
+## いまの手の手順番号。自動で進む手は直前の手順の番号のまま。
+func _funnel_number() -> int:
+	return _funnel_of[_index] if _index >= 0 and _index < _funnel_of.size() else _index
 
 
 func _place_band(during_mulligan: bool) -> void:
@@ -501,7 +397,7 @@ func _complete_current_step() -> void:
 		_index += 1
 		_enter_step()
 		return
-	FunnelService.reach(FunnelService.tutorial_done(_index))
+	FunnelService.reach(FunnelService.tutorial_done(_funnel_number()))
 	_fact = TutorialFacts.for_step(step, _refs)
 	_showing_done = true
 	if kind == "attack":
@@ -516,10 +412,28 @@ func _enter_step() -> void:
 	if _index >= _steps.size():
 		_finish()
 		return
-	FunnelService.reach(FunnelService.tutorial_step(_index))
-	_showing_done = str(_current_step().get("side", "")) == "info"
+	var step := _current_step()
+	_showing_done = str(step.get("side", "")) == "info"
 	_fact = ""
 	_refresh()
+	if not _is_auto(step):
+		FunnelService.reach(FunnelService.tutorial_step(_funnel_number()))
+	elif str(step.get("side", "")) == "a":
+		_auto_end_turn.call_deferred(_index)
+
+
+## 前の手順の続きとして自動で進む手(GameDesign.md 18章)。手順としては数えない。
+func _is_auto(step: Dictionary) -> bool:
+	return bool(step.get("auto", false))
+
+
+## 自動のターン終了。読み終えたあと(「つぎへ」)で呼ばれ、CPUの手番へ進める。
+func _auto_end_turn(at_index: int) -> void:
+	if not _active or _index != at_index or _state.is_match_over():
+		return
+	if _state.current_turn == _my_side:
+		_screen.selection.clear()
+		_screen._perform(MatchAction.end_turn(_my_side))
 
 
 ## 対局が終わった。台本の最後まで進めて勝ったときは、結果パネルより手前で
@@ -580,76 +494,28 @@ func cpu_delay(base: float) -> float:
 
 
 func _on_unit_played(side: int, slot: int) -> void:
-	var step := _current_step()
-	if (
-		step.is_empty()
-		or str(step.get("kind", "")) != "play"
-		or _side_for(str(step.get("side", ""))) != side
-	):
+	var unit := _moves.played_unit(_current_step(), side, slot)
+	if unit == null:
 		return
-	var unit: CardInstance = _state.board[side][slot]
-	if unit == null or unit.data.id != str(step.get("card_id", "")):
-		return
-	var ref := str(step.get("ref", ""))
+	var ref := str(_current_step().get("ref", ""))
 	if not ref.is_empty():
 		_refs[ref] = unit
 	_complete_current_step()
 
 
 func _on_attack_performed(side: int, slot: int, target_slot: int) -> void:
-	var step := _current_step()
-	if (
-		step.is_empty()
-		or str(step.get("kind", "")) != "attack"
-		or _side_for(str(step.get("side", ""))) != side
-	):
-		return
-	var actor: CardInstance = _state.board[side][slot]
-	if actor == null or actor != _refs.get(str(step.get("actor_ref", ""))):
-		return
-	var wants_face := str(step.get("target_kind", "")) == "face"
-	if wants_face != (target_slot < 0):
-		return
-	if not wants_face:
-		var expect := _slot_of(MatchState.other_side(side), str(step.get("target_ref", "")))
-		if expect != target_slot:
-			return
-	_complete_current_step()
+	if _moves.matches_attack(_current_step(), side, slot, target_slot):
+		_complete_current_step()
 
 
 func _on_unit_flipped(side: int, slot: int) -> void:
-	var step := _current_step()
-	if (
-		step.is_empty()
-		or str(step.get("kind", "")) != "flip"
-		or _side_for(str(step.get("side", ""))) != side
-	):
-		return
-	var unit: CardInstance = _state.board[side][slot]
-	if unit == null or unit != _refs.get(str(step.get("actor_ref", ""))):
-		return
-	_complete_current_step()
+	if _moves.matches_flip(_current_step(), side, slot):
+		_complete_current_step()
 
 
 func _on_flip_right_used(actor_side: int, target_side: int, slot: int) -> void:
-	var step := _current_step()
-	if (
-		step.is_empty()
-		or str(step.get("kind", "")) != "flip_right"
-		or _side_for(str(step.get("side", ""))) != actor_side
-	):
-		return
-	var wants_side := (
-		actor_side
-		if str(step.get("target_side", "")) == "own"
-		else MatchState.other_side(actor_side)
-	)
-	if wants_side != target_side:
-		return
-	var unit: CardInstance = _state.board[target_side][slot]
-	if unit == null or unit != _refs.get(str(step.get("target_ref", ""))):
-		return
-	_complete_current_step()
+	if _moves.matches_flip_right(_current_step(), actor_side, target_side, slot):
+		_complete_current_step()
 
 
 func _on_turn_started(side: int) -> void:
@@ -657,7 +523,7 @@ func _on_turn_started(side: int) -> void:
 	var step := _current_step()
 	if step.is_empty() or str(step.get("kind", "")) != "end_turn":
 		return
-	if _side_for(str(step.get("side", ""))) == MatchState.other_side(side):
+	if _moves.side_for(str(step.get("side", ""))) == MatchState.other_side(side):
 		_complete_current_step()
 
 
@@ -784,7 +650,7 @@ func _build() -> void:
 	_band.add_child(_portrait)
 
 	# 画面の左下に固定。マリガン中も含め、閉じ込めないため常に出す(GameDesign.md 18章)。
-	_skip = TutorialSkip.new(_screen, SCREEN_SIZE, func() -> int: return _index)
+	_skip = TutorialSkip.new(_screen, SCREEN_SIZE, func() -> int: return _funnel_number())
 	add_child(_skip)
 
 
@@ -818,6 +684,9 @@ func _refresh_text() -> void:
 		return
 	_next_button.text = "つぎへ"
 	var side := str(step.get("side", ""))
+	if side == "a" and _is_auto(step):
+		_next_button.visible = false
+		return
 	if side == "b":
 		_label.text = str(step.get("wait_text", ""))
 		_next_button.visible = false
@@ -888,7 +757,7 @@ func _focus_rects() -> Array[Rect2]:
 	if step.is_empty() or _state.is_match_over():
 		return []
 	var side := str(step.get("side", ""))
-	if side == "info" or side == "b" or _state.current_turn != _my_side:
+	if side == "info" or side == "b" or _is_auto(step) or _state.current_turn != _my_side:
 		return []
 	return _focus.action_rects(step)
 

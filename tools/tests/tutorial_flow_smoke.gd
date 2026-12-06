@@ -40,8 +40,14 @@ func _run() -> void:
 			t._on_next_pressed()
 		elif st.mulligan_pending:
 			s._mulligan._on_confirm_pressed()
-		elif st.current_turn == s.my_side and str(t._current_step().get("side", "")) == "a":
-			var a := t._cpu_action_for(st, s.my_side, t._current_step())
+		elif (
+			st.current_turn == s.my_side
+			and str(t._current_step().get("side", "")) == "a"
+			and not t._is_auto(t._current_step())
+		):
+			var a := TutorialMoves.new(st, s.my_side, t._refs).cpu_action(
+				s.my_side, t._current_step()
+			)
 			if a.is_empty():
 				continue
 			s._perform(a)

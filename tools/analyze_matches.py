@@ -290,7 +290,12 @@ def tutorial_steps():
     text = TUTORIAL_SCRIPT.read_text(encoding="utf-8")
     body = text[text.index("steps = ") :]
     steps = []
-    for index, chunk in enumerate(re.split(r"\}, \{", body)):
+    index = -1
+    for chunk in re.split(r"\}, \{", body):
+        # 自動で進む手は直前の手順へ含める(手順の番号に数えない)。
+        if '"auto": true' in chunk:
+            continue
+        index += 1
         side = re.search(r'"side": "(\w+)"', chunk)
         kind = re.search(r'"kind": "(\w+)"', chunk)
         words = re.search(r'"(?:text|wait_text)": "([^"\\]*)', chunk)

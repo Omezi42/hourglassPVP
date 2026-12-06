@@ -294,6 +294,7 @@ const MATCH_PATHS: Array[String] = [
 	"res://scripts/ui/result_panel_frame.gd",
 	"res://scripts/ui/stage_reward_tokens.gd",
 	"res://scripts/ui/card_challenge_result.gd",
+	"res://scripts/logic/tutorial_moves.gd",
 	"res://scripts/ui/sunaeru_portrait.gd",
 	"res://scripts/ui/tutorial_skip.gd",
 	"res://scripts/ui/tutorial_focus.gd",

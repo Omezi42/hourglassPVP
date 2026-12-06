@@ -125,10 +125,11 @@ pckから除外した後も true を返すことがあり、有無の判定に�
 |---|---|
 | `CardPresetDecks`(`scripts/logic/card_preset_decks.gd`, static) | プリセット3つを「idと枚数の表」として持つ。30枚に足りない場合はコストの安い順に埋めるため、**表が古くなっても対局へ入れなくなることはない** |
 | `CardPresetPicker`(`scripts/ui/card_preset_picker.gd`) | プリセットを選ぶモーダル。名前だけでは何のデッキか分からないため、狙いの一文を必ず添える |
-| `CardMatchTutorial`(`scripts/ui/card_match_tutorial.gd`) | 誘導対局の台本の進行そのもの。台本の手を1つずつ`MatchState`のシグナルで達成を判定し、関門(`gate_*()`)・CPUの手(`cpu_action()`)もここが答える。**帯の中身(すなえる・文・「つぎへ」)は `_band` という1つの `Control` の子として相対座標で持つ**。マリガン中だけ帯を下げるため、動かすのが `_band.position` の1箇所で済む。**「閉じる」は持たない**——台本は最後の一撃で勝って終わり、自由に続ける段が無いため。勝って終わったときは最後の手の `done` を締めの一言として残し、自分を親の最前面へ移して結果パネルより手前に出す。CPUの間合いは `cpu_delay()` が答え、`CardMatchScreen` はCPUのタイマーをこれで始める(帯の予告文の長さに比例) |
+| `CardMatchTutorial`(`scripts/ui/card_match_tutorial.gd`) | 誘導対局の台本の進行そのもの。台本の手を1つずつ`MatchState`のシグナルで達成を判定し、関門(`gate_*()`)・CPUの手(`cpu_action()`)の入口もここが持つ(判定の中身は `TutorialMoves`)。手順の番号(`_funnel_number()`)は、`auto` の手を直前の手順へ畳んだ番号で、ファネルとスキップの記録に使う。`auto` のプレイヤーのターン終了は読み終えた後に `_auto_end_turn()` が指す。**帯の中身(すなえる・文・「つぎへ」)は `_band` という1つの `Control` の子として相対座標で持つ**。マリガン中だけ帯を下げるため、動かすのが `_band.position` の1箇所で済む。**「閉じる」は持たない**——台本は最後の一撃で勝って終わり、自由に続ける段が無いため。勝って終わったときは最後の手の `done` を締めの一言として残し、自分を親の最前面へ移して結果パネルより手前に出す。CPUの間合いは `cpu_delay()` が答え、`CardMatchScreen` はCPUのタイマーをこれで始める(帯の予告文の長さに比例) |
 | `TutorialSkip`(`scripts/ui/tutorial_skip.gd`) | 画面の左下に固定して出す「スキップ」(GameDesign.md 18章)。押すと `ConfirmModal` で確かめ、`FunnelService` へ `tutorial_skip` を送ってから対局画面の「ホームへ戻る」と同じ経路で抜ける。`tutorial_done` は立てない。`card_match_tutorial.gd` が行数の上限に近いため別に持ち、`CardMatchTutorial` の子として画面座標へ置く(帯の子にすると、マリガン中に帯ごと動く)。誘導対局の間は `CardMatchScreen` が投了のボタンを出さない |
 | `TutorialFocus`(`scripts/ui/tutorial_focus.gd`) | 誘導対局で光らせる場所(操作を求める輪郭・話題の数字)を、台本の1手から対局画面の矩形へ写す。**いつ光らせるか**(説明を読んでいる間は消す等)は `CardMatchTutorial` が決め、ここは場所だけを答える。`watch()` のたびに作り直す |
 | `TutorialFacts`(`scripts/ui/tutorial_facts.gd`) | 段階を終えたときの一言へ差し込む実際の数値の文。台本の参照名 → `CardInstance` の表から組むだけの static。攻撃の結果だけは信号を数える必要があるため `CardMatchTutorial` に残す |
+| `TutorialMoves`(`scripts/logic/tutorial_moves.gd`) | 台本の1手を盤面の実際の駒・手札へ結びつける。台本の参照名 → `CardInstance` の表(`CardMatchTutorial._refs` と共有)から、CPUの手(`cpu_action()`)・関門の判定(`allows_*()`)・出来事が台本の手の達成か(`played_unit()` / `matches_*()`)を答える。進行は持たない。`watch()` のたびに作り直す |
 | `TutorialCpuStrategy`(`scripts/logic/tutorial_cpu_strategy.gd`) | `CardCpuStrategy`を継承するが貪欲法は呼ばず、`CardMatchTutorial.cpu_action()`へ委譲するだけの台本用の代役 |
 | `SunaeruPortrait`(`scripts/ui/sunaeru_portrait.gd`) | 指示の帯の左端に置くすなえるの立ち絵。**絵を持つだけのノード**にし、何を言うかは `CardMatchTutorial` が持つ |
 
@@ -155,7 +156,7 @@ pckから除外した後も true を返すことがあり、有無の判定に�
 **台本は `TutorialScriptData`(Resource、`resources/tutorial/tutorial_script.tres`)が持つ**(GameDesign.md 18章)。
 両者の山札のid(並び=引く順。`MatchState.keep_deck_order` で切らずに始める)、相手の開始HP、
 そして**両者の手を順に並べた `steps`**。各手は `side`("a"/"b"/"info")・`kind`(play/attack/flip/
-flip_right/end_turn/mulligan)・指示の文・終えたときの説明・光らせる数字を持つ。**盤面のどの枠へ
+flip_right/end_turn/mulligan)・指示の文・終えたときの説明・光らせる数字を持つ。`auto: true` の手(プレイヤーのターン終了とその後のCPUの手)は手順に数えず、直前の手順へ含める(`TutorialScriptData.funnel_numbers()`)。**盤面のどの枠へ
 置くか/どの枠を攻撃するかは枠番号ではなく`ref`(置いた駒に付ける参照名)で持つ**——空き枠は
 プレイヤーが自由に選べるため、置き先の枠番号は対局のたびに変わりうる。`CardMatchTutorial._refs`
 (参照名→`CardInstance`)がこれを盤面上の実際の枠へその場で引き直す。
