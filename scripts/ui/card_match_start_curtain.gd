@@ -23,6 +23,12 @@ const TITLE_PUNCH := 0.4
 const NAME_IN := Vector2(0.42, 0.8)
 const NAME_GAP := 34.0
 const NAME_SLIDE := 36.0
+## 相手の名前の上に添える段位と主な弾(GameDesign.md 9章)。
+const NOTE_FONT_SIZE := UiPalette.T_LEAD
+const NOTE_GAP := 8.0
+const NOTE_LIFT := 14.0
+const NOTE_PART_GAP := 10.0
+const NOTE_EMBLEM_RATIO := 1.7
 const RAY_COUNT := 18
 const RAY_SPIN := 0.35
 const RAY_REACH := Vector2(70.0, 260.0)
@@ -37,7 +43,13 @@ const SAND_COLOR := UiPalette.SAND_HI
 
 
 static func draw(
-	item: CanvasItem, font: Font, t: float, table: Rect2, own_name: String, foe_name: String
+	item: CanvasItem,
+	font: Font,
+	t: float,
+	table: Rect2,
+	own_name: String,
+	foe_name: String,
+	foe_note := {}
 ) -> void:
 	var alpha := clampf(t / FADE_IN, 0.0, 1.0) * clampf((DURATION - t) / FADE_OUT, 0.0, 1.0)
 	var center := table.get_center()
@@ -54,6 +66,13 @@ static func draw(
 	var half := BAND_HEIGHT * 0.5 + NAME_GAP
 	_draw_name(
 		item, font, foe_name, Vector2(center.x, center.y - half - rise * NAME_SLIDE), name_alpha
+	)
+	_draw_note(
+		item,
+		font,
+		foe_note,
+		Vector2(center.x, center.y - half - rise * NAME_SLIDE - NAME_FONT_SIZE - NOTE_LIFT),
+		name_alpha
 	)
 	_draw_name(
 		item,
@@ -129,6 +148,66 @@ static func _draw_name(
 	)
 	item.draw_string(
 		font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FONT_SIZE, Color(UiPalette.IVORY, alpha)
+	)
+
+
+## 相手の名前の上の1行。段位名と、デッキに最も多い弾の紋章・名前(あれば)。中央に揃える。
+static func _draw_note(
+	item: CanvasItem, font: Font, note: Dictionary, baseline_center: Vector2, alpha: float
+) -> void:
+	if alpha <= 0.0 or note.is_empty():
+		return
+	var tier := str(note.get("tier", ""))
+	var theme := str(note.get("theme", ""))
+	var emblem: Texture2D = note.get("emblem")
+	var emblem_side := NOTE_FONT_SIZE * NOTE_EMBLEM_RATIO
+	var tier_width := font.get_string_size(tier, HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_FONT_SIZE).x
+	var theme_width := (
+		font.get_string_size(theme, HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_FONT_SIZE).x
+		if not theme.is_empty()
+		else 0.0
+	)
+	var total := tier_width
+	if not theme.is_empty():
+		total += NOTE_PART_GAP * 2.0 + (emblem_side + NOTE_GAP if emblem != null else 0.0)
+		total += theme_width
+	var x := baseline_center.x - total * 0.5
+	_note_text(item, font, tier, Vector2(x, baseline_center.y), alpha)
+	if theme.is_empty():
+		return
+	x += tier_width + NOTE_PART_GAP * 2.0
+	if emblem != null:
+		var top := baseline_center.y - NOTE_FONT_SIZE * 0.5 - emblem_side * 0.5
+		item.draw_texture_rect(
+			emblem,
+			Rect2(Vector2(x, top), Vector2.ONE * emblem_side),
+			false,
+			Color(UiPalette.GOLD, alpha)
+		)
+		x += emblem_side + NOTE_GAP
+	_note_text(item, font, theme, Vector2(x, baseline_center.y), alpha)
+
+
+static func _note_text(
+	item: CanvasItem, font: Font, text: String, at: Vector2, alpha: float
+) -> void:
+	item.draw_string(
+		font,
+		at + Vector2(0, 2),
+		text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		NOTE_FONT_SIZE,
+		Color(UiPalette.INK_900, alpha * 0.8)
+	)
+	item.draw_string(
+		font,
+		at,
+		text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		NOTE_FONT_SIZE,
+		Color(UiPalette.SAND_HI, alpha)
 	)
 
 

@@ -13,6 +13,7 @@
 | `CardRankScreen`(`scripts/ui/card_rank_screen.gd`) | ランク画面(GameDesign.md 28章)。取得と組み立てだけを持つ |
 | `RankOwnPanel`(`scripts/ui/rank_own_panel.gd`) | 左の自分の段位と月末報酬の段 |
 | `RankBoardRow`(`scripts/ui/rank_board_row.gd`) | ランキングの1行(一覧と最下段の自分の行で共用) |
+| `WeeklyRankBoard`(`scripts/net/weekly_rank_board.gd`, static) | 今週のランク勝利数(GameDesign.md 28章「今週の勝利数」)。`weekly_ranked/{week}/entries/{uid}` へ `{wins, name, icon, updated_at}` を送り(`record_win()`。`RankProgress.apply_result()` が勝ちで段位を書けたあとに続けて呼ぶ(`apply_result()` を呼ぶ `CardMatchOutcome` は待たない)。読めなかったときは足さない)、上位20人を読む(`load_top()`)。週のidは `WeeklyExpedition.current_week()`。並びは `wins` 降順 → `updated_at` 昇順(複合インデックスを `firestore.indexes.json` へ)。表示は週替わりの遠征の順位表 `SoloWeeklyBoard`(`ranked_wins = true`)と `RankBoardRow` の週替わりの行(`hp_left` が負のとき残りHPの列を出さない)を使い、`CardRankScreen` の右の面で今シーズンのランキングと切り替える |
 | `RankMedal`(`scripts/ui/rank_medal.gd`, static) | 帯の金属のメダルと★の描画。`RankedEntryInfo`(ホームの札)とランク画面が共用する |
 
 ## `players/{uid}` へ足すフィールド
@@ -156,6 +157,12 @@ HMAC-SHA256署名)は「そのボードへ今回のスコアを送る」だけ�
 - **ボードNo(`RANK_SCOREBOARD_ID`、既定1)は、unityroomの管理画面で実際に作成した
   ボードの番号に合わせて調整すること。**このプロジェクト側からボードを作成するAPIは
   無い(unityroomの管理画面でのみ作成できる)
+
+## 今週のランク勝利数のルール
+
+Firestoreのルールは本人のuidにだけ書け、`wins` は0〜999の整数で、**1回の書き込みで増やせるのは1勝まで**(作るときは1以下、更新は現在の値以上・現在の値+1以下)。
+値が実際の勝利数と一致するかは検証しない(週替わりの遠征の順位表・段位と同じ線引き。クライアントの申告を信頼する11章の方針)。
+週替わりの遠征の順位表と違い勝利数に小さな上限が無いため、1書き込み+1までの制限で一気に積んだ値を通さない。
 
 ## 月初の表彰演出
 

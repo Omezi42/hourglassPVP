@@ -40,6 +40,7 @@ static func run(screen: Control) -> void:
 		# 停止したノードは解放しない(Architecture.md 6.1節)。参照だけを落とす。
 		screen._online.stop()
 	screen._setup = null
+	screen._foe_note = {}
 	screen._client = null
 	screen._match_id = ""
 	screen._clocks.clear()

@@ -611,6 +611,8 @@ static func fetch_profile(client: FirestoreClient, uid: String) -> Dictionary:
 		"icon_id": p_icon,
 		"title_id": p_title,
 		"playmat_id": p_mat,
+		"rank_tier": str(fields.get("rank_tier", "")),
+		"rank_season": str(fields.get("rank_season", "")),
 	}
 	_profile_cache[uid] = profile
 	return profile

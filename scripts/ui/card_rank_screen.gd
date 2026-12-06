@@ -1,7 +1,7 @@
 class_name CardRankScreen
 extends Control
 ## ランク画面(GameDesign.md 28章「ランク画面」)。左 = 自分の段位と月末報酬(`RankOwnPanel`)、
-## 右 = 今シーズンのランキング。入口は対局の種類を選ぶモーダルの「ランキングを見る」。
+## 右 = 今シーズンのランキング(切り替えて今週のランク勝利数の順位表)。入口は対局の種類を選ぶモーダルの「ランキングを見る」。
 ##
 ## **ブロンズ〜プラチナまで全員を1本のランキングへ並べる。**並び順は
 ## `RankRules.progress_score()`が合成する単一のスコアで、帯・階級・★・レートの
@@ -29,7 +29,11 @@ const NAMELESS := "(名無し)"
 ## 縦画面(GameDesign.md 9章「縦画面」)。自分の段位とランキングを切り替えて1つずつ出す
 ## (並べると、どちらも文字が読める大きさにならないため)。段位は中身ごと幅いっぱいへ拡大し、
 ## ランキングの行は2段に積んで拡大する。
-const PORTRAIT_TABS := ["自分の段位", "ランキング"]
+const PORTRAIT_TABS := ["自分の段位", "ランキング", "今週の勝利"]
+## 横のヘッダー右の切り替え(押すと右の面がもう一方へ替わる)。
+const MODE_BUTTON_SIZE := Vector2(220, 56)
+const MODE_TO_WEEKLY := "今週の勝利数"
+const MODE_TO_SEASON := "今シーズン"
 const PORTRAIT_ROW_ZOOM := 1.4
 const PORTRAIT_TITLE_SIZE := 30
 const PORTRAIT_NOTE_SIZE := 24
@@ -52,6 +56,10 @@ var _board_back: Panel
 var _title: Label
 var _tabs: Array[Button] = []
 var _show_board := false
+## 右の面が今週のランク勝利数の順位表か(横はヘッダーのボタン、縦は3つ目の切り替え)。
+var _weekly := false
+var _weekly_board: SoloWeeklyBoard
+var _mode_button: Button
 ## 中身として出すか(縦で隠している間も保つ)。
 var _pinned_shown := false
 var _empty_shown := false
@@ -63,6 +71,7 @@ func _ready() -> void:
 
 
 func open() -> void:
+	WeeklyRankBoard.clear_cache()
 	if NetSession.client != null and NetSession.auth != null:
 		var season_result := await RankProgress.ensure_current_season(
 			NetSession.client, NetSession.auth.uid
@@ -72,6 +81,7 @@ func open() -> void:
 	_own.show_standing(RankProgress.standing(), RankProgress.days_left_in_season())
 	_season_label.text = "%s ・ 上位%d人" % [_season_title(), LEADERBOARD_LIMIT]
 	_fetch_leaderboard()
+	_open_weekly_board()
 
 
 func _build() -> void:
@@ -85,13 +95,14 @@ func _build() -> void:
 	var tab_width := (
 		(
 			(ScreenOrientation.PORTRAIT_SIZE.x - ScreenHeader.OUTER_MARGIN * 2.0)
-			- ScreenHeader.PORTRAIT_ACTION_GAP
+			- ScreenHeader.PORTRAIT_ACTION_GAP * float(PORTRAIT_TABS.size() - 1)
 		)
 		/ float(PORTRAIT_TABS.size())
 	)
-	_tabs = PortraitTabs.make(
-		_header, PORTRAIT_TABS, tab_width, func(i: int) -> void: _select_tab(i == 1)
-	)
+	_tabs = PortraitTabs.make(_header, PORTRAIT_TABS, tab_width, _on_portrait_tab)
+	_mode_button = CodedButton.make(MODE_TO_WEEKLY, MODE_BUTTON_SIZE)
+	_mode_button.pressed.connect(_on_mode_pressed)
+	_header.add_action(_mode_button)
 
 	_own_back = _add_panel()
 	_own = RankOwnPanel.new()
@@ -125,6 +136,11 @@ func _build() -> void:
 	_empty.visible = false
 	add_child(_empty)
 
+	_weekly_board = SoloWeeklyBoard.new()
+	_weekly_board.ranked_wins = true
+	_weekly_board.visible = false
+	add_child(_weekly_board)
+
 	# 表彰式は最後の子にする(後から足した子ほど手前に描かれる)。
 	_ceremony = CardSeasonCeremonyPanel.new()
 	add_child(_ceremony)
@@ -136,23 +152,45 @@ func apply_orientation(portrait: bool) -> void:
 	_portrait = portrait
 	if _header == null:
 		return
-	PortraitTabs.mark(_tabs, int(_show_board), portrait)
+	_weekly_board.set_portrait(portrait)
 	_header.apply_orientation(portrait)
 	_layout()
 	_select_tab(_show_board)
 
 
+func _on_portrait_tab(index: int) -> void:
+	_weekly = index == 2
+	_select_tab(index >= 1)
+	if _weekly:
+		_open_weekly_board()
+
+
+func _on_mode_pressed() -> void:
+	_weekly = not _weekly
+	_select_tab(_show_board)
+	if _weekly:
+		_open_weekly_board()
+
+
+func _open_weekly_board() -> void:
+	_weekly_board.open(WeeklyExpedition.current_week(), {})
+
+
 ## 縦で自分の段位とランキングを切り替える。横では両方を出す。
 func _select_tab(board: bool) -> void:
 	_show_board = board
-	PortraitTabs.mark(_tabs, int(board), _portrait)
+	PortraitTabs.mark(_tabs, 2 if _weekly and board else int(board), _portrait)
+	_mode_button.visible = not _portrait
+	_mode_button.text = MODE_TO_SEASON if _weekly else MODE_TO_WEEKLY
+	var board_shown := board or not _portrait
 	for node: CanvasItem in [_own_back, _own]:
 		node.visible = not board or not _portrait
 	for node: CanvasItem in [_board_back, _title, _season_label, _scroll]:
-		node.visible = board or not _portrait
-	_pinned.visible = _pinned_shown and (board or not _portrait)
+		node.visible = board_shown and not _weekly
+	_weekly_board.visible = board_shown and _weekly
+	_pinned.visible = _pinned_shown and board_shown and not _weekly
 	_pinned_rule.visible = _pinned.visible
-	_empty.visible = _empty_shown and (board or not _portrait)
+	_empty.visible = _empty_shown and board_shown and not _weekly
 
 
 func _layout() -> void:
@@ -169,6 +207,7 @@ func _layout() -> void:
 	_place(_own_back, own_rect)
 	_place(_own, own_rect)
 	_place(_board_back, board_rect)
+	_place(_weekly_board, board_rect)
 
 	var inner := Rect2(board_rect.position + RIGHT_PAD, board_rect.size - RIGHT_PAD * 2.0)
 	var title_height := PORTRAIT_TITLE_HEIGHT if _portrait else TITLE_HEIGHT

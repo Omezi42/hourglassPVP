@@ -66,6 +66,7 @@ var zebra := false
 ## 週替わりの遠征の順位表の行か。勝った数と残りHPを出す。
 var weekly := false
 var wins := 0
+## 負なら残りHPの列を出さない(今週のランク勝利数の順位表。28章)。
 var hp_left := 0
 ## 描く倍率と、2段に積むか(縦)。`set_portrait()` で決める。
 var zoom := 1.0
@@ -128,7 +129,7 @@ func _draw() -> void:
 			_draw_stacked_standing(STACKED_STANDING_Y, right)
 		return
 	if weekly:
-		_draw_name(center_y, right - WEEKLY_STANDING_WIDTH - NAME_X)
+		_draw_name(center_y, right - _weekly_standing_width() - NAME_X)
 		_draw_weekly_standing(center_y, right)
 		return
 	_draw_name(center_y, right - MEDAL_RIGHT - MEDAL_RADIUS - NAME_X)
@@ -242,6 +243,10 @@ func _draw_standing(center_y: float, right: float) -> void:
 	RankMedal.draw_medal(self, Vector2(right - MEDAL_RIGHT, center_y), MEDAL_RADIUS, tier, _display)
 
 
+func _weekly_standing_width() -> float:
+	return WEEKLY_STANDING_WIDTH if hp_left >= 0 else WINS_WIDTH + 24.0
+
+
 ## 週替わりの遠征: 勝った数(大)を右端に、残りHPをその左に。
 func _draw_weekly_standing(center_y: float, right: float) -> void:
 	_text(
@@ -252,6 +257,8 @@ func _draw_weekly_standing(center_y: float, right: float) -> void:
 		HORIZONTAL_ALIGNMENT_RIGHT,
 		WINS_WIDTH
 	)
+	if hp_left < 0:
+		return
 	_text(
 		HP_TEXT % hp_left,
 		Vector2(right - WINS_WIDTH - HP_WIDTH, center_y + 6.0),

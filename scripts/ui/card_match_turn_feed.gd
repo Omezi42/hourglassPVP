@@ -32,6 +32,8 @@ var _banner_duration := BANNER_DURATION
 var _banner_big := false
 var _own_name := ""
 var _foe_name := ""
+## 相手の名前の上へ添える段位と主な弾(`FoeStanding.note()`。無ければ空)。
+var _foe_note: Dictionary = {}
 ## 対局開始の幕の直後に「あなたの番」を続けて出すかどうか(先手が自分のとき)。
 var _chain_turn_banner := false
 var _caption_text := ""
@@ -70,10 +72,13 @@ func announce_turn() -> void:
 
 ## 対局そのものが始まった瞬間に1度だけ出す幕(GameDesign.md 9章)。`chain_my_turn` が true なら、
 ## 幕が消えたところへ続けて「あなたの番」を出す(先手が自分のとき)。
-func announce_match_start(chain_my_turn: bool, own_name: String, foe_name: String) -> void:
+func announce_match_start(
+	chain_my_turn: bool, own_name: String, foe_name: String, foe_note := {}
+) -> void:
 	SoundBank.play(SoundBank.Sfx.MATCH_START)
 	_own_name = own_name
 	_foe_name = foe_name
+	_foe_note = foe_note
 	_banner_duration = CardMatchStartCurtain.DURATION
 	_banner_big = true
 	_banner_left = CardMatchStartCurtain.DURATION
@@ -119,7 +124,8 @@ func _draw() -> void:
 			_banner_duration - _banner_left,
 			CardMatchLayout.current().table_rect,
 			_own_name,
-			_foe_name
+			_foe_name,
+			_foe_note
 		)
 	elif _banner_left > 0.0:
 		_draw_banner()

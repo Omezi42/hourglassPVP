@@ -203,6 +203,24 @@ func query_weekly_board(collection: String, week: String, limit: int) -> Variant
 	)
 
 
+## 今週のランク勝利数の順位表(`weekly_ranked/{week}/entries`)を、勝った数の降順 →
+## 記録した時刻の昇順にlimit件クエリする(GameDesign.md 28章「今週の勝利数」)。
+## 並べ替えが2つあるため、`firestore.indexes.json` の複合インデックスを使う。読めなければ null。
+func query_weekly_wins_board(collection: String, week: String, limit: int) -> Variant:
+	return await _run_structured_query_or_null(
+		{
+			"from": [{"collectionId": "entries"}],
+			"orderBy":
+			[
+				{"field": {"fieldPath": "wins"}, "direction": "DESCENDING"},
+				{"field": {"fieldPath": "updated_at"}, "direction": "ASCENDING"}
+			],
+			"limit": limit
+		},
+		"%s/%s" % [collection, week]
+	)
+
+
 ## order_field の新しい順に limit 件を、fields のフィールドだけ取ってくる
 ## (待っている間のCPU戦のデッキを対局の記録から選ぶ。Architecture.md 6.7節)。
 ## 単一フィールドの並べ替えだけなので複合インデックスを要求しない。

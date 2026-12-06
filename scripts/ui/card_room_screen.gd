@@ -89,6 +89,10 @@ var _busy_dot_count := 0
 var _busy_dots_timer: Timer
 ## 入口で通信を待っているあいだ、文字を巡回ドット付きの「作成中」「参加中」へ替えているボタン。
 var _pending_button: Button
+## 入口の1行に添える、ランクマッチで待っている人の数(読めていない・0人は出さない)。
+var _ranked_waiting := -1
+var _message_text := ""
+var _waiting_timer: Timer
 
 var _entrance: Control
 var _time_on_button: Button
@@ -128,6 +132,11 @@ func _ready() -> void:
 	_busy_dots_timer.wait_time = EmptyState.DOTS_INTERVAL
 	_busy_dots_timer.timeout.connect(_on_busy_dots_timeout)
 	add_child(_busy_dots_timer)
+	_waiting_timer = Timer.new()
+	_waiting_timer.wait_time = RankedMatchmakingQueue.WAITING_POLL_SECONDS
+	_waiting_timer.timeout.connect(_refresh_ranked_waiting)
+	add_child(_waiting_timer)
+	_waiting_timer.start()
 	_build()
 	_show_entrance("")
 
@@ -135,6 +144,7 @@ func _ready() -> void:
 ## 画面を開く。待機中に開き直した場合(デッキを選び直して戻ってきた場合)は、
 ## 進行中の待機を壊さないよう設定の表示だけを描き直す。
 func open() -> void:
+	_refresh_ranked_waiting()
 	_refresh_settings()
 
 
@@ -332,6 +342,28 @@ func _build_footer() -> void:
 	_start_button.pressed.connect(_on_start_pressed)
 
 
+## 入口の1行。文言が無いときは、ランクマッチで待っている人がいればその数を出す
+## (ルームマッチの入口にも、いま遊べる相手がいることを知らせる。GameDesign.md 11章)。
+func _set_message(text: String) -> void:
+	_message_text = text
+	var line := "" if _busy else RankedWaitLine.room_entrance_line(_ranked_waiting)
+	_message_label.text = text if not text.is_empty() else line
+
+
+## ランクマッチで待っている人の数を読む。見えていないとき・通信できないときは数を出さない。
+func _refresh_ranked_waiting() -> void:
+	if not is_visible_in_tree() or not _entrance.visible:
+		return
+	if NetSession.client == null or not await NetSession.sign_in():
+		_ranked_waiting = -1
+	else:
+		_ranked_waiting = await RankedMatchmakingQueue.count_waiting(
+			NetSession.client, NetSession.auth.uid
+		)
+	if _entrance.visible:
+		_set_message(_message_text)
+
+
 ## 入口へ戻す。message は失敗・キャンセルの文言(無ければ空)。
 func _show_entrance(message: String) -> void:
 	_role = Role.NONE
@@ -341,7 +373,7 @@ func _show_entrance(message: String) -> void:
 	_entrance.visible = true
 	_room_view.visible = false
 	_set_busy(false)
-	_message_label.text = message
+	_set_message(message)
 	_refresh_settings()
 
 
@@ -439,7 +471,7 @@ func _refresh_entrance_buttons() -> void:
 func _begin_pending(create: bool) -> void:
 	_set_busy(true)
 	_pending_button = _create_button if create else _join_button
-	_message_label.text = ""
+	_set_message("")
 	_set_status(CREATE_PENDING_TEXT if create else JOIN_PENDING_TEXT, true)
 
 
@@ -475,7 +507,7 @@ func _refresh_status_display() -> void:
 	if _pending_button != null and _status_waiting:
 		_pending_button.text = _status_base_text + dots
 	elif _entrance.visible:
-		_message_label.text = _status_base_text + dots
+		_set_message(_status_base_text + dots)
 	else:
 		_status_label.text = _status_base_text + dots
 
@@ -515,7 +547,7 @@ func _on_back_pressed() -> void:
 	if _busy or _role != Role.NONE:
 		_on_cancel_pressed()
 	# 画面を出た後まで「キャンセルしました」を残さない。
-	_message_label.text = ""
+	_set_message("")
 	back_pressed.emit()
 
 
@@ -539,7 +571,7 @@ func _on_join_pressed() -> void:
 		return
 	var code := _room_code_input()
 	if code == "":
-		_message_label.text = "ルームコードは%d桁の数字です" % RoomMatch.CODE_LENGTH
+		_set_message("ルームコードは%d桁の数字です" % RoomMatch.CODE_LENGTH)
 		return
 	_begin_pending(false)
 	if not await _sign_in_or_fail():

@@ -7,6 +7,7 @@ const SECONDS_PER_MINUTE := 60
 const MSEC_PER_SECOND := 1000
 const OTHERS_TEXT := "%s ・ ほかに %d人が待っています"
 const BUSY_TEXT := "%s ・ %s"
+const ROOM_ENTRANCE_TEXT := "いま %d人がランクマッチで相手を待っています"
 
 
 ## 待機を始めた時刻(`Time.get_ticks_msec()`)からの経過秒。
@@ -25,3 +26,8 @@ static func line(seconds: int, others: int, busy := "") -> String:
 	if busy.is_empty():
 		return clock(seconds)
 	return BUSY_TEXT % [clock(seconds), busy]
+
+
+## ルームマッチの入口の1行。待っている人がいるときだけ出す(0人・読めていないときは空)。
+static func room_entrance_line(waiting: int) -> String:
+	return ROOM_ENTRANCE_TEXT % waiting if waiting > 0 else ""

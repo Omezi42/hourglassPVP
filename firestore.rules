@@ -304,6 +304,32 @@ service cloud.firestore {
         && entry.updated_at is int;
     }
 
+    // 今週のランク勝利数の順位表(GameDesign.md 28章「今週の勝利数」)。
+    // 本人のuidのドキュメントにだけ、今週の勝利数(0〜999。1回の書き込みで+1まで)を書ける。値が実際の勝利数と一致するかは
+    // 検証しない(週替わりの遠征の順位表・ランクの段位と同じ線引き)。
+    match /weekly_ranked/{week}/entries/{uid} {
+      allow read: if signedIn();
+      // 1回の書き込みで増やせるのは1勝まで(勝利ごとに送るため。一気に積んだ値は通さない)。
+      allow create: if signedIn() && request.auth.uid == uid
+        && week.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && validWeeklyRankedEntry(request.resource.data)
+        && request.resource.data.wins <= 1;
+      allow update: if signedIn() && request.auth.uid == uid
+        && week.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && validWeeklyRankedEntry(request.resource.data)
+        && request.resource.data.wins >= resource.data.wins
+        && request.resource.data.wins <= resource.data.wins + 1;
+      allow delete: if false;
+    }
+
+    function validWeeklyRankedEntry(entry) {
+      return entry.keys().hasOnly(['wins', 'name', 'icon', 'updated_at'])
+        && entry.wins is int && entry.wins >= 0 && entry.wins <= 999
+        && entry.name is string && entry.name.size() <= 40
+        && entry.icon is string && entry.icon.size() <= 40
+        && entry.updated_at is int;
+    }
+
     // 上記以外は一切許可しない。
     match /{document=**} {
       allow read, write: if false;

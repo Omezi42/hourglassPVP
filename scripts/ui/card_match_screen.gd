@@ -100,6 +100,8 @@ var _cpu: CardCpuStrategy = null
 var _cpu_timer: Timer
 var _online: OnlineMatch = null
 var _setup: OnlineSetup = null
+## オンライン対戦の相手の段位とデッキの主な弾(`FoeStanding.note()`)。対局開始の幕の相手の名前へ添える。
+var _foe_note: Dictionary = {}
 var _client: FirestoreClient = null
 var _match_id := ""
 var _replay: CardMatchReplay = null
@@ -788,7 +790,8 @@ func _on_turn_started(side: int) -> void:
 			_feed.announce_match_start(
 				side == my_side,
 				AccountService.display_name_or_default(),
-				foe_name if not foe_name.is_empty() else "対戦相手"
+				foe_name if not foe_name.is_empty() else "対戦相手",
+				_foe_note
 			)
 			_cpu_ctl.on_turn_started(side, true)
 			return

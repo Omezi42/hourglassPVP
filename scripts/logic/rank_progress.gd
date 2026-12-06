@@ -193,6 +193,10 @@ static func apply_result(
 					UnityroomRankingClient.RANK_SCOREBOARD_ID,
 					float(data.get("rank_rating", AccountService.rank_rating()))
 				)
+			# 勝った対局は今週のランク勝利数にも足す(GameDesign.md 28章「今週の勝利数」)。
+			# 段位の書き込みの後に続けて行い、呼び出し側(`CardMatchOutcome`)は待たない。
+			if won:
+				await WeeklyRankBoard.record_win(client, uid)
 			return
 
 

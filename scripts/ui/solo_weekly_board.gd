@@ -3,10 +3,13 @@ extends Control
 ## 今週の順位表(GameDesign.md 27章「週替わりの遠征」)。ランクマッチの順位表(28章)と同じ組み立てで、
 ## 上位20人を並べ、自分の行を琥珀で強調して最下段にも固定する。入っていなければ「圏外」。
 ## 列は 順位・アイコン・表示名・勝った数・残りHP(`RankBoardRow` の週替わりの行)。
+## `ranked_wins` のときは今週のランク勝利数の順位表(28章)になり、残りHPの列と最下段の自分の行の出し方だけが変わる。
 
 const PANEL_STYLE := "res://resources/theme/content_panel.tres"
 const PAD := Vector2(24, 20)
 const TITLE := "今週の順位"
+const RANKED_TITLE := "今週のランク勝利数"
+const RANKED_NO_RECORD := "まだ今週のランクマッチの勝利がありません"
 const TITLE_SIZE := UiPalette.T_LEAD
 const TITLE_HEIGHT := 32.0
 const NOTE_SIZE := UiPalette.T_SMALL
@@ -26,6 +29,9 @@ const PORTRAIT_TITLE_SIZE := 30
 const PORTRAIT_TITLE_HEIGHT := 44.0
 const PORTRAIT_NOTE_SIZE := 24
 const PORTRAIT_NOTE_HEIGHT := 36.0
+
+## 今週のランク勝利数の順位表として使う(`WeeklyRankBoard` から読む)。
+var ranked_wins := false
 
 var _back: Panel
 var _title: Label
@@ -96,6 +102,8 @@ func open(week: String, own: Dictionary) -> void:
 	_generation += 1
 	var generation := _generation
 	_own = own
+	if ranked_wins:
+		_title.text = RANKED_TITLE
 	for child in _rows.get_children():
 		_rows.remove_child(child)
 		child.queue_free()
@@ -104,14 +112,20 @@ func open(week: String, own: Dictionary) -> void:
 	_layout()
 	_empty.show_message(LOADING, "", true)
 	_empty.visible = true
-	var rows: Variant = await WeeklyBoard.load_top(week)
+	var rows: Variant
+	if ranked_wins:
+		rows = await WeeklyRankBoard.load_top(week)
+		var own_wins := await WeeklyRankBoard.load_own(week, StageReward.current_uid())
+		_own = {"wins": own_wins} if own_wins >= 0 else {}
+	else:
+		rows = await WeeklyBoard.load_top(week)
 	if generation != _generation:
 		return
 	if not (rows is Array):
 		_empty.show_message(LOAD_FAILED, LOAD_FAILED_HINT)
 		return
 	if (rows as Array).is_empty():
-		_empty.show_message(NO_RECORD, "")
+		_empty.show_message(RANKED_NO_RECORD if ranked_wins else NO_RECORD, "")
 		_show_own_row(0)
 		return
 	_empty.hide_message()
@@ -135,7 +149,7 @@ func _row_from(data: Dictionary) -> RankBoardRow:
 	row.icon_id = str(data.get("icon", UserProfileLibrary.DEFAULT_ICON_ID))
 	row.title_id = ""
 	row.wins = int(data.get("wins", 0))
-	row.hp_left = int(data.get("hp", 0))
+	row.hp_left = -1 if ranked_wins else int(data.get("hp", 0))
 	return row
 
 
@@ -148,7 +162,7 @@ func _show_own_row(rank: int) -> void:
 	_pinned.icon_id = AccountService.icon_id()
 	_pinned.title_id = ""
 	_pinned.wins = int(_own.get("wins", 0))
-	_pinned.hp_left = int(_own.get("hp", 0))
+	_pinned.hp_left = -1 if ranked_wins else int(_own.get("hp", 0))
 	_set_pinned(true)
 	_pinned.queue_redraw()
 

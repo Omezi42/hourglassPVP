@@ -56,6 +56,9 @@ func start(
 		return
 	_screen._status.set_waiting("")
 	var opponent_deck := CardLibrary.deck_from_ids(opponent_ids)
+	# 相手の段位とデッキの主な弾を、対局開始の幕の相手の名前へ添える(GameDesign.md 9章)。
+	var foe_profile := await AccountService.fetch_profile(client, opponent_uid)
+	_screen._foe_note = FoeStanding.note(foe_profile, opponent_deck)
 	_screen._begin_state(
 		deck_self if p_my_side == MatchState.Side.A else opponent_deck,
 		opponent_deck if p_my_side == MatchState.Side.A else deck_self,

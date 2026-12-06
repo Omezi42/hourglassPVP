@@ -72,6 +72,22 @@ function expect(name, actual, wanted) {
   expect("update beside legacy field", await patch("stats/play_time",
       {days: {d20261201: {}, d20261202: {}, d20261203: {}}, updated_at: 3}, me), true);
 
+  // 今週のランク勝利数の順位表(28章)。本人のuidのドキュメントにだけ、0〜999の勝利数を書ける。
+  const wk = "weekly_ranked/2026-12-07/entries";
+  const entry = (wins) => ({wins, name: "テスト", icon: "sand", updated_at: 1});
+  expect("weekly_ranked create own", await patch(`${wk}/uid-me`, entry(1), me), true);
+  expect("weekly_ranked +1 win", await patch(`${wk}/uid-me`, entry(2), me), true);
+  expect("weekly_ranked jump by 5", await patch(`${wk}/uid-me`, entry(7), me), false);
+  expect("weekly_ranked go back", await patch(`${wk}/uid-me`, entry(1), me), false);
+  expect("weekly_ranked create above 1", await patch(`${wk}/uid-new`, entry(5), token("uid-new")), false);
+  expect("weekly_ranked over the cap", await patch(`${wk}/uid-me`, entry(1000), me), false);
+  expect("weekly_ranked negative", await patch(`${wk}/uid-me`, entry(-1), me), false);
+  expect("weekly_ranked other uid", await patch(`${wk}/uid-other`, entry(1), me), false);
+  expect("weekly_ranked extra field", await patch(`${wk}/uid-me`, {...entry(1), hp: 3}, me), false);
+  expect("weekly_ranked bad week", await patch("weekly_ranked/x/entries/uid-me", entry(1), me), false);
+  expect("weekly_ranked signed out", await patch(`${wk}/uid-me`, entry(1), "none"), false);
+  expect("weekly_ranked delete", await del(`${wk}/uid-me`, me), false);
+
   console.log(failed ? `${failed} failed` : "all passed");
   process.exit(failed ? 1 : 0);
 })();

@@ -50,6 +50,7 @@ const CpuSpellSearchTests = preload("res://tools/tests/cpu_spell_search_tests.gd
 const SoloModeTests = preload("res://tools/tests/solo_mode_tests.gd")
 const SoloStrategyTests = preload("res://tools/tests/solo_strategy_tests.gd")
 const RankTests = preload("res://tools/tests/rank_tests.gd")
+const PvpDisplayTests = preload("res://tools/tests/pvp_display_tests.gd")
 const MatchStatsSyncTests = preload("res://tools/tests/match_stats_sync_tests.gd")
 const AccountSyncTests = preload("res://tools/tests/account_sync_tests.gd")
 ## デッキの控えの差し替え先(サインインの同期が `user://` の実データを書き換えないため)。
@@ -124,6 +125,7 @@ func _run() -> void:
 	SoloStrategyTests.new().run(_assert_true)
 	var rank_tests := RankTests.new()
 	await rank_tests.run(_assert_true)
+	PvpDisplayTests.new().run(_assert_true)
 	SoundSettingsTests.new().run(_assert_true)
 	OnlineTests.new().run(_assert_true)
 	AccountTests.new().run(_assert_true)
