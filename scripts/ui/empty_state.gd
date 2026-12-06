@@ -7,7 +7,7 @@ extends Control
 ## 空の一覧は壊れた画面と見分けが付かないため、置き場と組み立てをここへ集める。
 ##
 ## 出すのは「印 / 見出し / 次にすることの1行」の3つだけとし、
-## 情報を足さない(押せるものも置かない——導線はヘッダーの主アクションが既に持つ)。
+## 情報を足さない(押せるものは自分では持たない。読み直しのボタンが要る画面は `content_bottom()` の下へ置く)。
 
 ## 待っている間の巡回ドット。他の画面の待機表示(バトルタブ・ルームマッチ)と同じ間隔にする。
 const DOTS_MAX := 3
@@ -93,17 +93,31 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## 印・見出し・案内の塊の下端(自分の座標)。塊の下へ押せるものを置く画面が使う。
+func content_bottom() -> float:
+	var zoom := _zoom()
+	return (size.y / zoom + _block_height()) * 0.5 * zoom
+
+
+func _zoom() -> float:
+	return PORTRAIT_ZOOM if ScreenOrientation.is_portrait() else 1.0
+
+
+func _block_height() -> float:
+	var block := EMBLEM_SIZE * EMBLEM_VISUAL_RATIO + EMBLEM_GAP + TITLE_FONT_SIZE
+	if not _hint.is_empty():
+		block += HINT_GAP
+	return block
+
+
 func _draw() -> void:
 	if _font == null or _title.is_empty():
 		return
-	var zoom := PORTRAIT_ZOOM if ScreenOrientation.is_portrait() else 1.0
+	var zoom := _zoom()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * zoom)
 	var area := size / zoom
 	var emblem_height := EMBLEM_SIZE * EMBLEM_VISUAL_RATIO
-	var block := emblem_height + EMBLEM_GAP + TITLE_FONT_SIZE
-	if not _hint.is_empty():
-		block += HINT_GAP
-	var top := (area.y - block) * 0.5
+	var top := (area.y - _block_height()) * 0.5
 	var center_x := area.x * 0.5
 
 	# 印は砂時計1つだけにする。**空であることを責める画面にしない**ため、

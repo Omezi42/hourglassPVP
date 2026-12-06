@@ -40,6 +40,11 @@ const PORTRAIT_DETAIL_FONT := 24
 const PORTRAIT_ADD_BUTTON_SIZE := Vector2(360, 76)
 const PORTRAIT_SHELF_TEXT_SCALE := 1.4
 const SECONDS_PER_MINUTE := 60
+const LOAD_FAILED := "読み込めませんでした"
+const RETRY_SIZE := Vector2(280, 60)
+const PORTRAIT_RETRY_SIZE := Vector2(360, 76)
+## 見出しの塊の下端からボタンの上端まで。
+const RETRY_GAP := 28.0
 
 var _header: ScreenHeader
 var _panel: PanelContainer
@@ -53,6 +58,7 @@ var _detail_meta: Label
 var _detail_comment: Label
 var _add_button: Button
 var _add_result: Label
+var _retry_button: Button
 var _intros: Array = []
 ## 開いている1件。-1 なら一覧。
 var _opened := -1
@@ -84,7 +90,7 @@ func open() -> void:
 	if serial != _load_serial or not is_inside_tree():
 		return
 	if not (loaded is Array):
-		_set_status("読み込めませんでした", false)
+		_set_status(LOAD_FAILED, false)
 		return
 	_intros = loaded
 	_set_status("", false)
@@ -173,6 +179,10 @@ func _build() -> void:
 	_empty_state = EmptyState.new()
 	_empty_state.visible = false
 	add_child(_empty_state)
+	_retry_button = CodedButton.make("もう一度読み込む", RETRY_SIZE)
+	_retry_button.visible = false
+	_retry_button.pressed.connect(open)
+	add_child(_retry_button)
 	_layout()
 
 
@@ -210,6 +220,9 @@ func _layout() -> void:
 		label.add_theme_font_size_override("font_size", detail_font)
 		label.custom_minimum_size.x = side_width
 	_add_button.custom_minimum_size = PORTRAIT_ADD_BUTTON_SIZE if _portrait else ADD_BUTTON_SIZE
+	_retry_button.custom_minimum_size = PORTRAIT_RETRY_SIZE if _portrait else RETRY_SIZE
+	_retry_button.size = _retry_button.custom_minimum_size
+	_retry_button.add_theme_font_size_override("font_size", detail_font)
 
 
 # --- 一覧 ---------------------------------------------------------------
@@ -221,6 +234,7 @@ func _show_list() -> void:
 	_list_view.visible = true
 	_detail_view.visible = false
 	_guide.text = ""
+	_retry_button.visible = false
 	for child in _grid.get_children():
 		_grid.remove_child(child)
 		child.queue_free()
@@ -230,6 +244,8 @@ func _fill_list() -> void:
 	_show_list()
 	if not _status.is_empty():
 		_empty_state.show_message(_status, "", _status_waiting)
+		if _status == LOAD_FAILED:
+			_show_retry()
 		return
 	if _intros.is_empty():
 		_empty_state.show_message("まだ紹介されたデッキがありません")
@@ -239,6 +255,17 @@ func _fill_list() -> void:
 	for i in _intros.size():
 		_grid.add_child(_make_card(i, _intros[i]))
 	ListRevealFx.stagger(_grid.get_children())
+
+
+func _show_retry() -> void:
+	var button_size := _retry_button.custom_minimum_size
+	_retry_button.position = (
+		_empty_state.position
+		+ Vector2(
+			(_empty_state.size.x - button_size.x) * 0.5, _empty_state.content_bottom() + RETRY_GAP
+		)
+	)
+	_retry_button.visible = true
 
 
 func _make_card(index: int, intro: Dictionary) -> Control:

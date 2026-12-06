@@ -77,4 +77,4 @@
 - ゲームは `DeckIntroService.fetch_recent()` で `created_at` の降順・50件を読む(`FirestoreClient.query_recent_or_null()`。
   読めなかったときは null を返し、0件と分ける)。画面は `CardDeckIntroScreen` で、デッキ一覧(`CardDeckListScreen`)の
   ヘッダーの「みんなのデッキ」から一覧の上へ重ねて開く(`main.tscn` の画面を増やさない)。「デッキに追加」は
-  `CardDeckSave.add_deck()`(受け取り箱の受け取りと同じ経路)
+  `CardDeckSave.add_deck()`(受け取り箱の受け取りと同じ経路)。読めなかったときは `EmptyState.content_bottom()` の下へ「もう一度読み込む」を置き、押すと `open()` をやり直す
