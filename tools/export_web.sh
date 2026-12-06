@@ -35,6 +35,13 @@ mkdir -p "$CHECK" "$OUT"
 "$GODOT" --headless --path "$ROOT" --export-release "Web" "$OUT/index.html" > "$ROOT/logs/export_web.log" 2>&1
 # 本番のpckには tools/ が無いため、検査のスクリプトはディスクから渡してpckの中身を調べる
 "$GODOT" --headless --main-pack "$OUT/index.pck" --script "$ROOT/tools/verify_web_pck.gd" 2>&1 | grep -E "pck check" || true
+# できた本番pckを単体で読み込んで起動できるか(スクリプトエラー・読み込み失敗が出ないか)を数秒で確かめる
+if timeout 60 "$GODOT" --headless --main-pack "$OUT/index.pck" --quit-after 60 > "$ROOT/logs/export_web_smoke.log" 2>&1 	&& ! grep -qE "SCRIPT ERROR|Parse Error|Failed to load" "$ROOT/logs/export_web_smoke.log"; then
+	echo "pck startup smoke passed"
+else
+	echo "!!! 本番pckの起動スモークに失敗(logs/export_web_smoke.log)。このビルドは上げない"
+	exit 1
+fi
 
 # pckの急増で止める(Architecture.md 4.1.6節)。前回通した大きさは tools/last_pck_size.txt に控えてコミットする。
 # 増えるのが分かっている回は PCK_GROWTH_OK=1 を付けて回す。

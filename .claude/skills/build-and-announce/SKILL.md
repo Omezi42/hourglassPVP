@@ -88,7 +88,7 @@ bash tools/export_web.sh
   `data/discord_webhook.txt` が落ちて募集通知が飛ばなくなる。
   `tools/export_web.sh` が書き出し前に `tools/ensure_export_filters.py` で揃え直し、
   書き出し後に `tools/verify_web_pck.gd` で本番pckの中身(`tools/` やBGMが入っていないか)を検査する。
-  **`pck check passed` が出ないビルドは上げない**
+  **`pck check passed` と `pck startup smoke passed`(本番pckを `--main-pack` で単体起動する数秒の確認)が出ないビルドは上げない**
 - **itch.io・PLiCy 向けの pck も同じスクリプトが Cloudflare Pages へ上げる**(`tools/deploy_pages.sh`。
   Architecture.md 4.6節)。`!!! Cloudflare Pages へのデプロイに失敗` が出たら、ユーザーに
   `npx wrangler login` を頼んでから `bash tools/deploy_pages.sh` だけを回し直す。
