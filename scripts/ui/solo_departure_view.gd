@@ -108,15 +108,20 @@ func show_data(
 	var boss := SoloGateLibrary.find_by_id(boss_id)
 	if boss != null:
 		conditions_top += BOSS_TOP_GAP
+		var boss_text := "最終戦の主 ・ %s ─ %s" % [boss.display_name, boss.description]
+		# 縦の細い幅では説明が折り返すため、札をその行数ぶん下げる(札の下へ潜らせない)。
+		var boss_h := _wrapped_height(
+			boss_text, width - MARGIN * 2.0, BOSS_FONT_SIZE, BOSS_LINE_HEIGHT
+		)
 		_add_label(
 			self,
-			Rect2(MARGIN, conditions_top, width - MARGIN * 2.0, BOSS_LINE_HEIGHT),
-			"最終戦の主 ・ %s ─ %s" % [boss.display_name, boss.description],
+			Rect2(MARGIN, conditions_top, width - MARGIN * 2.0, boss_h),
+			boss_text,
 			BOSS_FONT_SIZE,
 			UiPalette.GOLD,
 			HORIZONTAL_ALIGNMENT_CENTER
 		)
-		conditions_top += BOSS_LINE_HEIGHT
+		conditions_top += boss_h
 	var cards_top := conditions_top + CARDS_TOP_GAP
 	var cards_bottom := size.y - CARDS_BOTTOM_MARGIN
 	var card_w: float = (width - MARGIN * 2.0 - CARD_GAP * 2.0) / 3.0
@@ -346,11 +351,13 @@ func _build_seal(parent: Control, rect: Rect2, depth: int) -> void:
 func _build_icons(parent: Control, rect: Rect2, ids: Array[String]) -> void:
 	var grid_top := rect.position.y + CARD_PADDING + ICON_GRID_TOP_OFFSET
 	var inner_w: float = rect.size.x - CARD_PADDING * 2.0
-	var rows := ceili(float(ids.size()) / float(ICON_COLUMNS))
+	# 積んだ札は横長で背が低いため、全種を1列に並べる(6列で3段に折ると絵が高さで潰れる)。
+	var columns := maxi(ids.size(), 1) if stacked else ICON_COLUMNS
+	var rows := ceili(float(ids.size()) / float(columns))
 	var inner_h: float = rect.end.y - CARD_PADDING - grid_top
 	# 札の高さに収まる大きさまで絵を広げる(幅と高さの小さいほうで決める)。
 	var icon_w: float = minf(
-		(inner_w - float(ICON_COLUMNS - 1) * ICON_GAP) / float(ICON_COLUMNS),
+		(inner_w - float(columns - 1) * ICON_GAP) / float(columns),
 		(
 			(inner_h - float(maxi(rows - 1, 0)) * (ICON_GAP + ICON_ROW_GAP))
 			/ float(maxi(rows, 1))
@@ -358,13 +365,14 @@ func _build_icons(parent: Control, rect: Rect2, ids: Array[String]) -> void:
 		)
 	)
 	var icon_h := icon_w * ICON_ASPECT
+	if stacked:
+		grid_top += (inner_h - icon_h) * 0.5
 	var grid_left := (
-		rect.position.x
-		+ (rect.size.x - (icon_w * ICON_COLUMNS + ICON_GAP * (ICON_COLUMNS - 1))) * 0.5
+		rect.position.x + (rect.size.x - (icon_w * columns + ICON_GAP * (columns - 1))) * 0.5
 	)
 	for i in ids.size():
-		var col := i % ICON_COLUMNS
-		var row := i / ICON_COLUMNS
+		var col := i % columns
+		var row := i / columns
 		var x := grid_left + float(col) * (icon_w + ICON_GAP)
 		var y := grid_top + float(row) * (icon_h + ICON_GAP + ICON_ROW_GAP)
 		_build_icon(parent, Rect2(x, y, icon_w, icon_h), ids[i])
@@ -400,6 +408,15 @@ func _build_icon(parent: Control, rect: Rect2, card_id: String) -> void:
 			)
 	)
 	parent.add_child(box)
+
+
+## `text` を幅 `width` で折り返したときの高さ(1行なら `line_height`)。
+func _wrapped_height(text: String, width: float, font_size: int, line_height: float) -> float:
+	var font := get_theme_default_font()
+	if font == null:
+		return line_height
+	var h := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size).y
+	return maxf(h, line_height)
 
 
 func _add_label(
