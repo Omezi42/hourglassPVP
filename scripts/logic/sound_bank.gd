@@ -77,6 +77,7 @@ enum Sfx {
 	SIG_SCOUT,
 	SIG_MIRAGE,
 	SIG_JANUS,
+	DEAL,
 }
 
 const SETTINGS_PATH := "user://sound_settings.json"
@@ -156,6 +157,7 @@ const SFX_PATHS := {
 	Sfx.SIG_SCOUT: "res://assets/sfx/sig_scout.wav",
 	Sfx.SIG_MIRAGE: "res://assets/sfx/sig_mirage.wav",
 	Sfx.SIG_JANUS: "res://assets/sfx/sig_janus.wav",
+	Sfx.DEAL: "res://assets/sfx/deal.wav",
 }
 
 static var _players: Array[AudioStreamPlayer] = []

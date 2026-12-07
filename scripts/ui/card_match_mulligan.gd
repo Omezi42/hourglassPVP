@@ -68,6 +68,8 @@ const CLOSE_TEXT_FADE := 0.12
 const DEAL_RISE := 46.0
 const DEAL_DURATION := 0.36
 const DEAL_STAGGER := 0.05
+## 配りの音を鳴らす、札ごとの浮き上がりの始まりからの秒数(擦れの終わりの「とっ」が着地に重なる)。
+const DEAL_SOUND_DELAY := 0.14
 const DIM_FADE_DURATION := 0.3
 ## 開く前に先手・後手の一文だけを中央へ大きく出し、止めてから見出しの上へ移す(GameDesign.md 9章)。
 const ORDER_INTRO_FONT := 56
@@ -328,6 +330,9 @@ func _start_entrance(with_dim := true) -> void:
 			. set_delay(i * DEAL_STAGGER)
 		)
 		_tween.tween_property(view, "modulate:a", 1.0, DEAL_DURATION).set_delay(i * DEAL_STAGGER)
+		_tween.tween_callback(SoundBank.play.bind(SoundBank.Sfx.DEAL)).set_delay(
+			i * DEAL_STAGGER + DEAL_SOUND_DELAY
+		)
 
 
 ## 見えているときだけ畳む。`immediate` は演出なしで即座に閉じる(対局のやり直し・撮影の後始末)。

@@ -310,6 +310,19 @@ def ui_hover():
     return lowpass(strike(d, wood(1150, 0.018), 0.0011), 4000)
 
 
+DEAL_TAP = 0.075
+
+
+def deal():
+    """マリガンの配り:札が卓の上を滑って止まる小さな紙の擦れ。立ち上がる擦れの終わりに、卓へ触れる小さな「とっ」を添える。"""
+    d = 0.16
+    t = t_axis(d)
+    rub = bandpass(RNG.standard_normal(n_of(d)), 1800, 7500)
+    swell = np.minimum(t / 0.035, 1.0) * np.exp(-np.maximum(t - DEAL_TAP, 0.0) / 0.02)
+    x = rub * swell
+    return layer(x, lowpass(strike(0.06, wood(900, 0.012), 0.0012), 3000), -6, DEAL_TAP)
+
+
 def ui_press():
     """真鍮の留め金が掛かる「かちっ」。録音の留め金に、合成の押し込みの当たりと澄んだ鳴りを重ねる。"""
     d = 0.12
@@ -1198,6 +1211,7 @@ SIGNATURES = [
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     finish("hover", ui_hover, -34, 0.0)
+    finish("deal", deal, -40, 0.0)
     finish("press", ui_press, -22, 0.04)
     finish("place", place, -19, 0.12)
     finish("flip", flip, -21, 0.12)
