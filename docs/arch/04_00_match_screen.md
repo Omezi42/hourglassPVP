@@ -67,6 +67,8 @@
 - **ドラッグ**: `CardView._get_drag_data()` / `_drop_data()`、枠側は `drop_handler`(Callable)。手札は放されたら押して選ぶ経路と同じ `_play_selected()` へ合流(設置効果の対象選択もそのまま働く)。攻撃は `draggable` な自分の駒の `drag_started` で押したのと同じ選択状態を作り、相手の駒(`on_foe_slot_drop`)か HP帯(`on_face_drop`)で `_attack()` へ合流
 - **タッチのゆらぎ吸収(`PressTracker`)**: 8px の許容マージン(`SLOP_MARGIN`)。`InputEventScreenTouch` も受ける
 - **設置効果の対象選択**は `CardMatchSelection.TARGETING`。枠まで決めた時点で止め、相手の駒を押すと `play_card()` の `target` へ渡す。相手の場が空ならそのまま出す。案内は行動の列へ出す(盤面へ重ねると対象の駒を隠す)
+- **2段の対象選択**(GameDesign.md 9章): 味方も選ぶ札かは `CardMatchEffectTarget.needs_ally_pick(card)`(移す先を取る汲砂の刻の効果と戦わせる効果)、選べる味方は `ally_candidates()`(設置する枠を除く)が決める。1段目で相手を選ぶと `CardMatchSelection` が相手の枠を控えて2段目(`TARGETING_ALLY`)へ進み、味方を押すと手の `target` に `CardDuelEffects.OWN_SLOT_KEY` を足して `play_card()` / `cast_at()` へ渡す。候補が1体なら2段目を飛ばしてその枠を載せ、0体なら載せない。2段目で他を押す・右クリックは1段目へ戻す。
+  表示は `CardView.pinned`(台座の層に金の輪 + 左上の「1」の札)・2段目の味方の上でだけ引く砂粒の弧(盤面の手前の重ね物)・`CardMatchStatus` の案内の段ごとの文言
 - **対局の入口**: `Main._request_battle()` が導線を `Callable` として控え、デッキ選択画面(`CardDeckListScreen` の PICK)で選ばれたら `CardDeckSave.set_selected_index()` を書いてから呼ぶ。保存デッキが無いときだけ選択画面を挟まない。CPU戦は `start_cpu_match()` → `CardMatchCpu` が `Timer`(`CPU_THINK_SECONDS`)→ `CardCpuStrategy.choose_action()` を1手ずつ
 
 ## 4.0.3 演出の仕組み
