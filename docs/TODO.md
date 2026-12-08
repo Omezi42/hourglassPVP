@@ -35,7 +35,6 @@ Fableには判断だけを任せる。1項目を次の順に回す(手順の詳�
 ### 第2弾・第3弾のカード(GameDesign.md 8章 / Hourglasses.md)
 
 - [ ] 次のビルドの #お知らせ で第3弾の公開を知らせる(build-and-announce)
-- [ ] 2段の対象選択(GameDesign.md 9章・Architecture.md 4.0.2節)と、奪った駒の台座の塗りと「奪」の札(9章)を実装する(モックは承認済み)
 
 ---
 
