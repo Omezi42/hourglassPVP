@@ -24,6 +24,8 @@ const VERSION_FONT_SIZE := 12
 
 var waiting_text := ""
 var targeting := false
+## 2段の対象選択の札なら、いま何段目か(GameDesign.md 9章。1か2)。普通の対象選択は 0。案内の文言が変わる。
+var stage := 0
 ## 反転を封じられている間(ジェイラー。GameDesign.md 9章)。押せない理由を、対象選択の案内と同じ席へ出す。
 var jailed := false
 var _dot_count := 0
@@ -54,10 +56,11 @@ func _on_dots_timeout() -> void:
 	queue_redraw()
 
 
-func set_targeting(value: bool) -> void:
-	if targeting == value:
+func set_targeting(value: bool, p_stage := 0) -> void:
+	if targeting == value and stage == p_stage:
 		return
 	targeting = value
+	stage = p_stage
 	queue_redraw()
 
 
@@ -114,7 +117,12 @@ func _draw_jail_note() -> void:
 
 
 func _draw_target_prompt() -> void:
-	_draw_note("対象を選ぶ", "他を押すと取消", UiPalette.SELECT)
+	if stage == 2:
+		_draw_note("味方を選ぶ", "他を押すと戻る", UiPalette.SELECT)
+	elif stage == 1:
+		_draw_note("相手を選ぶ", "他を押すと取消", UiPalette.SELECT)
+	else:
+		_draw_note("対象を選ぶ", "他を押すと取消", UiPalette.SELECT)
 
 
 func _draw_note(head: String, sub: String, accent: Color) -> void:

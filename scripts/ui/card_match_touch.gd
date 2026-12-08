@@ -94,7 +94,13 @@ func on_hand_drag_ended(view: CardView) -> void:
 	var index: int = _screen._hand_views.find(view)
 	var sel: CardMatchSelection = _screen.selection
 	var holding: bool = (
-		sel.is_hand(index) or (sel.is_targeting() and sel.slot < 0 and sel.hand_index == index)
+		sel.is_hand(index)
+		or (
+			sel.is_targeting()
+			and not sel.is_ally_stage()
+			and sel.slot < 0
+			and sel.hand_index == index
+		)
 	)
 	if index < 0 or not holding:
 		return
@@ -137,6 +143,9 @@ func on_own_slot_pressed(view: CardView) -> void:
 
 ## 対象選択中に自分の場を押したとき(砂術の味方対象 / 設置効果の味方対象)。
 func _handle_own_targeting(slot: int) -> void:
+	if _screen.selection.is_ally_stage():
+		_screen._targets.ally.press_own(slot)
+		return
 	if _screen.state.board[_screen.my_side][slot] == null:
 		_screen._pointer.cancel_selection()
 		_screen.refresh()
@@ -297,6 +306,9 @@ func _attack(slot: int, target_slot: int) -> void:
 
 ## 対象選択中に相手の場を押したとき(砂術の相手対象 / 設置効果の相手対象)。
 func _handle_foe_targeting(slot: int) -> void:
+	if _screen.selection.is_ally_stage():
+		_screen._targets.ally.back()
+		return
 	var foe := MatchState.other_side(_screen.my_side)
 	var card: CardData = MatchDeckTop.card_at(
 		_screen.state, _screen.my_side, _screen.selection.hand_index
@@ -305,7 +317,7 @@ func _handle_foe_targeting(slot: int) -> void:
 		return
 	# slot が -1 のままなら砂術(置く枠を持たない)。
 	if _screen.selection.slot < 0:
-		_screen._spell.cast_at(foe, slot)
+		_screen._spell.choose(foe, slot)
 		return
 	# 味方1体を対象に取る設置効果は相手の場を押しても確定しない
 	# (自分の場を押させる。`_handle_own_targeting()` 側で処理する)。
@@ -315,6 +327,9 @@ func _handle_foe_targeting(slot: int) -> void:
 
 
 func on_face_pressed() -> void:
+	if _screen.selection.is_ally_stage():
+		_screen._targets.ally.back()
+		return
 	if _screen.selection.is_targeting():
 		var card: CardData = MatchDeckTop.card_at(
 			_screen.state, _screen.my_side, _screen.selection.hand_index

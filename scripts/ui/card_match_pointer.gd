@@ -191,6 +191,9 @@ func _cancel() -> void:
 		return
 	if s._selection.is_empty():
 		return
+	if s._selection.is_ally_stage():
+		s._targets.ally.back()
+		return
 	cancel_selection()
 	s.refresh()
 	s.get_viewport().set_input_as_handled()

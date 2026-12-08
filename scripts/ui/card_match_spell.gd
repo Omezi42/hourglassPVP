@@ -34,8 +34,21 @@ func release(index: int) -> void:
 	_screen._hide_detail()
 
 
-## 対象選択中の砂術を、選ばれた1体へ撃つ。
-func cast_at(side: int, slot: int) -> void:
+## 相手の駒を選んだ。自分の駒も選ぶ札で候補が2体以上なら2段目へ進み、1体ならそれを載せて撃ち、0体なら載せずに撃つ。
+func choose(side: int, slot: int) -> void:
+	var s := _screen
+	var card := CardCastRules.acting_card(
+		s.state, s.my_side, MatchDeckTop.card_at(s.state, s.my_side, s.selection.hand_index)
+	)
+	var own := CardMatchEffectTarget.ally_candidates(s.state, card, s.my_side, -1)
+	if own.size() >= 2:
+		s._targets.ally.enter(side, slot)
+		return
+	cast_at(side, slot, own[0] if own.size() == 1 else -1)
+
+
+## 対象選択中の砂術を、選ばれた1体へ撃つ。`own_slot` は2段の対象選択で選んだ自分の駒(無ければ -1)。
+func cast_at(side: int, slot: int, own_slot := -1) -> void:
 	var index: int = _screen.selection.hand_index
 	var view: CardView = _screen._hand_views[index]
 	_screen.effects.queue_spend_origin(_screen.my_side, view.global_position + view.size * 0.5)
@@ -45,7 +58,10 @@ func cast_at(side: int, slot: int) -> void:
 	# **ここでも `_screen.refresh()` を重ねて呼ばない**。単体へダメージを与える砂術
 	# (砕砂等)は紋章が対象へ飛ぶ演出(`CardMatchEffectStrike`)を組んでおり、
 	# `_finish_action()` がその演出が終わるまで `refresh()` を遅らせる。
-	_screen._perform(MatchAction.cast(_screen.my_side, index, {"side": side, "slot": slot}))
+	var target := {"side": side, "slot": slot}
+	if own_slot >= 0:
+		target[CardDuelEffects.OWN_SLOT_KEY] = own_slot
+	_screen._perform(MatchAction.cast(_screen.my_side, index, target))
 	_screen._hide_detail()
 
 

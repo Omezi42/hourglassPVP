@@ -2,7 +2,8 @@ class_name CardDrawSandEffects
 extends RefCounted
 ## 第3弾「汲砂の刻」の固有効果(GameDesign.md 6章「相手から砂を移す効果」)。
 ## 相手の攻撃力を抜いて自分へ注ぐ・相手の総量を減らして移す・総量の入れ替え・戦闘で与えた量だけ砂を戻す。
-## 抜く相手は対象の指定(`_targets`)で、受け取る自分の駒は `ally_for_gain()` が自動で選ぶ(プレイヤーが選ぶのは相手の駒だけ)。
+## 抜く相手は対象の指定(`_targets`)で、受け取る自分の駒は hint の own_slot(`ally_named()`)が先、
+## 無ければ `ally_for_gain()` が自動で選ぶ。
 
 const TYPES := [
 	CardEnums.EffectType.DRAIN_ATTACK_TO_ALLY,
@@ -66,6 +67,19 @@ static func ally_for_swap(state: MatchState, side: int, exclude: CardInstance) -
 		if best == null or unit.total_sand() < best.total_sand():
 			best = unit
 	return best
+
+
+## hint の own_slot(プレイヤーが選んだ移す先)が、生きていて効果を持つ駒自身でない自分の駒を指すならその駒。無ければ null。
+static func ally_named(
+	state: MatchState, side: int, exclude: CardInstance, hint: Dictionary
+) -> CardInstance:
+	var picked: int = int(hint.get(CardDuelEffects.OWN_SLOT_KEY, -1))
+	if picked < 0 or picked >= MatchState.BOARD_SIZE:
+		return null
+	var named: CardInstance = state.board[side][picked]
+	if named == null or named == exclude or named.is_dead():
+		return null
+	return named
 
 
 ## 相手の駒の総量を amount 減らし、実際に減った数を返す。体力から引き(体力1までは攻撃力を残す)、
@@ -145,7 +159,9 @@ func _drain_to_ally(
 		side, from_slot, effect.target, entries, CardEnums.EffectVisualStyle.DRAIN, origin
 	)
 	var moved := _drain(_resolver._unit_at(entries[0]), effect.value)
-	var ally := ally_for_gain(_state, side, null)
+	var ally := ally_named(_state, side, null, hint)
+	if ally == null:
+		ally = ally_for_gain(_state, side, null)
 	if moved > 0 and ally != null:
 		_strike_ally(side, from_slot, ally, origin)
 		ally.health += moved
@@ -204,7 +220,9 @@ func _transfer_from_foe(
 		side, from_slot, effect.target, entries, CardEnums.EffectVisualStyle.DRAIN, origin
 	)
 	var moved := shrink_foe_total(_resolver._unit_at(entries[0]), effect.value)
-	var ally := ally_for_gain(_state, side, unit)
+	var ally := ally_named(_state, side, unit, hint)
+	if ally == null:
+		ally = ally_for_gain(_state, side, unit)
 	if moved > 0 and ally != null:
 		_strike_ally(side, from_slot, ally, origin)
 		ally.health += moved if effect.transfer_gain < 0 else effect.transfer_gain
@@ -219,7 +237,9 @@ func _swap_total(
 	origin: int
 ) -> void:
 	var entries := _foe_target(side, unit, effect, hint)
-	var ally := ally_for_swap(_state, side, unit)
+	var ally := ally_named(_state, side, unit, hint)
+	if ally == null:
+		ally = ally_for_swap(_state, side, unit)
 	if entries.is_empty() or ally == null:
 		return
 	var foe := _resolver._unit_at(entries[0])

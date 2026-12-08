@@ -493,7 +493,7 @@ func refresh() -> void:
 	_refresh_buttons()
 	if _damage_assist != null:
 		_damage_assist.sync()
-	_status.set_targeting(_target_prompt_shown())
+	_status.set_targeting(_target_prompt_shown(), _target_stage())
 	_status.set_jailed(
 		live and state.current_turn == my_side and CardSealEffects.flip_locked(state, my_side)
 	)
@@ -545,6 +545,21 @@ func _refresh_hand() -> void:
 		view.selected = _selection.is_hand(i)
 		view.deck_top = i >= state.hand[my_side].size()
 		view.draggable = view.enabled
+
+
+## 2段の対象選択の札を選んでいるなら、いま何段目か(1か2)。そうでなければ 0。
+func _target_stage() -> int:
+	if _selection == null or not _selection.is_targeting() or state == null:
+		return 0
+	var card: CardData = MatchDeckTop.card_at(state, my_side, _selection.hand_index)
+	if (
+		card == null
+		or not CardMatchEffectTarget.needs_ally_pick(
+			CardCastRules.acting_card(state, my_side, card)
+		)
+	):
+		return 0
+	return 2 if _selection.is_ally_stage() else 1
 
 
 ## 「対象を選ぶ」の案内を出す間か。砂術を掴んでいる間は「押す」操作が無いため出さない(GameDesign.md 9章「砂術」)。

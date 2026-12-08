@@ -76,10 +76,14 @@ func drop(side: int, slot: int) -> void:
 		return
 	if not _above or not _can_target(side, slot):
 		return
+	var own := CardMatchEffectTarget.ally_candidates(_screen.state, _aim_card, _screen.my_side, -1)
+	if own.size() >= 2 and slot >= 0:
+		_hold_for_ally(side, slot)
+		return
 	var from: Vector2 = _screen._spell_aim.card_center()
 	_finish()
 	_screen._effect_strike.note_spell_origin(_screen.my_side, from)
-	_screen._spell.cast_at(side, slot)
+	_screen._spell.choose(side, slot)
 
 
 ## ドラッグが終わった。落とし先の無い所で離しても、取らないものは光っていれば撃つ。
@@ -96,6 +100,15 @@ func end() -> void:
 func cancel() -> void:
 	if not _done:
 		_finish()
+
+
+## 相手の駒の上で離した。札は卓の左に構えたまま2段目(味方を押して選ぶ)へ入る。
+func _hold_for_ally(side: int, slot: int) -> void:
+	_done = true
+	_clear_forecast()
+	_point({})
+	_screen._own_bar.highlight_cost(0)
+	_screen._targets.ally.enter(side, slot)
 
 
 func _release() -> void:

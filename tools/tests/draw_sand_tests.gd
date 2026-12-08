@@ -27,6 +27,7 @@ func run(assert_true: Callable) -> void:
 	_test_barter_without_ally()
 	_test_leech_both_directions()
 	_test_leech_ignores_player_hits()
+	_test_own_slot_picks_ally()
 	_test_cpu_plays_draw_cards()
 
 
@@ -210,6 +211,44 @@ func _test_barter_without_ally() -> void:
 	var foe := _place(state, B, "sand", 0, 6, 2)
 	state.play_card(A, 0, 0, {"side": B, "slot": 0})
 	_assert.call(foe.health == 6 and foe.attack == 2, "入れ替える自分の砂時計がいなければ何も起きない")
+
+
+func _test_own_slot_picks_ally() -> void:
+	var drawup := _new_match(["drawup"], 7)
+	var foe := _place(drawup, B, "sand", 0, 2, 3)
+	var left := _place(drawup, A, "sand", 0, 4, 1)
+	var right := _place(drawup, A, "sand", 1, 4, 1)
+	drawup.cast_spell(A, 0, {"side": B, "slot": 0, CardDuelEffects.OWN_SLOT_KEY: 1})
+	_assert.call(right.health == 6 and left.health == 4, "own_slot で選んだ駒が抜いた砂を受け取る")
+	_assert.call(foe.attack == 1, "相手からは普段どおり抜く")
+	var auto := _new_match(["drawup"], 7)
+	_place(auto, B, "sand", 0, 2, 3)
+	var first := _place(auto, A, "sand", 0, 4, 1)
+	_place(auto, A, "sand", 1, 4, 1)
+	auto.cast_spell(A, 0, {"side": B, "slot": 0, CardDuelEffects.OWN_SLOT_KEY: 5})
+	_assert.call(first.health == 6, "空き枠を指す own_slot は自動の選びに落ちる")
+	var self_hint := _siphon_totals(1)
+	_assert.call(self_hint == _siphon_totals(-1), "設置した駒自身を指す own_slot は採らず、自動と同じになる")
+	_assert.call(_siphon_totals(2)[1] == 11 and _siphon_totals(0)[0] == 5, "siphon は own_slot の駒へ移す")
+	var barter := _new_match(["barter"], 7)
+	var big := _place(barter, B, "sand", 0, 6, 2)
+	_place(barter, A, "sand", 0, 1, 2)
+	var chosen := _place(barter, A, "sand", 2, 3, 3)
+	barter.play_card(A, 0, 1, {"side": B, "slot": 0, CardDuelEffects.OWN_SLOT_KEY: 2})
+	_assert.call(chosen.total_sand() == 8 and big.total_sand() == 6, "バーターも own_slot の駒と総量を入れ替える")
+
+
+## サイフォンを枠1へ出した後の、左の駒(枠0)と右の駒(枠2)の総量。`own_slot` が負なら指定しない。
+func _siphon_totals(own_slot: int) -> Array:
+	var state := _new_match(["siphon"], 7)
+	_place(state, B, "sand", 0, 4, 2)
+	var left := _place(state, A, "sand", 0, 3, 1)
+	var right := _place(state, A, "sand", 2, 5, 5)
+	var target := {"side": B, "slot": 0}
+	if own_slot >= 0:
+		target[CardDuelEffects.OWN_SLOT_KEY] = own_slot
+	state.play_card(A, 0, 1, target)
+	return [left.total_sand(), right.total_sand()]
 
 
 func _test_leech_both_directions() -> void:

@@ -20,6 +20,8 @@ var _card_view: CardView
 var _portrait := false
 var _valid := false
 var _active := false
+## 2段目で札だけを構えたままにするとき false(矢印は引かない)。
+var _arrow := true
 
 
 func _ready() -> void:
@@ -52,7 +54,19 @@ func show_card(card: CardData, from: Vector2, layout: CardMatchLayout) -> void:
 	var tween := _card_view.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_card_view, "position", rest, SLIDE_DURATION)
 	_active = true
+	_arrow = true
 	set_process(true)
+	queue_redraw()
+
+
+## 札は構えたまま矢印だけ消す(2段の対象選択の2段目)。
+func hold_card() -> void:
+	_arrow = false
+	queue_redraw()
+
+
+func show_arrow() -> void:
+	_arrow = true
 	queue_redraw()
 
 
@@ -84,7 +98,7 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	if not _active:
+	if not _active or not _arrow:
 		return
 	var from := _arrow_root()
 	var to := get_local_mouse_position()

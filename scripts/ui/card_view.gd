@@ -194,6 +194,8 @@ var exhausted := false
 var ready_mark := false
 ## 奪った駒の台座の縁に出す帯の色(元の持ち主の側の色。GameDesign.md 9章)。透明なら出さない。
 var seized_band := Color.TRANSPARENT
+## 2段の対象選択の1段目で選んだ相手の駒(GameDesign.md 9章)。金の輪と「1」の札を付ける。
+var pinned := false
 ## 台座に出す封じの印(`CardSealEffects.Mark`。GameDesign.md 9章)。NONE なら出さない。
 var lock_mark := CardSealEffects.Mark.NONE
 ## 山札の一番上から並べた札(シビル。GameDesign.md 9章)。手札の右端に琥珀色の縁を付ける。
@@ -678,6 +680,7 @@ func _look() -> Array:
 		exhausted,
 		ready_mark,
 		seized_band,
+		pinned,
 		lock_mark,
 		play_cost,
 		badge,
@@ -750,6 +753,7 @@ func _draw_board_unit() -> void:
 	CardViewPaint.pedestal_ring(self)
 	CardViewPaint.pedestal_plaque(self, tint)
 	CardViewPaint.lock_mark(self, self)
+	CardViewMark.tags(self)
 	if ready_mark and not selected:
 		CardViewPaint.pedestal_glow(self, Color(UiPalette.SAND, 0.18))
 	if _hovering and enabled:

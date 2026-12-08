@@ -6,11 +6,15 @@ extends RefCounted
 ## `card_match_screen.gd` が1000行の上限に達しているため切り出した。
 ## 対局画面の状態(選択・盤面の表示)を読むだけで、自分では何も持たない。
 
+## 2段の対象選択の2段目(GameDesign.md 9章)。
+var ally: CardMatchAllyPick
+
 var _screen: Control
 
 
 func _init(screen: Control) -> void:
 	_screen = screen
+	ally = CardMatchAllyPick.new(screen)
 
 
 func refresh() -> void:
@@ -22,6 +26,12 @@ func refresh() -> void:
 	# 対象選択が終わったら(=ここで光りが組み直されるとき)身構えも必ず戻す
 	# (GameDesign.md 9章「対局画面の手触り」)。
 	_clear_brace()
+	ally.sync()
+	if selection.is_ally_stage():
+		var own_slots := ally.candidates()
+		for slot in MatchState.BOARD_SIZE:
+			_screen.view_at(my_side, slot).selected = slot in own_slots
+		return
 	if selection.is_flip_right():
 		# 反転権は敵味方どちらの砂時計も対象に取れる(GameDesign.md 2章)。
 		for side in [my_side, foe]:
@@ -137,6 +147,7 @@ func clear_forecast() -> void:
 ## 身構え(GameDesign.md 9章「対局画面の手触り」)。狙える(=光っている)相手へ
 ## カーソルが乗ったら `CardView.brace` を立てる。
 func on_hovered(view: CardView) -> void:
+	ally.on_hovered(view)
 	if view.mode == CardView.Mode.BOARD and view.selected:
 		view.brace = true
 
@@ -145,6 +156,7 @@ func on_hovered(view: CardView) -> void:
 ## 身構えている駒があれば戻す(最大でも1体しか身構えていないため)。
 func on_left() -> void:
 	_clear_brace()
+	ally.on_left()
 
 
 func _clear_brace() -> void:

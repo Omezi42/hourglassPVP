@@ -13,6 +13,8 @@ enum Kind {
 	TARGETING,
 	## 反転権の対象を選んでいる途中(GameDesign.md 2章)。敵味方どちらの枠でも選べる。
 	FLIP_RIGHT,
+	## 2段の対象選択の2段目(GameDesign.md 9章)。相手の駒は選び済みで、移す先・戦わせる先の自分の駒を選んでいる。
+	TARGETING_ALLY,
 }
 
 ## 攻撃の予測で「いま指している相手」を表す(GameDesign.md 9章)。
@@ -24,12 +26,17 @@ var kind: int = Kind.NONE
 var hand_index := -1
 var slot := -1
 var hover_target := NO_HOVER
+## 2段目で控える、1段目に選んだ相手の駒。
+var foe_side := -1
+var foe_slot := -1
 
 
 func clear() -> void:
 	kind = Kind.NONE
 	hand_index = -1
 	slot = -1
+	foe_side = -1
+	foe_slot = -1
 
 
 func select_hand(index: int) -> void:
@@ -51,6 +58,20 @@ func await_target(index: int, p_slot: int) -> void:
 	slot = p_slot
 
 
+## 2段目(自分の駒を選ぶ)へ進む。出すカードと置く枠は1段目のまま、選んだ相手の枠を控える。
+func await_ally(p_foe_side: int, p_foe_slot: int) -> void:
+	kind = Kind.TARGETING_ALLY
+	foe_side = p_foe_side
+	foe_slot = p_foe_slot
+
+
+## 2段目から1段目(相手を選ぶ)へ戻る。
+func back_to_foe() -> void:
+	kind = Kind.TARGETING
+	foe_side = -1
+	foe_slot = -1
+
+
 ## 反転権の対象選択へ入る。手札もどの枠を出すかも持たない、単独の行動。
 func begin_flip_right() -> void:
 	kind = Kind.FLIP_RIGHT
@@ -63,8 +84,13 @@ func is_empty() -> bool:
 	return kind == Kind.NONE
 
 
+## 1段目・2段目のどちらでも対象を選んでいる途中なら true。
 func is_targeting() -> bool:
-	return kind == Kind.TARGETING
+	return kind == Kind.TARGETING or kind == Kind.TARGETING_ALLY
+
+
+func is_ally_stage() -> bool:
+	return kind == Kind.TARGETING_ALLY
 
 
 func is_flip_right() -> bool:

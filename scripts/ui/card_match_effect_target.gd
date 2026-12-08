@@ -6,6 +6,15 @@ extends RefCounted
 ## `CardMatchSpell` と同じく、対局画面の状態を読んで `MatchAction.play()` を
 ## 投げるだけで、自分では何も持たない。
 
+## 相手の駒の次に自分の駒も選ぶ効果(移す先を取る汲砂の刻の効果と戦わせる効果)。
+const ALLY_PICK_TYPES := [
+	CardEnums.EffectType.DRAIN_ATTACK_TO_ALLY,
+	CardEnums.EffectType.TRANSFER_TOTAL_FROM_FOE,
+	CardEnums.EffectType.SWAP_TOTAL_WITH_ALLY,
+	CardEnums.EffectType.FIGHT_FOE,
+	CardEnums.EffectType.FIGHT_FOE_TO_DEATH,
+]
+
 var _screen: Control
 
 
@@ -62,6 +71,26 @@ static func can_target_face(card: CardData) -> bool:
 	return effect != null and effect.target == CardEnums.EffectTarget.ENEMY_UNIT_OR_PLAYER
 
 
+## 相手の駒の次に、移す先・戦わせる先の自分の駒も選ばせる札か(2段の対象選択。GameDesign.md 9章)。
+static func needs_ally_pick(card: CardData) -> bool:
+	var effect := targeting_effect(card)
+	return effect != null and ALLY_PICK_TYPES.has(effect.effect_type)
+
+
+## 2段目で選べる自分の駒の枠。生きている駒だけで、設置する枠(砂術は -1)は含めない。
+static func ally_candidates(
+	state: MatchState, card: CardData, side: int, placing_slot: int
+) -> Array[int]:
+	var found: Array[int] = []
+	if not needs_ally_pick(card):
+		return found
+	for slot in MatchState.BOARD_SIZE:
+		var unit: CardInstance = state.board[side][slot]
+		if unit != null and not unit.is_dead() and slot != placing_slot:
+			found.append(slot)
+	return found
+
+
 ## 対象に選べる駒が1体でもいるか。いなければ対象選択へ入らずそのまま出す(効果は不発)。
 ## 本体も選べる効果は、駒がいなくても本体を選ばせる。
 static func has_candidate(state: MatchState, card: CardData, side: int) -> bool:
@@ -107,19 +136,44 @@ func begin(index: int, slot: int) -> void:
 	_screen._perform(MatchAction.play(_screen.my_side, index, slot))
 
 
-## 対象選択中の砂時計を、選ばれた1体を対象にして出す。
+## 対象選択中の砂時計を、選ばれた1体を対象にして出す。自分の駒も選ぶ札は2段目へ進む
+## (候補が1体ならそれを載せて出し、0体なら載せない)。
 func confirm(side: int, slot: int) -> void:
+	var selection: CardMatchSelection = _screen.selection
+	var card: CardData = MatchDeckTop.card_at(_screen.state, _screen.my_side, selection.hand_index)
+	var own := ally_candidates(_screen.state, card, _screen.my_side, selection.slot)
+	if own.size() >= 2:
+		selection.await_ally(side, slot)
+		_screen.refresh()
+		return
+	var target := {"side": side, "slot": slot}
+	if own.size() == 1:
+		target[CardDuelEffects.OWN_SLOT_KEY] = own[0]
+	_play_with(target)
+
+
+## 2段目で選ばれた自分の駒を載せて出す。
+func confirm_ally(own_slot: int) -> void:
+	var selection: CardMatchSelection = _screen.selection
+	var target := {
+		"side": selection.foe_side,
+		"slot": selection.foe_slot,
+		CardDuelEffects.OWN_SLOT_KEY: own_slot
+	}
+	_play_with(target)
+
+
+func _play_with(target: Dictionary) -> void:
 	var selection: CardMatchSelection = _screen.selection
 	var hand_index := selection.hand_index
 	var play_slot := selection.slot
-	var target := {"side": side, "slot": slot}
 	# **`_perform()` より先に選択を解除する。**`_perform()` は演出を挟まない手なら
 	# 同じ呼び出しの中で `refresh()` まで進み、`CardMatchTargets.refresh()` が
 	# `selection.is_targeting()` を見て手札を読み直す。選択を残したまま呼ぶと、
 	# 既に場へ出て手札から消えたカードを `hand_index` で読みに行き、
 	# 「Out of bounds get index」で落ちる(実際に踏んだ)。
 	_screen.selection.clear()
-	# **ここでも `_screen.refresh()` を重ねて呼ばない**(直前のコメントと同じ理由)。
+	# **ここでも `_screen.refresh()` を重ねて呼ばない**(`begin()` のコメントと同じ理由)。
 	# ハンマーのように単体へダメージを与える設置効果は、紋章が対象へ飛んで実際に
 	# 当てる演出(`CardMatchEffectStrike`)を組んでおり、`_finish_action()` が
 	# その演出が終わるまで `refresh()` を遅らせる。ここで呼び直すと、演出の途中で

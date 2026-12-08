@@ -17,6 +17,23 @@ static func compute(state: MatchState, side: int, hand_index: int, target := {})
 	var after := fork(state)
 	if not after.cast_spell(side, hand_index, target):
 		return []
+	return _changes(state, after)
+
+
+## 砂時計を枠 slot へ出した後の予測。出す駒自身は数えず、もともと場にいた駒の変化だけを返す。
+static func compute_play(
+	state: MatchState, side: int, hand_index: int, slot: int, target := {}
+) -> Array:
+	var card := MatchDeckTop.card_at(state, side, hand_index)
+	if card == null or is_random(card):
+		return []
+	var after := fork(state)
+	if not after.play_card(side, hand_index, slot, target):
+		return []
+	return _changes(state, after)
+
+
+static func _changes(state: MatchState, after: MatchState) -> Array:
 	var changes: Array = []
 	for board_side in [MatchState.Side.A, MatchState.Side.B]:
 		for slot in MatchState.BOARD_SIZE:
