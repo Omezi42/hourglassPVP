@@ -1555,7 +1555,8 @@
 		"id": "78",
 		"label": "とどめ問題 #78",
 		"reserved": [
-			"x"
+			"x",
+			"youtube"
 		]
 	},
 	{
@@ -1564,44 +1565,69 @@
 		"id": "pinch",
 		"label": "ひとつまみ",
 		"reserved": [
-			"x"
+			"x",
+			"youtube"
 		]
 	},
 	{
 		"date": "2026-12-14",
 		"kind": "puzzle",
 		"id": "79",
-		"label": "とどめ問題 #79"
+		"label": "とどめ問題 #79",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-14",
 		"kind": "card",
 		"id": "pebble",
-		"label": "ペブル"
+		"label": "ペブル",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-15",
 		"kind": "puzzle",
 		"id": "80",
-		"label": "とどめ問題 #80"
+		"label": "とどめ問題 #80",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-15",
 		"kind": "card",
 		"id": "shatter",
-		"label": "砕砂"
+		"label": "砕砂",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-16",
 		"kind": "puzzle",
 		"id": "81",
-		"label": "とどめ問題 #81"
+		"label": "とどめ問題 #81",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-16",
 		"kind": "card",
 		"id": "salt",
-		"label": "ソルト"
+		"label": "ソルト",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-17",
