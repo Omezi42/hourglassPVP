@@ -129,6 +129,8 @@ SOLO_DEPTH_PREFIX = "solo_start_depth"
 # CPU戦を最初に終えたときの思考レベル(CardCpuStrategy.Difficulty の並び)と、デッキの主な弾。
 CPU_LEVEL_PREFIX = "match_end_cpu_lv"
 CPU_LEVEL_LABELS = {"0": "初級", "1": "中級", "2": "上級"}
+# 初めての起動の時刻(funnel_service.gd の LAUNCH_AT_FORMAT と同じ)。
+LAUNCH_AT_FORMAT = "launch_at_%02d"
 CPU_SET_PREFIX = "match_end_cpu_set_"
 SEASON_REWARD_KEY = "season_reward"
 # これに満たないカードは、勝率が偶然で大きく振れるため一覧から省く。
@@ -296,6 +298,18 @@ def prefixed_table(totals, prefix, head, label_of):
     return lines
 
 
+def launch_hour_table(totals):
+    """初めての起動の時間帯ごとの人数と割合(12時台=とどめ問題・19時台=カード紹介のショートの直後を比べる)。"""
+    counts = [totals.get(LAUNCH_AT_FORMAT % hour, 0) for hour in range(24)]
+    total = sum(counts)
+    if not total:
+        return ["(まだありません)"]
+    lines = ["| 時間帯 | 人数 | 割合 |", "|---|---|---|"]
+    for hour, count in enumerate(counts):
+        lines.append("| %02d時台 | %d | %.0f%% |" % (hour, count, 100.0 * count / total))
+    return lines
+
+
 def tutorial_table(totals):
     """手順ごとに、入った人数(始めた人に対する割合)と、その手順で飛ばした人数を出す。"""
     lines = [
@@ -343,6 +357,8 @@ def funnel_report(fields, within_days):
     span = "直近%d日" % within_days if within_days else "通算"
     lines = ["## 来た人がどの段階まで進んだか(%s・%d日分)" % (span, day_count), ""]
     lines += ratio_table(totals, FUNNEL_STEPS, "launch", "起動")
+    lines += ["", "## 初めての起動の時間帯(端末の現地時刻)", ""]
+    lines += launch_hour_table(totals)
     lines += ["", "## 誘導対局の手順ごと(台本を書き換えた日をまたいで比べない)", ""]
     lines += tutorial_table(totals)
     lines += ["", "## ランクマッチの最初の待機", ""]

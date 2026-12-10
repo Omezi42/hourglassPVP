@@ -22,6 +22,8 @@ func run(assert_true: Callable) -> void:
 
 func _check_key_names() -> void:
 	_assert.call(FunnelService.solo_start_depth(2) == "solo_start_depth2", "depth key")
+	_assert.call(FunnelService.launch_at(7) == "launch_at_07", "launch hour is zero padded")
+	_assert.call(FunnelService.launch_at(19) == "launch_at_19", "launch hour key")
 	_assert.call(FunnelService.cpu_end_level(1) == "match_end_cpu_lv1", "cpu level key")
 	_assert.call(FunnelService.cpu_end_set("echo") == "match_end_cpu_set_echo", "cpu set key")
 	_assert.call(

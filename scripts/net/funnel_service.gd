@@ -11,6 +11,8 @@ const STATS_RETRIES := 4
 const DAY_PREFIX := "d"
 
 const LAUNCH := "launch"
+## 初めての起動の時刻(端末の現地時刻の時。`launch_at()` で2桁の時を付ける)。
+const LAUNCH_AT_FORMAT := "launch_at_%02d"
 const RETURN := "return"
 const HOME := "home"
 const TUTORIAL_START := "tutorial_start"
@@ -96,6 +98,7 @@ static func on_launch() -> void:
 	if is_excluded():
 		return
 	_mark(LAUNCH, today)
+	_mark(launch_at(Time.get_time_dict_from_system()["hour"]), today)
 	if _state[KEY_FIRST_DAY] != today:
 		_mark(RETURN, today)
 	flush()
@@ -238,6 +241,10 @@ static func tutorial_skip_at(index: int) -> String:
 
 static func solo_floor(number: int) -> String:
 	return SOLO_FLOOR_FORMAT % number
+
+
+static func launch_at(hour: int) -> String:
+	return LAUNCH_AT_FORMAT % hour
 
 
 static func solo_clear_with(theme_id: String) -> String:
