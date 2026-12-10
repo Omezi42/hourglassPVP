@@ -1633,13 +1633,21 @@
 		"date": "2026-12-17",
 		"kind": "puzzle",
 		"id": "82",
-		"label": "とどめ問題 #82"
+		"label": "とどめ問題 #82",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-17",
 		"kind": "card",
 		"id": "anvil",
-		"label": "アンヴィル"
+		"label": "アンヴィル",
+		"reserved": [
+			"x",
+			"youtube"
+		]
 	},
 	{
 		"date": "2026-12-18",
