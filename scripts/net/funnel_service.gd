@@ -97,8 +97,9 @@ static func on_launch() -> void:
 		_save()
 	if is_excluded():
 		return
+	if not has_reached(LAUNCH):
+		_mark(launch_at(Time.get_time_dict_from_system()["hour"]), today)
 	_mark(LAUNCH, today)
-	_mark(launch_at(Time.get_time_dict_from_system()["hour"]), today)
 	if _state[KEY_FIRST_DAY] != today:
 		_mark(RETURN, today)
 	flush()
