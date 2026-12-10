@@ -67,6 +67,7 @@
 | 段階(キー) | 場所 |
 |---|---|
 | `launch` / `return` | `Main._ready()` の `FunnelService.on_launch()` |
+| `launch_at_<HH>` | `launch` と同時に `on_launch()` が `launch_at(hour)` で立てる(HH は端末の現地時刻の時の2桁。`today_key()` と同じ基準) |
 | `home` | `Main._show_only()` でホームを出したとき(「ホームを見た」の印と同じ時点) |
 | `tutorial_start` | `Main._on_tutorial_requested()` と、初回にタイトルから直行する `Main._on_title_start_requested()` |
 | `tutorial_clear` | `CardMatchTutorial._finish()` で勝って終えたとき |
