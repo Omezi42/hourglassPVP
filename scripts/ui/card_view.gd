@@ -39,12 +39,6 @@ const HEALTH_RED := UiPalette.HEALTH
 ## 選択中の枠。守護の真鍮色と取り違えないよう、別系統の色にする。
 const SELECT_CYAN := UiPalette.SELECT
 const SAND_AMBER := Color(0.93, 0.78, 0.42, 1.0)
-## 文字を描くときに空ける左右の余白と、縮められる下限のフォントサイズ。
-const TEXT_MARGIN := 5.0
-const MIN_FONT_SIZE := 9
-## キーワードが1行で字の下限を割るときの2段折り(段の字の大きさ・段の送りの倍率)。
-const FOLD_FONT_SIZE := 10
-const FOLD_LINE_PITCH := 1.15
 
 const STAT_RADIUS := 15.0
 ## 取り消しの戻る動き(GameDesign.md 9章「対局画面の手触り」)。フッと消すのではなく
@@ -156,9 +150,6 @@ const HAND_HOVER_DURATION := 0.16
 const HAND_UNHOVER_DURATION := 0.1
 ## タッチで押している間、手札の札を手札の上へ大きく浮かせる(GameDesign.md 9章「タッチでの操作」)。
 const HAND_TOUCH_SCALE := 1.5
-## 駒の下の文字を大きくしたとき(`label_scale`)、倍率1増えるごとに名前・キーワードの行を下げる量。
-const LABEL_NAME_DROP := 30.0
-const LABEL_NOTE_DROP := 52.0
 
 var mode: int = Mode.BOARD
 ## 表示するカード。手札はこれだけ、盤面は unit も併せて持つ。
@@ -760,7 +751,7 @@ func _draw_board_unit() -> void:
 		var alpha := HOVER_GLOW_ALPHA_OPERABLE if operable else HOVER_GLOW_ALPHA
 		CardViewPaint.pedestal_glow(self, Color(1, 1, 1, alpha))
 	_draw_board_stats()
-	_draw_board_labels(tint)
+	CardViewText.board_labels(self, tint)
 
 
 ## 場に出す絵。コード描画のカードは動く絵(GameDesign.md 9章)。
@@ -795,48 +786,9 @@ func _draw_board_stats() -> void:
 		CardViewPaint.flip_preview(self, attack_at, health_at)
 
 
-func _draw_board_labels(tint: Color) -> void:
-	# 文字を大きくしたぶんは駒の下へはみ出させる(上へ寄せると攻撃力・体力のバッジに重なる)。
-	var grow := label_scale - 1.0
-	var name_size := roundi(14 * label_scale)
-	_centered_text(card.display_name, name_size, _name_baseline(), UiPalette.IVORY * tint)
-	var note := CardViewPaint.keyword_text(self)
-	if not note.is_empty() and not keywords_hidden:
-		_draw_note(note, size.y - 3.0 + grow * LABEL_NOTE_DROP, UiPalette.GOLD * tint)
-
-
-func _name_baseline() -> float:
-	return size.y - 18.0 + (label_scale - 1.0) * LABEL_NAME_DROP
-
-
 ## 名前の行の下端(駒ローカル)。反転ボタンがここへ食い込んで出る。
 func name_row_bottom() -> float:
-	return _name_baseline() + _font.get_descent(roundi(14 * label_scale))
-
-
-## キーワードの行。字の下限(縦は倍率を掛ける)を割るときは、語の境目で2段に折る。
-func _draw_note(note: String, baseline: float, color: Color) -> void:
-	var start := roundi(12 * label_scale)
-	var lowest := roundi(MIN_FONT_SIZE * label_scale)
-	var words := note.split(" ")
-	if words.size() < 2 or _fitted_size(note, start, lowest) > 0:
-		_centered_text(note, start, baseline, color)
-		return
-	var half := ceili(words.size() * 0.5)
-	var fold_size := roundi(FOLD_FONT_SIZE * label_scale)
-	_centered_text(" ".join(words.slice(0, half)), fold_size, baseline, color)
-	var pitch := fold_size * FOLD_LINE_PITCH
-	_centered_text(" ".join(words.slice(half)), fold_size, baseline + pitch, color)
-
-
-## 幅に収まる最大の字の大きさ。`lowest` まで下げても収まらなければ 0。
-func _fitted_size(text: String, font_size: int, lowest: int) -> int:
-	var limit := size.x - TEXT_MARGIN * 2.0
-	while font_size >= lowest:
-		if _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= limit:
-			return font_size
-		font_size -= 1
-	return 0
+	return CardViewText.name_row_bottom(self)
 
 
 # --- 手札のカード -------------------------------------------------------
@@ -931,27 +883,6 @@ func _draw_empty() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
 	var color := SELECT_CYAN if selected else Color(0.3, 0.28, 0.3, 0.5)
 	CardViewPaint.dashed_rect(self, rect, color)
-
-
-## カードの幅に収まらない文字列は、収まるまでフォントを縮めて描く。
-## 語にしないキーワードは短い言い換えとはいえ語より長く、カードの幅は118pxしかないため。
-func _centered_text(
-	text: String, font_size: int, baseline: float, color: Color, limit_override := -1.0
-) -> void:
-	var limit := limit_override if limit_override > 0.0 else size.x - TEXT_MARGIN * 2.0
-	var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	while width > limit and font_size > MIN_FONT_SIZE:
-		font_size -= 1
-		width = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	draw_string(
-		_font,
-		Vector2((size.x - width) * 0.5, baseline),
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		font_size,
-		color
-	)
 
 
 ## 攻撃の演出。**段取りは CardViewStrike が持つ**(1ファイル1000行の上限に達したため、

@@ -64,6 +64,7 @@ const PATHS: Array[String] = [
 	"res://scripts/logic/hourglass_live.gd",
 	"res://scripts/logic/text_size.gd",
 	"res://scripts/ui/touch_input.gd",
+	"res://scripts/ui/card_view_text.gd",
 	"res://scripts/ui/styles/rarity_paint.gd",
 	"res://scripts/ui/hand_card_paint.gd",
 	"res://scripts/ui/card_view_pose.gd",

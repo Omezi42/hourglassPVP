@@ -211,7 +211,7 @@ static func _frame(
 
 
 ## 名前は紙の帯の中央、キーワードはその下の行。キーワードの行の両脇は四隅の宝石が占めるため、
-## 文字はその内側の幅へ収める(`_centered_text` が収まらない場合だけ縮める)。
+## 文字はその内側の幅へ収める(`CardViewText.centered()` が収まらない場合だけ縮める)。
 ## 文字の大きさ「大」(GameDesign.md 9章)では名前の帯ごと高くし、キーワードの行はそのぶん下げる。
 static func _labels(view: CardView, s: float, tint: Color) -> void:
 	var card: CardData = view.card
@@ -219,13 +219,14 @@ static func _labels(view: CardView, s: float, tint: Color) -> void:
 	var band_height := NAME_BAND_HEIGHT * f
 	var name_font := roundi(NAME_FONT * f * s)
 	var name_baseline := (NAME_BAND_TOP + band_height * 0.5) * s + name_font * 0.36
-	view._centered_text(card.display_name, name_font, name_baseline, UiPalette.PAPER_INK)
+	CardViewText.centered(view, card.display_name, name_font, name_baseline, UiPalette.PAPER_INK)
 	var note: String = CardViewPaint.keyword_text(view)
 	if note.is_empty():
 		return
 	var limit := view.size.x - (GEM_INSET + GEM_RADIUS + 2.0) * 2.0 * s
 	var keyword_drop := (band_height - NAME_BAND_HEIGHT) + KEYWORD_FONT * (f - 1.0)
-	view._centered_text(
+	CardViewText.centered(
+		view,
 		note,
 		roundi(KEYWORD_FONT * f * s),
 		(KEYWORD_BASELINE + keyword_drop) * s,
