@@ -88,14 +88,13 @@ extends Resource
 @export var is_spell: bool = false
 
 @export_group("Icons")
-## どの絵を使うか(Architecture.md 4.1節)。空ならこのカードの id をそのまま使う。
-## 別のカードの絵を借りる砂術だけが書く(砂時計は1種ごとに固有の絵を持つ)。
-## **絵そのものへの参照は持たない**。実際の絵は HourglassArt が焼いた絵を配るため。
-@export var art_id: String = ""
-
 ## そのカードだけの紋章(モチーフのアイコン)。絵の飾りまで読めない小さな表示では、
 ## **どのカードかを見分けているのはこの紋章**になる(GameDesign.md 9章)。白のシルエットで持ち、色は描画側が決める。
-@export var emblem: Texture2D
+## 器の影(砂術は模様の影)から作る。持たせた絵を使うのは、形がまだ無いカードだけ。
+@export var emblem: Texture2D:
+	get:
+		var mark := HourglassForms.mark(art_key())
+		return mark if mark != null else emblem
 
 ## 3状態のイラスト。
 ## 体力が満ちている(=場に出た直後に近い)状態のイラスト。
@@ -114,9 +113,9 @@ var icon_fallen: Texture2D:
 		return HourglassArt.texture(art_key(), HourglassArt.State.FALLEN)
 
 
-## 実際に使う絵の id。
+## 形・砂の色・模様を引く名前。絵は1枚ごとに固有で、他のカードと共有しない。
 func art_key() -> String:
-	return art_id if not art_id.is_empty() else id
+	return id
 
 
 ## 場に出た時点の体力。

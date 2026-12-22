@@ -29,6 +29,8 @@ func _run() -> void:
 		_art.show_card(card)
 		for i in WAIT_FRAMES:
 			await process_frame
+		await StillBaker.finish()
+		await RenderingServer.frame_post_draw
 		_save(card)
 	print("wrote %d card images to %s" % [_cards.size(), OUTPUT_DIR])
 	quit()

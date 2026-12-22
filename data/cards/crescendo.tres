@@ -32,5 +32,4 @@ flavor_text = "最後の一音は耳をふさいでも聞こえた。"
 cannot_attack = false
 is_token = false
 is_spell = true
-art_id = "burst"
 emblem = ExtResource("emblem")

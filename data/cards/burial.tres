@@ -38,5 +38,4 @@ flavor_text = "眠れ。おまえの砂は無駄にしない。"
 cannot_attack = false
 is_token = false
 is_spell = true
-art_id = "gust"
 emblem = ExtResource("emblem")

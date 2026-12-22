@@ -27,6 +27,6 @@ static func fetch(client: FirestoreClient) -> CardData:
 
 static func card_from_id(card_id: String) -> CardData:
 	var card := CardLibrary.find_by_id(card_id)
-	if card == null or card.is_spell or not HourglassLive.has_shader(card.art_key()):
+	if card == null or card.is_spell or not HourglassForms.has_vessel(card.art_key()):
 		return null
 	return card

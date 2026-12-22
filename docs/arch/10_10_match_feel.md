@@ -27,7 +27,7 @@
 | `RoundActionButton`(`scripts/ui/round_action_button.gd`, `extends Button`) | 行動の列のボタン。形は2つ:丸い計器(ターン終了 = 真鍮の面、反転権 = 硝子の計器)と、`width` を入れた横長の硝子のボタン(ログ・エモート・投了)。`danger` で赤い縁。**`CodedButton` / `CodedButtonStyle` は使わない**——文字の幅で矩形が伸びる仕組みのため、丸のつもりが楕円のピルになる。`text` は空にして `label` を自前で描き、`_get_minimum_size()` を直径(または `width`)で固定する。`filled`(ターン終了の金真鍮の面)/ `badge`(反転権の残り回数・エモートの残り秒)/ `ring_ratio` + `sub_label`(縁の砂の輪と残り時間)を持つ。乗る・押すは `Button` の状態を見て自前のトゥイーンで動かし(`UiPalette.DUR_HOVER` / `DUR_PRESS`)、`disabled` は `Button` のものをそのまま使う |
 | `TurnClockDial`(`scripts/ui/turn_clock_dial.gd`) | 行動の列の持ち時間の計器(GameDesign.md 9章)。いま手番の側の残り時間を縁の砂の輪と中の数字で1つだけ出し、時計を持たない対局は「∞」。`mirror` に縦のターン終了ボタンを渡すと計器を隠し、輪と数字(`ring_ratio` / `sub_label`)をそちらの縁へ映す。輪の描画は static の `draw_ring()`。書き込むのは `CardMatchClock.refresh_bars()` / `clear()` だけで、`CardMatchScreen._clock_dial` を直に触る(画面側の公開メソッドを増やさないため)。位置は `TurnClockDial.COLUMN_CENTER_Y` を `CardMatchBuild.make_clock_dial()` が読む |
 | `FlipRightGauge`(`scripts/ui/flip_right_gauge.gd`) | 反転権ボタンの下の札。自分と相手の残り回数を総回数ぶんの粒で並べる(GameDesign.md 9章)。`CardMatchFlipRight` が持ち、`refresh()` のたびに `state.flip_right_remaining` と `first_side` から総回数を引いて渡す。再生・観戦でも出す(見る側にも両者の残りが分かる) |
-| `HandCardPaint`(`scripts/ui/hand_card_paint.gd`) | 手札の札の面。地は藍で、名前の帯だけ紙。コスト・攻撃力・体力は `UiKit.gem()` の宝石、右上は `UiKit.seal()` の紋章 |
+| `HandCardPaint`(`scripts/ui/hand_card_paint.gd`) | 札の面の絵(`CardFaceArt`。10.19節)の上へ、名前・キーワード・数字・紋章・レアリティの菱形を描く。印の形は `SandMarks` |
 | `UiFonts.display_font_for()`(`scripts/ui/styles/ui_fonts.gd`) | 語の字がすべて見出し用のサブセットにあるときだけ明朝を返し、1字でも無ければ本文用を返す(1語の中で書体が混ざらないため) |
 
 - **卓の奥行きは `BoardTable` が額と面を台形で描く**ことで出す(`PERSPECTIVE_INSET`:奥の辺を

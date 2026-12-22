@@ -14,6 +14,7 @@ const INK := Color(0.20, 0.135, 0.075)
 const INK_SOFT := Color(0.40, 0.30, 0.19)
 const TERM_COLOR := Color(0.45, 0.20, 0.10)
 const ART_WIDTH := 128.0
+const ART_LEFT := 4.0
 const ART_TOP := 58.0
 const ART_HEIGHT_RATIO := 1.30
 ## 絵と実演のあいだに置くデータ欄の左端(絵の右)。
@@ -43,6 +44,9 @@ const TURN_DURATION := 0.22
 ## 右ページの砂時計のホバー傾き(GameDesign.md 9章)。押せば裏返ることへの誘い。
 const TILT_RADIANS := deg_to_rad(3.5)
 const TILT_DURATION := 0.15
+## 標本の砂の量(上の部屋・下の部屋)。押すとガラスが半回転して入れ替わる(枠は動かない)。
+const SAND := Vector2(0.88, 0.12)
+const FLIP_DURATION := 0.42
 
 var card: CardData
 
@@ -53,9 +57,11 @@ var _preview: CardEffectPreview
 var _text: VBoxContainer
 ## 文の中の語(キーワード・トリガー)の辞書項目。リンクの meta はこの添字。
 var _links: Array[Dictionary] = []
-## 絵を押すと裏返る(GameDesign.md 9章)。**操作を促す表示は置かない**——
+## 選んだ1枚の器。押すとガラスが裏返る(GameDesign.md 9章)。**操作を促す表示は置かない**——
 ## 触れば気づくもののために常時の案内を出すと、紙面がそのぶん汚れる。
+var _vessel := HourglassVessel.new()
 var _flipped := false
+var _flip_tween: Tween
 var _press := PressTracker.new()
 var _art_rect := Rect2()
 var _turn_tween: Tween
@@ -67,7 +73,6 @@ var _page_scale := 1.0
 
 
 func _ready() -> void:
-	_sync_live()
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_font = get_theme_default_font()
 	if _font == null:
@@ -82,6 +87,7 @@ func _build() -> void:
 	_preview = CardEffectPreview.new()
 	_preview.custom_minimum_size = Vector2(size.x, DEMO_HEIGHT)
 	_preview.size = _preview.custom_minimum_size
+	add_child(_vessel)
 	add_child(_preview)
 	# キーワードの語は押せるリンクにする(GameDesign.md 17章)。図鑑は
 	# パネルが留まる画面なので、押しに行った途中で消える心配がない。
@@ -108,6 +114,8 @@ func set_page(page_size: Vector2, page_scale: float) -> void:
 	_preview.size = _preview.custom_minimum_size
 	_text.custom_minimum_size.x = _text_width()
 	_rebuild_text()
+	if card != null:
+		_stand_vessel()
 	queue_redraw()
 
 
@@ -146,29 +154,47 @@ func turn_to(new_card: CardData) -> void:
 
 func _apply_card(new_card: CardData) -> void:
 	card = new_card
-	_flipped = false
 	_hovering_art = false
 	_set_tilt(0.0)
+	_stand_vessel()
 	_rebuild_text()
-	_sync_live()
 	if _preview != null:
 		_preview.show_card(card)
 	queue_redraw()
 
 
-## コード描画のカードは、見えている間は動く絵を引き続ける(9章。右のページの絵だけが動く)。
-func _sync_live() -> void:
-	set_process(card != null and not card.is_spell and HourglassLive.has_shader(card.art_key()))
+## 選んだ1枚の器を立て直す。形の無いカードと砂術では隠す。
+func _stand_vessel() -> void:
+	if _flip_tween != null and _flip_tween.is_valid():
+		_flip_tween.kill()
+	_flipped = false
+	_vessel.visible = HourglassForms.has_vessel(card.art_key())
+	if not _vessel.visible:
+		return
+	var height := ART_WIDTH * HourglassForms.BOX.y / HourglassForms.BOX.x
+	var pixels := height * _page_scale * CardView.screen_scale()
+	_vessel.show_form(card.art_key(), height, pixels)
+	var foot := HourglassForms.FOOT_Y / HourglassForms.BOX.y
+	_vessel.position = Vector2(ART_LEFT + ART_WIDTH * 0.5, ART_BLOCK_BOTTOM - height * (1.0 - foot))
+	_set_flip(0.0)
 
 
-func _process(_delta: float) -> void:
-	if is_visible_in_tree():
-		HourglassLive.live_texture(card.art_key(), _art_state())
+func _flip() -> void:
+	if _flip_tween != null and _flip_tween.is_valid():
+		return
+	_flip_tween = create_tween().set_trans(Tween.TRANS_SINE)
+	_flip_tween.tween_method(_set_flip, 0.0, 1.0, FLIP_DURATION)
+	_flip_tween.tween_callback(
+		func() -> void:
+			_flipped = not _flipped
+			_set_flip(0.0)
+	)
 
 
-## 標本の絵の状態。押すとひっくり返るため、落ちきりの絵と入れ替える。
-func _art_state() -> int:
-	return HourglassArt.State.FALLEN if _flipped else HourglassArt.State.UPRIGHT
+## 回っているあいだは砂を流さない。
+func _set_flip(progress: float) -> void:
+	var sand := Vector2(SAND.y, SAND.x) if _flipped else SAND
+	_vessel.pour(sand.x, sand.y, PI * progress, 1.0 if is_zero_approx(progress) else 0.0)
 
 
 ## 文の実際の高さが決まるたびに呼ぶ。ページからはみ出す場合だけ下端へ寄せる。
@@ -279,8 +305,7 @@ func _gui_input(event: InputEvent) -> void:
 	if not _art_rect.has_point(_local_of(event)):
 		return
 	if _press.feed(event, size) == PressTracker.Result.CONFIRMED:
-		_flipped = not _flipped
-		queue_redraw()
+		_flip()
 
 
 ## **カーソルを乗せるとわずかに傾く**(GameDesign.md 9章)。押せば裏返ることへの
@@ -300,7 +325,7 @@ func _set_hovering_art(hovering: bool) -> void:
 
 func _set_tilt(value: float) -> void:
 	_tilt_radians = value
-	queue_redraw()
+	_vessel.rotation = value
 
 
 func _on_mouse_exited() -> void:
@@ -322,7 +347,7 @@ func _draw() -> void:
 	_draw_rule(Vector2(0, 44), size.x)
 
 	var art_h := ART_WIDTH * ART_HEIGHT_RATIO
-	_art_rect = Rect2(Vector2(4, ART_TOP), Vector2(ART_WIDTH, art_h))
+	_art_rect = Rect2(Vector2(ART_LEFT, ART_TOP), Vector2(ART_WIDTH, art_h))
 	UiPaint.fill_ellipse(
 		get_canvas_item(),
 		Vector2(_art_rect.get_center().x, _art_rect.end.y - 4),
@@ -330,20 +355,11 @@ func _draw() -> void:
 		Color(0.42, 0.33, 0.20, 0.35),
 		24
 	)
-	# **砂術は砂時計の絵を持たない**(GameDesign.md 9章)。`icon_upright` は砂術でも
-	# 砂時計を返すため、ここで分けないと「盤面へ出ない札」が駒の姿で載ってしまう。
+	# 砂術は器を持たない(GameDesign.md 9章)。器は `_vessel` が上へ描く。
 	if card.is_spell:
 		_draw_spell_plate(_art_rect)
-	else:
-		# 標本の絵。**押すとひっくり返る**ため、落ちきりの絵と入れ替える。
-		var icon := HourglassLive.live_texture(card.art_key(), _art_state())
-		if icon != null:
-			if _tilt_radians != 0.0:
-				draw_set_transform(_art_rect.get_center(), _tilt_radians, Vector2.ONE)
-				draw_texture_rect(icon, Rect2(-_art_rect.size * 0.5, _art_rect.size), false)
-				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			else:
-				draw_texture_rect(icon, _art_rect, false)
+	elif not _vessel.visible:
+		SandMarks.seal(self, _art_rect.get_center(), ART_WIDTH * HourglassArt.STAND_IN_RATIO, card)
 
 	var data_x := ART_WIDTH + DATA_GAP
 	# 欄の間隔は紙の幅で詰める(縦の細いページでも最後の「分類」の値が紙の端を越えないように)。

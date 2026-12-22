@@ -1,50 +1,55 @@
 class_name HourglassArt
 extends RefCounted
-## 砂時計の絵を配る(Architecture.md 4.1節)。
-##
-## 絵はカードごとに1本のシェーダー(`resources/shaders/hourglasses/{id}.gdshader`)で描き、
-## `tools/bake_hourglass_art.gd` が3状態を半分の大きさのPNGへ焼いておく。ここはそれを読んで返すだけ。
-## `SoundBank` と同じ「Autoloadを使わずstaticで持つ」流儀。
+## 動かない器の絵を配る(Architecture.md 10.19節)。一覧・図鑑・演出など、器を1枚の絵として使うところの窓口。
+## 場の駒のように砂が動くものは `HourglassVessel` を置く。
 
 enum State { UPRIGHT, FALLING, FALLEN }
 
-const STATE_FILES: Array[String] = ["state_full", "state_falling", "state_empty"]
-const ART_DIR := "res://assets/hourglasses/overrides"
-const TABLE_PATH := "res://data/hourglass_sands.tres"
-## 表の `texture` の値(先頭の空文字が既定のさらさら)。共通のガラスのシェーダーを選ぶ。
-const TEXTURES: Array[String] = ["", "grain", "liquid", "crystal", "glow", "stardust"]
-## 表に無いid(砂術など)の砂の色。看板のカード(サンド)と同じ。
-const DEFAULT_SAND := Color(0.93, 0.66, 0.24, 1.0)
-
-static var _table: HourglassSandTable = null
-static var _textures: Dictionary = {}
+## 3状態の砂(上の部屋・下の部屋)。`State` の並び。
+const STATE_SAND: Array[Vector2] = [Vector2(1.0, 0.0), Vector2(0.5, 0.5), Vector2(0.12, 0.88)]
+## 設計図の何倍で焼くか。
+const STILL_SCALE := 0.5
+## 形がまだ無いカードを仮に示す紋章の半径(絵の幅に対する比)。
+const STAND_IN_RATIO := 0.4
 
 
-## その絵の1状態。焼いた絵が無いid(砂術)は null。
-static func texture(art_id: String, state: int) -> Texture2D:
-	var key := "%s|%d" % [art_id, state]
-	if _textures.has(key):
-		return _textures[key]
-	var path := "%s/%s/%s.png" % [ART_DIR, art_id, STATE_FILES[state]]
-	var found: Texture2D = load(path) if ResourceLoader.exists(path) else null
-	_textures[key] = found
-	return found
+## その器の1状態。砂術は null。形がまだ無いカードは紋章で仮に出す。
+static func texture(art_id: String, state: int, rank := StillBaker.Rank.NOW) -> Texture2D:
+	if HourglassForms.has_vessel(art_id):
+		return _still(art_id, state, rank)
+	var card := CardLibrary.find_by_id(art_id)
+	return _stand_in(card, rank) if card != null and not card.is_spell else null
 
 
-## その絵の砂の色(手札の窓の光だまりなどに使う)。
+## その器の砂の色。
 static func accent_color(art_id: String) -> Color:
-	_load_table()
-	if _table != null and _table.has(art_id):
-		return _table.sand_of(art_id)
-	return DEFAULT_SAND
+	return HourglassForms.sand_color(art_id)
 
 
-## その絵の砂の質感の名前(無ければ空文字=さらさら)。コード描画の共通のガラスを選ぶ。
-static func texture_name(art_id: String) -> String:
-	_load_table()
-	return _table.texture_of(art_id) if _table != null else ""
+static func _still(art_id: String, state: int, rank: StillBaker.Rank) -> Texture2D:
+	var pixels := HourglassForms.BOX * STILL_SCALE
+	return StillBaker.render(
+		"still|%s|%d" % [art_id, state],
+		Vector2i(pixels),
+		func() -> Control:
+			var vessel := HourglassVessel.new()
+			vessel.show_form(art_id, pixels.y, pixels.y)
+			vessel.pour(STATE_SAND[state].x, STATE_SAND[state].y)
+			vessel.position = Vector2(pixels.x * 0.5, HourglassForms.FOOT_Y * STILL_SCALE)
+			return vessel,
+		rank
+	)
 
 
-static func _load_table() -> void:
-	if _table == null:
-		_table = load(TABLE_PATH)
+static func _stand_in(card: CardData, rank: StillBaker.Rank) -> Texture2D:
+	var pixels := HourglassForms.BOX * STILL_SCALE
+	return StillBaker.render(
+		"stand_in|%s" % card.id,
+		Vector2i(pixels),
+		func() -> Control:
+			var seal := Control.new()
+			var radius := pixels.x * STAND_IN_RATIO
+			seal.draw.connect(SandMarks.seal.bind(seal, pixels * 0.5, radius, card))
+			return seal,
+		rank
+	)

@@ -22,7 +22,7 @@
 | `tools/forms/{id}.py` | そのカードの形の記述。**カードを足すときはこれを1つ書く** |
 | `tools/forms/form_lib.py` | 形を書く道具(鏡映し・楕円・角丸・歯車・回転・材質の色・明と陰の2面への割り方・ガラスの形9種) |
 | `tools/forms/build.py` | 記述 → `data/hourglass_forms/{id}.tres`。`build.py {id}` で1種だけ。紋章のSVGと、砂術の模様の距離の絵も同時に出す |
-| `data/hourglass_forms/{id}.tres` | `HourglassFormData`。`back_svg` / `front_svg` / `mark_svg`(紋章)/ ガラスの幅の並び・首の位置・部屋の高さ・面の先計算の表(下記)。`.tres` で持つのは、書き出しのフィルタに頼らず必ずpckへ入るため |
+| `data/hourglass_forms/{id}.tres` | `HourglassFormData`。`back` / `front` / `mark`(紋章)は gzip した SVG(1種 約5KB)。ほかにガラスの幅の並び・首の位置・部屋の高さ・面の先計算の表(下記)。砂術は `mark` だけを持つ。`.tres` で持つのは、書き出しのフィルタに頼らず必ずpckへ入るため |
 | `assets/spells/{id}.png` | 砂術の模様の距離の絵(SDF)。札の面と、撃ったときに相手の砂へ刻む浮き彫りが同じ1枚を読む |
 | `resources/shaders/hourglass/glass.gdshader` | ガラスと砂。砂の質感6種(sand / grain / liquid / crystal / glow / stardust)は uniform `kind` で分ける |
 | `resources/shaders/hourglass/skin.gdshader` | 後ろと前の仕上げ |
@@ -43,14 +43,19 @@
 
 | クラス | 責務 |
 |---|---|
-| `HourglassForms`(`scripts/logic/hourglass_forms.gd`, staticのみ) | `form(id)` と、形 × 層 × 高さごとにラスタ化した絵の控え。`request()` で頼み、**1コマに1種ずつ**作る。まだ無いあいだは紋章(暗い丸に白い影)を出す |
+| `StillBaker`(`scripts/logic/still_baker.gd`, staticのみ) | 動かない絵を1コマに1枚ずつ作って控える。**中身が空の絵をその場で返し、できたら同じ絵の中身だけを入れ替える**ので、描いた側は描き直さなくてよい。いま要る絵(`Rank.NOW`)を、先に頼んだ絵(`LATER`)より先に作る。画像を撮る道具は `finish()` を待つ |
+| `HourglassForms`(`scripts/logic/hourglass_forms.gd`, staticのみ) | `form(id)`・砂の色と質感・紋章(`mark()`)と、形 × 層 × 大きさの段ごとにラスタ化した絵。`request()` でまとめて頼む |
+| `HourglassSandLevels`(`scripts/logic/hourglass_sand_levels.gd`, staticのみ) | 砂の量と傾きから、ガラスのシェーダーへ渡す砂の面を出す。定数と式は `build.py` と対 |
+| `HourglassArt`(`scripts/logic/hourglass_art.gd`, staticのみ) | 器を1枚の動かない絵(3状態)として使うところの窓口。形がまだ無いカードは、暗い丸に紋章の影の仮の絵を返す |
 | `HourglassVessel`(`scripts/ui/hourglass_vessel.gd`) | 器1つの Control。後ろ・ガラス・前の3枚を重ね、砂の量・ガラスの回転・崩れの進みを受け取る。原点は足元の中央 |
-| `CardFaceArt`(`scripts/ui/card_face_art.gd`) | 札の面(空・日・砂丘・菱形・縁の線)と、その上の器か砂術の模様。`CardView` の札の表示が使う |
+| `CardFaceArt`(`scripts/ui/card_face_art.gd`) | 札の面(空・日・砂丘・縁の線)と、その上の器か砂術の模様を1枚の絵にする。カードの裏も同じ道具で作る |
+| `HandCardPaint` / `SandMarks`(`scripts/ui/hand_card_paint.gd`, `scripts/ui/sand/sand_marks.gd`) | 面の絵の上へ、対局中に変わるもの(名前・キーワード・数字・紋章・菱形・選択の縁)を描く |
 
 - **ガラスの uniform は、砂の量・回転・流れが変わったコマだけ渡し直す。**止まっている器は何も計算しない
 - **器の大きさは使う場所ごとに段を決めて控える**(場146・160、札の中、図鑑の大きい1枚など)。端数の高さで控えを増やさないため
 - **一覧(図鑑・デッキ編集)は、見えている行とその前後だけを頼む。**1種のラスタ化は約7ms(遅い端末で約33ms)で、255種を一度に作ると止まるため
-- 一覧と手札の器は砂が動かないため、3枚を1枚に合わせて控え、描画の回数を1回にする
+- 一覧と手札の器は砂が動かないため、面ごと1枚に焼いて控え(`StillBaker`)、描画の回数を1回にする
+- 反転でガラスが半回転するとき、数字が入れ替わる前は傾き `π×進み`、後は `π×(進み−1)` を渡す。(上, 下, 傾き) と (下, 上, 傾き−π) は同じ姿なので、入れ替わりの瞬間も途切れない
 - 対局では `HourglassPreload` が、マリガンのあいだに両者のデッキの器を頼んでおく(自分のデッキから先に)
 - Web版の `Image.load_svg_from_string()` はそのまま使える
 
@@ -67,8 +72,8 @@
 
 ## ゲームの外へ渡す画像
 
-攻略サイト(10.21節)・Discord(10.14節)・ショート動画(10.20節)・すなえるの立ち絵は画像が要るため、`tools/export_card_images.gd` が
-器と札の面を PNG へ書き出す。ゲームは書き出した絵を読まない。
+攻略サイト(10.21節)・Discord(10.14節)・ショート動画(10.20節)・すなえるの立ち絵は画像が要るため、`tools/export_discord_card_art.gd` が
+`HourglassArt` の絵を PNG へ書き出す。ゲームは書き出した絵を読まない。
 
 ## 廃止したカードスキン(GameDesign.md 21章)
 

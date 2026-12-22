@@ -49,7 +49,10 @@ func _start(view: CardView, duration: float) -> void:
 		return
 	var rect := view._fit_art(still, view.board_art_box())
 	var tint := _layer(still, rect, null, Color(_sand, 0.0))
-	var frame_tex := HourglassLive.load_layer(view.card.art_key(), view._icon_state(), "frame")
+	var frame_tex: Texture2D = null
+	if HourglassForms.has_vessel(view.card.art_key()):
+		var step := HourglassForms.scale_for(CardView.board_art_pixels())
+		frame_tex = HourglassForms.layer(view.card.art_key(), HourglassForms.FRONT, step)
 	var rim: TextureRect = null
 	if frame_tex != null:
 		var add := CanvasItemMaterial.new()

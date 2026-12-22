@@ -250,7 +250,6 @@ func _ready() -> void:
 	# 攻略サイトから開いた再生は来訪として数えない(GameDesign.md 22章の通過数は遊びに来た人のため)。
 	if not ReplayLaunch.requested():
 		FunnelService.on_launch()
-	HourglassLive.ensure_ready(self)
 	SoundBank.ensure_ready(self)
 	SoundBank.wire_tree(self)
 	MusicPlayer.ensure_ready(self)
@@ -343,8 +342,8 @@ func warm_up() -> void:
 	_warm = Warm.WARMING
 	await _compile_match_scripts()
 	_match_screen()
-	# 場の砂時計のガラスは初回のコンパイルが重い(Web版で1種あたり0.5秒超。スマホではさらに重い)。対局の最中に止めないよう、ここで全種を済ませる。
-	await HourglassLive.warm_glass()
+	# 器と札の面のシェーダーは初回のコンパイルが重い(Web版で合わせて1秒あまり)。対局の最中に止めないよう、ここで済ませる。
+	await CardFaceArt.warm()
 	# 不透明なタイトルが前にあるため、ホームを出しても映らない。止めたまま描かせるだけ。
 	var home_was_visible := home_screen.visible
 	home_screen.visible = true

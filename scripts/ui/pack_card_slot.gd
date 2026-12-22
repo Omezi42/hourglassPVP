@@ -100,7 +100,8 @@ func _draw() -> void:
 	var ci := get_canvas_item()
 	if not revealed:
 		var rect := Rect2(Vector2(0, -HOVER_LIFT if _hovering else 0.0), CARD_SIZE)
-		RarityPaint.card_back(ci, rect, rarity, lit, turn)
+		var pixels := _view.shown_pixels(CARD_SIZE.x)
+		RarityPaint.card_back(ci, rect, rarity, pixels, lit)
 		return
 	if not show_caption or caption.is_empty() or _font == null:
 		return

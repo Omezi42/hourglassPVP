@@ -26,10 +26,10 @@
 見本のコードは `tools/tmp_*`(gitignore。移植が終わるまで消さない)。
 
 1. カードの面と場の駒
-   - [ ] `tools/forms/`(道具・器34種・砂術8種の記述)と `build.py`、`HourglassFormData`、砂の量の先計算の表
-   - [ ] 共通のガラス・仕上げのシェーダー、`HourglassForms`(1コマ1種の控え)、`HourglassVessel`
-   - [ ] `CardFaceArt` と `CardView` の差し替え(手札・一覧・図鑑・詳細・紋章・レアリティ・裏)。器の無いカードは紋章の影で仮に出す
-   - [ ] 検査(`hourglass_form_tests.gd`・`check_forms.py`)と、画像の書き出し(`export_card_images.gd`)
+   - [x] `tools/forms/`(道具・器34種・砂術8種の記述)と `build.py`、`HourglassFormData`、砂の量の先計算の表
+   - [x] 共通のガラス・仕上げのシェーダー、`HourglassForms`(1コマ1種の控え)、`HourglassVessel`
+   - [x] `CardFaceArt` と `CardView` の差し替え(手札・一覧・図鑑・詳細・紋章・レアリティ・裏)。器の無いカードは紋章の影で仮に出す
+   - [x] 検査(`hourglass_form_tests.gd`・`check_forms.py`)
 2. 対局画面と演出
    - [ ] `SandPalette`・`SandScene`・`SandSlab`・`SandGroove`・`SandGrains`、計測の盤面 `tools/bench/`
    - [ ] 盤面・情報帯・手番の板・メニュー・直前の手・縦の配置
@@ -44,6 +44,7 @@
 4. 残りのカードの絵
    - [ ] 器169種と砂術44枚を、数種ずつ並べたスクリーンショットで判定を受けながら足す
 5. 仕上げ
+   - [ ] `hourglass_form_tests.gd` の `PENDING_ALLOWED` を false にし、Discord・攻略サイト用のカード画像を書き出し直す(`export_discord_card_art.gd`)
    - [ ] 古い絵・シェーダー・使わなくなったクラスと、それを説明する設計書の節を消す
 
 ### 見た目の弱点の磨き込み(Fable)

@@ -29,5 +29,4 @@ flavor_text = "底に積もった砂がゆっくりと形を取り戻す。"
 cannot_attack = false
 is_token = false
 is_spell = true
-art_id = "reverse"
 emblem = ExtResource("emblem")

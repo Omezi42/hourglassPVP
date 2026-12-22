@@ -31,5 +31,4 @@ flavor_text = "老いた器から順に呼ばれていく。"
 cannot_attack = false
 is_token = false
 is_spell = true
-art_id = "judge"
 emblem = ExtResource("emblem")

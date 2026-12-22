@@ -109,10 +109,12 @@ const FLIP_SETTLE := 0.12
 ## 数字と絵の傾きが新しい値へ入れ替わる進捗。真横を向いて絵が見えなくなる瞬間。
 const FLIP_SWAP_AT := 0.5
 
-## 手札の絵を収める正方形の一辺。札の面の作りは `HandCardPaint` が持つ。
-const HAND_ART_SIDE := 92.0
+## 札の中で器(砂術は模様)が占める正方形の一辺。札の面の作りは `CardFaceArt` と `HandCardPaint` が持つ。
+const HAND_ART_SIDE := 104.0
 ## 砂術の枠の色。砂時計と変え、手札を見た時点で「置くカードではない」と分かるようにする。
 const SPELL_BORDER := Color(0.58, 0.72, 0.95, 1.0)
+## 砂術を掴んだときに運ぶ模様の大きさ(札の中の模様に対する比)。
+const SPELL_DRAG_RATIO := 0.6
 
 ## 攻撃の演出(GameDesign.md 9章)。「寄る → 溜める → 当てる → 戻る」の4段。
 const STRIKE_APPROACH := 0.28
@@ -271,7 +273,7 @@ var brace: bool = false:
 			return
 		brace = value
 		_pose.request()
-		_sync_process()
+		set_process(brace)
 		_brace_pulse = BRACE_PULSE_START if value else 0.0
 		if not value:
 			queue_redraw()
@@ -281,8 +283,6 @@ var _hovering := false
 var _tracker := PressTracker.new()
 var _sand: CardViewSandFx
 ## 反転の進捗(0.0〜1.0)。負のときは反転していない。
-var _art_reference_cache := 0.0
-var _art_reference_card: CardData
 var _flip_progress := -1.0
 var _flip_tween: Tween
 var _zoom_tween: Tween
@@ -305,8 +305,6 @@ var _pose := CardViewPose.new(self)
 var _ring := CardViewRing.new(self)
 var _drawn_look: Array = []
 var _redraw_check_pending := false
-## 場でコード描画の動く絵を出している間は true。`HourglassLive` は引かれ続けた絵だけを描くため、毎フレーム引き直す。
-var _live := false
 
 
 func _ready() -> void:
@@ -358,18 +356,10 @@ func show_unit(p_unit: CardInstance) -> void:
 	_redraw_if_changed()
 
 
-## 脈打つ輪郭のための継続的な再描画と、動く絵を引き続ける処理。`brace` か `_live` の間だけ動く
-## (`_sync_process()` で制御)。**動く絵は描き直さない**(絵が自分で動くため、駒ごと描き直すと重い)。
+## 脈打つ輪郭のための継続的な再描画。`brace` の間だけ動く。
 func _process(delta: float) -> void:
-	if brace:
-		_brace_pulse += delta * BRACE_PULSE_SPEED
-		queue_redraw()
-	if _live and card != null and is_visible_in_tree():
-		HourglassLive.live_texture(card.art_key(), _icon_state())
-
-
-func _sync_process() -> void:
-	set_process(brace or _live)
+	_brace_pulse += delta * BRACE_PULSE_SPEED
+	queue_redraw()
 
 
 ## 取り消しの戻る動き(GameDesign.md 9章)。光っていた枠を短く縮めて消す。
@@ -571,10 +561,11 @@ func _notification(what: int) -> void:
 func _make_drag_preview() -> Control:
 	var preview := CardDragPreview.new()
 	drag_preview = preview
-	# 砂術は砂時計の絵を持たないため、札の窓と同じ紋章を同じ色で運ぶ。
+	# 砂術は器を持たないため、札の模様を運ぶ。
 	if mode == Mode.HAND and card.is_spell:
-		var side := Vector2.ONE * HandCardPaint.SPELL_EMBLEM_SIDE
-		preview.setup(card.emblem, side, SPELL_BORDER)
+		var side := Vector2.ONE * HAND_ART_SIDE * SPELL_DRAG_RATIO
+		var palette := SandPalette.of(HourglassForms.sand_color(card.art_key()))
+		preview.setup(card.emblem, side, palette.accent)
 		return preview
 	var texture := _icon() if mode == Mode.BOARD else _art(HourglassArt.State.UPRIGHT)
 	var art := _fit_art(texture, _hand_art_box() if mode == Mode.HAND else board_art_box()).size
@@ -709,8 +700,6 @@ func _look() -> Array:
 
 func _draw() -> void:
 	_drawn_look = _look()
-	if mode != Mode.BOARD or card == null:
-		_set_live(false)
 	if mode == Mode.BOARD:
 		_draw_board_unit()
 	elif card == null:
@@ -754,19 +743,6 @@ func _draw_board_unit() -> void:
 	CardViewText.board_labels(self, tint)
 
 
-## 場に出す絵。コード描画のカードは動く絵(GameDesign.md 9章)。
-func _shown(still: Texture2D) -> Texture2D:
-	var live := not card.is_spell and HourglassLive.has_shader(card.art_key())
-	_set_live(live)
-	return HourglassLive.live_texture(card.art_key(), _icon_state()) if live else still
-
-
-func _set_live(live: bool) -> void:
-	if live != _live:
-		_live = live
-		_sync_process()
-
-
 ## 攻撃力=左下 / 体力=右下。台座の高さに合わせて左右へ振り分ける。**値が変わった側だけ
 ## バッジを跳ねさせる**(GameDesign.md 9章「対局画面の手触り」)。
 func _draw_board_stats() -> void:
@@ -806,7 +782,7 @@ func _hand_scale() -> float:
 func _hand_art_box() -> Rect2:
 	var scale := _hand_scale()
 	var side := HAND_ART_SIDE * scale
-	return Rect2(Vector2((size.x - side) * 0.5, 9.0 * scale), Vector2(side, side))
+	return Rect2(Vector2((size.x - side) * 0.5, 4.0 * scale), Vector2(side, side))
 
 
 # --- 共通 ---------------------------------------------------------------
@@ -820,32 +796,33 @@ func _has_live_keyword(keyword: int) -> bool:
 	return card != null and card.has_keyword(keyword)
 
 
-## 砂時計の絵を、**元の縦横比のまま**枠へ収める(枠は正方形だが絵は縦長)。
-## 正方形へ引き伸ばすと砂時計が横に潰れる。倍率は3状態で共通の基準(いちばん背の高い
-## 状態のキャンバス)から求めるため、状態が切り替わっても絵の大きさが跳ねない。
+## 器の絵を、**元の縦横比のまま**枠へ収める(枠は正方形だが絵は縦長)。
 ## 台座に立って見えるよう、枠の下端で揃えて横は中央へ置く。
 func _fit_art(texture: Texture2D, box: Rect2) -> Rect2:
-	var reference := _art_reference()
-	if reference <= 0.0 or texture == null:
+	if texture == null:
 		return box
-	var art := texture.get_size() * (box.size.y / reference)
+	var art := texture.get_size() * (box.size.y / texture.get_size().y)
 	var at := box.position + Vector2((box.size.x - art.x) * 0.5, box.size.y - art.y)
 	return Rect2(at, art)
 
 
-## 3状態のうちいちばん高いキャンバスの高さ。カードが変わるまで変わらないため覚えておく。
-func _art_reference() -> float:
-	if card == null:
-		return 0.0
-	if _art_reference_card == card:
-		return _art_reference_cache
-	_art_reference_card = card
-	_art_reference_cache = 0.0
-	for state in HourglassArt.State.values():
-		var texture := _art(state)
-		if texture != null:
-			_art_reference_cache = maxf(_art_reference_cache, texture.get_size().y)
-	return _art_reference_cache
+## この札で長さ `length` のものが、画面で何画素になるか。
+func shown_pixels(length: float) -> float:
+	var zoom := HAND_HOVER_SCALE if hover_zoom else 1.0
+	return length * get_global_transform().get_scale().x * zoom * screen_scale()
+
+
+## 基準解像度の1が、画面で何画素か。
+static func screen_scale() -> float:
+	return (Engine.get_main_loop() as SceneTree).root.get_final_transform().get_scale().x
+
+
+static func board_art_pixels() -> float:
+	return BOARD_ART_SIDE * screen_scale()
+
+
+static func hand_pixels() -> float:
+	return HAND_SIZE_PX.x * HAND_HOVER_SCALE * screen_scale()
 
 
 ## 体力と攻撃力の比で3枚を切り替える(GameDesign.md 9章)。手札は常に上向き。

@@ -4,10 +4,10 @@ extends Control
 ## 触って遊ぶためのもので、押しても何も起きない(対局の入口は下の「対戦する」ボタン)。
 ## 砂の流れは絵のシェーダーが描く見た目だけで、上の部屋の砂は減らない。
 
-## 載せるのはその日のカードスポットライトの1枚(`set_card()`)で、読めないうちはサンド。落下中の姿を、
-## 場の駒と同じ部品でこの台の大きさに1枚ぶん持つ(共有の動く絵は駒の大きさで描くため、ここへ引き伸ばすとぼやける)。
+## 載せるのはその日のカードスポットライトの1枚(`set_card()`)で、読めないうちはサンド。
 const DEFAULT_ART_KEY := "sand"
-const ART_STATE := HourglassArt.State.FALLING
+## 上下の部屋に半分ずつ。流れは見た目だけで、量は変わらない。
+const HALF := 0.5
 ## 台座は真鍮の円盤1枚(上面の楕円と側面の帯)。半径は砂時計の絵の高さに対する比で、
 ## 上面のつぶれと側面の厚みは半径に対する比。円盤の下に落ちる影のぶんだけ下を空ける。
 const PEDESTAL_RADIUS := 0.40
@@ -31,13 +31,8 @@ const GLOW_CORE_RADII := Vector2(0.6, 0.62)
 const FLIP_SECONDS := 0.55
 const FLIP_HOP := 14.0
 
-var _clock := 0.0
 var _art_key := DEFAULT_ART_KEY
-var _stack: HourglassLive.Stack = null
-## 砂時計の絵(動く絵が作れないときは焼いた止め絵)。
-var _art: Texture2D = null
-## 半回転の進み(0〜1)。回っている間は流れを止める。
-var _flip := 0.0
+var _vessel := HourglassVessel.new()
 var _flip_tween: Tween
 
 
@@ -47,8 +42,9 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	resized.connect(_rebuild_stack)
-	_load_art()
+	add_child(_vessel)
+	resized.connect(_place_vessel)
+	_place_vessel()
 
 
 ## 載せる砂時計を替える(null ならサンドへ戻す)。
@@ -57,47 +53,17 @@ func set_card(card: CardData) -> void:
 	if key == _art_key:
 		return
 	_art_key = key
-	_load_art()
+	_place_vessel()
 
 
-func _load_art() -> void:
-	if _stack != null:
-		_stack.viewport.queue_free()
-		_stack = null
-	_art = HourglassArt.texture(_art_key, ART_STATE)
-	_rebuild_stack()
+## 台の大きさに合わせて器を作り直す。
+func _place_vessel() -> void:
+	if size.y <= 0.0:
+		return
+	var height := _art_height()
+	_vessel.show_form(_art_key, height, height * CardView.screen_scale())
+	_set_flip(0.0)
 	queue_redraw()
-
-
-func _process(delta: float) -> void:
-	if not is_visible_in_tree() or _stack == null:
-		return
-	_clock += delta
-	_stack.set_time(_clock)
-	queue_redraw()
-
-
-## 台の大きさに合わせて動く絵を作り直す。キャンバスの原寸より大きくはしない。
-func _rebuild_stack() -> void:
-	if not HourglassLive.has_shader(_art_key) or size.y <= 0.0:
-		return
-	var canvas := Vector2(HourglassLive.CANVAS)
-	var height := minf(_art_height(), canvas.y)
-	var pixels := Vector2i(roundi(height * canvas.x / canvas.y), roundi(height))
-	if _stack != null and _stack.viewport.size == pixels:
-		return
-	if _stack != null:
-		_stack.viewport.queue_free()
-	_stack = HourglassLive.make_stack(
-		_art_key,
-		ART_STATE,
-		HourglassLive.load_layer(_art_key, ART_STATE, HourglassLive.LAYER_BACK),
-		HourglassLive.load_layer(_art_key, ART_STATE, HourglassLive.LAYER_FRAME),
-		pixels
-	)
-	_stack.set_time(_clock)
-	add_child(_stack.viewport)
-	_art = _stack.texture
 
 
 func _art_height() -> float:
@@ -123,36 +89,22 @@ func _turn_over() -> void:
 		. set_trans(Tween.TRANS_BACK)
 		. set_ease(Tween.EASE_IN_OUT)
 	)
-	_flip_tween.finished.connect(
-		func() -> void:
-			_flip = 0.0
-			queue_redraw()
-	)
+	_flip_tween.finished.connect(_set_flip.bind(0.0))
 
 
+## 枠はそのままに、中のガラスだけを回す。回りきったら元の向きへ戻す(砂は上下に半分ずつなので同じ姿になる)。
 func _set_flip(value: float) -> void:
-	_flip = value
-	queue_redraw()
+	_vessel.position = Vector2(size.x * 0.5, _art_height() - sin(PI * value) * FLIP_HOP)
+	_vessel.pour(HALF, HALF, PI * value, 1.0 if is_zero_approx(value) else 0.0)
 
 
 func _draw() -> void:
 	var ci := get_canvas_item()
-	if _art == null:
-		return
 	var art_h := _art_height()
-	var art_w := art_h * float(_art.get_width()) / float(_art.get_height())
-	var art := Rect2(Vector2((size.x - art_w) * 0.5, 0.0), Vector2(art_w, art_h))
 	var feet := Vector2(size.x * 0.5, art_h)
 	UiKit.glow(ci, feet - Vector2(0, art_h * 0.55), GLOW_WIDE_RADII * art_h, GLOW_WIDE)
 	UiKit.glow(ci, feet - Vector2(0, art_h * 0.5), GLOW_CORE_RADII * art_h, GLOW_CORE)
 	_draw_pedestal(feet + Vector2(0, FEET_LIFT), art_h * PEDESTAL_RADIUS)
-	var center := art.get_center()
-	# 枠は上下対称のため、回りきったら元の向きの絵へ戻す(砂が下へ落ちた後の姿になる)。
-	var angle := PI * _flip
-	var hop := sin(PI * _flip) * FLIP_HOP
-	draw_set_transform(center + Vector2(0.0, -hop), angle, Vector2.ONE)
-	draw_texture_rect(_art, Rect2(-art.size * 0.5, art.size), false)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 ## 真鍮の円盤。`top` は上面の中心。床の影 → 側面の帯 → 上面 → 砂時計の足元の窪み の順に重ねる。

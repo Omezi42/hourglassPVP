@@ -1,0 +1,107 @@
+class_name SandMarks
+extends RefCounted
+## 札と駒に載せる小さな印(GameDesign.md 9章)。コスト・攻撃力・体力の数字と、カード固有の紋章。
+## 形は夜の色で縁取った1色の面にする。長さはすべて呼び出し側が決めた半径からの比で持つ。
+
+const RIM := 2.0
+## 菱形(コスト)の半対角。円と同じ大きさに見えるよう少し大きくする。
+const DIAMOND := 1.14
+const NUMBER_FONT := 1.45
+const BASELINE := 0.36
+const SEAL_RIM := 1.14
+const SEAL_ICON := 1.65
+
+
+## コストは菱形、攻撃力と体力は円。
+static func number(
+	canvas: CanvasItem,
+	font: Font,
+	at: Vector2,
+	radius: float,
+	value: int,
+	color: Color,
+	plate: Color,
+	diamond := false,
+	tint := Color.WHITE
+) -> void:
+	var ci := canvas.get_canvas_item()
+	ShapeCache.draw(
+		ci,
+		[&"sand_number", radius, color, plate, diamond, tint],
+		at,
+		func(center: Vector2) -> void:
+			_number_shape(ci, center, radius, color * tint, plate * tint, diamond)
+	)
+	var font_size := int(radius * NUMBER_FONT)
+	var text := str(value)
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	canvas.draw_string(
+		font,
+		at + Vector2(-width * 0.5, font_size * BASELINE),
+		text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		font_size,
+		Color.WHITE * tint
+	)
+
+
+static func _number_shape(
+	ci: RID, at: Vector2, radius: float, color: Color, plate: Color, diamond: bool
+) -> void:
+	UiKit.fill(ci, UiKit.ellipse(at, Vector2.ONE * (radius + RIM)), plate)
+	if diamond:
+		var half := radius * DIAMOND
+		UiKit.fill(ci, _diamond(at, Vector2(half, half)), color)
+	else:
+		UiKit.fill(ci, UiKit.ellipse(at, Vector2.ONE * radius), color)
+
+
+## 紋章。暗い丸に、そのカードの砂の色の影。
+static func seal(
+	canvas: CanvasItem, at: Vector2, radius: float, card: CardData, tint := Color.WHITE
+) -> void:
+	var ci := canvas.get_canvas_item()
+	var palette := SandPalette.of(HourglassForms.sand_color(card.art_key()))
+	ShapeCache.draw(
+		ci,
+		[&"sand_seal", radius, palette.accent, tint],
+		at,
+		func(center: Vector2) -> void:
+			UiKit.fill(
+				ci, UiKit.ellipse(center, Vector2.ONE * radius * SEAL_RIM), palette.accent * tint
+			)
+			UiKit.fill(ci, UiKit.ellipse(center, Vector2.ONE * radius), palette.plate_low * tint)
+	)
+	var emblem := card.emblem
+	if emblem == null:
+		return
+	var side := Vector2.ONE * radius * SEAL_ICON
+	canvas.draw_texture_rect(emblem, Rect2(at - side * 0.5, side), false, palette.accent * tint)
+
+
+## レアリティの菱形。左上の面だけを明るくして、金属の塊に見せる。
+static func rarity(
+	canvas: CanvasItem, at: Vector2, half: float, card: CardData, tint := Color.WHITE
+) -> void:
+	var ci := canvas.get_canvas_item()
+	var metal := RarityPaint.color(card.rarity) * tint
+	var plate := SandPalette.of(HourglassForms.sand_color(card.art_key())).plate_low * tint
+	var wide := Vector2(1.25, 1.0)
+	UiKit.fill(ci, _diamond(at, wide * half * 1.36), plate)
+	UiKit.fill(ci, _diamond(at, wide * half), metal)
+	var facet := [
+		at - Vector2(half * 1.25, 0.0), at - Vector2(0.0, half), at + Vector2(half * 0.2, 0.0)
+	]
+	UiKit.fill(ci, PackedVector2Array(facet), metal.lightened(0.45))
+
+
+static func _diamond(at: Vector2, half: Vector2) -> PackedVector2Array:
+	return PackedVector2Array(
+		[
+			at - Vector2(half.x, 0.0),
+			at - Vector2(0.0, half.y),
+			at + Vector2(half.x, 0.0),
+			at + Vector2(0.0, half.y)
+		]
+	)
