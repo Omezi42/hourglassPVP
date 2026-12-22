@@ -15,6 +15,8 @@
 | `SandStage`(`scripts/ui/sand/sand_stage.gd`) | 演出が使う道具の組(砂粒・跡・両者の砂の面)。場の駒と進行役が同じ組を持ち、座標はすべて画面の上の位置 |
 | `SandLine`(`scripts/ui/sand/sand_line.gd`) | 空と砂へ直に置く1行の字。幅を超えるときは並びごと縮める |
 | `SandGroove`(`scripts/ui/sand/sand_groove.gd`) | 砂の溜まった溝(体力・枚数・進み具合・天井)。減った砂が縁からこぼれる動きを持つ |
+| `SandStrata`(`scripts/ui/sand/sand_strata.gd`) | 砂の地層の絵2枚(自分の明るい砂・相手の冷えた砂)。1度だけ描き、対局ログの区画が必要な高さだけ切り出して貼る |
+| `SandScroll`(`scripts/ui/sand/sand_scroll.gd`) | 砂の面の上の細いスクロールの棒 |
 
 `SandPose` は Resource で、画面ごとに `resources/sand_poses/{画面}.tres` へ置く(数字をコードへ書かないため)。
 

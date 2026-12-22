@@ -1,7 +1,8 @@
 class_name CardMatchLog
 extends Control
 ## 対局ログ(GameDesign.md 9章)。`MatchState` のシグナルを購読して日本語の行を積み、
-## 「ログ」ボタンで中央のモーダルとして開く。ターンごとの区画は `CardMatchLogBlock` が組む。
+## 「ログ」ボタンで中央のモーダルとして開く。1ターンは1つの砂の地層で、
+## `CardMatchLogBlock` が組む。
 ##
 ## 記録と表示を1クラスに持たせているのは、**表示する文言と記録する文言を必ず同じにする**ため。
 ## 別々に組むと、実況に出る文と後から読み返す文がずれていく。
@@ -17,12 +18,20 @@ extends Control
 signal recorded(line: String, kind: String, side: int, slot: int)
 
 const PANEL_SIZE := Vector2(860, 620)
-const TITLE_FONT_SIZE := 24
+const TITLE := "対局ログ"
+const TITLE_FONT_SIZE := 30
+const TITLE_TRACKING := 2.0
 const HP_NAME_FONT_SIZE := 16
-const HP_VALUE_FONT_SIZE := 18
-const CLOSE_SIZE := Vector2(160, 48)
-const COLUMN_GAP := 10
-const BLOCK_GAP := 8
+const HP_VALUE_FONT_SIZE := 26
+const HP_GAP := 8.0
+const HP_SIDE_GAP := 26.0
+const HP_TO_CLOSE := 28.0
+const CLOSE_SIZE := Vector2(112, 42)
+const CLOSE_FONT_SIZE := 18
+## 見出しの行の高さと、字の足元の線。
+const HEAD_HEIGHT := 74.0
+const HEAD_BASELINE := 44.0
+const CLOSE_TOP := 12.0
 const MAX_ENTRIES := 600
 
 var detail: CardMatchDetail
@@ -31,22 +40,19 @@ var detail: CardMatchDetail
 var _entries: Array[Dictionary] = []
 var _turn_number := 0
 var _list: VBoxContainer
+var _top: Control
 var _scroll: ScrollContainer
 var _state: MatchState
 var _side_labels := {MatchState.Side.A: "先手", MatchState.Side.B: "後手"}
-## 手番の色。視点の無い対局は先手を砂色にする。
-var _accents := {
-	MatchState.Side.A: CardMatchLogBlock.FIRST_COLOR,
-	MatchState.Side.B: CardMatchLogBlock.SECOND_COLOR
-}
+## 先頭が明るい砂の側。視点の無い対局は先手にする。
 var _sides_in_order: Array = [MatchState.Side.A, MatchState.Side.B]
 var _last_hp := {}
-var _panel: PanelContainer
 var _dim: ColorRect
-var _column: VBoxContainer
-var _title: Label
-var _hp: RichTextLabel
-var _close: Button
+var _panel: Control
+var _strata: SandStrata
+var _title: SandLine
+var _hp: SandLine
+var _close: SandSlab
 ## 縦では中身を大きくする(`apply_layout()`)。
 var _scale := 1.0
 ## タッチでカード名を押して出している詳細のカードと、いまの押下の時点で出ていたカード。
@@ -68,16 +74,25 @@ func _ready() -> void:
 func apply_layout(layout: CardMatchLayout) -> void:
 	size = layout.screen_size
 	_dim.size = layout.screen_size
-	var panel_size := layout.log_panel_size
-	_panel.custom_minimum_size = panel_size
-	_panel.size = panel_size
-	_panel.position = (layout.screen_size - panel_size) * 0.5
+	_panel.size = layout.log_panel_size
+	_panel.position = (layout.screen_size - _panel.size) * 0.5
 	_scale = layout.log_scale
-	_title.add_theme_font_size_override("font_size", int(TITLE_FONT_SIZE * _scale))
-	_hp.add_theme_font_size_override("normal_font_size", int(HP_VALUE_FONT_SIZE * _scale))
-	_column.add_theme_constant_override("separation", int(COLUMN_GAP * _scale))
-	_list.add_theme_constant_override("separation", int(BLOCK_GAP * _scale))
-	_close.custom_minimum_size = CLOSE_SIZE * _scale
+	_title.position = Vector2(0.0, HEAD_BASELINE * _scale)
+	_title.write(
+		[
+			SandLine.title(
+				TITLE, int(TITLE_FONT_SIZE * _scale), SandPalette.today().text, TITLE_TRACKING
+			)
+		]
+	)
+	_close.font_size = int(CLOSE_FONT_SIZE * _scale)
+	_close.size = CLOSE_SIZE * _scale
+	_close.position = Vector2(_panel.size.x - _close.size.x, CLOSE_TOP * _scale)
+	_hp.position = Vector2(_close.position.x - HP_TO_CLOSE * _scale, HEAD_BASELINE * _scale)
+	_scroll.position = Vector2(0.0, HEAD_HEIGHT * _scale)
+	_scroll.size = _panel.size - _scroll.position
+	SandScroll.dress(_scroll, _scale)
+	_top.custom_minimum_size.y = SandStrata.RIDGE * _scale
 	if visible:
 		_rebuild()
 
@@ -86,7 +101,6 @@ func apply_layout(layout: CardMatchLayout) -> void:
 func set_perspective(my_side: int) -> void:
 	var foe := MatchState.other_side(my_side)
 	_side_labels = {my_side: "あなた", foe: "相手"}
-	_accents = {my_side: CardMatchLogBlock.FIRST_COLOR, foe: CardMatchLogBlock.SECOND_COLOR}
 	_sides_in_order = [my_side, foe]
 
 
@@ -121,11 +135,14 @@ func clear() -> void:
 
 
 func set_open(open: bool) -> void:
-	visible = open
 	_tapped_card = null
 	if open:
 		_rebuild()
-	elif detail != null:
+		_scroll.scroll_vertical = 0
+		ModalMotion.show(self, _panel)
+		return
+	ModalMotion.hide(self, _panel)
+	if detail != null:
 		detail.hide_now()
 
 
@@ -314,53 +331,39 @@ static func reason_text(state: MatchState, winner: int) -> String:
 
 func _build() -> void:
 	_dim = ColorRect.new()
-	_dim.color = Color(0, 0, 0, 0.6)
+	_dim.color = Color(SandPalette.today().ink, CardMatchLayout.OVERLAY_DIM_ALPHA)
 	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dim.gui_input.connect(_on_dim_input)
 	add_child(_dim)
 
-	_panel = PanelContainer.new()
-	var style: StyleBox = load("res://resources/theme/content_panel.tres")
-	if style != null:
-		_panel.add_theme_stylebox_override("panel", style)
+	_panel = Control.new()
+	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_panel)
-
-	_column = VBoxContainer.new()
-	_column.add_theme_constant_override("separation", COLUMN_GAP)
-	_panel.add_child(_column)
-
-	# 見出しが無いと、暗幕の上に文だけが浮いていて何の一覧か分からない。
-	var head := HBoxContainer.new()
-	_column.add_child(head)
-	_title = Label.new()
-	_title.text = "対局ログ"
-	_title.add_theme_font_size_override("font_size", TITLE_FONT_SIZE)
-	_title.add_theme_color_override("font_color", UiPalette.GOLD)
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(_title)
-	_hp = RichTextLabel.new()
-	_hp.bbcode_enabled = true
-	_hp.fit_content = true
-	_hp.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_hp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(_hp)
+	_strata = SandStrata.new()
+	_panel.add_child(_strata)
+	_title = SandLine.new()
+	_panel.add_child(_title)
+	_hp = SandLine.new()
+	_hp.align = HORIZONTAL_ALIGNMENT_RIGHT
+	_panel.add_child(_hp)
 
 	_scroll = ScrollContainer.new()
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	TouchScroll.enable(_scroll)
-	_column.add_child(_scroll)
+	_panel.add_child(_scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", BLOCK_GAP)
+	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", 0)
 	_scroll.add_child(_list)
+	# いちばん上の層の尾根が切れないための余白。
+	_top = Control.new()
+	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_list.add_child(_top)
 
-	# VBoxContainer は子を横いっぱいに広げるため、明示的に中央へ縮める。
-	_close = CodedButton.make("閉じる", CLOSE_SIZE)
-	_close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_close.pressed.connect(func() -> void: set_open(false))
-	_column.add_child(_close)
+	_close = SandSlab.make("閉じる", CLOSE_SIZE, CLOSE_FONT_SIZE)
+	_close.pressed.connect(set_open.bind(false))
+	_panel.add_child(_close)
 
 
 func _on_dim_input(event: InputEvent) -> void:
@@ -369,16 +372,30 @@ func _on_dim_input(event: InputEvent) -> void:
 
 
 ## 新しいターンが上に来るように積み直す。区画の中は起きた順に上から並べる。
+## いちばん古い層は、余った高さを底まで埋める。
 func _rebuild() -> void:
-	for child in _list.get_children():
-		child.queue_free()
-	_hp.text = _hp_text()
+	for block: Node in _list.get_children():
+		if block != _top:
+			_list.remove_child(block)
+			block.queue_free()
+	_write_hp()
+	_strata.prepare(_scroll.size, _scale)
 	var turns := _turns()
 	for i in range(turns.size() - 1, -1, -1):
-		var latest := i == turns.size() - 1
-		_list.add_child(
-			CardMatchLogBlock.build(turns[i], _side_labels, _accents, latest, _scale, _wire)
+		var turn: Dictionary = turns[i]
+		var block := CardMatchLogBlock.new(
+			turn,
+			_side_labels,
+			turn["side"] == _sides_in_order[0],
+			i == turns.size() - 1,
+			_strata,
+			_scroll.size.x,
+			_scale,
+			_wire
 		)
+		if i == 0:
+			block.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_list.add_child(block)
 
 
 ## 行をターンの区画へ分ける。最初の手番より前の行は番号0の区画に入れる。
@@ -394,25 +411,21 @@ func _turns() -> Array:
 	return turns
 
 
-func _hp_text() -> String:
-	var parts: PackedStringArray = []
-	for side in _sides_in_order:
+func _write_hp() -> void:
+	var palette := SandPalette.today()
+	var pieces: Array[SandLine.Piece] = []
+	for side: int in _sides_in_order:
 		if not _last_hp.has(side):
 			continue
-		var accent: Color = _accents.get(side, UiPalette.MUTED)
-		parts.append(
-			(
-				"[font_size=%d][color=#%s]%s[/color][/font_size] [color=#%s]HP%d[/color]"
-				% [
-					int(HP_NAME_FONT_SIZE * _scale),
-					UiPalette.MUTED.to_html(false),
-					_name_of(side),
-					accent.to_html(false),
-					_last_hp[side]
-				]
-			)
+		var before := 0.0 if pieces.is_empty() else HP_SIDE_GAP * _scale
+		pieces.append(
+			SandLine.piece(_name_of(side), int(HP_NAME_FONT_SIZE * _scale), palette.soft, before)
 		)
-	return "    ".join(parts)
+		var left := str(_last_hp[side])
+		pieces.append(
+			SandLine.piece(left, int(HP_VALUE_FONT_SIZE * _scale), palette.text, HP_GAP * _scale)
+		)
+	_hp.write(pieces)
 
 
 ## 区画の行のカード名へ、ホバー詳細とタップの操作をつなぐ(`CardMatchLogBlock` から呼ばれる)。

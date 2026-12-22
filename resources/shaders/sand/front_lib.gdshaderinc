@@ -11,6 +11,8 @@ uniform float bottom_y = 720.0;
 uniform float scale = 1.0;
 // 描く矩形(画面の上の位置と大きさ)
 uniform vec4 box = vec4(0.0, 0.0, 1280.0, 720.0);
+// 砂のきらめき(字の下に敷く面では消す)
+uniform float spark = 0.55;
 
 float fbm(vec2 p) {
 	float s = 0.0;
@@ -43,6 +45,5 @@ vec3 sand(vec2 p, float top) {
 	c = mix(c, sand_hi, smoothstep(0.50, 0.22, roll) * 0.55);
 	c *= 1.0 + 0.085 * ripple(p, top);
 	c *= 1.0 + 0.085 * grain(p);
-	float spark = step(0.9972, hash(floor(p) + 71.0));
-	return mix(c, vec3(1.0), spark * 0.55);
+	return mix(c, vec3(1.0), step(0.9972, hash(floor(p) + 71.0)) * spark);
 }

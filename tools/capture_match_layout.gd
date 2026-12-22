@@ -5,15 +5,50 @@ extends "res://tools/record_pv.gd"
 ##
 ## 実行(実際の描画結果を読むため --headless は付けない):
 ##   godot --path . res://tools/capture_match_layout.tscn -- <出力先フォルダ> [モード]
-## モード: both(既定)/ landscape / portrait / overlays / panels / results / a11y
+## モード: both(既定)/ landscape / portrait / overlays / panels / results / log / a11y
 ## a11y の後に large を付けると文字の大きさ「大」で撮る(`user://` の設定は変えない)。
 ## overlays は縦で、重ね物(遠征の札・再生の操作)を1枚ずつ撮る。
 ## panels は縦で、マリガン(先手3枚・後手4枚)を1枚ずつ撮る。
 ## results は横と縦で、対局とパズルの結果の場面(勝ち・負け)を1枚ずつ撮る。
+## log は横と縦で、7ターンぶんの対局ログを撮る。
 
 const SETTLE_SECONDS := 0.8
 const RESULT_SECONDS := 2.6
 const SETTLE_FRAMES := 4
+## [自分の番か, [[種別, 文, カードid, 数値], …]]
+const LOG_TURNS := [
+	[true, [["play", "あなたが「ランス」を出した", ["lance"]]]],
+	[
+		false,
+		[
+			["play", "相手が「サンド」を出した", ["sand"]],
+			["time_up", "相手が持ち時間切れでターンを終了(1回目 / 3回で敗北)", []],
+		]
+	],
+	[true, [["play", "あなたが「ウォール」を出した", ["wall"]]]],
+	[
+		false,
+		[
+			["cast", "相手が「砂塵嵐」を使った", ["tempest"]],
+			["death", "あなたの「グラス」が砕けた", ["glass"]],
+			["flip_right", "相手が反転権であなたの「ウォール」を反転(体力8 / 攻撃力3)", ["wall"]],
+			["attack", "相手の「サンド」があなたへ攻撃", ["sand"]],
+			["damage", "あなたに2ダメージ(残りHP17)", [], 2],
+			["heal", "相手がHPを2回復(残りHP16)", [], 2],
+		]
+	],
+	[
+		true,
+		[
+			["play", "あなたが「ハンマー」を出した", ["hammer"]],
+			["attack", "あなたの「ランス」が相手の「サンド」を攻撃", ["lance", "sand"]],
+			["death", "相手の「サンド」が砕けた", ["sand"]],
+			["attack", "あなたの「ウォール」が相手へ攻撃", ["wall"]],
+			["damage", "相手に3ダメージ(残りHP9)", [], 3],
+		]
+	],
+	[false, []],
+]
 
 var _stage: SubViewport
 var _out_dir := ""
@@ -70,6 +105,14 @@ func _run() -> void:
 	if _which == "results":
 		for portrait: bool in [false, true]:
 			await _shoot_results(portrait)
+		get_tree().quit()
+		return
+	if _which == "log":
+		_fill_log()
+		for portrait: bool in [false, true]:
+			_turn(portrait)
+			match_screen.battle_log().set_open(true)
+			await _shoot(portrait, "log_%s.png" % ("portrait" if portrait else "landscape"))
 		get_tree().quit()
 		return
 	if _which == "a11y":
@@ -229,6 +272,24 @@ func _shoot_panels() -> void:
 		mulligan._place_cards()
 		await _shoot(true, "mulligan_%d.png" % ids.size())
 	mulligan.close(true)
+
+
+## 種類の札・字下げ・長い文・何もしていない最新のターンが1度に見える記録。
+func _fill_log() -> void:
+	var my := match_screen.my_side
+	var foe := MatchState.other_side(my)
+	var log := match_screen.battle_log()
+	log.clear()
+	log._last_hp = {my: 17, foe: 9}
+	for turn: Array in LOG_TURNS:
+		var side := my if turn[0] else foe
+		log._on_turn_started(side)
+		for row: Array in turn[1]:
+			var cards: Array = []
+			for id: String in row[2]:
+				cards.append(_card(id))
+			var hurt := foe if str(row[1]).begins_with("相手") else my
+			log._append(row[1], row[0], hurt, -1, cards, row[3] if row.size() > 3 else 0)
 
 
 ## 結果の場面。勝ちと負け、パズルのクリアと失敗。
