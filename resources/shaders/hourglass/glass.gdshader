@@ -110,9 +110,14 @@ void fragment() {
 	vec3 lit = mix(sand, vec3(1.0, 0.97, 0.88), 0.48);
 	vec3 mid = sand;
 	vec3 shade = mix(sand * sand, deep, 0.22) * 0.92;
-	float u = p.x / max(r, 1.0);
+	// 光はいつも画面の左上から来る。ガラスが傾いても、重力の向きから画面の左右と上下を出して当てる
+	vec2 local = vec2(p.x / max(r, 1.0), p.y / room);
+	vec2 g = upper.xy;
+	float u = local.x * g.y - local.y * g.x;
+	float down = dot(local, g);
+	float way = g.y < 0.0 ? -1.0 : 1.0;
 	// 中の空気: 奥は暗く、右下から光が抜ける
-	vec3 c = mix(deep * 1.05, mix(deep, sky, 0.50), smoothstep(-0.2, 1.0, u * 0.7 + p.y / room * 0.25));
+	vec3 c = mix(deep * 1.05, mix(deep, sky, 0.50), smoothstep(-0.2, 1.0, u * 0.7 + down * 0.25));
 	float a = 0.80;
 	float inner = (abs(p.x) - r + 7.0) / n;
 	float in_cov = clamp(0.5 - inner / px, 0.0, 1.0);
@@ -131,13 +136,16 @@ void fragment() {
 	vec3 wall = mix(mix(sky, vec3(1.0), 0.72), mix(sky, deep, 0.25), smoothstep(-0.6, 0.7, u));
 	c = mix(wall, c, in_cov);
 	a = mix(0.94, a, in_cov);
-	// 映り込みは、左に1本の硬い帯と右に細い線
+	// 映り込みは、左に1本の硬い帯と右に細い線。横倒しのあいだは消える
 	float v = abs(p.y) / room;
+	float across = p.x * way;
+	bool top = p.y * way < 0.0;
+	float upright = smoothstep(0.0, 0.6, abs(g.y));
 	float bandy = smoothstep(0.27, 0.31, v) * smoothstep(0.90, 0.86, v);
-	float band = clamp(0.5 - (abs(p.x + r * 0.66) - r * 0.085) / px, 0.0, 1.0) * bandy;
-	float gap = 1.0 - clamp(0.5 - (abs(v - (p.y < 0.0 ? 0.52 : 0.70)) * room - 4.0) / px, 0.0, 1.0);
-	c = mix(c, vec3(1.0), band * gap * (p.y < 0.0 ? 0.62 : 0.42));
-	float hair = clamp(0.5 - (abs(p.x - r * 0.80) - 1.6) / px, 0.0, 1.0) * smoothstep(0.42, 0.48, v) * smoothstep(0.86, 0.80, v);
+	float band = clamp(0.5 - (abs(across + r * 0.66) - r * 0.085) / px, 0.0, 1.0) * bandy * upright;
+	float gap = 1.0 - clamp(0.5 - (abs(v - (top ? 0.52 : 0.70)) * room - 4.0) / px, 0.0, 1.0);
+	c = mix(c, vec3(1.0), band * gap * (top ? 0.62 : 0.42));
+	float hair = clamp(0.5 - (abs(across - r * 0.80) - 1.6) / px, 0.0, 1.0) * upright * smoothstep(0.42, 0.48, v) * smoothstep(0.86, 0.80, v);
 	c = mix(c, vec3(1.0), hair * 0.45);
 	c = mix(c, vec3(1.0), flash);
 	vec3 edge = deep * 0.55;

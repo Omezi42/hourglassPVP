@@ -16,7 +16,11 @@ static func request(cards: Array) -> void:
 	for card: CardData in seen.values():
 		if not card.is_spell:
 			vessels.append(card.art_key())
-	HourglassForms.request(vessels, HourglassForms.scale_for(CardView.board_art_pixels()))
+	var on_card := CardFaceArt.layer_step(CardView.HAND_SIZE_PX, CardView.hand_pixels())
+	HourglassForms.request(vessels, on_card)
+	var on_board := HourglassForms.scale_for(CardView.board_art_pixels())
+	if on_board != on_card:
+		HourglassForms.request(vessels, on_board)
 	for card: CardData in seen.values():
 		CardFaceArt.picture(
 			card, CardView.HAND_SIZE_PX, CardView.hand_pixels(), StillBaker.Rank.LATER

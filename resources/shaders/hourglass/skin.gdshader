@@ -1,5 +1,6 @@
 shader_type canvas_item;
 // 全カード共通の仕上げ(Architecture.md 10.19節)。器の部品の面へ、粒・日の当たり・足元の陰・上の縁に積もった砂を乗せる。
+// 部品の絵は乗算済みアルファで受け取る(HourglassForms.layer())。
 uniform vec3 dust = vec3(0.95, 0.78, 0.5);
 uniform vec3 deep = vec3(0.12, 0.06, 0.14);
 uniform float dusty = 1.0;
@@ -34,7 +35,7 @@ float noise(vec2 p) {
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
 	vec2 p = UV * vec2(440.0, 560.0);
-	vec3 c = t.rgb;
+	vec3 c = t.rgb / max(t.a, 0.004);
 	float n = noise(p * 0.028) * 0.6 + noise(p * 0.09) * 0.4;
 	c *= 0.93 + 0.14 * n;
 	c *= 1.0 + 0.09 * (hash(floor(p * 0.8)) - 0.5);

@@ -13,7 +13,7 @@ enum Rank {
 	LATER,
 }
 
-## `raster()` の仕事に1コマで使ってよい時間(マイクロ秒)。超えたら次のコマへ回す。
+## 画面へ描かない仕事に1コマで使ってよい時間(マイクロ秒)。超えたら次のコマへ回す。
 const RASTER_BUDGET_USEC := 4000
 
 static var _made: Dictionary = {}
@@ -23,10 +23,11 @@ static var _running := false
 
 class Job:
 	extends RefCounted
-	var key: String
+	## 空なら絵を返さない下ごしらえ(`later()`)。
+	var key := ""
 	var pixels: Vector2i
 	var make: Callable
-	var needs_drawing: bool
+	var needs_drawing := false
 
 
 ## 組んだノードを1枚に描いた絵。`compose` は左上を原点に組んだ Control を返す。
@@ -41,6 +42,15 @@ static func raster(
 	key: String, pixels: Vector2i, make: Callable, rank: Rank = Rank.NOW
 ) -> ImageTexture:
 	return _ask(key, pixels, make, false, rank)
+
+
+## 絵を返さない下ごしらえ。前に頼んだ絵や下ごしらえと同じ順番で、1コマの時間の枠に収めて済ませる。
+static func later(work: Callable) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var job := Job.new()
+	job.make = work
+	_queue(job, Rank.LATER)
 
 
 ## まだ作り終えていない仕事の数。
@@ -73,10 +83,14 @@ static func _ask(
 	job.pixels = pixels
 	job.make = make
 	job.needs_drawing = needs_drawing
+	_queue(job, rank)
+	return texture
+
+
+static func _queue(job: Job, rank: Rank) -> void:
 	_jobs[rank].append(job)
 	if not _running:
 		_run()
-	return texture
 
 
 ## あとで使うつもりで頼んだ絵が、もう画面に出た。
@@ -102,19 +116,23 @@ static func _run() -> void:
 	var started := Time.get_ticks_usec()
 	while pending() > 0:
 		var job: Job = _jobs[Rank.NOW if not _jobs[Rank.NOW].is_empty() else Rank.LATER].pop_front()
-		var image: Image
 		if job.needs_drawing:
-			image = await _draw(viewport, job)
+			_store(job.key, await _draw(viewport, job))
+		elif job.key.is_empty():
+			job.make.call()
 		else:
-			image = job.make.call()
-		if not image.has_mipmaps():
-			image.generate_mipmaps()
-		(_made[job.key] as ImageTexture).set_image(image)
+			_store(job.key, job.make.call())
 		if job.needs_drawing or Time.get_ticks_usec() - started >= RASTER_BUDGET_USEC:
 			await tree.process_frame
 			started = Time.get_ticks_usec()
 	viewport.queue_free()
 	_running = false
+
+
+static func _store(key: String, image: Image) -> void:
+	if not image.has_mipmaps():
+		image.generate_mipmaps()
+	(_made[key] as ImageTexture).set_image(image)
 
 
 static func _draw(viewport: SubViewport, job: Job) -> Image:
