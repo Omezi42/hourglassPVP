@@ -62,7 +62,7 @@ Fableには判断だけを任せる。1項目を次の順に回す(手順の詳�
 1本ずつは `tools/shorts/make_short.py card <id>` / `make_short.py puzzle <番号>`、問題集は `make_short.py forge <問数>` で増やす。
 投稿日への割り振りと投稿文は `tools/shorts/schedule.py`(Architecture.md 10.20節)。予約は `post-shorts` Skill。
 
-- [ ] 12/26まで: `post-shorts` で YouTube の12/27以降を予約する(残り42本。予約済みはXが2027-01-16まで・YouTubeが12/26まで。割り振りと動画は2027-01-16まで揃っている)
+- [ ] 12/30まで: `post-shorts` で YouTube の12/31以降を予約する(残り34本。予約済みはXが2027-01-16まで・YouTubeが12/30まで。割り振りと動画は2027-01-16まで揃っている)
 - [ ] 1/9頃: 割り振りが2027-01-16で尽きる。とどめ問題は117問中112問を割り振り済みのため `make_short.py forge <問数>` で足してから
       `schedule.py <日数>` を回す(カード紹介は未割り振りが13枚。書き出しは済み)(尽きるとゲームから今日の1問が消える)
 
