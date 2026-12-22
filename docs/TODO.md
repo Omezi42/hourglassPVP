@@ -62,8 +62,7 @@ Fableには判断だけを任せる。1項目を次の順に回す(手順の詳�
 1本ずつは `tools/shorts/make_short.py card <id>` / `make_short.py puzzle <番号>`、問題集は `make_short.py forge <問数>` で増やす。
 投稿日への割り振りと投稿文は `tools/shorts/schedule.py`(Architecture.md 10.20節)。予約は `post-shorts` Skill。
 
-- [ ] 12/7以降: YouTubeだけ12/13の2本(とどめ問題 #78・ひとつまみ)が残っている(1日のアップロード上限で止めた)。`post-shorts` で入れる
-- [ ] 12/13頃: `post-shorts` で翌7日ぶんを予約する(予約済みはXが12/13まで・YouTubeが12/12まで。割り振りと動画は2027-01-16まで揃っている)
+- [ ] 12/26まで: `post-shorts` で YouTube の12/27以降を予約する(残り42本。予約済みはXが2027-01-16まで・YouTubeが12/26まで。割り振りと動画は2027-01-16まで揃っている)
 - [ ] 1/9頃: 割り振りが2027-01-16で尽きる。とどめ問題は117問中112問を割り振り済みのため `make_short.py forge <問数>` で足してから
       `schedule.py <日数>` を回す(カード紹介は未割り振りが13枚。書き出しは済み)(尽きるとゲームから今日の1問が消える)
 
@@ -103,8 +102,7 @@ Fableには判断だけを任せる。1項目を次の順に回す(手順の詳�
 
 ### 技術的負債
 
-- [ ] `run_tests.gd` と `v5_rules_tests.gd` が上限に近い。新しいテストは別ファイルへ
-- [ ] 900行を超えた `match_state.gd`(940)・`card_view.gd`(909)・`main.gd`(約920)・`player_info_bar.gd`(918)は、次に足す前に切り出す
+- [ ] 900行を超えた `match_state.gd`(936)・`solo_mode_tests.gd`(930)・`main.gd`(920)・`player_info_bar.gd`(918)・`card_view.gd`(909)・`signature_paint.gd`(905)は、次に足す前に切り出す
 - [ ] 本文用フォント1.66MBがpckの4割。自由入力があるためサブセット化できず、起動時間を詰める必要が出た時点で判断
 
 ---
