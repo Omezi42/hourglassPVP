@@ -85,13 +85,26 @@ func _apply_hp(settings: CpuMatchSettings) -> void:
 func begin_mulligan() -> void:
 	var s := _screen
 	if not s.state.mulligan_pending:
+		_open_without_mulligan()
 		return
 	var foe := MatchState.other_side(s.my_side)
 	s._perform(MatchAction.mulligan(foe, s._cpu.choose_mulligan(s.state, foe)))
-	s._mulligan.show_hand(
-		s.state.hand[s.my_side],
-		s.state.first_side == s.my_side,
-		s.state.coin_available.get(s.my_side, false)
+	# 誘導対局は場面を挟まない(GameDesign.md 11章)。
+	if s._mulligan.picking_disabled:
+		s.show_mulligan()
+	else:
+		s.open_match()
+
+
+## マリガンを切った対局。先手のCPUは、場面が盤面になってから考え始める。
+func _open_without_mulligan() -> void:
+	var s := _screen
+	var waiting: bool = not s._cpu_timer.is_stopped()
+	s._cpu_timer.stop()
+	s.open_match(
+		func() -> void:
+			if waiting:
+				schedule()
 	)
 
 

@@ -16,13 +16,12 @@
 
 - **座標は `CardMatchLayout`(`RefCounted`)が横と縦の2つの値の組で持つ。**`CardMatchLayout.choose()` で今の組を選び、
   `current()`(= `CardMatchScreen.layout`)が返す。対局画面への参照を持つ進行役は `screen.layout`、持たない描画部品
-  (`MatchBackdrop` / `SwingingLamp` / `ActionColumnPanel` / 固有演出)は `CardMatchLayout.current()` を関数の中から読む
+  (固有演出・攻撃の段取り)は `CardMatchLayout.current()` を関数の中から読む
   (const から読むと読み込みが循環する。Pitfalls.md)
 - **`CardMatchArrange.apply()` が部品を置く唯一の場所。**組み立て(`CardMatchBuild`)は作って配線するだけで位置を持たず、
   `_ready()` の最後と `apply_orientation()` から呼ぶ。卓・帯・駒・ボタン・直前の手・メニューを置き直し、揺れの基準位置を取り直して `refresh()` する
 - 駒の縮尺は `CardView.base_scale`(縦=0.88、相手の列はさらに0.92)。中心を軸に掛け、身構えの縮みはこの上に掛ける
-- `PlayerInfoBar.stacked`: true で左の群と右の群を左端へ揃えて2段に描く(縦。帯ごと `scale` 1.5)。1つのノードのまま描き分け、帯を複製しない。
-  `mana_row_first` で右の群(マナの段)を上の段にする。いまは両者とも下の段(相手は名札・HPが上、自分はマナが手札の側)
+- 情報帯(`MatchInfoBand`)は拡大せず、`MatchBandPlan` が横と縦で座標と字の大きさを持ち替える(拡大した字はぼけるため)
 - `CardView.stat_scale`: 場の攻撃力・体力のバッジの倍率(縦=1.4)。`STAT_RADIUS` に掛けるだけで、跳ねる演出(`*_punch`)はその上に重なる
 - `CardView.label_scale`: 駒の下の名前・キーワードの文字の倍率(縦=1.65)。大きくしたぶん行を駒の下へはみ出させる(上へ寄せるとバッジに重なる)
 - 手札の札も `base_scale`(縦=1.35)を下端の中央から掛ける。`CardMatchHandLayout` は見た目の幅で並べる位置を逆算し、ホバー・タッチの拡大はこの上に掛ける
@@ -45,7 +44,6 @@
   `SoloMatchPlaque.apply_layout()` がその場所へ同じ縮尺で置く(`_compact` で2行に詰め、説明は札の下へ出す)。遠征の対局の開始・終了でも呼ぶ
 - 誘導対局が光らせる駒・手札の輪郭は `CardMatchGeometry.view_rect()`(縮尺を通した見た目の矩形)で取る
 - メニューのボタンは直前の手の列の直後へ並べ替え、マリガン・結果パネル・ログの暗幕より背面に置く(パネルと幕は最前面)
-- 縦では吊りランプと行動の列の板を出さない(情報帯と直前の手に重なり、列を置く幅も無いため)
 - 横と縦の見た目は `tools/capture_match_layout`(非ヘッドレス)で撮る
 
 ## タイトル・ホーム・デッキ一覧

@@ -327,7 +327,12 @@ func _colors() -> Array:
 
 
 func _tint(color: Color) -> Color:
-	match _style:
+	return tint(color, _style)
+
+
+## 型の色へ寄せる(カードの演出も同じ色を使う)。
+static func tint(color: Color, style: int) -> Color:
+	match style:
 		CardEnums.EffectVisualStyle.DRAIN:
 			return color.lerp(DULL * color.get_luminance() * 1.3, 0.75)
 		CardEnums.EffectVisualStyle.RECALL:

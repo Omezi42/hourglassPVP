@@ -1,63 +1,61 @@
-extends SignatureMove
-## 砂嵐(GameDesign.md 9章):相手の列の端からつむじ風が立ち、列を左から右へ渡っていく。風の柱が
-## 通り過ぎた駒から順に砂が1粒落ちる(打撃)。
+extends SandMove
+## 砂嵐(GameDesign.md 9章): 札の砂が相手の列の端へ流れ、つむじ風の柱になって列を左から右へ渡る。
+## 柱が通り過ぎた駒から順に砂が落ちる。
 
-const CROSS := 0.8
-## 柱の出入りの余白と、柱の高さ・底と頂の太さ・輪の数。
-const MARGIN := 80.0
-const HEIGHT := 130.0
-const BOTTOM := 10.0
-const TOP := 40.0
-const RINGS := 7
-const GRAINS := 16
-const SWAY := 8.0
+const GATHER := 0.18
+const CROSS := 0.66
+const MARGIN := 96.0
+const HEIGHT := 168.0
+const WAIST := Vector2(10.0, 54.0)
+const GRAINS := 820
+const GRAIN := 2.7
+const LEAN := 0.16
+const SKIRT := 90
 
-var _row := 0.0
-var _left := 0.0
-var _right := 0.0
+var _whirl: SandWhirl
+var _start := Vector2.ZERO
+var _end := Vector2.ZERO
 
 
 func impact_at() -> float:
-	return CROSS
+	return GATHER + CROSS
+
+
+func duration() -> float:
+	return impact_at() + 0.24
 
 
 func reaches(index: int, t: float) -> bool:
-	_measure()
-	return _x(t) >= targets[index].x
+	return _spot(t).x >= targets[index].x
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	_measure()
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t) * phase(t, 0.0, CROSS * 0.15)
-	var base := Vector2(_x(t), _row + CardView.BOARD_ART_SIDE * 0.5)
-	for i in range(RINGS):
-		var s := float(i) / float(RINGS - 1)
-		var radius := Vector2(lerpf(BOTTOM, TOP, s), lerpf(BOTTOM, TOP, s) * 0.28)
-		var at := base + Vector2(sin(t * 18.0 + s * 4.0) * SWAY * s, -HEIGHT * s)
-		UiPaint.draw_ellipse_ring(ci, at, radius, Color(SignaturePaint.SAND, alpha * 0.7), 1.6, 24)
-	for i in range(GRAINS):
-		var s := SignaturePaint.jitter(i, 21)
-		var angle := t * 14.0 + TAU * SignaturePaint.jitter(i, 23)
-		var radius := lerpf(BOTTOM, TOP, s) * 1.1
-		var at := base + Vector2(cos(angle) * radius, sin(angle) * radius * 0.28 - HEIGHT * s)
-		ShapePaint.circle(item.get_canvas_item(), at, 1.8, Color(SignaturePaint.SAND_DARK, alpha))
+func open() -> void:
+	_start = Vector2(INF, 0.0)
+	_end = Vector2(-INF, 0.0)
+	for foot in feet:
+		_start = Vector2(minf(_start.x, foot.x), foot.y)
+		_end = Vector2(maxf(_end.x, foot.x), foot.y)
+	_start.x -= MARGIN * zoom
+	_end.x += MARGIN * zoom
+	_whirl = SandWhirl.make(GRAINS, colors, HEIGHT * zoom, WAIST * zoom, GRAIN)
+	keep(_whirl)
+	var feed := spray(150, CardView.HAND_SIZE_PX * 0.5, Vector2.ZERO, Vector2.ZERO)
+	feed.life = GATHER * 1.2 * pace
+	stage.grains.stream(from, _start - Vector2(0, 40), Vector2(40, 60), 50.0, 0.06 * pace, feed)
+	var skirt := spray(SKIRT, Vector2(50, 6) * zoom, Vector2(-120, -130), Vector2(220, 120))
+	skirt.floor_y = _start.y
+	stage.grains.trail(impact_at() * pace, _swept, skirt)
 
 
-func _measure() -> void:
-	if _right > _left:
-		return
-	_left = INF
-	_right = -INF
-	for target in targets:
-		_row += target.y / float(targets.size())
-		_left = minf(_left, target.x)
-		_right = maxf(_right, target.x)
-	_left -= MARGIN
-	_right += MARGIN
+func _swept(k: float) -> Vector2:
+	return _spot(k * impact_at())
 
 
-func _x(t: float) -> float:
-	return lerpf(_left, _right, ease(phase(t, 0.0, CROSS), -1.3))
+func _spot(t: float) -> Vector2:
+	return _start.lerp(_end, ease(phase(t, GATHER, CROSS), -1.35))
+
+
+func pose(t: float) -> void:
+	_whirl.position = _spot(t)
+	_whirl.rotation = LEAN * sin(phase(t, GATHER, CROSS) * PI)
+	_whirl.turn(t, ease(phase(t, 0.04, GATHER), 0.5), 1.0 - phase(t, impact_at(), 0.2))

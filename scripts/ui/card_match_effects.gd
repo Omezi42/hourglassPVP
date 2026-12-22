@@ -146,11 +146,16 @@ func _play_entrance(view: CardView, data: CardData, move: SignatureMove) -> void
 	var short := _seen_entrances.has(data.id)
 	_seen_entrances[data.id] = true
 	move.from = view.motion.foot()
+	if move is SandMove:
+		move.zoom = view.base_scale
 	var weight := (
 		CardUnitFx.Weight.HEAVY if move.heavy_land() else CardUnitFx.weight_for_cost(data.cost)
 	)
-	view.motion.play_land(weight, SignatureFxPlayer.rate(short))
+	var rate := SignatureFxPlayer.rate(short)
+	var wait := (move as SandMove).stand_at() * rate if move is SandMove else 0.0
+	view.motion.play_land(weight, rate, wait)
 	var player := SignatureFxPlayer.new()
+	player.stage = _place.stage
 	_screen.add_child(player)
 	player.impact.connect(
 		func() -> void:

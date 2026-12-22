@@ -1,6 +1,6 @@
 class_name FoeStanding
 extends RefCounted
-## 対局開始の幕で相手の名前の上に添える、相手の段位と相手のデッキの主な弾の紋章(GameDesign.md 9章「対局開始の幕」)。
+## 対局の前の場面で名前に添える、段位とデッキの主なテーマの紋章(GameDesign.md 11章「相手が決まってから対局まで」)。
 ## デッキの中身を明かしすぎないよう、出すのは段位名と、最も多いテーマ(弾)の紋章・名前の1つだけ。
 
 ## テーマとして数える最小の枚数(1〜2枚では、そのデッキの方向性とは言えないため)。
@@ -47,11 +47,23 @@ static func emblem_of(set_id: String) -> Texture2D:
 	return card.emblem if card != null else null
 
 
-## 幕へ渡す `{"tier": 段位名, "emblem": Texture2D, "theme": テーマ名}`。テーマが無ければ紋章・テーマ名は空。
+## 段位名。プラチナはレートを添える。
+static func standing_text(tier: String, rating: int) -> String:
+	if tier == RankRules.PLATINUM_KEY:
+		return "%s レート %d" % [RankRules.display_name(tier), rating]
+	return RankRules.display_name(tier)
+
+
+## `{"tier": 段位名, "emblem": Texture2D, "theme": テーマ名}`。テーマが無ければ紋章・テーマ名は空。
 static func note(fields: Dictionary, deck: Array) -> Dictionary:
+	var made := theme_of(deck)
+	made["tier"] = standing_text(tier_of(fields), int(fields.get("rank_rating", 0)))
+	return made
+
+
+static func theme_of(deck: Array) -> Dictionary:
 	var set_id := dominant_set(deck)
 	return {
-		"tier": RankRules.display_name(tier_of(fields)),
 		"emblem": emblem_of(set_id),
 		"theme": CardSetLibrary.display_name(set_id) if not set_id.is_empty() else "",
 	}

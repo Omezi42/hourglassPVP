@@ -180,10 +180,21 @@ func stop() -> void:
 
 
 ## 場に出した: 砂を割って器が立ち上がる。`time_rate` は尺の割合(短縮版の演出とそろえる)。
-func play_land(weight: int, time_rate := 1.0) -> void:
-	var seconds := land_duration(weight) * time_rate
+## `wait` 秒のあいだは砂の中に隠れていて、それから立つ(空から落ちてきた物が先に当たる登場)。
+func play_land(weight: int, time_rate := 1.0, wait := 0.0) -> void:
 	_kill(_rise)
 	_view.stats.tuck()
+	var seconds := land_duration(weight) * time_rate
+	if wait <= 0.0:
+		_stand(weight, seconds)
+		return
+	_set_rise(0.0)
+	_rise = _view.create_tween()
+	_rise.tween_interval(wait)
+	_rise.tween_callback(_stand.bind(weight, seconds))
+
+
+func _stand(weight: int, seconds: float) -> void:
 	ripple(RISE_RIPPLE, 0.45)
 	var how := dust(RISE_GRAINS, Vector2(_tall() * HALF_BODY, 4.0), Vector2(0.0, 30.0))
 	if how != null:

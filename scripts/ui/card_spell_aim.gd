@@ -14,7 +14,8 @@ const SLIDE_DURATION := 0.14
 const PORTRAIT_INSET := 8.0
 ## 矢印の根元を札の縁から内側へ寄せる幅(縁と矢印の間に隙間を作らない)。
 const ROOT_INSET := 8.0
-const INVALID_COLOR := Color(0.6, 0.6, 0.62, 0.7)
+## 狙えない所では、線を空のもやの色へ落とす。
+const INVALID_ALPHA := 0.75
 
 var _card_view: CardView
 var _portrait := false
@@ -105,17 +106,13 @@ func _draw() -> void:
 	var dir := to - from
 	if dir.length() < CardDragArrow.HEAD_LENGTH:
 		return
-	var color := CardDragArrow.COLOR if _valid else INVALID_COLOR
+	var palette := SandPalette.today()
+	var color := palette.text if _valid else Color(palette.haze, INVALID_ALPHA)
 	var arc := CardDragArrow.arc_path(
 		from, to, CardDragArrow.HEAD_LENGTH, get_viewport_rect().size.x * 0.5
 	)
-	var shaft: PackedVector2Array = arc.shaft
-	var tangent: Vector2 = arc.tangent
-	ShapePaint.polyline(get_canvas_item(), shaft, color, CardDragArrow.LINE_WIDTH)
-	var base := shaft[shaft.size() - 1]
-	var side := Vector2(-tangent.y, tangent.x) * CardDragArrow.HEAD_WIDTH * 0.5
-	ShapePaint.colored_polygon(
-		get_canvas_item(), PackedVector2Array([to, base + side, base - side]), color
+	CardDragArrow.draw_arrow(
+		get_canvas_item(), arc, Vector2(CardDragArrow.LINE_WIDTH, CardDragArrow.HEAD_WIDTH), color
 	)
 
 

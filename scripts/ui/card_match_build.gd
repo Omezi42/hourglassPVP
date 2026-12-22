@@ -143,6 +143,8 @@ static func overlays(screen: Control) -> void:
 	screen.add_child(screen._status)
 	screen._feed = CardMatchTurnFeed.new()
 	screen.add_child(screen._feed)
+	screen._opening = CardMatchOpening.new()
+	screen.add_child(screen._opening)
 	screen._mulligan = CardMatchMulligan.new()
 	screen._mulligan.confirmed.connect(screen._on_mulligan_confirmed)
 	screen._mulligan.fan_requested.connect(

@@ -13,6 +13,9 @@ const SCREEN_SIZE := Vector2(1280, 720)
 ## 同じ対局で同じカードの同じ演出が2回目以降に出るときの尺の割合(GameDesign.md 9章)。
 const SHORT_RATE := 0.6
 
+## 砂粒と跡の道具(`SandMove` が使う)。
+var stage: SandStage
+
 var _move: SignatureMove
 var _t := 0.0
 var _reached: Array[bool] = []
@@ -43,6 +46,7 @@ func is_playing() -> bool:
 func play(move: SignatureMove, short := false, short_sfx := -1) -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
+	_drop_sand()
 	_move = move
 	_t = 0.0
 	_impacted = false
@@ -55,6 +59,9 @@ func play(move: SignatureMove, short := false, short_sfx := -1) -> void:
 	_impact_sfx = short_sfx if sped_up and audible else -1
 	if not sped_up and move.sound() >= 0 and audible:
 		SoundBank.play(move.sound())
+	var sand := move as SandMove
+	if sand != null:
+		sand.begin(self, stage, rate(short))
 	_tween = create_tween()
 	_tween.tween_method(_set_t, 0.0, move.duration(), move.duration() * rate(short))
 	_tween.tween_callback(_on_finished)
@@ -68,6 +75,10 @@ func _set_t(t: float) -> void:
 			hit.emit(i)
 	if t >= _move.impact_at():
 		_on_impact()
+	var sand := _move as SandMove
+	if sand != null:
+		sand.advance(t)
+		return
 	queue_redraw()
 
 
@@ -86,9 +97,16 @@ func _on_impact() -> void:
 
 func _on_finished() -> void:
 	_on_impact()
+	_drop_sand()
 	_move = null
 	queue_redraw()
 	finished.emit()
+
+
+func _drop_sand() -> void:
+	var sand := _move as SandMove
+	if sand != null:
+		sand.finish()
 
 
 func _draw() -> void:

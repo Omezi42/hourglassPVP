@@ -21,46 +21,27 @@
 
 | クラス | 責務 |
 |---|---|
-| `MatchBackdrop`(`scripts/ui/match_backdrop.gd`) | 対局画面専用の下地。夜の藍の広間(`RoomPaint` の部品を藍へ寄せて薄く)/ 吊りランプ(子の `SwingingLamp`。鎖の上端を支点に `rotation` だけで揺らす減衰振り子。上の情報帯がイベントを取るため、触れた判定は毎フレームのポインタ位置で行う)/ 卓の中心の光だまり(放射グラデーションの `GradientTexture2D` を1枚。同心の楕円を重ねると段が見える)/ 卓・情報帯・手札・行動の列への落ち影 / 四辺のビネット。`ScreenBackdrop.PLAIN` の代わりに `_build()` の先頭で足す |
-| `ActionColumnLayout`(`scripts/ui/action_column_layout.gd`) | 行動の列の縦の並び(3つの群の中心y・区切り線のy)。間隔は `GAP_TIGHT` / `GAP_GROUP` の2つから積み上げて求める。横長のボタンの大きさは `PILL_SIZE`、投了は `SURRENDER_Y` で列の下端へ寄せる。ボタンは `CardMatchBuild.action_column()`、反転権は `CardMatchFlipRight`、エモートは `CardMatchEmote`、時計は `make_clock_dial()` がこれを読んで置く |
-| `ActionColumnPanel`(`scripts/ui/action_column_panel.gd`) | 右端の行動の列の地。卓の脇に立てた**1枚の硝子の面**(`UiKit.glass()` + 群の区切りの罫線)。ボタンより先に `add_child()` して背面へ置く |
-| `RoundActionButton`(`scripts/ui/round_action_button.gd`, `extends Button`) | 行動の列のボタン。形は2つ:丸い計器(ターン終了 = 真鍮の面、反転権 = 硝子の計器)と、`width` を入れた横長の硝子のボタン(ログ・エモート・投了)。`danger` で赤い縁。**`CodedButton` / `CodedButtonStyle` は使わない**——文字の幅で矩形が伸びる仕組みのため、丸のつもりが楕円のピルになる。`text` は空にして `label` を自前で描き、`_get_minimum_size()` を直径(または `width`)で固定する。`filled`(ターン終了の金真鍮の面)/ `badge`(反転権の残り回数・エモートの残り秒)/ `ring_ratio` + `sub_label`(縁の砂の輪と残り時間)を持つ。乗る・押すは `Button` の状態を見て自前のトゥイーンで動かし(`UiPalette.DUR_HOVER` / `DUR_PRESS`)、`disabled` は `Button` のものをそのまま使う |
-| `TurnClockDial`(`scripts/ui/turn_clock_dial.gd`) | 行動の列の持ち時間の計器(GameDesign.md 9章)。いま手番の側の残り時間を縁の砂の輪と中の数字で1つだけ出し、時計を持たない対局は「∞」。`mirror` に縦のターン終了ボタンを渡すと計器を隠し、輪と数字(`ring_ratio` / `sub_label`)をそちらの縁へ映す。輪の描画は static の `draw_ring()`。書き込むのは `CardMatchClock.refresh_bars()` / `clear()` だけで、`CardMatchScreen._clock_dial` を直に触る(画面側の公開メソッドを増やさないため)。位置は `TurnClockDial.COLUMN_CENTER_Y` を `CardMatchBuild.make_clock_dial()` が読む |
-| `FlipRightGauge`(`scripts/ui/flip_right_gauge.gd`) | 反転権ボタンの下の札。自分と相手の残り回数を総回数ぶんの粒で並べる(GameDesign.md 9章)。`CardMatchFlipRight` が持ち、`refresh()` のたびに `state.flip_right_remaining` と `first_side` から総回数を引いて渡す。再生・観戦でも出す(見る側にも両者の残りが分かる) |
+| `CardMatchStage`(`scripts/ui/card_match_stage.gd`) | 砂丘2面(`SandScene`。奥=相手・手前=自分)と、演出の道具の組 `SandStage` を作って駒と進行役へ配る。手番の側を明るくし、画面が進みを飛ばしたとき(向きの変更・対局の作り直し)は `sweep()` で砂粒と跡を消す |
+| `MatchRail`(`scripts/ui/match_rail.gd`) | 砂丘の境に渡した手番の板。2つの砂丘のあいだへ挟み(`SandScene.slip_behind_front()`)、下端は手前の砂丘が埋める |
+| `MatchTurnEnd` / `MatchClockMark` / `MatchFlipMark` / `MatchCoinMark` | 板の上の部品。ターン終了 / 持ち時間(時計を持たない対局は「∞」)/ 両者の反転権の粒 / コイン |
+| `MatchInfoBand` / `MatchBandPlan` | 片方の情報。座標は `MatchBandPlan` が横と縦で字の大きさごと持ち替える(拡大した字はぼけるため) |
+| `MatchHpMark` / `MatchManaMark` | 体力の数字と溝(`SandGroove`)/ マナの数字と菱形の粒 |
 | `HandCardPaint`(`scripts/ui/hand_card_paint.gd`) | 札の面の絵(`CardFaceArt`。10.19節)の上へ、名前・キーワード・数字・紋章・レアリティの菱形を描く。印の形は `SandMarks` |
 | `UiFonts.display_font_for()`(`scripts/ui/styles/ui_fonts.gd`) | 語の字がすべて見出し用のサブセットにあるときだけ明朝を返し、1字でも無ければ本文用を返す(1語の中で書体が混ざらないため) |
 
-- **卓の奥行きは `BoardTable` が額と面を台形で描く**ことで出す(`PERSPECTIVE_INSET`:奥の辺を
-  左右それぞれ何px狭めるか)。**額は `FRAME_WIDTH` の細い暗い縁 + 真鍮の線で、最前面の層(`_rail_layer`)にリング状のポリゴンとして描く**。
-  マットの層は `_place_mat()` が額の外側の斜辺に合わせて置く(細い額では内側の矩形いっぱいに敷くと隅が額の外へはみ出すため)。マットの縁飾りが額の斜辺と平行になるよう、`PlaymatPaint.draw_mat()` は
-  `top_inset` / `bottom_inset` を受け取って台形として描く(相手側 = 全量と半量、自分側 = 半量と0)。
-  ショップ・アカウントの見本は引数を省略して矩形のまま
-- **縦画面ではログ・エモート・投了の元のボタンを画面の外(`CardMatchLayout.OFFSCREEN`)へ置く**(縦のメニューから開くため)。ターン終了ボタンが持ち時間の輪を映す
-- **相手の列の駒は 0.92 倍にする**(`CardMatchLayout.FOE_ROW_SCALE` を `CardView.base_scale` に掛ける)。
-  `pivot_offset` を駒の中心に置き、`position` / `size` は変えない。これにより
-  `CardFlipBeam.unit_center()` / `CardMatchGeometry.slot_center()` / ドラッグの当たり判定は
-  等倍の座標のまま使える(Godot は `scale` を持つ `Control` の入力を正しく変換する)。
-  攻撃の演出(`CardViewStrike`)は描画側の変換で駒を動かしており、`scale` と干渉しない
-- **台座は `CardViewPaint.pedestal_base()` が「上面の楕円 + 側面の帯」の器として描く**。
-  側面は上面の楕円の下半分を `PEDESTAL_HEIGHT` ぶん下へ押し出した帯で、暗い真鍮の縦グラデーション。
-  輪(`pedestal_ring()`)は上面の縁に掛ける。接地の影は器の足元へ移す
-- **情報帯(`PlayerInfoBar`)は板を持たず、器具を並べる**(GameDesign.md 9章「情報帯」)。
-  名札は板を持たず字だけ。肖像のメダルの真鍮の輪は `_brass_ring()`(外周と内周を1つのポリゴンにして縦グラデーション)、
-  数値の宝石は `UiKit.gem()`(`_badge()`)、山・墓地・手札の札は `UiKit.well()` に「見出し 数字」の横1行で描く。**右の群(マナ・山の札)は帯の右端から `RIGHT_GROUP_WIDTH` の位置を原点に置く**(`_right_x()`)ため、帯の幅が違う画面(ルール画面の図)でも右端に揃う。帯の最小幅は `MIN_WIDTH`。持ち時間は情報帯には持たず、
-  行動の列の `TurnClockDial` が出す。要素の並び・シグナルの受け口は変えない
-- **情報帯の本体は値が変わったときだけ描き直す。**絶えず動く光(HPの砂粒のきらめき・手番の輪・的の赤い縁・
-  支払うピップの脈打ち)は子の `PlayerInfoBarFx` が持つ。本体は影・板・真鍮の輪を重ねる重い絵で、
-  毎フレーム描き直すと対局中の処理時間の4割を占めたため。`PlayerInfoBarFx` と卓の砂埃(`BoardDust`)は光の形を
-  `PaintedShape`(`scripts/ui/painted_shape.gd`)に1度だけ描き、毎フレームは位置・拡大・不透明度だけを動かす
-  (描き直しの手間を減らすため)。情報帯の本体は、被弾で動くHPの器の中身(`_hp_layer`)・増減の数字(`_float_layer`)・
-  支払いの粒・山札の脈打ちを別の層へ分け、本体は値が変わったときだけ描き直す。`CardView` も1手ごとの配り直しで
-  見た目を決める値(`_look()`)が変わったときだけ描き直す
+- **子の順がそのまま重なりの順になる。**砂丘と板 → 駒の足元の層 → 砂の跡 → 情報帯 → 駒 → 手札 → 砂粒 → 重ね物(始まりの場面・マリガン・結果・ログ)。
+  重ね物は `CardMatchBuild.overlays()` が足す順で決まる
+- **揺れ(`CardMatchShake`)を掛けるのは砂丘2面・足元の層・駒だけ。**字と板は読めなくなるため揺らさない
+- **相手の列の駒は 0.92 倍にする**(`CardMatchLayout.FOE_ROW_SCALE` を `CardView.base_scale` に掛ける)。数字と名前は手前の列と同じ大きさに保つ。
+  `pivot_offset` を駒の中心に置き、`position` / `size` は変えない。これにより `CardFlipBeam.unit_center()` / `CardMatchGeometry.slot_center()` /
+  ドラッグの当たり判定は等倍の座標のまま使える(Godot は `scale` を持つ `Control` の入力を正しく変換する)
+- **札の面は、いちばん大きく見せるときの大きさで1度だけ焼く**(`CardView.shown_pixels()`。乗せて膨らむ札は `swell` ぶんを足して答える)。
+  膨らむ途中の大きさで答えると、焼きの段の境目をまたいだコマで面が抜けるため
 - **面・輪・線は `ShapePaint`(`scripts/ui/styles/shape_paint.gd`)を通して三角形の primitive で描く。**引数は
   CanvasItem の同名の `draw_*` に描き先の RID を足しただけ。Godot のポリゴン系の描画は描き直すたびにGLの番号を
-  使い捨て、Web版ではそれがメモリとして積み上がるため(Pitfalls.md)。`tools/check.sh` が直接呼び出しを見張る本体の公開プロパティ(`active` / `targetable` /
-  `display_name` など)は代入で描き直すセッターを持ち、本体の `_draw()` の最後に `_sync_fx()` で層へ値を渡す
-- **何度も同じ形で描く飾り(宝石・紋章の印・コストの菱形・硝子と真鍮の面・メダル)は `ShapeCache`(`scripts/ui/styles/shape_cache.gd`)を通し、2回目からは三角形の列を控えたメッシュ1枚で描く。**宝石1つでも primitive は100を超え、GDScriptから1つずつ渡すとカードを並べる画面の描き直しに数百msかかったため。控えるのは2回以上描かれた形だけ・数に上限あり(動きの途中の値までメッシュにすると、Web版でGLの番号を使い捨てるため)。キーには形を決める値をすべて入れ、位置は入れない
-- **楕円の分割数は半径から決める**(`UiKit.ellipse()`。`ShapePaint.circle()` と同じ割合、上限48)。縦のグラデーションの横幅は、高さの昇順に左右の鎖を1度ずつ歩いて求める(辺を毎回すべて調べると頂点数の2乗かかる)
+  使い捨て、Web版ではそれがメモリとして積み上がるため(Pitfalls.md)。`tools/check.sh` が直接呼び出しを見張る
+- **何度も同じ形で描く飾りは `ShapeCache`(`scripts/ui/styles/shape_cache.gd`)を通し、2回目からは三角形の列を控えたメッシュ1枚で描く。**
+  控えるのは2回以上描かれた形だけ・数に上限あり(動きの途中の値までメッシュにすると、Web版でGLの番号を使い捨てるため)。キーには形を決める値をすべて入れ、位置は入れない
 - 座標は `CardMatchLayout` が持つ(4.7節)。**`CardMatchGeometry` は置かれた部品の位置・縮尺から読むだけ**なので、
   値を変えれば座標系の問い合わせは追従する
 
@@ -86,9 +67,9 @@
 | マリガン中の手札の扇・結果のボタンの出 | `CardMatchMulligan.fan_requested` を `CardMatchHandLayout.fade_fan()` が受ける(扇の `modulate.a` を `OVERLAY_DIM_FADE` で動かす)/ `CardMatchResult._set_buttons_shown()` が `_process` の行の出と同じ時計で、最後の行の後に `BUTTON_FADE` で出す |
 | 守護で狙えない駒の「だめ」 | `CardMatchTouch._refuse_target()` が `RefuseShake.play_in_place(view)`(手札の `refuse()` と同じ `RefuseShake.SWINGS` / `STEP`)と、守護の駒の `CardView.blink_guard()` を呼ぶ。音は無い |
 | 札がほどけて器になる / 相手の札を見せる | `CardPlaceFx`(`scripts/ui/card_place_fx.gd`。画面の子のオーバーレイ)。`CardMatchEffects._on_unit_played()` が `play(view, card, from, reveal, face_scale, center, land)` を呼ぶ。手元で出した札は `queue_drop_origin()` の控えから、控えが無い手(相手・リプレイ・観戦)は手札の山から卓の中央で開いてから台座へ。1枚ずつ順に見せ、見せている間は `CardMatchEffects.placing()` が真で `CardMatchEffectStrike._queue()` が紋章を持ち越し、`finished` で `flush()` する。盤面の描き直しは設置効果の演出が終わるまで待たされるため、出た駒だけ `show_unit()` で先に映す |
-| 着地の重さ | `CardUnitFx.weight_for_cost(cost)` → `play_land_weighted(weight, time_rate)`(軽い=低く短く / 通常 / 重い)。重いものの揺れは `CardMatchEffects._land()`。固有の登場は `heavy_land()` を優先 |
-| 発動の溜め | `UnitWindupFx.play(view, time_rate)`(駒の子に止め絵を砂の色で重ね、焼いた枠の層を加算で光らせ、輪を縮める。終わる秒を返し、自分で消える)。紋章は `CardMatchEffectStrike._after_windup()`、カードの演出は `_start_signature()` が溜めの後に始める(溜めの間は `_winding` で次の演出を並べる) |
-| 攻撃ドラッグの矢印 | `CardDragArrow`(`arc_path()` が二次ベジェの点列と矢尻の向きを返す。`CardSpellAim` も同じ関数で弧にする) |
+| 着地の重さ | `CardUnitFx.weight_for_cost(cost)` → `play_land(weight, time_rate, wait)`(軽い=低く短く / 通常 / 重い)。`wait` は空から落ちた物が先に当たる登場で、器が立ち始めるまでの秒(`SandMove.stand_at()`)。重いものの揺れは `CardMatchEffects._land()`。固有の登場は `heavy_land()` を優先 |
+| 発動の溜め | `UnitWindupFx.play(view, time_rate, with_shadow)`(器が砂へ沈んで膨らみ、砂の影が起き上がる。終わる秒を返し、自分で消える)。紋章は `CardMatchEffectStrike._after_windup()`、カードの演出は `_start_signature()` が溜めの後に始める(溜めの間は `_winding` で次の演出を並べる)。`SandMove` は砂がそのまま像になるため影を出さない |
+| 狙いの線 | `CardDragArrow`(`arc_path()` が二次ベジェの点列と矢尻の向きを、`draw_arrow()` が板の色で縁取った砂色の線を描く。`CardSpellAim` も同じ2つを使う) |
 | ホバー音 | `SoundBank.Sfx.HOVER`(ホバー専用の `hover.wav`。詳細は9章)。`wire_buttons()` が `mouse_entered` にもつなぎ(無効のボタンを除く)、対局中の駒・手札は `CardView` が直接鳴らす(カーソルの出来事であり盤面の状態ではないため `CardMatchSound` を経由しない) |
 
 ## 10.10.3 決着の瞬間・HPが少ないとき・毒砂(GameDesign.md 9章「演出」)
@@ -101,6 +82,24 @@
 | 「決着可能」の光 | `CardMatchDamageAssist.sync()` が前回の判定を控え、偽→真に変わった瞬間だけ光らせる |
 | 毒砂 | `MatchState.unit_poisoned(side, slot)` を毒砂が体力を0にした瞬間に出す。`CardMatchEffects` が枠を控え、続く `unit_destroyed` で `play_break()` の代わりに `CardView.play_melt()` を呼ぶ |
 | 「つぎはここ」(GameDesign.md 18章) | `NextStepMark`(札の最後の子のオーバーレイ。段位の表示に隠れないよう札の描画に入れない)。どの札へ掛けるかは `BattleTab._next_step_tile()` が戦績の対局数・遠征を始めたことがあるか(`SoloProgress`)・今日の1問を解いたか(`PuzzleProgress`)から決め、`refresh()` のたびに掛け直す |
+
+## 10.10.4 始まりの場面とカードの演出(GameDesign.md 9章「演出」「カードの演出」)
+
+**始まりの場面(`CardMatchOpening`)**は自分の `SandScene` を持ち、器2つ → 名札 → 砂丘と板がせり上がって盤面へ重なる、の順に見せる。
+盤面の地形は裏で描き終えておき、幕(`_cover`)を最後に晴らす。`open_match(then)` の `then` はマリガン(無い対局ではCPUの1手目)を始める。
+誘導対局は挟まない。砂粒の層は手前の砂と一緒に動かす(置き去りにすると粒が横一列に残るため)。
+
+**カードの演出に出てくる物は、すべて砂粒の像で見せる**(`SandMove`)。
+
+| クラス | 責務 |
+|---|---|
+| `SandShape`(`scripts/ui/sand/sand_shape.gd`) | 像の粒の並び。カードごとのモチーフの白い絵(`assets/hourglasses/emblems/{id}.png`)を升目で拾い、縁・日の当たる所・陰・囲まれた内側に分けて控える。紋章(器の影)は使わない——鐘や槌そのものの形が要るため |
+| `SandFigure`(`scripts/ui/sand/sand_figure.gd`) | 像1体。`gather`(集まる)と `loose`(崩れる)を変えるだけで、粒の計算は頂点シェーダー(`figure.gdshader`)が持つ。1体で1回の描画 |
+| `SandWhirl`(`scripts/ui/sand/sand_whirl.gd`) | 渦を巻く砂の柱(`whirl.gdshader`) |
+| `SandMove`(`scripts/ui/signature/sand_move.gd`) | 1枚ぶんの演出の土台。`figure()`・`spray()`・`ring()` と、型ごとに全カード共通の結果の印(`strike()` 弾けて波紋 / `bless()` 明るい砂と波紋) |
+
+- 砂粒(`SandGrains`)は出した後に自分の時計で動く。`SandMove.spray()` を通して速さ・重さ・寿命を短縮版の割合(`pace`)へ合わせる
+- 色はカードの砂の色から作り、型の色(払拭・手札戻し・恵与)へ `EmblemStrikeFx.tint()` で寄せる
 
 ## 10.10.2 メニュー画面群の手触り(GameDesign.md 9章「操作への反応」)
 

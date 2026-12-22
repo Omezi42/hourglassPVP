@@ -95,7 +95,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 このプロジェクトで実際に配布しているファイル(ZenOldMincho-Display.ttf)は、
 Zen Old Mincho の Black ウェイトから、見出し・タイトルなど限られた用途で使う文字だけを
 pyftsubset(fontTools)で抜き出したサブセットです。ひらがな・カタカナ全域と、実際に
-UIの見出しへ使っている漢字・記号のみを含みます(数百グリフ・152KB程度)。元のフォント
+UIの見出しへ使っている漢字・記号のみを含みます(433字・200KB程度)。元のフォント
 ファイルはこの派生の作成にのみ用いており、再配布していません。
 
 サブセットの作り直し(字を足すとき)は、Google Fonts の ZenOldMincho-Black.ttf を元に、

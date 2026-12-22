@@ -114,8 +114,12 @@ func _restart() -> void:
 
 
 func _paint_disc(shape: PaintedShape) -> void:
+	if radius <= 0.0:
+		return
 	SandMarks.disc(shape, Vector2.ZERO, radius, color, SandPalette.today().plate_low)
 
 
 func _paint_digits(shape: PaintedShape) -> void:
+	if radius <= 0.0:
+		return
 	SandMarks.digits(shape, TextGlyphs.ui_font(), Vector2.ZERO, radius, _value)

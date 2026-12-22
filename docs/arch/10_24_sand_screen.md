@@ -7,9 +7,13 @@
 | クラス | 責務 |
 |---|---|
 | `SandPalette`(`scripts/ui/sand/sand_palette.gd`, staticのみ) | 「今日のカード」の砂の色から、空・板・砂・差し色を作る。色相と鮮やかさだけを借り、**明るさの段は定数で持つ**。鮮やかさは上限で切る。意味を持つ色(青・橙・赤・朱・水色・緑)はここの定数で、今日の色に影響されない。計算は OKLCH で行う(HSVの明度は色相によって見た目の明るさが変わり、字の読みやすさがそろわないため) |
-| `SandScene`(`scripts/ui/sand/sand_scene.gd`) | 地形。`Main` に1つだけ置き、画面は `SandPose`(日の位置と大きさ・地平線・手前の砂の高さ・砂丘の形)を渡すだけ。画面が替わると0.3秒で次の姿へ動く |
+| `SandScene`(`scripts/ui/sand/sand_scene.gd`) | 地形。画面は `SandPose`(日の位置と大きさ・地平線・手前の砂の高さ・砂丘の形)を渡すだけ。画面が替わると0.3秒で次の姿へ動く。`bare` にすると空を描かず砂の面だけになる(マリガンの札の段・始まりの場面の幕) |
+| `SandFront` / `SandGround` / `SandFoot` | 手前の砂の面1枚 / 物が立つ砂の面の色と模様の組 / 器の足元の影と吹き寄せた砂 |
 | `SandSlab`(`scripts/ui/sand/sand_slab.gd`) | 黒い板。主と小の2種。砂へ埋まる下端、乗ると2pxせり上がり押すと沈む動き、押せないときの字の沈みを持つ |
 | `SandGrains`(`scripts/ui/sand/sand_grains.gd`) | 砂粒。飛んで落ちる粒と、行き先のある粒の2種だけ。対局と画面の演出はすべてこれと `HourglassVessel` で描く |
+| `SandTraces`(`scripts/ui/sand/sand_traces.gd`) | 砂の面に残る跡(波紋・轍・小山)。形は1度だけ描き、動かすのは値と濃さだけ |
+| `SandStage`(`scripts/ui/sand/sand_stage.gd`) | 演出が使う道具の組(砂粒・跡・両者の砂の面)。場の駒と進行役が同じ組を持ち、座標はすべて画面の上の位置 |
+| `SandLine`(`scripts/ui/sand/sand_line.gd`) | 空と砂へ直に置く1行の字。幅を超えるときは並びごと縮める |
 | `SandGroove`(`scripts/ui/sand/sand_groove.gd`) | 砂の溜まった溝(体力・枚数・進み具合・天井)。減った砂が縁からこぼれる動きを持つ |
 
 `SandPose` は Resource で、画面ごとに `resources/sand_poses/{画面}.tres` へ置く(数字をコードへ書かないため)。

@@ -49,17 +49,18 @@ func _draw() -> void:
 		var t := float(i) / GRAIN_COUNT
 		pts.append(a.lerp(mid, t).lerp(mid.lerp(b, t), t))
 	var ci := get_canvas_item()
+	var palette := SandPalette.today()
 	for i in range(1, GRAIN_COUNT):
 		var radius := (GRAIN_MIN + GRAIN_GROW * float(i) / GRAIN_COUNT) * k
-		ShapePaint.circle(ci, pts[i], radius + GRAIN_OUTLINE * k, UiPalette.BRASS_INK)
-		ShapePaint.circle(ci, pts[i], radius, UiPalette.SAND_HI)
+		ShapePaint.circle(ci, pts[i], radius + GRAIN_OUTLINE * k, palette.plate_low)
+		ShapePaint.circle(ci, pts[i], radius, palette.sand_hi)
 	var dir := (pts[GRAIN_COUNT] - pts[GRAIN_COUNT - 1]).normalized()
 	var tip := pts[GRAIN_COUNT] - dir * HEAD_BACK * k
 	var side := dir.orthogonal() * HEAD_HALF * k
 	var head := PackedVector2Array([tip + dir * HEAD_LENGTH * k, tip + side, tip - side])
-	ShapePaint.colored_polygon(ci, head, UiPalette.SAND_HI)
+	ShapePaint.colored_polygon(ci, head, palette.sand_hi)
 	head.append(head[0])
-	ShapePaint.polyline(ci, head, UiPalette.BRASS_INK, HEAD_OUTLINE * k, true)
+	ShapePaint.polyline(ci, head, palette.plate_low, HEAD_OUTLINE * k, true)
 
 
 func _xf(view: Control) -> Transform2D:

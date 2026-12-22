@@ -110,6 +110,7 @@ var _replay: CardMatchReplay = null
 var _interactive := true
 ## 「対局開始」の幕(GameDesign.md 9章)をまだ出していないか。対局ごとに立て直す。
 var _match_start_pending := false
+var _opening: CardMatchOpening
 var _mulligan: CardMatchMulligan
 var _detail: CardMatchDetail
 var _own_deck: Array = []
@@ -194,6 +195,7 @@ func _ready() -> void:
 ## 向きが変わった(Architecture.md 4.7節)。盤面の状態は保ったまま部品を置き直す。
 func apply_orientation(portrait: bool) -> void:
 	CardMatchFastForward.run(self)
+	_stage.sweep()
 	CardMatchLayout.choose(portrait)
 	CardMatchArrange.apply(self)
 
@@ -664,6 +666,28 @@ func _on_graveyard_pressed(opponent: bool) -> void:
 		return
 	var side: int = MatchState.other_side(my_side) if opponent else my_side
 	_pile.open_pile("相手の墓地" if opponent else "あなたの墓地", state.graveyard[side])
+
+
+## 対局の前の場面を見せてからマリガンへ進む(GameDesign.md 11章)。`then` は盤面になったところで呼ぶ。
+func open_match(then := Callable()) -> void:
+	# 盤面へ重なる瞬間に、マリガンの前の手札を見せない。
+	if state.mulligan_pending:
+		_hand_layout.fade_fan(false, 0.0)
+	CardMatchOpening.enter(
+		self,
+		func() -> void:
+			show_mulligan()
+			if then.is_valid():
+				then.call()
+	)
+
+
+func show_mulligan() -> void:
+	if state == null or not state.mulligan_pending:
+		return
+	_mulligan.show_hand(
+		state.hand[my_side], state.first_side == my_side, state.coin_available.get(my_side, false)
+	)
 
 
 func _on_mulligan_confirmed(indices: Array) -> void:

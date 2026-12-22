@@ -279,4 +279,7 @@ static func effect(card: CardData) -> SignatureMove:
 static func _make(table: Dictionary, card: CardData) -> SignatureMove:
 	if card == null or not table.has(card.id):
 		return null
-	return table[card.id].new()
+	var move: SignatureMove = table[card.id].new()
+	if move is SandMove:
+		(move as SandMove).card = card
+	return move

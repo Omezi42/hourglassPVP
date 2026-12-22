@@ -17,13 +17,14 @@ var _view: CardView
 
 
 ## 溜めを始める。`time_rate` はカードの演出の短縮版の割合。溜めが終わる秒を返す。
-static func play(view: CardView, time_rate := 1.0) -> float:
+## `with_shadow` を外すと器の動きと砂だけになる(`SandMove` は砂がそのまま像になるため、影を重ねない)。
+static func play(view: CardView, time_rate := 1.0, with_shadow := true) -> float:
 	if view == null or view.card == null:
 		return 0.0
 	var fx := UnitWindupFx.new()
 	fx._view = view
 	view.add_child(fx)
-	fx._start(DURATION * time_rate)
+	fx._start(DURATION * time_rate, with_shadow)
 	return DURATION * time_rate
 
 
@@ -32,11 +33,12 @@ static func top_of(view: CardView, body: Vector2) -> Vector2:
 	return body - Vector2(0.0, LIFT * view.base_scale)
 
 
-func _start(seconds: float) -> void:
+func _start(seconds: float, with_shadow: bool) -> void:
 	z_index = SHADOW_Z
 	var shadow := CardUnitFx.shadow_of(_view.card, EmblemStrikeFx.SHADOW_SIDE)
 	position = Vector2(_view.size.x * 0.5, CardView.FOOT_Y - CardView.BOARD_ART_SIDE * 0.5)
 	add_child(shadow)
+	shadow.visible = with_shadow
 	var full := shadow.scale
 	var how := _view.motion.dust(GRAINS, Vector2(30, 3), Vector2(0, -160))
 	if how != null:

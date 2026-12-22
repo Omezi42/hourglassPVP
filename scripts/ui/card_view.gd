@@ -142,6 +142,8 @@ var deck_top := false
 var badge := ""
 ## 手札でホバーしたときに拡大するか。対局画面の手札だけが true。
 var hover_zoom := false
+## 乗せると膨らむ倍率(膨らませるのが札の外側の画面のとき)。0なら膨らまない。
+var swell := 0.0
 ## 対局中の手札で実際に払うコスト(GameDesign.md 9章)。-1 なら札のコストのまま出す。
 var play_cost := -1
 ## ドラッグで掴めるか(GameDesign.md 9章)。手札は空き枠へ出す、場の駒は相手を攻撃する。
@@ -639,10 +641,15 @@ func _fit_art(texture: Texture2D, box: Rect2) -> Rect2:
 	return Rect2(at, art)
 
 
-## この札で長さ `length` のものが、画面で何画素になるか。
+## この札で長さ `length` のものが、画面で何画素になるか。乗せて膨らむ札は膨らみきった大きさで答える
+## (膨らむ途中で細かさの段をまたぐと、絵を焼き直すあいだ面が消えるため)。
 func shown_pixels(length: float) -> float:
-	var zoom := HAND_HOVER_SCALE if hover_zoom else 1.0
-	return length * get_global_transform().get_scale().x * zoom * screen_scale()
+	var largest := HAND_HOVER_SCALE if hover_zoom else swell
+	if largest <= 0.0:
+		return length * get_global_transform().get_scale().x * screen_scale()
+	var outside := get_parent() as CanvasItem
+	var around := outside.get_global_transform().get_scale().x if outside != null else 1.0
+	return length * around * base_scale * largest * screen_scale()
 
 
 ## 基準解像度の1が、画面で何画素か。

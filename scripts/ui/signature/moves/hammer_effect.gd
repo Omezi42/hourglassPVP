@@ -1,74 +1,60 @@
-extends SignatureMove
-## ハンマーの設置(GameDesign.md 9章):対象の上に大きな戦鎚が現れて後ろへ振りかぶり、弧を描いて
-## 打ち下ろされ、当たった所で衝撃の輪が広がる(打撃)。
+extends SandMove
+## ハンマーの設置(GameDesign.md 9章): 砂が対象の上へ集まって大きな戦鎚になり、振りかぶって打ち下ろす。
+## 当たった所で砕けて元の砂に戻る。
 
-const APPEAR := 0.12
-const WINDUP := 0.2
-const STRIKE := 0.13
-## 打つ点(対象の中心から上へ)、柄の長さ、構え・振りかぶり・打ち下ろしの柄の向き(ラジアン)。
-const HIT_LIFT := 40.0
-const HANDLE := 62.0
-const READY := -PI * 0.55
-const RAISED := -PI * 0.3
-const DOWN := -PI
-## 鎚の頭の大きさと、衝撃の輪の広がり。
-const HEAD := Vector2(30.0, 18.0)
-const SHOCK := Vector2(52.0, 16.0)
-const IRON := Color(0.5, 0.5, 0.56, 1.0)
-const IRON_DARK := Color(0.22, 0.22, 0.27, 1.0)
+const FORM := 0.26
+const RAISE := 0.18
+const STRIKE := 0.12
+const SIDE := 126.0
+## 像の中の握りの位置(紋章は頭が左上・柄の端が右下)と、頭のまん中までの長さ。
+const GRIP := Vector2(0.44, 0.46)
+const REACH := 0.80
+## 握りの高さ(対象のまん中から上へ)。
+const GRIP_LIFT := 44.0
+## 構え・振りかぶり・打ち下ろしの向き(像の傾き)。
+const READY := 0.95
+const RAISED := 1.92
+const DOWN := -0.56
+## 画面の右寄りの対象には、左から打つ。
+const MIRROR_AT := 0.62
+const RECOIL := 0.10
+
+var _hammer: SandFigure
+## 右から打つなら1、左からなら-1。
+var _way := 1.0
 
 
 func impact_at() -> float:
-	return APPEAR + WINDUP + STRIKE
+	return FORM + RAISE + STRIKE
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var hit := targets[0] - Vector2(0.0, HIT_LIFT)
-	var pivot := hit + Vector2(HANDLE, 0.0)
-	var appear := ease(phase(t, 0.0, APPEAR), 0.5)
-	var angle := lerpf(READY, RAISED, ease(phase(t, APPEAR, WINDUP), -1.6))
-	angle = lerpf(angle, DOWN, ease(phase(t, APPEAR + WINDUP, STRIKE), 2.6))
-	if t < impact_at() + FADE * 0.6:
-		_hammer(item, pivot, angle, alpha * appear)
-	var shock := phase(t, impact_at(), FADE)
-	if shock > 0.0:
-		UiPaint.draw_ellipse_ring(
-			ci, hit, SHOCK * (0.3 + ease(shock, 0.4)), Color(1, 0.95, 0.85, 1.0 - shock), 3.0, 32
-		)
+func duration() -> float:
+	return impact_at() + 0.34
 
 
-## 握り `pivot` から `angle` へ柄が伸び、先に柄と直交する頭が付く戦鎚。
-func _hammer(item: CanvasItem, pivot: Vector2, angle: float, alpha: float) -> void:
-	if alpha <= 0.0:
-		return
-	var dir := Vector2.from_angle(angle)
-	var across := dir.orthogonal()
-	var head := pivot + dir * HANDLE
-	item.draw_line(pivot, head, Color(UiPalette.INK_950, alpha * 0.8), 6.4, true)
-	item.draw_line(pivot, head, Color(UiPalette.WOOD_TOP.lightened(0.25), alpha), 4.2, true)
-	var half_long := across * HEAD.x * 0.5
-	var half_short := dir * HEAD.y * 0.5
-	var shape := PackedVector2Array(
-		[
-			head - half_long - half_short,
-			head + half_long - half_short,
-			head + half_long + half_short,
-			head - half_long + half_short,
-		]
-	)
-	UiPaint.fill_gradient_polygon(
-		item.get_canvas_item(),
-		shape,
-		Rect2(head - Vector2.ONE * HEAD.x, Vector2.ONE * HEAD.x * 2.0),
-		[[0.0, Color(IRON, alpha)], [1.0, Color(IRON_DARK, alpha)]]
-	)
-	var closed := shape.duplicate()
-	closed.append(shape[0])
-	ShapePaint.polyline(item.get_canvas_item(), closed, Color(UiPalette.INK_950, alpha), 1.6, true)
-	item.draw_line(
-		head - half_long * 0.8, head + half_long * 0.8, Color(UiPalette.GOLD_FOLD, alpha), 2.0, true
-	)
+func open() -> void:
+	var side := SIDE * zoom
+	var wide := stage.grains.get_viewport_rect().size.x
+	_way = -1.0 if targets[0].x > wide * MIRROR_AT else 1.0
+	var grip := targets[0] + Vector2(REACH * side * _way, -GRIP_LIFT * zoom)
+	_hammer = figure(side, grip, from, GRIP)
+	_hammer.scale.x = _way
+
+
+func pose(t: float) -> void:
+	_hammer.gather = phase(t, 0.0, FORM * 1.25)
+	var angle := lerpf(READY, RAISED, ease(phase(t, FORM * 0.8, RAISE + FORM * 0.2), 0.45))
+	angle = lerpf(angle, DOWN, pow(phase(t, FORM + RAISE, STRIKE), 2.4))
+	var after := phase(t, impact_at(), 0.34)
+	angle += RECOIL * sin(minf(after * 2.0, 1.0) * PI)
+	_hammer.rotation = angle * _way
+	if after > 0.0:
+		_hammer.blow_toward(Vector2(30.0, -10.0), 90.0)
+		_hammer.loose = ease(after, 0.7)
+
+
+func struck() -> void:
+	strike(0, Vector2(-120.0 * _way, 200.0))
+	var splash := spray(70, Vector2(60, 6) * zoom, Vector2(0, -260), Vector2(760, 200))
+	splash.floor_y = feet[0].y
+	stage.grains.burst(feet[0], splash)

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SandPose" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/sand/sand_pose.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+disc_at = Vector2(640.0, 330.0)
+disc_radius = 236.0
+horizon = 510.0
+glow = 0.8
+dunes = Array[Vector4]([Vector4(1100.0, 410.0, 0.18, 0.2), Vector4(180.0, 440.0, 0.14, 0.13), Vector4(1242.0, 470.0, 0.1, 0.2)])
+pattern_scale = 1.0

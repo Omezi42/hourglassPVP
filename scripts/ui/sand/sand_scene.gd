@@ -18,6 +18,8 @@ const SKY := -1
 const DRIFTS := 12
 const CRESTS := 12
 
+## 空を描かず、砂の面だけを別の画面の上へ重ねる。
+var bare := false
 var _pose: SandPose
 var _palette: SandPalette
 ## 奥から順。[0] が空、[1] からが手前の砂の面。
@@ -112,10 +114,12 @@ func _redraw_all() -> void:
 	if _pose == null:
 		return
 	var sharpness := clampf(CardView.screen_scale(), 1.0, MAX_SHARPNESS)
-	_paint_sky(_layers[0], sharpness)
+	_layers[0].visible = not bare
+	if not bare:
+		_paint_sky(_layers[0], sharpness)
 	for i in _pose.fronts.size():
 		_paint_front(_layers[i + 1], _pose.fronts[i], sharpness)
-	_waiting = _layers.duplicate()
+	_waiting = _layers.slice(1 if bare else 0)
 	_wake()
 
 

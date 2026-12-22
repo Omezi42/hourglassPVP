@@ -56,7 +56,7 @@ func start(
 		return
 	_screen._status.set_waiting("")
 	var opponent_deck := CardLibrary.deck_from_ids(opponent_ids)
-	# 相手の段位とデッキの主な弾を、対局開始の幕の相手の名前へ添える(GameDesign.md 9章)。
+	# 相手の段位とデッキの主な弾を、対局の前の場面で名前へ添える(GameDesign.md 11章)。
 	var foe_profile := await AccountService.fetch_profile(client, opponent_uid)
 	_screen._foe_note = FoeStanding.note(foe_profile, opponent_deck)
 	_screen._begin_state(
@@ -75,12 +75,7 @@ func start(
 	# マリガンは手と同じ `actions` として送り合う(GameDesign.md 2章)。両者の確定が
 	# 揃うまで対局は始まらないため、持ち時間はここを抜けてから動かし始める。
 	if _screen.state.mulligan_pending:
-		var state: MatchState = _screen.state
-		_screen._mulligan.show_hand(
-			state.hand[_screen.my_side],
-			state.first_side == _screen.my_side,
-			state.coin_available.get(_screen.my_side, false)
-		)
+		_screen.open_match()
 		await _screen.state.mulligan_finished
 	# 持ち時間はオンライン対戦だけが使う(GameDesign.md 13章)。ルームマッチでは切れるため
 	# (5章)、切ってあるときは時計そのものを作らない。**時計を持たない状態は既にCPU戦が

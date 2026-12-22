@@ -264,6 +264,7 @@ func _cap_show_sub(main_text: String, sub_text: String) -> void:
 
 func _setup_match() -> void:
 	match_screen.start_cpu_match(_deck(), _deck())
+	match_screen._opening.stop()
 	# CPUに勝手に指させない(GameDesign.md仕様ではなく撮影の都合)。台本の手だけで進める。
 	match_screen._cpu = null
 	# 対局の勝敗・砂金・戦績・リプレイは実データへ書かない(Pitfalls.md「触れてはいけないもの」)。

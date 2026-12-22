@@ -6,9 +6,14 @@ extends Control
 
 const ICON := preload("res://assets/ui/icons/redraw.png")
 const RADIUS := 30.0
+const WORD := "戻す"
+const WORD_FONT := 17
+## 語の板。円の下の縁へ重ねて留める。
+const PLATE := Vector2(54.0, 26.0)
+const PLATE_OVERLAP := 8.0
+const PLATE_CORNER := 3.0
 const ICON_SIDE := 36.0
-## 真鍮の面へ彫り込んだように、面より暗い色で乗せる。
-const ICON_COLOR := Color(UiPalette.BRASS_INK, 0.92)
+const RIM := 1.5
 ## 付くとき: 大きめから収まり、不透明になりながら、やり直しの矢印が回って止まる。
 const POP_SCALE := 1.25
 const POP_DURATION := 0.16
@@ -25,8 +30,8 @@ var _shown := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size = Vector2(RADIUS, RADIUS) * 2.0
-	pivot_offset = size * 0.5
+	size = Vector2(RADIUS * 2.0, RADIUS * 2.0 + PLATE.y - PLATE_OVERLAP)
+	pivot_offset = Vector2(RADIUS, RADIUS)
 	visible = false
 
 
@@ -86,9 +91,22 @@ func _hide_done() -> void:
 
 func _draw() -> void:
 	var ci := get_canvas_item()
-	var center := size * 0.5
-	UiKit.round_face(ci, center, RADIUS, UiKit.Role.MAIN)
+	var center := pivot_offset
+	var palette := SandPalette.today()
+	UiKit.fill(ci, UiKit.ellipse(center, Vector2.ONE * RADIUS), palette.accent)
+	UiKit.fill(ci, UiKit.ellipse(center, Vector2.ONE * (RADIUS - RIM)), palette.plate_low)
 	var icon_rect := Rect2(
 		center - Vector2(ICON_SIDE, ICON_SIDE) * 0.5, Vector2(ICON_SIDE, ICON_SIDE)
 	)
-	draw_texture_rect(ICON, icon_rect, false, ICON_COLOR)
+	draw_texture_rect(ICON, icon_rect, false, palette.accent)
+	_draw_word(ci, palette)
+
+
+func _draw_word(ci: RID, palette: SandPalette) -> void:
+	var plate := Rect2(pivot_offset + Vector2(-PLATE.x * 0.5, RADIUS - PLATE_OVERLAP), PLATE)
+	UiKit.fill(ci, UiKit.rr(plate, PLATE_CORNER), palette.accent)
+	UiKit.fill(ci, UiKit.rr(plate.grow(-RIM), PLATE_CORNER - RIM * 0.5), palette.plate_low)
+	var font := TextGlyphs.ui_font()
+	var width := font.get_string_size(WORD, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_FONT).x
+	var at := plate.get_center() + Vector2(-width * 0.5, WORD_FONT * SandSlab.BASELINE)
+	draw_string(font, at, WORD, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD_FONT, palette.text)

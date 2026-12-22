@@ -143,6 +143,13 @@ func reset() -> void:
 	queue_redraw()
 
 
+## 出す名前。まだ届いていなければ「あなた」「相手」。
+func shown_name() -> String:
+	if display_name.is_empty():
+		return RESET_NAMES[1] if is_opponent else RESET_NAMES[0]
+	return display_name
+
+
 func show_emote(text: String) -> void:
 	for child in get_children():
 		if child is EmoteBubble:
@@ -332,9 +339,7 @@ func _draw_name() -> void:
 	if _plan.name_beside and not title.is_empty():
 		var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, _plan.title_font).x
 		at.x += width + NAME_GAP
-	var shown := display_name
-	if shown.is_empty():
-		shown = RESET_NAMES[1] if is_opponent else RESET_NAMES[0]
+	var shown := shown_name()
 	var px := _plan.name_font
 	var room := _plan.name_right - position.x - at.x
 	while (

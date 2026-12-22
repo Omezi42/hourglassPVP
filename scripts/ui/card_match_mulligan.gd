@@ -31,12 +31,15 @@ const HINT_Y := 90.0
 const CARD_ROW_Y := 152.0
 const BUTTON_SIZE := Vector2(280, 60)
 const BUTTON_Y := 410.0
+const BUTTON_FONT := 24
+const PORTRAIT_BUTTON_FONT := 32
 const TURN_ORDER_FONT := UiPalette.T_LEAD
+const TITLE_FONT := 40
 const HINT_FONT := 20
-## 札の列の後ろの光だまりが、列の左右と上下へはみ出す量。
-const STAGE_MARGIN := Vector2(150, 70)
-## 引き直すカードは沈めて、押したことが手札の並びの中で分かるようにする。
-const PICKED_SINK := 18.0
+## 縦の砂の模様の大きさ(`SandPose.pattern_scale`)。
+const PORTRAIT_PATTERN := 1.25
+## 引き直すカードは砂へ沈めて、押したことが手札の並びの中で分かるようにする(札の高さに対する比)。
+const PICKED_SINK := 0.14
 const PICK_DURATION := 0.14
 ## 札の姿勢(`_pose()`)。乗せると浮いて少し膨らみ、押している間は沈む(駒と同じ0.08秒)。
 ## 拡大の軸は札の中心。札の間隔が狭いため、手札の1.22倍にはしない。
@@ -55,7 +58,7 @@ const BUTTON_PULSE_DOWN := 0.10
 const TEXT_SWAP_OUT := 0.10
 const TEXT_SWAP_IN := 0.14
 const LOCK_DURATION := 0.2
-const LOCK_TINT := Color(0.82, 0.82, 0.86)
+const LOCK_DIM := 0.17
 ## 相手を待つ間、見出しだけがゆっくり明滅する。
 const WAIT_PULSE_LOW := 0.55
 const WAIT_PULSE_PERIOD := 1.6
@@ -64,9 +67,10 @@ const CLOSE_CARD_DROP := 40.0
 const CLOSE_CARD_DURATION := 0.18
 const CLOSE_CARD_STAGGER := 0.03
 const CLOSE_TEXT_FADE := 0.12
-## 開いた瞬間、手札が配られるように下から浮き上がってくる距離と間隔。
-const DEAL_RISE := 46.0
+## 開いた瞬間、札は砂の中から1枚ずつせり上がる。せり上がる距離は札の高さに対する比(砂の下へ隠れきる)。
+const DEAL_RISE := 1.08
 const DEAL_DURATION := 0.36
+const SAND_RISE := 0.28
 const DEAL_STAGGER := 0.05
 ## 配りの音を鳴らす、札ごとの浮き上がりの始まりからの秒数(擦れの終わりの「とっ」が着地に重なる)。
 const DEAL_SOUND_DELAY := 0.14
@@ -85,14 +89,17 @@ var picking_disabled := false
 var _views: Array[CardView] = []
 var _marks: Array[MulliganPickMark] = []
 var _picked: Array[bool] = []
-var _title: Label
-var _hint: Label
+var _title: SandLine
+var _hint: SandLine
+var _title_text := ""
+var _hint_text := ""
 ## 自分が先手か後手か(GameDesign.md 9章)。残す札の重さの判断が手番で変わるため見出しの上に出す。
-var _turn_order: Label
-var _button: Button
+var _turn_order: SandLine
+var _turn_order_text := ""
+var _button: SandSlab
 var _waiting := false
 var _dim: ColorRect
-var _stage: MulliganStageLight
+var _sand: MulliganSand
 var _tween: Tween
 var _pose_tweens: Dictionary = {}
 var _swap_tween: Tween
@@ -115,6 +122,7 @@ var _columns := MatchState.SECOND_PLAYER_HAND
 var _button_y := 0.0
 var _turn_order_font := TURN_ORDER_FONT
 var _order_intro_font := ORDER_INTRO_FONT
+var _hint_font := HINT_FONT
 ## 先手・後手の一文を見せている間は札も確定ボタンもまだ出ていないので、押させない。
 var _intro_playing := false
 
@@ -140,23 +148,22 @@ func apply_layout(layout: CardMatchLayout) -> void:
 	_dim.size = _screen_size
 	_turn_order_font = PORTRAIT_TURN_ORDER_FONT if layout.portrait else TURN_ORDER_FONT
 	_order_intro_font = PORTRAIT_ORDER_INTRO_FONT if layout.portrait else ORDER_INTRO_FONT
-	_turn_order.add_theme_font_size_override("font_size", _turn_order_font)
-	_hint.add_theme_font_size_override(
-		"font_size", PORTRAIT_HINT_FONT if layout.portrait else HINT_FONT
-	)
-	for pair in [[_turn_order, 0.0], [_title, TITLE_Y], [_hint, HINT_Y]]:
-		var label: Label = pair[0]
-		label.position = Vector2(0, _top + pair[1])
-		label.size.x = _screen_size.x
+	_hint_font = PORTRAIT_HINT_FONT if layout.portrait else HINT_FONT
+	_place_turn_order(1.0)
+	_place_line(_title, TITLE_Y, TITLE_FONT)
+	_place_line(_hint, HINT_Y, _hint_font)
+	_write_texts()
 	var button_size := PORTRAIT_BUTTON_SIZE if layout.portrait else BUTTON_SIZE
 	_button.custom_minimum_size = button_size
 	_button.size = button_size
+	_button.font_size = PORTRAIT_BUTTON_FONT if layout.portrait else BUTTON_FONT
 	_button.position = Vector2((_screen_size.x - button_size.x) * 0.5, _top + _button_y)
+	_lay_sand()
 	_reset_poses()
 	for i in _views.size():
 		_views[i].size = _card_size
 		_views[i].pivot_offset = _card_size * 0.5
-		_marks[i].position = _views[i]._hand_art_box().get_center() - _marks[i].size * 0.5
+		_marks[i].position = _views[i]._hand_art_box().get_center() - _marks[i].pivot_offset
 	_place_cards()
 
 
@@ -175,18 +182,34 @@ static func content_height(portrait: bool) -> float:
 	return button_offset(portrait) + button_size.y
 
 
-## 札の列と後ろの光だまり。`_columns` 枚ごとに折り返し、端数の行も中央へ寄せる。
+## 1行の字の足元の線を、一群の上端から `top` の所に高さ `px` の字が収まるように置く。
+func _place_line(line: SandLine, top: float, px: int) -> void:
+	line.position = Vector2(_screen_size.x * 0.5, _top + top + px)
+	line.room = _screen_size.x - LABEL_PAD * 2.0
+
+
+## 札の段ごとに砂を敷く。段の数は初期手札の最大枚数で決める(先手・後手で砂が動かないように)。
+func _lay_sand() -> void:
+	var bottoms: Array[float] = []
+	for row in ceili(float(MatchState.SECOND_PLAYER_HAND) / _columns):
+		bottoms.append(_row_top(row) + _card_size.y)
+	_sand.lay(_screen_size, bottoms, PORTRAIT_PATTERN if _portrait else 1.0)
+	for i in _views.size():
+		_views[i].reparent(_sand.row(_row_of(i)), false)
+
+
+## `_columns` 枚ごとに折り返し、端数の行も中央へ寄せる。
 func _place_cards() -> void:
-	var total := _views.size()
-	var per_row := mini(total, _columns)
-	var rows := ceili(float(total) / maxi(per_row, 1))
-	var width := per_row * _card_size.x + maxf(per_row - 1, 0) * _card_gap
-	var height := rows * _card_size.y + maxf(rows - 1, 0) * PORTRAIT_ROW_GAP
-	_stage.position = Vector2((_screen_size.x - width) * 0.5, _top + CARD_ROW_Y) - STAGE_MARGIN
-	_stage.size = Vector2(width, height) + STAGE_MARGIN * 2.0
-	_stage.queue_redraw()
-	for i in total:
+	for i in _views.size():
 		_views[i].position = Vector2(_column_x(i), _row_y(i))
+
+
+func _row_of(index: int) -> int:
+	return int(float(index) / _columns)
+
+
+func _row_top(row: int) -> float:
+	return _top + CARD_ROW_Y + row * (_card_size.y + PORTRAIT_ROW_GAP)
 
 
 func _column_x(index: int) -> float:
@@ -200,9 +223,7 @@ func _column_x(index: int) -> float:
 
 func _row_y(index: int) -> float:
 	var picked: bool = index < _picked.size() and _picked[index]
-	var row := int(float(index) / _columns)
-	var y := _top + CARD_ROW_Y + row * (_card_size.y + PORTRAIT_ROW_GAP)
-	return y + (PICKED_SINK if picked else 0.0)
+	return _row_top(_row_of(index)) + (_card_size.y * PICKED_SINK if picked else 0.0)
 
 
 ## 初期手札を並べて開く。`has_coin` は後手がコインを持って始めるか(2章)。
@@ -211,9 +232,11 @@ func show_hand(cards: Array, is_first: bool, has_coin: bool) -> void:
 	_stop_tweens()
 	_finish_close()
 	if is_first:
-		_turn_order.text = "あなたは先手です"
+		_turn_order_text = "あなたは先手です"
 	else:
-		_turn_order.text = "あなたは後手です" + ("(コイン1枚)" if has_coin else "")
+		_turn_order_text = "あなたは後手です" + ("(コイン1枚)" if has_coin else "")
+	_place_turn_order(1.0)
+	_sand.dye()
 	_waiting = false
 	_picked.clear()
 	for view in _views:
@@ -227,8 +250,9 @@ func show_hand(cards: Array, is_first: bool, has_coin: bool) -> void:
 	for i in cards.size():
 		var view := CardView.new()
 		view.mode = CardView.Mode.HAND
+		view.swell = HOVER_SCALE
 		view.pressed.connect(_on_card_pressed)
-		add_child(view)
+		_sand.row(_row_of(i)).add_child(view)
 		view.mouse_entered.connect(_on_card_entered.bind(view))
 		view.mouse_exited.connect(_on_card_exited.bind(view))
 		view.gui_input.connect(_on_card_input.bind(view))
@@ -238,7 +262,7 @@ func show_hand(cards: Array, is_first: bool, has_coin: bool) -> void:
 		# 裏返した印は絵の窓の中央へ重ねる。
 		var mark := MulliganPickMark.new()
 		view.add_child(mark)
-		mark.position = view._hand_art_box().get_center() - mark.size * 0.5
+		mark.position = view._hand_art_box().get_center() - mark.pivot_offset
 		_views.append(view)
 		_marks.append(mark)
 		_picked.append(false)
@@ -259,8 +283,9 @@ func _start_order_intro() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_intro_playing = true
-	for node in [_stage, _title, _hint, _button] + _views:
+	for node in [_title, _hint, _button]:
 		node.modulate.a = 0.0
+	_bury_all()
 	_place_turn_order(0.0)
 	_turn_order.modulate.a = 0.0
 	_dim.modulate.a = 0.0
@@ -281,12 +306,12 @@ func _start_order_intro() -> void:
 ## 0 は画面の中央に大きく、1 は見出しの上の定位置(`apply_layout()` と同じ位置・大きさ)。
 func _place_turn_order(progress: float) -> void:
 	var font_size := roundi(lerpf(_order_intro_font, _turn_order_font, progress))
-	var height := font_size + LABEL_PAD
-	var start_center := _screen_size.y * 0.5
-	var end_center := _top + (_turn_order_font + LABEL_PAD) * 0.5
-	_turn_order.add_theme_font_size_override("font_size", font_size)
-	_turn_order.size = Vector2(_screen_size.x, height)
-	_turn_order.position = Vector2(0, lerpf(start_center, end_center, progress) - height * 0.5)
+	var start := _screen_size.y * 0.5 + _order_intro_font * SandSlab.BASELINE
+	_turn_order.position = Vector2(
+		_screen_size.x * 0.5, lerpf(start, _top + _turn_order_font, progress)
+	)
+	_turn_order.room = _screen_size.x - LABEL_PAD * 2.0
+	_turn_order.write([SandLine.title(_turn_order_text, font_size, SandPalette.today().accent)])
 
 
 func _end_order_intro() -> void:
@@ -294,10 +319,16 @@ func _end_order_intro() -> void:
 	_start_entrance(false)
 
 
-## **手札が配られるように**下から浮き上がらせる(GameDesign.md 9章の
-## 「場に出した砂時計は台座の少し上から落ちて着地する」と同じ思想を、
-## 対局の入口であるマリガンにも及ぼす)。暗幕もあわせてフェードインさせ、
-## 唐突に画面が切り替わったように見せない。
+## 砂の下へ札と砂の面を隠す。
+func _bury_all() -> void:
+	_sand.raise(0.0)
+	for i in _views.size():
+		_views[i].position.y = _row_y(i) + _card_size.y * DEAL_RISE
+		_views[i].modulate.a = 0.0
+
+
+## 砂の面がせり上がり、**手札が配られるように**1枚ずつ砂の中から立つ(GameDesign.md 9章)。
+## 暗幕もあわせてフェードインさせ、唐突に画面が切り替わったように見せない。
 ## `with_dim` が false のときは、暗幕と先手・後手の一文が既に出ている(`_start_order_intro()` の続き)。
 func _start_entrance(with_dim := true) -> void:
 	if _tween != null and _tween.is_valid():
@@ -311,28 +342,33 @@ func _start_entrance(with_dim := true) -> void:
 		_tween.tween_property(_turn_order, "modulate:a", 1.0, DIM_FADE_DURATION)
 	_button.modulate.a = 0.0
 	_tween.tween_property(_button, "modulate:a", 1.0, DIM_FADE_DURATION)
-	_stage.modulate.a = 0.0
-	_tween.tween_property(_stage, "modulate:a", 1.0, DIM_FADE_DURATION)
+	_bury_all()
+	_tween.tween_method(_sand.raise, 0.0, 1.0, SAND_RISE).set_trans(Tween.TRANS_CUBIC).set_ease(
+		Tween.EASE_OUT
+	)
 	_title.modulate.a = 0.0
 	_hint.modulate.a = 0.0
 	_tween.tween_property(_title, "modulate:a", 1.0, DIM_FADE_DURATION)
 	_tween.tween_property(_hint, "modulate:a", 1.0, DIM_FADE_DURATION)
 	for i in _views.size():
 		var view: CardView = _views[i]
-		var target_y := view.position.y
-		view.position.y = target_y + DEAL_RISE
-		view.modulate.a = 0.0
+		var at := SAND_RISE * 0.6 + i * DEAL_STAGGER
+		_tween.tween_callback(view.set_modulate.bind(Color.WHITE)).set_delay(at)
+		_tween.tween_callback(_puff.bind(i)).set_delay(at)
 		(
 			_tween
-			. tween_property(view, "position:y", target_y, DEAL_DURATION)
+			. tween_property(view, "position:y", _row_y(i), DEAL_DURATION)
 			. set_trans(Tween.TRANS_BACK)
 			. set_ease(Tween.EASE_OUT)
-			. set_delay(i * DEAL_STAGGER)
+			. set_delay(at)
 		)
-		_tween.tween_property(view, "modulate:a", 1.0, DEAL_DURATION).set_delay(i * DEAL_STAGGER)
 		_tween.tween_callback(SoundBank.play.bind(SoundBank.Sfx.DEAL)).set_delay(
-			i * DEAL_STAGGER + DEAL_SOUND_DELAY
+			at + DEAL_SOUND_DELAY
 		)
+
+
+func _puff(index: int) -> void:
+	_sand.puff(_column_x(index) + _card_size.x * 0.5, _card_size.x * 0.45, _row_of(index))
 
 
 ## 見えているときだけ畳む。`immediate` は演出なしで即座に閉じる(対局のやり直し・撮影の後始末)。
@@ -361,11 +397,9 @@ func _start_close() -> void:
 	_hovered = -1
 	_pressed = -1
 	_saved_filters.clear()
-	for child in get_children():
-		var control := child as Control
-		if control != null:
-			_saved_filters[control] = control.mouse_filter
-			control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for control: Control in [_dim, _button] + _views:
+		_saved_filters[control] = control.mouse_filter
+		control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_close_tween = create_tween()
 	_close_tween.set_parallel(true)
@@ -390,8 +424,13 @@ func _start_close() -> void:
 		)
 	for node in [_turn_order, _title, _hint, _button]:
 		_close_tween.tween_property(node, "modulate:a", 0.0, CLOSE_TEXT_FADE)
-	for node in [_dim, _stage]:
-		_close_tween.tween_property(node, "modulate:a", 0.0, CardMatchLayout.OVERLAY_DIM_FADE)
+	_close_tween.tween_property(_dim, "modulate:a", 0.0, CardMatchLayout.OVERLAY_DIM_FADE)
+	(
+		_close_tween
+		. tween_method(_sand.raise, 1.0, 0.0, CardMatchLayout.OVERLAY_DIM_FADE)
+		. set_trans(Tween.TRANS_CUBIC)
+		. set_ease(Tween.EASE_IN)
+	)
 	_close_tween.chain().tween_callback(_finish_close)
 
 
@@ -404,8 +443,9 @@ func _finish_close() -> void:
 		if is_instance_valid(control):
 			control.mouse_filter = _saved_filters[control]
 	_saved_filters.clear()
-	for node in [_dim, _stage, _turn_order, _title, _hint, _button]:
+	for node in [_dim, _turn_order, _title, _hint, _button]:
 		node.modulate.a = 1.0
+	_sand.settle()
 	_button.scale = Vector2.ONE
 	for view in _views:
 		view.modulate.a = 1.0
@@ -486,6 +526,7 @@ func _on_card_pressed(view: CardView) -> void:
 	SoundBank.play(SoundBank.Sfx.BUTTON)
 	_picked[index] = not _picked[index]
 	_refresh()
+	_puff(index)
 	_pose(index, PoseKind.PICK if _picked[index] else PoseKind.SETTLE)
 
 
@@ -516,9 +557,10 @@ func _lock_in() -> void:
 	_kill(_lock_tween)
 	_lock_tween = create_tween()
 	_lock_tween.set_parallel(true)
+	var tint := Color.WHITE.darkened(LOCK_DIM)
 	for i in _views.size():
 		_pose(i, PoseKind.SETTLE)
-		_lock_tween.tween_property(_views[i], "self_modulate", LOCK_TINT, LOCK_DURATION)
+		_lock_tween.tween_property(_views[i], "self_modulate", tint, LOCK_DURATION)
 
 
 ## 札の姿勢を1つに決める: 沈み(選んだ)・ホバーの持ち上げ・押下の縮み。位置と拡大を1本の tween で動かす。
@@ -574,7 +616,6 @@ func _refresh(animate: bool = true) -> void:
 		if picked:
 			count += 1
 		view.enabled = not picked
-		view.badge = "戻す" if picked else ""
 		# 選んだ札も押せる(外せる)ので指のカーソルを出す。操作できない間は札へのホバーそのものを止める。
 		view.mouse_filter = Control.MOUSE_FILTER_STOP if reactive else Control.MOUSE_FILTER_IGNORE
 		view.mouse_default_cursor_shape = (
@@ -594,25 +635,28 @@ func _refresh(animate: bool = true) -> void:
 
 
 func _set_texts(title: String, hint: String, animate: bool) -> void:
-	if _title.text == title and _hint.text == hint:
+	if _title_text == title and _hint_text == hint:
 		return
+	_title_text = title
+	_hint_text = hint
 	_kill(_swap_tween)
 	_kill(_wait_tween)
 	if not animate:
-		_title.text = title
-		_hint.text = hint
+		_write_texts()
 		return
 	_swap_tween = create_tween()
 	_swap_tween.tween_property(_title, "modulate:a", 0.0, TEXT_SWAP_OUT)
 	_swap_tween.parallel().tween_property(_hint, "modulate:a", 0.0, TEXT_SWAP_OUT)
-	_swap_tween.tween_callback(
-		func() -> void:
-			_title.text = title
-			_hint.text = hint
-	)
+	_swap_tween.tween_callback(_write_texts)
 	_swap_tween.tween_property(_title, "modulate:a", 1.0, TEXT_SWAP_IN)
 	_swap_tween.parallel().tween_property(_hint, "modulate:a", 1.0, TEXT_SWAP_IN)
 	_swap_tween.tween_callback(_start_wait_pulse)
+
+
+func _write_texts() -> void:
+	var palette := SandPalette.today()
+	_title.write([SandLine.title(_title_text, TITLE_FONT, palette.text)])
+	_hint.write([SandLine.piece(_hint_text, _hint_font, palette.soft)])
 
 
 ## 相手を待つ間、見出しだけを往復させる。他は動かさない。
@@ -630,8 +674,8 @@ func _start_wait_pulse() -> void:
 
 ## 文言が実際に変わったときだけ脈打たせる。開いた直後の初回の設定では鳴らさない。
 func _set_button_text(text: String) -> void:
-	var changed := _button.text != text
-	_button.text = text
+	var changed := _button.label != text
+	_button.label = text
 	if changed and _button_text_set:
 		_pulse_button()
 	_button_text_set = true
@@ -654,28 +698,21 @@ func _pulse_button() -> void:
 
 func _build() -> void:
 	_dim = ColorRect.new()
-	_dim.color = Color(0, 0, 0, CardMatchLayout.OVERLAY_DIM_ALPHA)
+	_dim.color = Color(SandPalette.today().ink, CardMatchLayout.OVERLAY_DIM_ALPHA)
 	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_dim)
-	_stage = MulliganStageLight.new()
-	add_child(_stage)
-
-	_turn_order = _make_label(TURN_ORDER_FONT)
-	_turn_order.add_theme_color_override("font_color", UiPalette.SAND_HI)
-	_title = _make_label(40)
-	_hint = _make_label(HINT_FONT)
-	_hint.add_theme_color_override("font_color", UiPalette.GOLD)
-
-	_button = CodedButton.make("このままで開始", BUTTON_SIZE)
+	_sand = MulliganSand.new()
+	add_child(_sand)
+	_turn_order = _make_line()
+	_title = _make_line()
+	_hint = _make_line()
+	_button = SandSlab.make("このままで開始", BUTTON_SIZE, BUTTON_FONT)
 	_button.pressed.connect(_on_confirm_pressed)
 	add_child(_button)
 
 
-func _make_label(font_size: int) -> Label:
-	var label := Label.new()
-	label.size = Vector2(_screen_size.x, font_size + 12)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", font_size)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(label)
-	return label
+func _make_line() -> SandLine:
+	var line := SandLine.new()
+	line.align = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(line)
+	return line

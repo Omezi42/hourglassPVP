@@ -60,6 +60,12 @@ func place(layout: CardMatchLayout) -> void:
 	_set_away(_away)
 
 
+## 飛んでいる砂粒と、砂の跡を消す(どちらも前の向きの座標に残るため)。
+func sweep() -> void:
+	tools.grains.clear()
+	tools.traces.clear()
+
+
 ## 揺れの対象にする砂の面。
 func shaken() -> Array[Control]:
 	return [scene.front_layer(FOE_FRONT), scene.front_layer(OWN_FRONT), floor_layer]

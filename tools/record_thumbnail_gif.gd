@@ -71,6 +71,7 @@ func _run() -> void:
 	title_screen.visible = false
 	match_screen.visible = true
 	match_screen.start_cpu_match(_deck(), _deck())
+	match_screen._opening.stop()
 	match_screen._on_mulligan_confirmed([])
 	await _wait(0.05)
 	_setup_board()

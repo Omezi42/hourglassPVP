@@ -68,9 +68,10 @@ static func run(screen: Control) -> void:
 	if screen._stage.stale():
 		CardMatchArrange.apply(screen)
 	screen._stage.show_turn(true, true)
-	screen._stage.tools.grains.clear()
-	screen._stage.tools.traces.clear()
+	screen._stage.sweep()
 	screen._match_start_pending = true
+	if screen._opening != null:
+		screen._opening.stop()
 	if screen._mulligan != null:
 		screen._mulligan.close(true)
 		screen._mulligan.picking_disabled = false

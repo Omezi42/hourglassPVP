@@ -9,11 +9,10 @@ extends Control
 ## (`Control._draw()` は自分の子より背面に描かれるため、画面側で描くと駒に隠れる)。
 
 const SCREEN_SIZE := Vector2(1280, 720)
-const COLOR := Color(UiPalette.GOLD, 0.6)
-const LOCKED_COLOR := Color(UiPalette.GOLD, 1.0)
-## 紺の卓と金の台座の上で金の線が沈まないよう、線と矢尻の下へ敷く影。
-const UNDERLAY_COLOR := Color(0.0, 0.0, 0.0, 0.4)
-const UNDERLAY_GROW := 3.0
+## 明るい砂の上でも暗い砂の上でも読めるよう、砂色の線を板の黒で縁取る。
+const LOOSE_ALPHA := 0.78
+const RIM_ALPHA := 0.85
+const RIM_GROW := 4.0
 const LINE_WIDTH := 3.0
 const HEAD_LENGTH := 16.0
 const HEAD_WIDTH := 9.0
@@ -120,30 +119,35 @@ func _draw() -> void:
 	var head_length := LOCKED_HEAD_LENGTH if _locked else HEAD_LENGTH
 	var head_width := LOCKED_HEAD_WIDTH if _locked else HEAD_WIDTH
 	var line_width := LOCKED_LINE_WIDTH if _locked else LINE_WIDTH
-	var color := LOCKED_COLOR if _locked else COLOR
 	var dir := to - _from
 	if dir.length() < head_length:
 		return
 	var arc := arc_path(_from, to, head_length, get_viewport_rect().size.x * 0.5)
-	_draw_arrow(to, arc, line_width + UNDERLAY_GROW, head_width + UNDERLAY_GROW, UNDERLAY_COLOR)
-	_draw_arrow(to, arc, line_width, head_width, color)
+	var palette := SandPalette.today()
+	var color := palette.text if _locked else Color(palette.sand_hi, LOOSE_ALPHA)
+	draw_arrow(get_canvas_item(), arc, Vector2(line_width, head_width), color)
 
 
-func _draw_arrow(
-	to: Vector2, arc: Dictionary, line_width: float, head_width: float, color: Color
-) -> void:
+## 縁取りごと1本描く(砂術の狙いも同じ線を使う)。`widths` は線と矢尻の幅。
+static func draw_arrow(ci: RID, arc: Dictionary, widths: Vector2, color: Color) -> void:
+	var rim := Color(SandPalette.today().plate_low, RIM_ALPHA * color.a)
+	_stroke(ci, arc, widths + Vector2.ONE * RIM_GROW, RIM_GROW * 0.5, rim)
+	_stroke(ci, arc, widths, 0.0, color)
+
+
+## `reach` は矢尻の先と付け根を、線の向きへ余分に伸ばす量。
+static func _stroke(ci: RID, arc: Dictionary, widths: Vector2, reach: float, color: Color) -> void:
 	var shaft: PackedVector2Array = arc.shaft
 	var tangent: Vector2 = arc.tangent
-	ShapePaint.polyline(get_canvas_item(), shaft, color, line_width)
-	var base := shaft[shaft.size() - 1]
-	var side := Vector2(-tangent.y, tangent.x) * head_width * 0.5
-	ShapePaint.colored_polygon(
-		get_canvas_item(), PackedVector2Array([to, base + side, base - side]), color
-	)
+	ShapePaint.polyline(ci, shaft, color, widths.x)
+	var base := shaft[shaft.size() - 1] - tangent * reach
+	var side := Vector2(-tangent.y, tangent.x) * widths.y * 0.5
+	var tip: Vector2 = arc.tip + tangent * reach
+	ShapePaint.colored_polygon(ci, PackedVector2Array([tip, base + side, base - side]), color)
 
 
 ## 攻撃の矢印と呪文の狙いが同じ弧になる。`shaft` は始点から矢尻の付け根までの点列、
-## `tangent` は終点での進む向き(矢尻の向き)。`center_x` は画面の横の中央(縦持ちと横持ちで違う)。
+## `tangent` は終点での進む向き(矢尻の向き)、`tip` は矢尻の先。`center_x` は画面の横の中央(縦持ちと横持ちで違う)。
 static func arc_path(from: Vector2, to: Vector2, head_length: float, center_x: float) -> Dictionary:
 	var dir := to - from
 	var length := dir.length()
@@ -169,4 +173,4 @@ static func arc_path(from: Vector2, to: Vector2, head_length: float, center_x: f
 		if point.distance_to(to) > head_length:
 			shaft.append(point)
 	shaft.append(base)
-	return {"shaft": shaft, "tangent": tangent}
+	return {"shaft": shaft, "tangent": tangent, "tip": to}

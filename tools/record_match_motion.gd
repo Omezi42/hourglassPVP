@@ -27,10 +27,12 @@ const SCENES := [
 	"cancel",
 	"hand_hover",
 	"mulligan",
+	"opening",
 	"result_win",
 	"result_loss",
 	"guard_refuse",
 	"aim_face",
+	"signature",
 	"tour"
 ]
 ## tour で1手ごとに置く間(演出が終わりきるまで)のコマ数。
@@ -93,6 +95,12 @@ const SLOW_SCALE := 0.2
 const SLOW_FRAMES := 24
 const MULLIGAN_HAND_SIZE := 4
 const MULLIGAN_DEAL_FRAMES := 30
+const OPENING_THEME := "echo_time"
+const OPENING_THEME_CARDS := 20
+const OPENING_FOE_NAME := "砂の旅人"
+const OPENING_FOE_TIER := "gold2"
+const SIGNATURE_IDS := "hammer,bell,swarm,gust,meteor"
+const SIGNATURE_FOE_SLOTS: Array[int] = [1, 3, 4]
 const RESULT_MOVES := 23
 const RESULT_GOLD := 30
 
@@ -184,6 +192,7 @@ func _setup_match() -> void:
 	match_screen.start_cpu_match(_deck(), _deck())
 	match_screen._cpu = null
 	match_screen._outcome = QuietOutcome.new(match_screen)
+	match_screen._opening.stop()
 	_quietly(match_screen._on_mulligan_confirmed.bind([]))
 	_dress_hand(HAND_IDS)
 	var my := match_screen.my_side
@@ -222,6 +231,8 @@ func _run() -> void:
 			await _scene_hand_hover()
 		"mulligan":
 			await _scene_mulligan()
+		"opening":
+			await _scene_opening()
 		"result_win":
 			await _scene_result(true)
 		"result_loss":
@@ -232,6 +243,8 @@ func _run() -> void:
 			await _scene_aim_face()
 		"tour":
 			await _scene_tour()
+		"signature":
+			await _scene_signature()
 	await _frames(POST_HOLD_FRAMES)
 	_recording = false
 	await _frames(2)
@@ -325,6 +338,36 @@ func _scene_tour() -> void:
 			var held: CardView = match_screen._hand_views[0]
 			match_screen._effects.queue_drop_origin(my, step[1]["slot"], _view_center(held))
 		match_screen._perform(step[1])
+		await _until(func(): return not match_screen.strike_busy())
+		await _frames(TOUR_STEP_FRAMES)
+
+
+## カードの演出を1枚ずつ、本物の手で起こす。撮るカードは4つ目の引数(カンマ区切り)。
+func _scene_signature() -> void:
+	var my := match_screen.my_side
+	var foe := MatchState.other_side(my)
+	var state := match_screen.state
+	var args := OS.get_cmdline_user_args()
+	var ids: String = args[3] if args.size() > 3 and args[3] != "-" else SIGNATURE_IDS
+	for id: String in ids.split(","):
+		_clear_board()
+		_unit(my, 1, ATTACKER_ID, ATTACKER_HEALTH, ATTACKER_ATTACK)
+		for slot: int in SIGNATURE_FOE_SLOTS:
+			_unit(foe, slot, DEFENDER_ID, DEFENDER_HEALTH, DEFENDER_ATTACK)
+		var card := _card(id)
+		state.hand[my] = [card]
+		state.mana[my] = state.max_mana[my]
+		match_screen.refresh()
+		await _frames(STEP_PAUSE_FRAMES)
+		_mark(id)
+		var target := {"side": foe, "slot": SIGNATURE_FOE_SLOTS[0]}
+		var held: CardView = match_screen._hand_views[0]
+		if card.is_spell:
+			match_screen.effect_strike.note_spell_origin(my, _view_center(held))
+			match_screen._perform(MatchAction.cast(my, 0, target))
+		else:
+			match_screen._effects.queue_drop_origin(my, 3, _view_center(held))
+			match_screen._perform(MatchAction.play(my, 0, 3, target))
 		await _until(func(): return not match_screen.strike_busy())
 		await _frames(TOUR_STEP_FRAMES)
 
@@ -586,6 +629,24 @@ func _scene_hand_hover() -> void:
 	await _glide(_rest_point)
 	_mark("leave")
 	await _frames(HOVER_HOLD_FRAMES / 2)
+
+
+## 対局の始まり: 器が立つ → 名前 → 沈んで盤面になる → マリガン。
+func _scene_opening() -> void:
+	var foe_bar := match_screen.foe_bar
+	var foe_deck := []
+	for id: String in CardSetLibrary.card_ids(OPENING_THEME).slice(0, OPENING_THEME_CARDS):
+		foe_deck.append(_card(id))
+	match_screen.start_cpu_match(_deck(), foe_deck)
+	match_screen._opening.stop()
+	foe_bar.display_name = OPENING_FOE_NAME
+	match_screen._match_kind = CurrencyRules.MatchKind.RANKED
+	match_screen._foe_note = {"tier": RankRules.display_name(OPENING_FOE_TIER)}
+	match_screen.open_match()
+	_mark("opening_started")
+	await _until(func(): return not match_screen._opening.playing())
+	_mark("opening_ended")
+	await _frames(MULLIGAN_DEAL_FRAMES * 2)
 
 
 ## マリガン: 先手後手の一文 → 配る → 札を2枚押して印を付ける → 1枚を押して外す → 確定 → 相手待ち → 手札へ入る。

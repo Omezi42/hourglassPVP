@@ -121,6 +121,7 @@ func note_spell_origin(side: int, at: Vector2) -> void:
 ## 砂粒と跡の道具を受け取る(`CardMatchArrange`)。
 func use_stage(stage: SandStage) -> void:
 	_fx.stage = stage
+	_signature.stage = stage
 	_reveal.stage = stage
 
 
@@ -246,6 +247,8 @@ func _play_signature(card: CardData, from: Vector2, targets: Array) -> bool:
 	for entry: Dictionary in targets:
 		entries.append({"side": entry["side"], "slot": entry["slot"]})
 		move.targets.append(_target_position(entry["side"], entry["slot"]))
+		if move is SandMove:
+			(move as SandMove).feet.append(_target_foot(entry["side"], entry["slot"]))
 	_issued += 1
 	var job := {
 		"move": move,
@@ -305,7 +308,9 @@ func _start_signature(job: Dictionary) -> void:
 		return
 	if job["source"] != null and not job.get("wound", false):
 		job["wound"] = true
-		var wait := UnitWindupFx.play(job["source"], SignatureFxPlayer.rate(job["short"]))
+		var wait := UnitWindupFx.play(
+			job["source"], SignatureFxPlayer.rate(job["short"]), not job["move"] is SandMove
+		)
 		if wait > 0.0:
 			_winding = true
 			_screen.get_tree().create_timer(wait).timeout.connect(_end_windup.bind(job))
@@ -352,18 +357,17 @@ func _on_signature_hit(index: int) -> void:
 	var view: CardView = _screen.view_at(target["side"], target["slot"])
 	if view == null:
 		return
-	_flip_views(_take_at(_spins, target["side"], target["slot"], _signature_job["gen"]))
-	var rest: Array[Dictionary] = []
-	for hit in _damage:
-		if (
-			hit["side"] == target["side"]
-			and hit["slot"] == target["slot"]
-			and hit["gen"] <= _signature_job["gen"]
-		):
-			view.motion.play_shatter(hit["amount"])
-		else:
-			rest.append(hit)
-	_damage = rest
+	var gen: int = _signature_job["gen"]
+	_flip_views(_take_at(_spins, target["side"], target["slot"], gen))
+	var hits := _take_at(_damage, target["side"], target["slot"], gen)
+	var ticks := _take_at(_ticks, target["side"], target["slot"], gen)
+	for hit in hits:
+		view.motion.play_shatter(hit["amount"])
+	for tick in ticks:
+		_play_tick(view, tick)
+	# 砂を落とす・攻撃力を変える効果は持ち越しを積まない。数字と砂だけをその場で合わせる。
+	if hits.is_empty() and ticks.is_empty():
+		view.stats.catch_up()
 
 
 func _arm(source_side: int, source_slot: int, origin: int, style: int) -> void:
@@ -450,14 +454,17 @@ func _on_impact(upto := -1) -> void:
 			view.motion.play_shatter(hit["amount"])
 	for tick in _take(_ticks, upto):
 		var view: CardView = _screen.view_at(tick["side"], tick["slot"])
-		if view == null:
-			continue
-		if tick["raise"]:
-			view.motion.play_raise()
-		else:
-			view.motion.play_drop()
+		if view != null:
+			_play_tick(view, tick)
 	_flip_views(_take(_spins, upto))
 	_screen.finale.on_impact()
+
+
+func _play_tick(view: CardView, tick: Dictionary) -> void:
+	if tick["raise"]:
+		view.motion.play_raise()
+	else:
+		view.motion.play_drop()
 
 
 ## 持ち越す結果の番号。その枠を狙うまだ終わっていない演出のうち最も新しいものの番号で、
@@ -534,6 +541,13 @@ func _origin_position(source_side: int, source_slot: int, origin: int) -> Vector
 		CardEnums.EffectOrigin.DEATH:
 			return _screen.view_at(source_side, source_slot).motion.foot()
 	return CardFlipBeam.unit_center(_screen.view_at(source_side, source_slot))
+
+
+## 対象の足元。体力の溝を狙うときは `Vector2.INF`。
+func _target_foot(target_side: int, target_slot: int) -> Vector2:
+	if target_slot < 0:
+		return Vector2.INF
+	return _screen.view_at(target_side, target_slot).motion.foot()
 
 
 func _target_position(target_side: int, target_slot: int) -> Vector2:

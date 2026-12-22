@@ -14,14 +14,14 @@
 | `CardView` / `CardViewPaint` / `HandCardPaint` | 駒・札1枚の表示。`Mode.HAND`(枠あり・コスト左上/紋章の印右上/攻撃力左下/体力右下)と `Mode.BOARD`(枠なし・台座の上の砂時計・攻撃力左下/体力右下)。**砂術は `Mode.HAND` の中の分岐**(`is_spell` で器の代わりに砂の模様・攻撃力と体力のバッジなし。`Mode.SPELL` は作らない——場での見た目が存在せず、`BOARD` との組み合わせという有り得ない状態を表現できてしまう)。守護の輪は `guard_frame`(場だけ true)。状態(`health_punch`/`attack_punch`/`unselect_amount`/`counter_offset`/`spark_amount`/strikeの offset・angle・flash)は `CardView` が持ち、描画は `CardViewPaint`(台座・紋章の印・バッジ・予測)と `HandCardPaint`(手札の面)が担う。いずれも第1引数に `CardView` を取る |
 | `CardViewPose` | 場の駒の拡縮。倍率は `target_factor()` が1つに決める(押下0.97 > 身構え0.92 > 選択・ホバー・ドラッグ元1.06)。1本の Tween で動かし、倍率の入力が変わるたびフレームの終わりに1度だけ評価する。支点は台座の中心を軸にしたのと同じ見た目になるよう `pivot_offset` を逆算する(盤の配置は駒の中心軸の縮尺 `base_scale` を前提にしているため `position` は触らない)。攻撃の演出中は動かさない。`CardView.operable`(自分の手番の自分の駒)のときだけホバー・押下・選択で動く |
 | `CardViewText` | 駒・札の名前とキーワードの行の描画。幅に収まるまで字を縮め(`centered()`)、場の駒のキーワードが字の下限を割るときは語の境目で2段に折る。手札の文字(`HandCardPaint`)も `centered()` を使う |
-| `CardViewStrike` / `CardViewFlourish` / `CardViewSandFx` | 攻撃の4段の段取り / 相打ちの反撃(`play_counter()`)とドローの合図(`play_spark()`)の Tween / 砂の動き(`play_shatter()` 消える・`play_drop()` 落ちる・`play_raise()` 戻る)の Tween と描画。`CardView` に同名の薄い委譲を残す。場の駒の器は `CardArtLayer` が子に持つ `HourglassVessel`(10.19節)が描く。`CardViewSandFx` は絵の上へ重ねるため、場の駒は `CardArtLayer` が、手札は `CardView._draw()` が `draw()` を呼ぶ |
-| `CardArtLayer` | 場の駒の背面へ敷く2枚の子ノード(台座の面 / 砂時計の絵+閃光+砂の演出。`show_behind_parent` で親の輪・銘板・数字の下)。攻撃の演出は絵の層の `position` / `rotation`(支点 `pivot_offset`)だけを動かし、`CardView` 全体は描き直さない。親が描き直すたびに2枚へ `queue_redraw()` を渡す。`CardViewSandFx.draw(canvas)` は場の駒では絵の層から呼ぶ |
+| `CardViewStrike` / `CardUnitFx` / `CardViewStats` | 攻撃の段取り / 場の駒の動き(砂から立つ `play_land()`・傷つく `play_shatter()`・落ちる `play_drop()`・戻る `play_raise()`・砕ける・反転・反撃。`CardView.motion` が持つ)/ 駒に見せる体力と攻撃力の控え(状態は手を打った瞬間に最後まで解決するため、当たるまで前の値を見せる。合わせるのは盤面の描き直し `take()`・当たった瞬間 `catch_up()`・反転が回りきったとき `release()` の3つだけ) |
+| `CardArtLayer` / `CardViewFeet` | 場の駒の背面に敷く層。くぼみと輪 → 器(`HourglassVessel`。10.19節)→ 裾へ吹き寄せた砂 の順で `show_behind_parent` で並べる。演出で動くのは器の層だけにして、名前と輪を毎コマ描き直さない |
 | `CardUnitFx` | `CardView` の子として重ねる演出のうち盤面の状態を参照しないもの(着地 / 崩落 / 毒砂の溶解 `play_melt()` / 硝子の閃光 / `play_recall()`)。崩落は `CardData` を受け取り絵と矩形をその時点で控える(次の同期で `card` が null になるため) |
 | `CardDragPreview` / `CardDragArrow` | ドラッグ中に指へ付いてくる絵(手札と砂術だけ。場の駒の攻撃ドラッグでは作らない。速度から傾き。砂術は紋章を運び、離せば撃つ間は琥珀色に光って縮む)/ 攻撃ドラッグの駒→指先の矢印(自分の場の駒のときだけ。狙える相手の上では太くなり先端が駒へ吸い付く)。指の下の相手は `CardMatchTouch.tick_attack_drag()` が毎フレーム判定して身構え・予測・吸着へ流す(ドラッグ中は `mouse_entered` が来ない)。成立せず放したときだけ0.1秒で落とす |
 | `CardMatchHandLayout` | 手札の並べ方。**位置は代入せず Tween で滑らせる**。ホバー中の両隣を避け、相手の手番で沈める |
 | `BoardTable` / `PlaymatLibrary` / `PlaymatPaint` | 卓(木の額 / マット2枚 / レール)。マットは `clip_contents` の子層(`MatLayer`)として敷く(模様が卓の外へ漏れる)。**卓とショップの見本で同じ描画関数を通す**。既定は `NONE_ID`(何も敷かない) |
-| `MatchBackdrop` / `ActionColumnLayout` / `ActionColumnPanel` / `RoundActionButton` / `TurnClockDial` / `FlipRightGauge` | 再構築(10.10.0節)で足した下地・行動の列の並び・行動の列の地・丸ボタン・持ち時間の時計・反転権の粒の札 |
-| `PlayerInfoBar` | 片方の情報帯。板を持たず真鍮の器具(メダル / 名札 / HPの器 / マナの計器 / 山の札)を並べる。`hp_bar_rect()` 等の座標の問い合わせ、`highlight_cost()` / `spend_toward()`(ピップの光と吸い込み)、`drop_handler`(HP帯へのドロップ。`targetable` のときだけ受ける)、`show_emote()` |
+| `CardMatchStage` / `MatchRail` / `MatchTurnEnd` / `MatchClockMark` / `MatchFlipMark` / `MatchCoinMark` | 砂丘2面と演出の道具(`SandStage`)を作り、手番の側を明るくする / 砂丘の境の手番の板と、その上のターン終了・持ち時間・反転権の粒・コイン(10.10.0節) |
+| `MatchInfoBand` / `MatchBandPlan` / `MatchHpMark` / `MatchManaMark` | 片方の情報帯(名札・体力の溝・マナの粒・枚数を、枠なしで空と砂へ直に置く)/ その座標 / 体力 / マナ。`hp_bar_rect()` 等の座標の問い合わせ、`drop_handler`(HPへのドロップ。`targetable` のときだけ受ける)、`show_emote()` を持つ。`PlayerInfoBar` はルールの図など対局画面の外の置き場所だけで使う |
 | `CardMatchSelection` | いま選んでいるもの(手札 / 自分の枠 / TARGETING / FLIP_RIGHT / 未選択)と `hover_target`(`NO_HOVER` / `FACE` / 相手の枠) |
 | `CardMatchPointer` | 駒へのホバーを詳細・手札の並び・対象の光・マナのピップ・攻撃の予測(`set_hover_target()`)へ配る受け口と、右クリック/Escでの選択の取り消し(`cancel_selection()`)。右クリックは駒の上でも効くよう `CardMatchScreen._input()` から、Escはモーダルの「閉じる」を先に通すため `_unhandled_input()` から、何もない所の押下は駒やボタンに受け止められなかったものだけが届く `_gui_input()` から渡すだけ。選んでいる手札をもう一度押したときの取り消しは `CardMatchTouch.on_hand_pressed()`。**Space = ターン終了**も `_input()` から受け、対局中は必ず使い切る(フォーカスを持ったボタン=最後に押した投了などへSpaceを届かせないため)。重ね物(マリガン・ログ・墓地・メニュー・エモート)が開いている間と押しっぱなしの連続は受けない |
 | `CardMatchTouch` | 盤面と手札を押す/ドラッグする受け口。分岐だけを持ち、適用は `MatchState`、段取りは `CardMatchSpell` / `CardMatchEffectTarget` / `CardMatchFlipRight` へ渡す |
@@ -31,15 +31,16 @@
 | `CardMatchSpell` / `CardMatchEffectTarget` / `CardMatchFlipRight` | 砂術(離して撃つ `release()` / 対象へ撃つ `cast_at()`)/ 設置効果の対象選択 / 反転権 の段取り。反転権のボタンは再生・観戦の「戻る」と同じ位置(両者は同時に見えない)。反転権は `_build()` の中で重ね物(マリガンの暗幕など)より先に作る(後から足すと暗幕より手前に描かれる) |
 | `CardMatchTargets` | 置ける枠・殴れる相手の強調、相打ちの予測(`refresh_own_preview()`)、反転・ターン終了の予測(4.0.2節)、身構え(`CardView.brace`) |
 | `CardMatchDetail` | 詳細パネルの出し消し。出してよい状態か(対象選択中・マリガン中・演出中でない)、消すまでの猶予(`HIDE_DELAY`)、置き場(`CardDetailPanel.place_near()` に収める範囲を渡す。縦は指している駒・札の矩形(`_anchor`)と反対側の半分、`CardMatchLayout.rail_band`(レールのボタンの外接矩形)を除いた範囲の縦の中央。倍率は範囲の高さへ収まるまで `MIN_PORTRAIT_SCALE` まで詰める。長押しは `show_fixed(card, anchor)`)。駒を持たない所(直前の手の列・ログ)からは `hover_card(card, off_board)` で出す(ログからは `off_board = true` で出し、盤面の状態で引っ込めない)。**`CardMatchScreen` の const を const から参照しない**(読み込みが循環して起動が固まる。11章) |
-| `CardMatchMulligan` | マリガン画面。選んだ枚数を `mulligan_confirmed(indices)` で返し、適用は `MatchState`。札の列の奥の光は `MulliganStageLight`、選んだ札へ重ねる引き直しの印は `MulliganPickMark`(アイコンは `assets/ui/icons/redraw.png`)(札の子ノード。`_draw()` は子より背面のため)。開くときは先に先手・後手の一文を中央で見せてから見出しの上へ移す(`_start_order_intro()`。誘導対局の `picking_disabled` では省く)。札の姿勢(ホバー・押下・沈み)は `_pose()` が位置と拡大を1本の tween で決める。確定後と誘導対局では札の `mouse_filter` を IGNORE にして反応を止める。`close()` は暗幕ごと畳む演出で、即時に閉じるなら `close(true)`。盤面の操作可否は `is_open()`(畳んでいる間は開いていない扱い) |
-| `CardMatchLog` / `CardMatchLogBlock` / `CardMatchTurnFeed` | ログ(記録とモーダルを同じクラスに持ち、実況と読み返しの文を一致させる。行ごとに文・種別・手番・ターン番号・HPの増減・「」の出現順のカードを控える。ターンの区画・種類の札・字下げは `CardMatchLogBlock` が組み、カード名は `RichTextLabel` の `[url]` で色付け・ホバー詳細にする。HPの数値は文から読み取らず控えた値を使う)/ 手番バナーと相手の1手の実況(`CardMatchLog.describe()` から引く)。対局開始の幕は状態を持たない描画役 `CardMatchStartCurtain` へ経過秒を渡して描かせる(砂粒の軌跡は添字から決め、描き直しで揺れないようにする)。オンライン対戦の相手の段位と主な弾は `CardMatchOnline.start()` が `FoeStanding.note()`(`scripts/logic/foe_standing.gd`。段位は `AccountService.fetch_profile()` の `rank_tier` / `rank_season`、テーマは相手のデッキの `CardData.set_id` の最頻)で作って `CardMatchScreen._foe_note` へ置き、幕が相手の名前の上へ描く |
+| `CardMatchOpening` | 対局の始まりの場面(10.10.4節)。`play(own, foe, then)` で見せ、終わりか `stop()` で片付ける。画面の入口は `CardMatchScreen.open_match(then)` |
+| `CardMatchMulligan` / `MulliganSand` / `MulliganPickMark` | マリガン画面 / 札の段ごとに敷く砂の面(`raise()` 札がせり上がる・`puff()` 沈む札の砂煙)/ 引き直す札の印。選んだ枚数を `mulligan_confirmed(indices)` で返し、適用は `MatchState`。引き直す札は砂へ沈める。札の姿勢(ホバー・押下・沈み)は `_pose()` が位置と拡大を1本の tween で決める。確定後と誘導対局では札の `mouse_filter` を IGNORE にする。`close()` は畳む演出、即時に閉じるなら `close(true)`。盤面の操作可否は `is_open()` |
+| `CardMatchLog` / `CardMatchLogBlock` / `CardMatchTurnFeed` | ログ(記録とモーダルを同じクラスに持ち、実況と読み返しの文を一致させる。行ごとに文・種別・手番・ターン番号・HPの増減・「」の出現順のカードを控える。ターンの区画・種類の札・字下げは `CardMatchLogBlock` が組み、カード名は `RichTextLabel` の `[url]` で色付け・ホバー詳細にする。HPの数値は文から読み取らず控えた値を使う)/ 手番の切り替わりと相手の1手の実況(`CardMatchLog.describe()` から引く)。相手の段位と主なテーマは `FoeStanding`(`scripts/logic/foe_standing.gd`)が作り、始まりの場面が出す |
 | `CardMatchStrike` / `CardMatchShake` | 攻撃の演出の進行役(被ダメージ・音を当たる瞬間まで持ち越す)/ 盤面の揺れ |
 | `CardMatchEffectStrike` / `EmblemStrikeFx` | 設置効果・トリガーの紋章の進行役 / 紋章が飛ぶ演出そのもの(独立したオーバーレイ) |
 | `CardMatchEffects` | 攻撃以外の演出の進行役(着地 / 崩落 / 硝子の閃光 / ドローと疲労の山札 / 砂へ還す)。`MatchState` のシグナルだけを見る |
 | `CardFlipBeam` | 反転の光の筋と駒の裏返り(`play_flip()`)。独立したオーバーレイ(`Control._draw()` は子より背面のため画面側で描くと卓に隠れる) |
 | `CardMatchSound` | 対局中の効果音。**画面側の操作ではなく `MatchState` のシグナルだけを見て鳴らす**(自分の手・CPU・オンライン・再生のすべてが同じ経路を通る) |
 | `CardMatchResult` / `CardMatchOutcome` | 結果パネル / 終局後の後始末(リプレイ保存・砂金・戦績・ミッション・記録) |
-| `CardMatchFinale` / `HpVesselFx` | 決着の瞬間(10.10.3節)。終局の後始末は即座に済ませ、結果パネル・パズル・ソロの締めは手の演出が終わってから出す / HPの器のひびと砕け |
+| `CardMatchFinale` | 決着の瞬間(10.10.3節)。終局の後始末は即座に済ませ、結果の場面・パズル・ソロの締めは手の演出が終わってから出す |
 | `CardMatchReset` | 対局をまたいで残る表示・進行役を片付ける(`_reset_for_new_match()` の中身) |
 | `CardMatchCpu` | CPU戦の進行。`start_cpu_match()` の中身(棋譜の用意・マリガン)、思考の間合い(`schedule()` / `on_turn_started()` / 同じ手番の続きの `on_actions_settled()`)、1手の適用(`take_action()`)、「もう一度」(`rematch()`)。戦略・タイマー・棋譜(`_cpu` / `_cpu_timer` / `_cpu_record`)は画面が持ったまま、他の進行役と同じく直に触る |
 | `CardMatchReplay` / `CardMatchOnline` / `CardMatchPuzzle` / `CardMatchSolo` / `CardMatchTutorial` | 再生コントロール / オンラインの3入口 / パズル / ソロ / 誘導対局。いずれも `_screen` 参照の切り出し |
@@ -50,12 +51,9 @@
 
 ## 4.0.1 寸法と描画
 
-- **右端148pxは行動の列**(横)。盤面・情報帯・手札はその手前で止め、両情報帯は同じ幅にする
 - 座標は `CardMatchLayout` が横・縦の2組で持ち、`CardMatchArrange` が置く(4.7節)。`CardMatchGeometry` は置かれた部品から読むだけ
 - **手札は `CardView.HAND_SIZE_PX`(118x158)を基準に、各部を比(`_hand_scale()`)で決める**(固定値だと辞書のように小さく置いたとき名前がはみ出す)
-- **砂時計の絵は枠へ引き伸ばさず縦横比のまま収める**(`_fit_art()`)。キャンバスは400x513(`state_falling` だけ415x532)で、**倍率は3状態のうちいちばん高いキャンバスを基準に共通化する**(状態ごとに割ると `falling` へ切り替わった瞬間だけ縮む)。ドラッグのプレビューも同じ大きさ
 - **相手の列は0.92倍**(`CardMatchLayout.FOE_ROW_SCALE` を `CardView.base_scale` に掛ける)。`pivot_offset` を中心に置き `position`/`size` は変えないため、座標の問い合わせ・ドラッグの当たり判定は等倍のまま扱える
-- **選択中の枠は水色、守護の枠は真鍮色**と系統を分ける
 - **「反転」ボタンは選んだ駒のすぐ下**(`_flip_button_position()`、高さ `FLIP_BUTTON_SIZE`)。上へ出すと相手の駒へ重なる
 - 総手数は `MatchState.turn_count` をそのまま使う(UI側で数えるとCPU同士・再生で0になる)
 - **ログは結果パネルより後に `add_child()`**(終局後も上から開けるように)。エモートのUIはさらに後なので終局後は隠す
@@ -104,11 +102,12 @@
 |---|---|
 | `scripts/ui/signature/moves/{id}_entrance.gd` / `{id}_effect.gd` | 1枚ぶんの演出。`SignatureMove` を継ぎ、`impact_at()`(着弾 / 落ちきる瞬間)・`duration()`・`draw(item, t)` を書く。順に届く演出だけ `reaches(index, t)` を、重く落ちる登場は `heavy_land()` を、専用の音は `sound()` を上書きする。1枚が型の違う効果を2つ持つとき(砂葬の破壊とドロー・キーの反転と総量+3)は、呼ばれた型 `style` を見て描き分ける。相手の駒の数で量が決まる効果(リリーフ)は、出どころから見た相手の駒の中心 `foes` を使う(`CardMatchEffectStrike._play_signature()` が詰める) |
 | `SignatureLibrary`(`signature_library.gd`) | カード id → 演出の表。`ENTRANCES`(場に出たとき)と `EFFECTS`(紋章が飛ぶ場面の代わり)。**カードに演出を付けるときはファイルを1つ置いてここへ1行足すだけ** |
-| `SignatureFxPlayer`(`signature_fx_player.gd`) | 再生役のオーバーレイ。時間 `t` を通常の尺の秒で進め、`hit(index)` / `impact` / `finished` を出す。短縮版は進みを `SHORT_RATE` 倍速くするだけで、演出側は尺の違いを知らない |
-| `SignaturePaint`(`signature_paint.gd`) | 鐘・天秤・歯車の輪・砂の帯・昇る砂粒・雪の結晶・水滴・ばね・槌・火花・時計の文字盤・恵与の金の輪・詠砂の刻の詠み文字(`rune()`。字形4種を番号で選び書き進みの割合を渡す。色 `RECITE` は藤白)・静止の光の輪(`pulse_ring()`)などの絵の部品。2枚目以降のカードで使い回せる形はここへ足す(金床・氷の覆いのように1枚でしか使わない形は `moves/` の側に置く) |
+| `SignatureFxPlayer`(`signature_fx_player.gd`) | 再生役のオーバーレイ。時間 `t` を通常の尺の秒で進め、`hit(index)` / `impact` / `finished` を出す。短縮版は進みを `SHORT_RATE` 倍速くするだけで、演出側は尺の違いを知らない(砂粒だけは自分の時計で動くため、`SandMove` へ割合を渡して合わせる) |
+| `SandMove`(`sand_move.gd`) | 砂粒と器の動きだけで組む演出の土台(10.10.4節)。`open()` で部品を作り、`pose(t)` で動かす |
+| `SignaturePaint`(`signature_paint.gd`) | 多角形で描く絵の部品。**`SandMove` へ置き換え終わるまでの間だけ残す。新しい演出では使わない** |
 
 - **詠砂の刻の演出の入力**: 墓地の砂術の枚数は `SignatureMove.grave_spells`(`_play_signature()` が出どころの側の墓地から詰める。グリモアが文字の数に使う。上限6は演出側)。写し詠みは撃ち直す砂術があるときだけ `RECAST_SPELL` の解決の入口で静止(PULSE)の `effect_struck` を出し、不発なら出さない。アーカイブは墓地から戻す効果が `effect_drawn` を出すため `play_drawn()` 経由で、自分のHPの器へは飛ばさず駒の上だけで終える。セージの登場音 `sig_sage` とグリモアの効果音 `sig_grimoire` は `tools/build_sfx.py` が書き出す
-- **効果**: `CardMatchEffectStrike.on_effect_struck*()` が `SignatureLibrary.effect()` を引き、あれば紋章の代わりに再生する。対象がプレイヤーなら HPの器の中心を狙う(`slot` が -1。`_on_signature_hit()` は駒の砂を散らさない)。armed・持ち越し・`_on_impact()` は紋章と共通。順に届いた対象は `_on_signature_hit()` が砂の飛散だけを先に出し、揺れ・破壊・効果音は `impact` でまとめて出す。盤面を揺らすかどうかは紋章と同じく型(`style`)が決める
+- **効果**: `CardMatchEffectStrike.on_effect_struck*()` が `SignatureLibrary.effect()` を引き、あれば紋章の代わりに再生する。対象がプレイヤーなら HPの器の中心を狙う(`slot` が -1。`_on_signature_hit()` は駒の砂を散らさない)。armed・持ち越し・`_on_impact()` は紋章と共通。順に届いた対象は `_on_signature_hit()` がその駒の砂の飛散・落砂・数字だけを先に出し、揺れ・破壊・効果音は `impact` でまとめて出す。盤面を揺らすかどうかは紋章と同じく型(`style`)が決める
 - **1枚が同じ対象へ同じ型の効果を続けて起こしたら1回にまとめる**(`_merges_into_open_job()`)。同じカード・同じ型・同じ対象で、同じフレームに組んだ演出がまだ開いていれば新しく組まない。後の効果の結果は `_gen_for()` がその演出の番号を付け、着弾でまとめて出す
 - **演出の最中に起きた演出は後ろへ並べる**(`_signature_queue`)。効果の解決は同期的に入れ子になるため、砂塵嵐のダメージがアンヴィルの被弾を起こすと、砂塵嵐の再生中にアンヴィルの演出が届く。1つずつ番号(`gen`)を振り、持ち越した被ダメージ・砂の移動には **その枠を狙うまだ終わっていない演出のうち最も新しいものの番号**(`_gen_for()`)を付けて、その演出の着弾で出す(`_on_impact(upto)`)。「最新の番号」で付けると、砂塵嵐がアンヴィルの後ろの駒へ与えたダメージまでアンヴィルの着弾へずれる。型は再生する演出ごとに持ち(`job["style"]`)、着弾の瞬間に戻す
 - **反転(SPIN)させる駒も被ダメージと同じく持ち越す**(`_spins`)。効果の反転は `unit_flipped` を出さないため、ここで `CardView.play_flip()` を呼ぶ。紋章なら `_gen_for()`、カードの演出ならその演出の番号を付け、順に届く演出(大合唱)は届いた駒から、それ以外は着弾でまとめて返す。反転が反転を呼ぶ連鎖(リバーブ・カノン)でも、返す駒がそれぞれの演出の着弾へ付く
