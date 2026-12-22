@@ -48,12 +48,7 @@
 
 ## タイトル・ホーム・デッキ一覧
 
-- `TitleScreen.apply_orientation()`: ロゴ・開始の文言・「アカウント」を置き直す。横の値は `_ready()` で `.tscn` から控える
-- `HomeScreen.apply_orientation()`: 名札(`AccountNameplateButton.set_portrait()`)・ヘッダー(`_place_header()`)・ミッションの札・日曜の知らせを組み直し、`BattleTab` / `DeckTab` / `LearnMenu` の `apply_orientation()` を呼ぶ
-- 札の位置は `HomeLayout` の各関数へ `portrait` を渡して引く(上から 対戦する → ミッションとソロモードを左右に → 下段の3つを横1列)。モーダルの「ランクマッチ」は縦で `RankedEntryInfo.tall` を外して横長の組み方に戻す
-- `HomeTile.set_portrait_text()`: 見出し・副題(24px・2行まで)・余白・紋章の上限・印の倍率を縦横で切り替える。副題の折り返しは `_subtitle_rows()` が区切りを優先して行う。下段の札は縦で小物の絵を上へ移す(`HomeTile._prop_on_top()`。札が横長でなくなるため)
-- `HomeModePicker` は縦で札を画面の幅いっぱいにして上から積む。横の文字の大きさは札のメタに控えて戻す
-- 「つぎはここ」の印は `NextStepMark.tag_scale` 1.5
+- 砂の画面(`SandScreen`): `apply_orientation()` が地形の姿を `{画面}_portrait` へ替え、継ぐ側の `_compose()` が縦横それぞれの位置で組み直す。ホームの位置は `HomeLayout.of(true)`(空の左に今日の砂時計、右にミッションとソロモードを上下に → 板 → 砂に小物3つを上から)、選ぶ画面は板を画面の幅いっぱいにして上から積む
 - `ScreenHeader.apply_orientation()`: 縦で文字と「戻る」を大きくし、`ActionSlot` を `Row` から外してヘッダーの下の行へ置く。
   内容の上端は `portrait_content_top()`(主アクションの行の有無で変わる)。各画面が自分の `apply_orientation()` から呼ぶ
 - `CardDeckListScreen`: 縦は1列で札を大きく(`CardDeckCase.portrait`)、中身の表(`CardDeckPeek`)は6列。主アクションの行の有無で一覧の上端が変わるため、縦では `_refresh()` のたびに `_layout()` する

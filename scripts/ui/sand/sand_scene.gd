@@ -4,6 +4,10 @@ extends Control
 ##
 ## 描くのは姿・色・画面の大きさが変わったときだけ。シェーダーの準備で1コマが長く止まらないよう、
 ## 1コマに1枚ずつ描く。手番の明るさのような色の変化は、貼った絵へ掛けるだけで済ませる(`light()`)。
+## 画面の移り変わり(`travel()`)のあいだだけは、毎コマ全部を描く。
+
+## 絵の数・置き場所が変わった(同じ絵を貼る画面が追うため)。
+signal reshaped
 
 const SKY_SHADER := preload("res://resources/shaders/sand/sky.gdshader")
 const FRONT_SHADER := preload("res://resources/shaders/sand/front.gdshader")
@@ -17,18 +21,34 @@ const MAX_SHARPNESS := 1.5
 const SKY := -1
 const DRIFTS := 12
 const CRESTS := 12
+## 前の姿を渡す uniform(次の姿の名前 → 前の姿の名前)。残りの値は、色も含めてそのまま間を取る。
+const SKY_FROM := {"dune_a": "from_a", "dune_b": "from_b", "dune_c": "from_c"}
+const FRONT_FROM := {
+	"drift": "from_drift",
+	"slope": "from_slope",
+	"crest": "from_crest",
+	"crest_n": "from_crest_n",
+	"front_y": "from_y",
+}
 
 ## 空を描かず、砂の面だけを別の画面の上へ重ねる。
 var bare := false
+## 自分が見えていなくても描く(絵だけをほかの画面が貼るとき)。
+var unseen := false
 var _pose: SandPose
 var _palette: SandPalette
 ## 奥から順。[0] が空、[1] からが手前の砂の面。
 var _layers: Array[Layer] = []
 var _waiting: Array[Layer] = []
+var _travel: Tween
+## 着いてから続けて動く先。
+var _then := Callable()
 
 
 class Layer:
 	extends TextureRect
+	## いま渡してある値。次の姿へ動くとき、ここから間を取る。
+	var values := {}
 	var viewport := SubViewport.new()
 	var ground := ColorRect.new()
 	var paint := ShaderMaterial.new()
@@ -45,6 +65,14 @@ class Layer:
 		add_child(viewport)
 		texture = viewport.get_texture()
 
+	func assign(next: Dictionary) -> void:
+		values = next
+		for key: String in next:
+			paint.set_shader_parameter(key, next[key])
+
+	func render() -> void:
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
 	func cover(area: Rect2, sharpness: float) -> void:
 		position = area.position
 		size = area.size
@@ -60,7 +88,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	set_process(false)
+	_wake()
 	visibility_changed.connect(_wake)
 	get_tree().root.size_changed.connect(_on_window_resized)
 
@@ -69,6 +97,91 @@ func _ready() -> void:
 func show_pose(pose: SandPose, palette: SandPalette, area: Vector2) -> void:
 	if _pose == pose and _palette == palette and size == area:
 		return
+	_stop_travel()
+	_adopt(pose, palette, area)
+	_redraw_all()
+
+
+## 今の姿から次の姿へ動く(GameDesign.md 9章「画面の移り変わり」)。`way` は 1 で進む(砂丘が左へ)、
+## -1 で戻る(右へ)、0 でその場のまま形と色だけが変わる。
+func travel(pose: SandPose, palette: SandPalette, area: Vector2, way: int, seconds: float) -> void:
+	if (
+		not is_inside_tree()
+		or _pose == null
+		or size != area
+		or _pose.fronts.size() != pose.fronts.size()
+	):
+		show_pose(pose, palette, area)
+		return
+	if traveling():
+		# 動いている途中で次へ押された。地形が跳ばないよう、着いてから続けて動く。
+		_then = travel.bind(pose, palette, area, way, seconds)
+		return
+	_stop_travel()
+	var before: Array[Dictionary] = []
+	for layer in _layers:
+		before.append(layer.values)
+	_adopt(pose, palette, area)
+	var sharpness := _sharpness()
+	for i in _pose.fronts.size():
+		var layer := _layers[i + 1]
+		var top := minf(layer.position.y, _front_area(_pose.fronts[i]).position.y)
+		var bottom := maxf(layer.position.y + layer.size.y, _front_area(_pose.fronts[i]).end.y)
+		layer.cover(Rect2(layer.position.x, top, layer.size.x, bottom - top), sharpness)
+	var after: Array[Dictionary] = [_sky_values()]
+	for front in _pose.fronts:
+		after.append(_front_values(front))
+	_waiting.clear()
+	reshaped.emit()
+	_wake()
+	# 絵の大きさが変わると中身が消えるので、動き出すコマのうちに描いておく(Tweenは次のコマから)。
+	_pass_between(0.0, before, after, way)
+	_travel = create_tween()
+	_travel.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_travel.tween_method(_pass_between.bind(before, after, way), 0.0, 1.0, seconds)
+	_travel.finished.connect(_go_on)
+
+
+func traveling() -> bool:
+	return _travel != null and _travel.is_running()
+
+
+func _go_on() -> void:
+	var next := _then
+	_then = Callable()
+	if next.is_valid():
+		next.call()
+
+
+func _stop_travel() -> void:
+	_then = Callable()
+	if _travel != null and _travel.is_valid():
+		_travel.kill()
+	_travel = null
+	for layer in _layers:
+		layer.paint.set_shader_parameter("away", 0.0)
+
+
+func _pass_between(
+	gone: float, before: Array[Dictionary], after: Array[Dictionary], way: int
+) -> void:
+	for i in _layers.size():
+		var layer := _layers[i]
+		var renamed: Dictionary = SKY_FROM if i == 0 else FRONT_FROM
+		var values := {}
+		for key: String in after[i]:
+			if renamed.has(key):
+				values[key] = after[i][key]
+				layer.paint.set_shader_parameter(renamed[key], before[i][key])
+			else:
+				values[key] = lerp(before[i][key], after[i][key], gone)
+		layer.assign(values)
+		layer.paint.set_shader_parameter("away", 1.0 - gone)
+		layer.paint.set_shader_parameter("way", float(way))
+		layer.render()
+
+
+func _adopt(pose: SandPose, palette: SandPalette, area: Vector2) -> void:
 	_pose = pose
 	_palette = palette
 	size = area
@@ -78,7 +191,6 @@ func show_pose(pose: SandPose, palette: SandPalette, area: Vector2) -> void:
 		var layer := Layer.new(FRONT_SHADER if _layers.size() > 0 else SKY_SHADER)
 		_layers.append(layer)
 		add_child(layer)
-	_redraw_all()
 
 
 ## 手前の砂の面(空は `SKY`)に掛ける色(手番の明暗)。
@@ -93,7 +205,7 @@ func move_disc(at: Vector2, glow: float) -> void:
 	sky.paint.set_shader_parameter("disc_at", at)
 	sky.paint.set_shader_parameter("sky_low", _palette.sky_low.lerp(_palette.haze, glow))
 	if sky not in _waiting:
-		sky.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		sky.render()
 
 
 ## 空と手前の砂のあいだへ挟む(日の前に立つ器・砂に埋まる板)。
@@ -110,21 +222,34 @@ func front_layer(front: int) -> Control:
 	return _layers[front + 1]
 
 
+## 奥から順の絵。[0] が空(ほかの画面が同じ絵を貼るとき)。
+func pictures() -> Array[TextureRect]:
+	var all: Array[TextureRect] = []
+	all.assign(_layers)
+	return all
+
+
 func _redraw_all() -> void:
 	if _pose == null:
 		return
-	var sharpness := clampf(CardView.screen_scale(), 1.0, MAX_SHARPNESS)
+	var sharpness := _sharpness()
 	_layers[0].visible = not bare
 	if not bare:
-		_paint_sky(_layers[0], sharpness)
+		_layers[0].cover(Rect2(Vector2.ZERO, size).grow(MARGIN), sharpness)
+		_layers[0].assign(_sky_values())
 	for i in _pose.fronts.size():
-		_paint_front(_layers[i + 1], _pose.fronts[i], sharpness)
+		_layers[i + 1].cover(_front_area(_pose.fronts[i]), sharpness)
+		_layers[i + 1].assign(_front_values(_pose.fronts[i]))
 	_waiting = _layers.slice(1 if bare else 0)
+	reshaped.emit()
 	_wake()
 
 
-func _paint_sky(layer: Layer, sharpness: float) -> void:
-	layer.cover(Rect2(Vector2.ZERO, size).grow(MARGIN), sharpness)
+func _sharpness() -> float:
+	return clampf(ScreenOrientation.pixel_scale(), 1.0, MAX_SHARPNESS)
+
+
+func _sky_values() -> Dictionary:
 	var values := {
 		"sky_top": _palette.sky_top,
 		"sky_low": _palette.sky_low.lerp(_palette.haze, _pose.glow),
@@ -144,14 +269,15 @@ func _paint_sky(layer: Layer, sharpness: float) -> void:
 	var names := ["dune_a", "dune_b", "dune_c"]
 	for i in _pose.dunes.size():
 		values[names[i]] = _pose.dunes[i]
-	for key: String in values:
-		layer.paint.set_shader_parameter(key, values[key])
+	return values
 
 
-func _paint_front(layer: Layer, front: SandFront, sharpness: float) -> void:
+func _front_area(front: SandFront) -> Rect2:
 	var top := front.top - RISE * _pose.pattern_scale
-	var area := Rect2(-MARGIN, top, size.x + MARGIN * 2.0, front.bottom + MARGIN - top)
-	layer.cover(area, sharpness)
+	return Rect2(-MARGIN, top, size.x + MARGIN * 2.0, front.bottom + MARGIN - top)
+
+
+func _front_values(front: SandFront) -> Dictionary:
 	var drifts := PackedVector3Array(front.drifts)
 	drifts.resize(DRIFTS)
 	var crest := PackedVector2Array(front.crest)
@@ -161,8 +287,7 @@ func _paint_front(layer: Layer, front: SandFront, sharpness: float) -> void:
 	values["slope"] = front.slope
 	values["crest"] = crest
 	values["crest_n"] = front.crest.size()
-	for key: String in values:
-		layer.paint.set_shader_parameter(key, values[key])
+	return values
 
 
 ## 砂の面の色と模様を決める値。器の足元(`SandFoot`)も同じ値で描き、地形とつなげる。
@@ -181,12 +306,12 @@ static func front_values(
 
 
 func _wake() -> void:
-	set_process(is_visible_in_tree() and not _waiting.is_empty())
+	set_process((unseen or is_visible_in_tree()) and not _waiting.is_empty())
 
 
 func _process(_delta: float) -> void:
 	var layer: Layer = _waiting.pop_front()
-	layer.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	layer.render()
 	_wake()
 
 

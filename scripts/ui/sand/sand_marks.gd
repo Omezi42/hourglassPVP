@@ -10,6 +10,12 @@ const NUMBER_FONT := 1.45
 const BASELINE := 0.36
 const SEAL_RIM := 1.14
 const SEAL_ICON := 1.65
+## 砂の山(進み)。罫の太さ・濃さと、高さに対する いちばん短い山・左の低さ・右の裾。
+const HEAP_LINE := 2.0
+const HEAP_LINE_ALPHA := 0.26
+const HEAP_MIN := 3.0
+const HEAP_LOW := 0.42
+const HEAP_TOE := 2.4
 
 
 ## コストは菱形、攻撃力と体力は円。
@@ -124,3 +130,35 @@ static func _diamond(at: Vector2, half: Vector2) -> PackedVector2Array:
 			at + Vector2(0.0, half.y)
 		]
 	)
+
+
+## 知らせの赤い丸。`value` が0以下なら数を入れない。
+static func notice(canvas: CanvasItem, at: Vector2, radius: float, value := 0) -> void:
+	var ci := canvas.get_canvas_item()
+	UiKit.fill(ci, UiKit.ellipse(at, Vector2.ONE * radius), SandPalette.foe)
+	if value > 0:
+		digits(canvas, TextGlyphs.ui_font(), at, radius, value)
+
+
+## 砂の山で見せる進み。`at` は左の足元で、右の端は砂が崩れる角度で落ちる。
+static func heap(
+	canvas: CanvasItem, at: Vector2, width: float, rate: float, height: float, palette: SandPalette
+) -> void:
+	canvas.draw_rect(Rect2(at, Vector2(width, HEAP_LINE)), Color(palette.text, HEAP_LINE_ALPHA))
+	if rate <= 0.0:
+		return
+	var full := rate >= 1.0
+	var end := width if full else maxf(width * rate, height * HEAP_MIN)
+	var foot := Vector2(0.0, HEAP_LINE)
+	var low := height if full else height * HEAP_LOW
+	var toe := 0.0 if full else height * HEAP_TOE
+	var points := PackedVector2Array(
+		[
+			at + foot,
+			at - Vector2(0.0, low),
+			at + Vector2(end - toe, -height),
+			at + Vector2(end, 0.0) + foot,
+		]
+	)
+	var stops := [[0.0, palette.sand_hi], [1.0, palette.sand_low]]
+	UiKit.vgrad(canvas.get_canvas_item(), points, stops, true)

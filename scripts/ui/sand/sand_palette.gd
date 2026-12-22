@@ -25,6 +25,7 @@ static var mana := lch(0.62, 0.13, 250.0)
 static var good := lch(0.80, 0.13, 150.0)
 static var _made := {}
 static var _today: SandPalette
+static var _today_key := DEFAULT_KEY
 
 var sky_top: Color
 var sky_low: Color
@@ -56,12 +57,18 @@ var cold: PackedColorArray
 ## 画面の色。「今日のカード」の砂の色から作る(GameDesign.md 26章)。読めないあいだはサンドの色。
 static func today() -> SandPalette:
 	if _today == null:
-		_today = of(HourglassForms.sand_color(DEFAULT_KEY))
+		_today = of(HourglassForms.sand_color(_today_key))
 	return _today
 
 
-static func set_today(card: CardData) -> void:
-	_today = of(HourglassForms.sand_color(card.art_key() if card != null else DEFAULT_KEY))
+## 今日のカードの絵のキー。立てる器も、この1枚。
+static func today_key() -> String:
+	return _today_key
+
+
+static func set_today(art_key: String) -> void:
+	_today_key = art_key if HourglassForms.has_vessel(art_key) else DEFAULT_KEY
+	_today = of(HourglassForms.sand_color(_today_key))
 
 
 static func of(sand: Color) -> SandPalette:

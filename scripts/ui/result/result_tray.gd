@@ -89,7 +89,7 @@ static func _card_visual(layout: ResultLayout, card: CardData) -> Control:
 		var vessel := HourglassVessel.new()
 		vessel.position = foot
 		visual.add_child(vessel)
-		vessel.show_form(card.art_key(), height, height * CardView.screen_scale())
+		vessel.show_form(card.art_key(), height, height * ScreenOrientation.pixel_scale())
 		vessel.pour(0.5, 0.5)
 		return visual
 	visual.draw.connect(

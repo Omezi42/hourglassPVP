@@ -158,43 +158,34 @@ v1.0(位相制)の画面・クラス・`data/hourglasses/*.tres` は削除済み
 
 - `Boot`(`scenes/boot.tscn`、起動シーン):`TitleScreen` だけを出し、`scripts/boot/script_load_order.gd` の順に1フレーム12msずつスクリプトを `load()` し、続けて `CardLibrary.load_step()` でカード全種の定義を同じ予算で読んでから `main.tscn` を生成し、`Main.adopt_title()` でタイトルを渡す(Godot は class_name を参照するたびに参照先を解析するため、一度に読むと何も映らないまま十秒近く止まる)。読み終える前に押された開始・アカウントは預かり、`show_loading()` で進み具合を出して、引き渡した後 `warm_up()` を待ってからシグナルを出し直す。`Main.warm_up()` は対局画面まわりのコンパイル(下記)と生成・場の砂時計のガラスのコンパイル(10.19節)・ホームの初回描画(不透明なタイトルの裏で数コマ見せる)・デッキ編集と砂時計一覧の生成と2回の描画(作る・開く・描くを別のコマに分ける。初めて開いたコマで札の飾りと文字を一度に描いて止まるため。2回描くのは `ShapeCache` が2回目に形を控えるため。10.10節)を済ませ、押した後の演出や画面を開く瞬間が止まらないようにする。`Boot` は `Main` の型を書かない(書くとその時点で全画面がコンパイルされる)
 - `script_load_order.gd` は生成物(`tools/gen_script_load_order.gd`。`main.tscn` から辿れるスクリプトを参照される側から順に `PATHS` へ、`CardMatchScreen` からだけ辿れるものを `MATCH_PATHS` へ並べる)。`check.sh` が毎回作り直す。漏れがあっても `main.tscn` を読むときにまとめてコンパイルされるだけで壊れない
-- **`CardMatchScreen` は裏読み込みに入れない。**部品を含めて約200本あり、起動の前に読むとタイトルを待たせるため。`Main` は型を書かずパスで読み(`_match_screen()`、初めて要るときに生成する)、`Boot` の引き渡し直後に `Main.warm_up()` が `MATCH_PATHS` を1コマ12msずつ読んでから作る。**部品は `CardMatchScreen` を型で持たない**(`var _screen: Control` で受け、メンバはそのまま `_screen.state` のように引く。値を受けるローカルは `var state: MatchState = _screen.state` と型を書く)。部品が親を型で持つと部品と互いを参照する輪になり、どれか1本を読むと輪ごと1コマでコンパイルされる(デスクトップのヘッドレスで約2秒)。生成器は `CardMatchScreen` が輪に入っていたら失敗で終わる。**起動経路のスクリプトに `CardMatchScreen` の型を書かない**(書くと対局画面が裏読み込みへ戻る。生成器が失敗で終わり `check.sh` が落ちる)。能力の実演(`CardEffectPreview`)も対局画面をパスで読み、見えている間に初めて実演するときに作る(詳細パネル・キーワード辞書を組み立てた時点で作ると、`warm_up()` が分けて読む前に1コマでまとめてコンパイルされる)
+- **`CardMatchScreen` は裏読み込みに入れない。**部品を含めて約200本あり、起動の前に読むとタイトルを待たせるため。`Main` は型を書かずパスで読み(`_match_screen()`、初めて要るときに生成する)、`Boot` の引き渡し直後に `Main.warm_up()` が `MATCH_PATHS` を1コマ12msずつ読んでから作る(読む・裏で描く道具は `Backstage`、順番は `Main` が持つ)。**部品は `CardMatchScreen` を型で持たない**(`var _screen: Control` で受け、メンバはそのまま `_screen.state` のように引く。値を受けるローカルは `var state: MatchState = _screen.state` と型を書く)。部品が親を型で持つと部品と互いを参照する輪になり、どれか1本を読むと輪ごと1コマでコンパイルされる(デスクトップのヘッドレスで約2秒)。生成器は `CardMatchScreen` が輪に入っていたら失敗で終わる。**起動経路のスクリプトに `CardMatchScreen` の型を書かない**(書くと対局画面が裏読み込みへ戻る。生成器が失敗で終わり `check.sh` が落ちる)。能力の実演(`CardEffectPreview`)も対局画面をパスで読み、見えている間に初めて実演するときに作る(詳細パネル・キーワード辞書を組み立てた時点で作ると、`warm_up()` が分けて読む前に1コマでまとめてコンパイルされる)
 - 引き渡しから `warm_up()` の完了までの1コマの停止は `tools/boot_stall_probe.gd` で測る。どれも1つの単位で、長いのはデッキ編集の初回の描画と対局画面まわりの1本のコンパイル(`SignatureLibrary` など。デスクトップのヘッドレスで約0.6〜0.7秒)。引き渡しのコマはホーム・アカウント・ランクマッチの組み立てで約0.4秒
 - 裏読み込みの1本の最長(デスクトップのヘッドレスで約0.4秒)はアカウント同期の15本の輪(`AccountService`・`AccountSyncService`・`NetSession` と、保存のたびに同期を呼ぶ `CardDeckSave` などの保存先)。次いで `CardView` と部品の10本の輪、輪でない `main.gd` 単体(約0.25秒)。残る輪はどれも切り出した部品が親を型で持つ形で、切っても最長は `main.gd` の水準までしか縮まないため切らない
 - `Main` を単体で生成したとき(テスト)は自分で `TitleScreen` を作る
-- `TitleScreen`(`.tscn`):背景・ロゴ・開始の導線だけを持ち `start_requested` を出す。ロゴは `assets/title/logo.png` があればそれ、無ければ `TitleLogo`(コード描画。縁と落ち影は自身が、金箔の面は部品ごとの子 `FoilLayer`(`foil_gradient.gdshader` で縦グラデーションを**掛け算**し、親のmodulateによるフェード・光を残す)が描く)を `ResourceLoader.exists()` で分岐(`preload` だと無い時点でコンパイルが通らない)。背景も同様
-- `SandTransition`:タイトル→ホーム専用。`Main` が1個生成して最前面へ置き `cover()` / `reveal()` を await。砂面は折れ線 + 頂点カラーのグラデーション(段ごとの単色だと縞に見える)。**アンカーは `anchor_right` / `anchor_bottom` へ直接代入**(11章)。砂の間は `mouse_filter = STOP`
-- `Main._show_only()`:クロスフェード(`modulate:a` の Tween、実行中の Tween は kill してから作り直す、遷移中は透明な `ColorRect` で入力を塞ぐ)。タイトル→ホームだけ `_on_title_start_requested()` が「ロゴの演出 → `cover()` → `warm_up()` の完了を待つ → `_show_only()` → `reveal()`」。`.tscn` を持たない画面の多くは、初めて触れたときに作る(`Main` のプロパティの getter が `_add_screen()` で生成・接続し、隠して止めたまま待機の帯の直前へ差し込んで `_screens` へ加える。引き渡しのコマで全画面の `_ready()` が走ると1コマが約1.5秒止まるため)。作ったかどうかを見るとき(戻り先との比較・対局後の片付け)は裏の変数(`_card_room_screen` など)を読む。ランクマッチの専用画面は待機の帯・待っている間のCPU戦とつながるため `_ready()` で作る。隠した画面は `process_mode` を `DISABLED` にして丸ごと止め(`_set_screen_running()`。見えない画面の `_process`・Tween・入力を回さないため)、`HttpJson` の通信だけは `ALWAYS` で最後まで進める
+- `TitleScreen`(`.tscn` は根とスクリプトだけ。中身はコードで組む): `SandScreen` を継ぎ、今日の砂時計・砂に埋もれた題字・開始の文言・「アカウント」を持って `start_requested` を出す。色は `SpotlightMemory.recall()` で前に読めた日のものを先に使う(通信を待たずに出すため)。押されると `play_launch()`(砂時計が半回転し、文言が消える)
+- `Main._show_only()`: 前も次も `SandScreen` なら `hand_over()`(地形が動いてつながる。10.24節)、片方でもそうでなければクロスフェード(`modulate:a` の Tween、実行中の Tween は kill してから作り直す、遷移中は透明な `ColorRect` で入力を塞ぐ)。タイトルの開始は `_on_title_start_requested()` が「`warm_up()` の完了を待つ(文言を「読み込み中」にする)→ `play_launch()` → `_show_only()`」。`.tscn` を持たない画面の多くは、初めて触れたときに作る(`Main` のプロパティの getter が `_add_screen()` で生成・接続し、隠して止めたまま待機の帯の直前へ差し込んで `_screens` へ加える。引き渡しのコマで全画面の `_ready()` が走ると1コマが約1.5秒止まるため)。作ったかどうかを見るとき(戻り先との比較・対局後の片付け)は裏の変数(`_card_room_screen` など)を読む。ランクマッチの専用画面は待機の帯・待っている間のCPU戦とつながるため `_ready()` で作る。隠した画面は `process_mode` を `DISABLED` にして丸ごと止め(`_set_screen_running()`。見えない画面の `_process`・Tween・入力を回さないため)、`HttpJson` の通信だけは `ALWAYS` で最後まで進める
+- **入口の画面(ホームと、選ぶ画面2つ)は `Main._hub` に控え、そこから入った先の「戻る」は `_show_hub_back()` で最後に出した入口へ帰す**(対局が終わった後はホーム)
 - BGMの切り替えも `_show_only()` から1箇所で(`_track_for()`。9章)
 
-## 4.0.7 ホーム画面
+## 4.0.7 ホーム画面・選ぶ画面
 
-- **1画面に収め、タブを持たない**(GameDesign.md 9章)。上段 = 左「ミッション」/ 中央「対戦する」/ 右「ソロモード」、下段 = デッキ編集・図鑑・ショップ。
-  「ミッション」は `HomeScreen` が `Layout/ContentArea` へ置き、「対戦する」「ソロモード」は `BattleTab`(`.tscn`)、下段は `DeckTab`(`.tscn`)が描く。
-  **`.tscn` を持つ2つはクラス名を変えない**(`home_screen.tscn` が instance しているため。画面に出る名前との食い違いは許容)
-- **札の位置とヘッダーの端・背丈は `HomeLayout`(static)1か所で決める**(`battle_rect` / `mission_rect` / `solo_rect` / `collect_rect` / `status_rect` / `header_margin` / `header_height`。どれも縦横を引数で受ける)。別々に持つと幅や端が食い違う
-- `BattleTab` の `.tscn` の縦並び(`Margin/VBox`)は使わず、`StatusLabel` だけを引き取る(`_take_over_status_label()`)。`DeckTab` も `.tscn` の `Center` を捨て、ボタンを `HomeTile` へ差し替えて直下へ置く(`_to_tile()`)。`.tscn` は書き換えない
-- **入口は `HomeTile`**(`Button` 継承。見出し・副題・紋章の透かしを自前で描く。`text` へは入れない)。**紋章の透かしは `CodedButtonStyle.inner_rect()` の中へ収め、比率で決めたうえで上限で止める**。`primary`(塗りつぶした真鍮)を持つ。未受取の赤い丸は札が描かず、中身の部品(`MissionEntryInfo` など)が `UiKit.badge()` で打つ。
-  `prop`(`HomeProps.Kind`)を与えると紋章の代わりに小物の絵を描き、横長の札は絵を左・文字を右、そうでなければ絵を上・文字を下に中央揃えで置く(下段の3つ)
-- **小物の絵は `HomeProps`(static)**: カード3枚・革装の本・宝箱・贈り物の箱。`DESIGN_SIZE` の座標で描き、`draw()` が `draw_set_transform()` で置き場所の大きさへ縮尺を掛ける。後光の `glow()` は「対戦する」の砂時計の絵と遠征の地図でも使う。
-  ホバーの動きは `draw()` の `hover`(浮きの進み 0〜1。開いたまま保つ形)と `play`(入った瞬間に1度だけ流す 0〜1)で受け、`HomeTile` が両方を持つ(ミッションの箱は札の子の `MissionEntryInfo` が親の値を読む)
-- 札の中身はどれも札の子でマウスを通し、札いっぱいにアンカーで追わせる。彫り文字と凹んだ枠は `EntryTilePaint`(static)
-  - 「対戦する」は札を持たず、`BattleTab` が `battle_rect` の中へ上から `HomeHourglassStand`(台座の砂時計。`state_falling.png` に首から落ちる粒を重ね、押すと `rotation` を半回転。`set_card()` でその日のスポットライトの絵へ差し替え、既定はサンド)と、その下の「今日のカード」の1行(`HomeLayout.spotlight_line_rect()`。押すと `spotlight_requested(card)` → `Main` が `CardListScreen.show_card()`。`BattleTab.refresh()` がスポットライトの日(JSTの正午区切り)が変わったときだけ `CardSpotlight.fetch()` で読み直す)/
-    `RankedEntryInfo.plate`(段位の帯)/ `HomeTile`(`primary` + `centered`。副題に待機の行)を積む。
-    モーダルの「ランクマッチ」は `tall`(見出しを上に中央へ縦に積む)と横長(縦画面。右に徽章・左に文字。見出しは `HomeTile`)を切り替え、`show_well` を切る
-  - 「ソロモード」= `SoloEntryInfo`。遠征の道の小さな地図(`SoloRun.route` / `chosen` から下から上へ。遠征が無いときは `SAMPLE_COUNTS` の形を沈めた色で)と、
-    遠征(`SoloProgress.load_run()`)・今日の1問(`DailyPuzzle` / `PuzzleProgress`)の凹んだ枠2つ
-  - 「ミッション」= `MissionEntryInfo`。`DailyMissionService.missions()` の行を `refresh_account()` のたびに `set_rows()` で受け、見出し・達成数・贈り物の箱と受け取れる数・3つの進み具合を描く。押すと `DailyMissionPanel`
-- **「対戦する」「ソロモード」を押すと `HomeModePicker` を出す**(暗幕 + 見出し + 同じ大きさの `HomeTile` の横並び + 補助のボタン1つ + 「とじる」)。
-  `BattleTab` が2つ(対局の種類 / ソロモード)を作り、**ヘッダーより手前に出すため `HomeScreen` が `mount_pickers()` で自分の子として預かる**。札を押すとモーダルを閉じてから札の `pressed` が届く。閉じるたびに `BattleTab.refresh()`
-- **途中の対局があるときは「対戦する」そのものが復帰の入口になる**(見出しを「対局へ戻る」へ替え、押下を `_on_resume_pressed()` へ回す。モーダルは出さない)。待機人数は `RankedMatchmakingQueue.count_waiting()` をホームが見えている間だけ一定間隔で読む
-- 「つぎはここ」(`NextStepMark`)は2つ持つ。ホームの札(CPU戦なら「対戦する」、遠征・リーサルパズルなら「ソロモード」)と、モーダルの札
-- **ヘッダーの部品は `HomeScreen._place_header()` が並べる**: 名札・残高(`CurrencyChip.height_override`)・ルールブック(`icon_book`)・メニューを同じ背丈にし、左右の端を `HomeLayout.header_margin()` に揃える。
-  アカウント帯(`.tscn` の幅460px)は右端まで伸ばしてルールブックの手前で止め、残高を右へ寄せる。ルールブックを押すと `LearnMenu`(暗幕 + 中央のパネル。誘導対局・遊び方・画面の見かた・キーワード辞書)
-- `HomeSandMotes`(`HomeScrim` の直後・札の背面):舞い降りる砂粒。ホームが見えている間だけ動かす
-- `HomeScrim`(`Background` の直後):上=アカウント帯 / 下=札 を別々の濃さで落とす。アカウント帯の下端に中央が濃く左右で消える真鍮の細線
-- ホームの残高だけ `CurrencyChip.scale_factor` で大きくする。`CurrencyChip` は単位を小さく数値を大きく別々に描き、紋章と文字のあいだに縦の細線
-- 副題は画面の外で変わるため、ホームを出すたびに `refresh()` で読み直す
+- **1画面に収め、タブを持たない**(GameDesign.md 9章)。`HomeScreen` は `SandScreen`(10.24節)を継ぎ、部品をコードで組む。`.tscn` は根とスクリプトだけ(`main.tscn` が instance しているため残す)
+- **位置と字の大きさは `HomeLayout`(`scripts/ui/home/home_layout.gd`)1か所で決める**(`of(portrait)` が横・縦の値の組を返す)。別々に持つと列の端が食い違う
+- 奥から順に、空 → `middle`(`SkyMotes`・`HomePlank`・`TodayGlass`)→ 手前の砂 → `face`(字と入口)。板の下端は手前の砂に埋まる
+
+| 部品(`scripts/ui/home/`) | 責務 |
+|---|---|
+| `HomeHeader` | 名札(`HomeNameplate`。縦は人の印)・残高(`SandMoney`)・お知らせ・ルールブック・メニュー(`HomeMark`) |
+| `TodayGlass` / `TodayName` | 今日の砂時計(`turn_over()` で半回転)/ 「今日のカード {名前}」。読めない間は名前を出さない |
+| `HomeMissions` / `HomeSolo` | 空の右の2列。`HomeSolo` の言葉は `SoloStatus`、星図は `RouteStars`(どちらも選ぶ画面と共用) |
+| `HomePlank` | 板「対戦する」。途中の対局があるときは見出しを「対局へ戻る」へ替えて押すと復帰する。右に段位(`RankStanding`)。待っている人の数は子の `WaitingWatch` が、画面が見えている間だけ一定の間隔で読む |
+| `HomeProp` | 砂に半分埋もれた小物(カード / 本 / 宝箱)と、見出し・状態の1行。触れたときの動きは `_hover`(開いたまま保つ)と `_play`(1度だけ流す)で描き分ける。状態の文が変わったら光らせる |
+| `NextMark` | 「つぎはここ」。どの入口に付けるかは `NextStep.current()`(`scripts/logic/next_step.gd`)が決める |
+| `SkyMotes` | 空の砂粒。1度だけ描き、動きは頂点シェーダー(毎コマ描き直さないため) |
+
+- **今日のカードは `HomeScreen.look_up_today()` が日の区切り(`SpotlightMemory.day_key()`、JSTの正午)を越えたときだけ `CardSpotlight.fetch()` で読む**。色を替えるのは `Main`(`day_changed`)で、対局など地形の無い画面を出している間は、次に地形の画面を出すときまで待つ
+- **選ぶ画面は `ChoiceScreen`(`scripts/ui/choice_screen.gd`)を、対局の種類とソロモードの2つで使う**(同じ姿の地形 `choice`)。板は `ChoicePlank`(`SandSlab` に、上に立つ器と「つぎはここ」を足したもの)。`Main` が初めて触れたときに作り、出すたびに `open()`(手元の値)→ `opened()`(通信)を呼ぶ。上に立つ器は形のあるカード(`HourglassForms.has_vessel()`)だけを指す
+- 状態は画面の外で変わるため、ホームを出すたびに `refresh_entries()` / `refresh_account()` で読み直す
 - **初回起動の判定は `UiState`**(`user://ui_state.json`)
 
 ## 4.0.8 共通部品とUIクローム
@@ -233,7 +224,7 @@ v1.0(位相制)の画面・クラス・`data/hourglasses/*.tres` は削除済み
   - `UiPaint.Emblem` に未使用の紋章(`SWAP_ARROWS` / `BENCH` / `CHECK` / `ADVANCE` / `AWAKEN` / `HEAL` / `STRIKE`)が残るが、**enumの並びは `.tres` が整数で保存する保存データ**のため消さない(11章)
   - `EmblemPlacement.CENTER` の紋章は単位座標 ±0.55 程度に留める(±0.85 まで描くと額縁へ載り上がる)
   - 既存の `.tscn` が参照する `resources/theme/buttons/img_{グループ}_{state}.tres` はパスを維持したまま中身だけコードStyleBoxへ差し替えてある
-- **見出しの書体は `UiFonts.display_font(fallback)`**(Zen Old Mincho のサブセット、約100KB)。タイトルロゴ・共通ヘッダー・`HomeFrame`・`primary` の `HomeTile` にだけ当てる。**返すフォントへ `fallbacks` を設定する**ため、サブセットに無い文字は静かに本文用へ戻る(豆腐にならない)。サブセットの更新手順は `assets/fonts/LICENSE_ZenOldMincho.txt` 末尾
+- **見出しの書体は `UiFonts.display_font(fallback)`**(Zen Old Mincho のサブセット、約100KB)。タイトルロゴ・共通ヘッダー・`HomeFrame`・砂の画面の決まった見出し(`SandText.title()`)にだけ当てる。**返すフォントへ `fallbacks` を設定する**ため、サブセットに無い文字は静かに本文用へ戻る(豆腐にならない)。サブセットの更新手順は `assets/fonts/LICENSE_ZenOldMincho.txt` 末尾
 - **背景イラストを持たない画面は `ScreenBackdrop`**(場所の壁の上へ夜の藍の幕を掛ける。上下が濃く中ほどが薄い縦のグラデーション + グレイン + 左右の落ち込み)。`Room`(無地 / 書庫 / 記録室 / 控えの間 / 帳場)を1行入れるだけ。部品は `RoomPaint`(static、第1引数 `CanvasItem`)。`WorkshopBackdrop` も同じ部品から組む。場所ごとの違いは壁の色味と造作だけ
 - **UIに出す記号は共通フォントが字形を持つものだけ**。使える: `● ○ ◆ ■ ▲ ▼ → ← ↑ ↓ ★ ※ ×(U+00D7) −(U+2212) ＋`。使えない: `▸ ▶ ▷ ► ◀ ✓ ✔ ✕ ▪ ⌛`。エディタ実行では代替されて気づけないため、**`python tools/check_font_glyphs.py` を記号を足したら回す**
 - **共通テーマはボタン3px・ラベル2pxの暗い縁取りを掛けている**。明るい面(紙)へ置く `Control` には `outline_size` を0にする(テーマ側の既定は変えない)

@@ -216,7 +216,7 @@ func _make_vessel(x: float) -> HourglassVessel:
 	var vessel := HourglassVessel.new()
 	_middle.add_child(vessel)
 	var height := _plan.vessel_height
-	vessel.show_form(VESSEL_KEY, height, height * CardView.screen_scale())
+	vessel.show_form(VESSEL_KEY, height, height * ScreenOrientation.pixel_scale())
 	vessel.pour(VESSEL_SAND.x, VESSEL_SAND.y)
 	vessel.position = Vector2(x, _sunk_y())
 	return vessel

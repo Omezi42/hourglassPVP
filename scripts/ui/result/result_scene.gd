@@ -256,7 +256,7 @@ func _make_figure() -> void:
 	if HourglassForms.has_vessel(card.art_key()):
 		_vessel = HourglassVessel.new()
 		_figure.add_child(_vessel)
-		_vessel.show_form(card.art_key(), height, height * CardView.screen_scale())
+		_vessel.show_form(card.art_key(), height, height * ScreenOrientation.pixel_scale())
 		_pour(FULL_SAND)
 		return
 	var seal := PaintedShape.new(

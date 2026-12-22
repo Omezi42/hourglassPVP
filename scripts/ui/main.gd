@@ -1,7 +1,7 @@
 class_name Main
 extends Control
 
-## 押されてから砂の下で行う重い初回処理を、タイトルの裏で済ませ終えた(`warm_up()`)。
+## 押されてから止まらないための重い初回処理を、タイトルの裏で済ませ終えた(`warm_up()`)。
 signal warmed
 
 enum Warm { COLD, WARMING, WARM }
@@ -14,11 +14,8 @@ const TITLE_NODE := "TitleScreen"
 ## パスで読み、引き渡しの後に `warm_up()` が1コマに収まるぶんずつ読む(Architecture.md 4.0.6節)。
 const CARD_MATCH_SCREEN_SCRIPT := "res://scripts/ui/card_match_screen.gd"
 const LOAD_ORDER := preload("res://scripts/boot/script_load_order.gd")
-## 対局画面まわりを読むのに1コマで使う時間。超えたら次のコマへ回す(`Boot` と同じ)。
-const WARM_COMPILE_BUDGET_MSEC := 12
-## ホームをタイトルの裏で描かせておくコマ数(初回の描画でテクスチャ・シェーダーの準備が走るため)。
-const WARM_DRAW_FRAMES := 2
-const WARM_REDRAWS := 2
+## 待たせているあいだの表示の、終わるまでの上限。
+const WARM_RATIO_MAX := 0.99
 ## 他の画面にいる間に相手が見つかったとき、帯で知らせてから対局へ移るまでの間(GameDesign.md 11章)。
 const FOUND_NOTICE_SECONDS := RankedWaitBanner.FOUND_NOTICE_SECONDS
 const WAIT_BLOCKED_TEXT := "ランクマッチの待機をやめてから遊べます"
@@ -29,20 +26,50 @@ var rule_screen: RuleScreen:
 	get:
 		if _rule_screen == null:
 			_rule_screen = _add_screen(RuleScreen.new())
-			_rule_screen.back_pressed.connect(_show_home_back)
+			_rule_screen.back_pressed.connect(_show_hub_back)
 		return _rule_screen
 var screen_guide_screen: ScreenGuideScreen:
 	get:
 		if _screen_guide_screen == null:
 			_screen_guide_screen = _add_screen(ScreenGuideScreen.new())
-			_screen_guide_screen.back_pressed.connect(_show_home_back)
+			_screen_guide_screen.back_pressed.connect(_show_hub_back)
 		return _screen_guide_screen
 var keyword_dict_screen: KeywordDictScreen:
 	get:
 		if _keyword_dict_screen == null:
 			_keyword_dict_screen = _add_screen(KeywordDictScreen.new())
-			_keyword_dict_screen.back_pressed.connect(_show_home_back)
+			_keyword_dict_screen.back_pressed.connect(_show_hub_back)
 		return _keyword_dict_screen
+## 対局の種類を選ぶ画面(GameDesign.md 9章)。
+var battle_choice: ChoiceScreen:
+	get:
+		if _battle_choice == null:
+			_battle_choice = _add_screen(ChoiceScreen.new(ChoiceScreen.Kind.BATTLE))
+			_battle_choice.back_pressed.connect(_show_home_back)
+			_battle_choice.ranked_requested.connect(_on_ranked_match_deck_requested)
+			_battle_choice.room_requested.connect(
+				_unless_ranked_wait.bind(_on_room_match_requested)
+			)
+			_battle_choice.cpu_requested.connect(
+				_unless_ranked_wait.bind(_on_cpu_match_deck_requested)
+			)
+			_battle_choice.rank_requested.connect(_on_rank_screen_requested)
+		return _battle_choice
+## ソロモードを選ぶ画面(同章)。
+var solo_choice: ChoiceScreen:
+	get:
+		if _solo_choice == null:
+			_solo_choice = _add_screen(ChoiceScreen.new(ChoiceScreen.Kind.SOLO))
+			_solo_choice.back_pressed.connect(_show_home_back)
+			_solo_choice.expedition_requested.connect(_unless_ranked_wait.bind(_on_solo_requested))
+			_solo_choice.weekly_requested.connect(
+				_unless_ranked_wait.bind(_on_weekly_solo_requested)
+			)
+			_solo_choice.puzzle_requested.connect(_unless_ranked_wait.bind(_on_puzzle_requested))
+			_solo_choice.cpu_requested.connect(
+				_unless_ranked_wait.bind(_on_cpu_match_deck_requested)
+			)
+		return _solo_choice
 ## v5.0のデッキ編集画面。
 var card_deck_editor_screen: CardDeckEditorScreen:
 	get:
@@ -66,7 +93,7 @@ var card_list_screen: CardListScreen:
 	get:
 		if _card_list_screen == null:
 			_card_list_screen = _add_screen(CardListScreen.new())
-			_card_list_screen.back_pressed.connect(_show_home_back)
+			_card_list_screen.back_pressed.connect(_show_hub_back)
 		return _card_list_screen
 ## 戦績。アカウント画面から開き、戻る先もアカウント画面(GameDesign.md 9章・19章)。
 var stats_screen: CardStatsScreen:
@@ -75,21 +102,21 @@ var stats_screen: CardStatsScreen:
 			_stats_screen = _add_screen(CardStatsScreen.new())
 			_stats_screen.back_pressed.connect(func() -> void: _show_only(account_screen, true))
 		return _stats_screen
-## リーサルパズルの一覧。戻るときに今日の1問の結果をホームの札へ映す(GameDesign.md 24章)。
+## リーサルパズルの一覧(GameDesign.md 24章)。
 var puzzle_picker_screen: CardPuzzlePickerScreen:
 	get:
 		if _puzzle_picker_screen == null:
 			_puzzle_picker_screen = _add_screen(CardPuzzlePickerScreen.new())
-			_puzzle_picker_screen.back_pressed.connect(_show_home_refreshing_battle)
+			_puzzle_picker_screen.back_pressed.connect(_show_hub_back)
 			_puzzle_picker_screen.stage_selected.connect(_on_puzzle_stage_selected)
 			_puzzle_picker_screen.endless_selected.connect(_on_puzzle_endless_selected)
 		return _puzzle_picker_screen
-## ソロモードのステージ一覧(GameDesign.md 27章)。戻るときに遠征の進み具合をホームの札へ映す。
+## 遠征(GameDesign.md 27章)。
 var solo_map_screen: CardSoloMapScreen:
 	get:
 		if _solo_map_screen == null:
 			_solo_map_screen = _add_screen(CardSoloMapScreen.new())
-			_solo_map_screen.back_pressed.connect(_show_home_refreshing_battle)
+			_solo_map_screen.back_pressed.connect(_show_hub_back)
 			_solo_map_screen.battle_requested.connect(_on_solo_battle_requested)
 		return _solo_map_screen
 ## ショップ(GameDesign.md 21章)。買ったものはホームのヘッダー(残高・アイコン)へすぐ効かせる。
@@ -105,7 +132,7 @@ var card_room_screen: CardRoomScreen:
 	get:
 		if _card_room_screen == null:
 			_card_room_screen = _add_screen(CardRoomScreen.new())
-			_card_room_screen.back_pressed.connect(_show_home_back)
+			_card_room_screen.back_pressed.connect(_show_hub_back)
 			_card_room_screen.deck_change_requested.connect(_on_room_deck_change_requested)
 			_card_room_screen.matched.connect(_on_room_match_found)
 		return _card_room_screen
@@ -116,7 +143,7 @@ var card_rank_screen: CardRankScreen:
 	get:
 		if _card_rank_screen == null:
 			_card_rank_screen = _add_screen(CardRankScreen.new())
-			_card_rank_screen.back_pressed.connect(_show_home_back)
+			_card_rank_screen.back_pressed.connect(_show_hub_back)
 		return _card_rank_screen
 ## CPU戦の思考レベル選択モーダル(GameDesign.md 13章)。対局へ入る前の確認なので、画面と待機の帯より手前に置く。
 var card_cpu_difficulty_picker: CardCpuDifficultyPicker:
@@ -133,6 +160,8 @@ var waiting_cpu: WaitingCpuMatch
 var wait_banner: RankedWaitBanner
 
 ## 初めて触れたときに作る画面の実体(上の各プロパティ)。作ったかどうかを見るときはこちらを読む。
+var _battle_choice: ChoiceScreen
+var _solo_choice: ChoiceScreen
 var _rule_screen: RuleScreen
 var _screen_guide_screen: ScreenGuideScreen
 var _keyword_dict_screen: KeywordDictScreen
@@ -146,8 +175,6 @@ var _shop_screen: CardShopScreen
 var _card_room_screen: CardRoomScreen
 var _card_rank_screen: CardRankScreen
 var _card_cpu_difficulty_picker: CardCpuDifficultyPicker
-## `warm_up()` が読んだ対局画面まわりのスクリプト(キャッシュから消えないよう持つ)。
-var _match_screen_scripts: Array[Resource] = []
 var _match_return_screen: Control
 ## デッキ選択画面で確定するまで待たせている対局の導線(ランダム/CPU)。
 var _pending_battle := Callable()
@@ -161,13 +188,18 @@ var _shop_from_editor := false
 
 var _screens: Array[Control] = []
 var _warm := Warm.COLD
-## タイトルからホームへ移るときだけ使う砂のトランジション(GameDesign.md 9章)。
-## 他の画面遷移はクロスフェード(_show_only)のまま変えていない。
-var _sand_transition: SandTransition
+var _backstage := Backstage.new()
+## 押されて待たせている。
+var _start_waiting := false
+## 最後に出した入口の画面(ホームか、選ぶ画面)。そこから入った先の「戻る」が帰る場所。
+var _hub: SandScreen
+## 読めた今日のカードの絵のキー。地形の画面を出しているとき(か、次に出すとき)に色へ効かせる。
+var _new_day := ""
 var _active_screen: Control = null
 var _fade_tween: Tween
 ## 遷移中は全画面の入力を塞ぐ透明ブロッカー。連打による二重遷移や、
 ## フェード中に背後の画面がクリックされることを防ぐ。
+## 地形の画面どうしの移り変わりでは塞がない(次の画面は最初から押せる)。
 var _transition_blocker: ColorRect
 
 ## タイトルは起動シーン(`Boot`)が先に出したものを `adopt_title()` で受け取る(Architecture.md 4.0.6節)。
@@ -177,6 +209,8 @@ var _transition_blocker: ColorRect
 
 
 func _ready() -> void:
+	add_child(_backstage)
+	_backstage.progressed.connect(_show_warm_ratio)
 	ButtonFeel.watch_tree(get_tree())
 	# 起動シーンを経ずに生成された(テストなど)ときは自分でタイトルを作る。
 	if title_screen == null:
@@ -192,7 +226,7 @@ func _ready() -> void:
 	card_ranked_match_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	card_ranked_match_screen.visible = false
 	add_child(card_ranked_match_screen)
-	card_ranked_match_screen.back_pressed.connect(func() -> void: _show_only(home_screen, true))
+	card_ranked_match_screen.back_pressed.connect(_show_hub_back)
 	card_ranked_match_screen.matched.connect(_on_ranked_match_found)
 	card_ranked_match_screen.browse_requested.connect(func() -> void: _show_only(home_screen, true))
 	card_ranked_match_screen.waiting_ended.connect(_on_ranked_waiting_ended)
@@ -213,8 +247,6 @@ func _ready() -> void:
 	)
 	_transition_blocker = _make_transition_blocker()
 	add_child(_transition_blocker)
-	_sand_transition = SandTransition.new()
-	add_child(_sand_transition)
 	title_screen.start_requested.connect(_on_title_start_requested)
 	# アカウント画面はタイトルとホームの両方から開く(GameDesign.md 14章)。
 	# 戻り先が異なるため、どちらから来たかを_account_return_screenに覚えておく
@@ -226,15 +258,15 @@ func _ready() -> void:
 	# 対局画面から戻る先は各導線が設定するが、設定される前に戻る操作が起きても
 	# 落ちないよう既定をホームにしておく
 	_match_return_screen = home_screen
+	_hub = home_screen
 	home_screen.online_resume_requested.connect(
 		func(record: Dictionary) -> void:
 			if not _blocked_by_ranked_wait():
 				_on_online_resume_requested(record)
 	)
-	home_screen.rank_requested.connect(_on_rank_screen_requested)
-	home_screen.puzzle_requested.connect(_unless_ranked_wait.bind(_on_puzzle_requested))
-	home_screen.solo_requested.connect(_unless_ranked_wait.bind(_on_solo_requested))
-	home_screen.weekly_solo_requested.connect(_unless_ranked_wait.bind(_on_weekly_solo_requested))
+	home_screen.battle_requested.connect(func() -> void: _show_choice(battle_choice))
+	home_screen.solo_requested.connect(func() -> void: _show_choice(solo_choice))
+	home_screen.day_changed.connect(_on_day_changed)
 	home_screen.deck_list_requested.connect(_on_deck_list_requested)
 	home_screen.hourglass_list_requested.connect(_on_hourglass_list_requested)
 	home_screen.spotlight_requested.connect(_on_spotlight_requested)
@@ -243,10 +275,8 @@ func _ready() -> void:
 	home_screen.rules_requested.connect(_on_rules_requested)
 	home_screen.screen_guide_requested.connect(_on_screen_guide_requested)
 	home_screen.keyword_dict_requested.connect(func() -> void: _show_only(keyword_dict_screen))
-	home_screen.cpu_match_requested.connect(_unless_ranked_wait.bind(_on_cpu_match_deck_requested))
-	home_screen.ranked_match_deck_requested.connect(_on_ranked_match_deck_requested)
-	home_screen.room_match_requested.connect(_unless_ranked_wait.bind(_on_room_match_requested))
 	NetSession.ensure_ready(self)
+	home_screen.look_up_today()
 	# 攻略サイトから開いた再生は来訪として数えない(GameDesign.md 22章の通過数は遊びに来た人のため)。
 	if not ReplayLaunch.requested():
 		FunnelService.on_launch()
@@ -310,29 +340,35 @@ func _unhandled_input(event: InputEvent) -> void:
 	_active_screen.emit_signal("back_pressed")
 
 
-## タイトル画面を押されたときの遷移。ロゴの演出 → 砂が画面を覆う → 画面を差し替える →
-## 砂が下へ抜ける、の順で進める。砂が覆いきっている間に差し替えるため、
-## 通常のクロスフェード(_show_only)は砂の下で起きて見えない。
+## タイトルを押された。砂時計が返事をしてから、地形がホームの位置へ動く。
 ## ホームを一度も開いていない人は、ホームを経ずに誘導対局へ直行する(GameDesign.md 18章)。
 func _on_title_start_requested() -> void:
 	var first_visit := not UiState.has_seen_home()
 	if first_visit:
 		FunnelService.reach(FunnelService.TUTORIAL_START)
 		UiState.mark_first_play_date(DailyMissionService.today())
+	if _warm != Warm.WARM:
+		_start_waiting = true
+		_show_warm_ratio(_backstage.ratio)
+		await warm_up()
+		_start_waiting = false
+		title_screen.show_loading(1.0)
 	await title_screen.play_launch()
-	await _sand_transition.cover()
-	await warm_up()
 	if first_visit:
 		_match_screen().start_tutorial_match()
 		_match_return_screen = home_screen
 		_show_only(_match_screen())
 	else:
 		_show_only(home_screen)
-	await _sand_transition.reveal()
+
+
+func _show_warm_ratio(ratio: float) -> void:
+	if _start_waiting:
+		title_screen.show_loading(minf(ratio, WARM_RATIO_MAX))
 
 
 ## タイトルを押した後に止まらないよう、対局画面の生成・場の砂時計のガラスのコンパイル・ホームの初回描画をタイトルの裏で先に済ませる。
-## `Boot` が引き渡した直後に呼ぶ。済む前に押されたときは、砂が覆いきった時点で終わりを待つ。
+## `Boot` が引き渡した直後に呼ぶ。済む前に押されたときは、読み込み中の表示のまま終わりを待つ。
 func warm_up() -> void:
 	if _warm == Warm.WARM:
 		return
@@ -340,67 +376,30 @@ func warm_up() -> void:
 		await warmed
 		return
 	_warm = Warm.WARMING
-	await _compile_match_scripts()
+	await _backstage.compile(LOAD_ORDER.MATCH_PATHS)
 	_match_screen()
 	# 器と札の面のシェーダーは初回のコンパイルが重い(Web版で合わせて1秒あまり)。対局の最中に止めないよう、ここで済ませる。
 	await CardFaceArt.warm()
 	await SandFigure.warm()
 	# 不透明なタイトルが前にあるため、ホームを出しても映らない。止めたまま描かせるだけ。
-	var home_was_visible := home_screen.visible
-	home_screen.visible = true
-	for i in WARM_DRAW_FRAMES:
-		await get_tree().process_frame
-	if _active_screen != home_screen:
-		home_screen.visible = home_was_visible
+	await _backstage.draw(home_screen, _is_active)
 	# カードを並べる重い画面は、初めて開いたコマで札の飾り・文字を一度に描いて止まる。ここで2回描いておき、
 	# 形の控え(`ShapeCache` は2回目に控える)と文字の下ごしらえを済ませる。
 	# 画面を作る(初めて触れたとき)・開く・描くは、それぞれ別のコマに分ける。
 	var editor := card_deck_editor_screen
 	await get_tree().process_frame
 	editor.open(-1)
-	await _draw_behind_title(editor)
+	await _backstage.draw(editor, _is_active)
 	var almanac := card_list_screen
 	await get_tree().process_frame
 	almanac.open()
-	await _draw_behind_title(almanac)
+	await _backstage.draw(almanac, _is_active)
 	_warm = Warm.WARM
 	warmed.emit()
 
 
-## 対局画面まわりのスクリプトを、参照される側から1コマ `WARM_COMPILE_BUDGET_MSEC` ずつ読む。
-## 部品は `CardMatchScreen` を型で持たないため、1本ずつ別のコマでコンパイルできる。
-func _compile_match_scripts() -> void:
-	var paths: Array[String] = LOAD_ORDER.MATCH_PATHS
-	# 読んだものを持っておく(誰も参照していないスクリプトは手放すとキャッシュから消える)。
-	var loaded: Array[Resource] = []
-	var next := 0
-	while next < paths.size():
-		var started := Time.get_ticks_msec()
-		while next < paths.size() and Time.get_ticks_msec() - started < WARM_COMPILE_BUDGET_MSEC:
-			loaded.append(load(paths[next]))
-			next += 1
-		await get_tree().process_frame
-	_match_screen_scripts = loaded
-
-
-## 不透明なタイトルの裏で画面を `WARM_REDRAWS` 回描かせる(映らない)。
-func _draw_behind_title(screen: Control) -> void:
-	var was_visible := screen.visible
-	screen.visible = true
-	for i in WARM_REDRAWS:
-		_redraw_tree(screen)
-		# 描いたコマを越えるまで待つ(ヘッドレスでは `frame_post_draw` が来ないため process_frame で数える)。
-		await get_tree().process_frame
-		await get_tree().process_frame
-	if _active_screen != screen:
-		screen.visible = was_visible
-
-
-func _redraw_tree(node: Node) -> void:
-	if node is CanvasItem:
-		(node as CanvasItem).queue_redraw()
-	for child in node.get_children():
-		_redraw_tree(child)
+func _is_active(screen: Control) -> bool:
+	return _active_screen == screen
 
 
 func _on_match_back() -> void:
@@ -412,7 +411,7 @@ func _on_match_back() -> void:
 	_show_only(_match_return_screen, true)
 	home_screen.refresh_account()
 	# 対局は待機状態(ボタンの無効化)を残したまま始まるため、戻った時点で解く。
-	home_screen.reset_battle_tab()
+	home_screen.reset_entries()
 	if _card_room_screen != null:
 		_card_room_screen.reset_after_match()
 	# 待っている間のCPU戦から戻ったときだけ、キューを残して待機を続ける(GameDesign.md 11章)。
@@ -437,7 +436,7 @@ func _on_matchmaking_requested() -> void:
 func _on_tutorial_expedition_requested() -> void:
 	_match_screen().abandon_match()
 	UiState.mark_home_seen()
-	home_screen.reset_battle_tab()
+	home_screen.reset_entries()
 	_match_return_screen = home_screen
 	solo_map_screen.open_in(false)
 	_show_only(solo_map_screen)
@@ -447,7 +446,7 @@ func _on_tutorial_expedition_requested() -> void:
 func _on_match_rules_requested() -> void:
 	_match_screen().abandon_match()
 	_match_return_screen = home_screen
-	home_screen.reset_battle_tab()
+	home_screen.reset_entries()
 	if waiting_cpu.finish() == card_ranked_match_screen:
 		card_ranked_match_screen.resume_waiting()
 	else:
@@ -486,7 +485,7 @@ func _request_battle(start: Callable) -> void:
 		start.call()
 		return
 	_pending_battle = start
-	_deck_pick_return = home_screen
+	_deck_pick_return = _hub
 	card_deck_list_screen.open_pick()
 	_show_only(card_deck_list_screen)
 
@@ -564,7 +563,7 @@ func _on_deck_picked(index: int) -> void:
 	_pending_battle = Callable()
 	var back_to: Control = _deck_pick_return if _deck_pick_return != null else home_screen
 	_deck_pick_return = home_screen
-	# オンラインは待機の文言をバトルタブへ出すため、先に戻り先の画面へ戻してから始める。
+	# 思考レベルのモーダルなどは戻り先の画面に重ねるため、先に戻してから始める。
 	_show_only(back_to)
 	if start.is_valid():
 		start.call()
@@ -754,7 +753,7 @@ func _on_online_resume_requested(record: Dictionary) -> void:
 	_match_return_screen = home_screen
 	_show_only(_match_screen())
 	await _match_screen().resume_online_match(NetSession.client, record)
-	home_screen.battle_tab.refresh()
+	home_screen.refresh_entries()
 
 
 ## 対局画面から戻るときは、必ずポーリングを止めてから離れる(Architecture.md 6.1節)。
@@ -828,13 +827,37 @@ func _add_screen(screen: Control) -> Control:
 
 
 func _show_home_back() -> void:
+	home_screen.refresh_entries()
 	_show_only(home_screen, true)
 
 
-## ソロモードの一覧から戻る。今日の1問・遠征の進み具合を、ホームの「ソロモード」の札へ映す。
-func _show_home_refreshing_battle() -> void:
-	home_screen.refresh_battle_tab()
-	_show_only(home_screen, true)
+## 入ってきた入口の画面へ戻る。遠征の進み具合・今日の1問の結果も、ここで読み直して映す。
+func _show_hub_back() -> void:
+	if _hub == home_screen:
+		_show_home_back()
+	else:
+		_show_choice(_hub as ChoiceScreen, true)
+
+
+func _show_choice(choice: ChoiceScreen, going_back := false) -> void:
+	choice.open()
+	_show_only(choice, going_back)
+	choice.opened()
+
+
+## 今日のカードが読めた。対局の途中で色が替わらないよう、地形の画面を出しているときだけ替える。
+func _on_day_changed(art_key: String) -> void:
+	_new_day = art_key
+	var screen := _active_screen as SandScreen
+	if screen != null:
+		_take_new_day()
+		screen.change_day()
+
+
+func _take_new_day() -> void:
+	if not _new_day.is_empty():
+		SandPalette.set_today(_new_day)
+		_new_day = ""
 
 
 func _make_transition_blocker() -> ColorRect:
@@ -847,10 +870,9 @@ func _make_transition_blocker() -> ColorRect:
 	return blocker
 
 
-## 表示中の画面を screen へクロスフェードで切り替える。連打などで遷移中に
-## 別の遷移が始まっても破綻しないよう、進行中のTweenをkillしてから作り直す。
-## going_back が真なら、フェードへ重ねる横移動の向きを戻る側にする
-## (GameDesign.md 9章「次の画面がわずかに右から滑り込み、戻るときは左へ抜ける」)。
+## 表示中の画面を screen へ切り替える(GameDesign.md 9章「画面の移り変わり」)。地形の画面どうしは地形が動いて
+## つながり、そうでない画面が混ざるときはクロスフェードにする。遷移中に別の遷移が始まっても破綻しないよう、
+## 進行中のTweenをkillしてから作り直す。
 func _show_only(screen: Control, going_back: bool = false) -> void:
 	if screen == _active_screen:
 		return
@@ -869,6 +891,8 @@ func _show_only(screen: Control, going_back: bool = false) -> void:
 		# 誘導対局を飛ばして初めてホームへ来た人にだけ、すなえるが練習の入口を示す(GameDesign.md 18章)。
 		if first_home and not UiState.has_done_tutorial():
 			home_screen.offer_sunaeru_hint()
+	if screen == home_screen or screen is ChoiceScreen:
+		_hub = screen
 
 	for s in _screens:
 		if s != previous and s != screen:
@@ -877,23 +901,37 @@ func _show_only(screen: Control, going_back: bool = false) -> void:
 			_set_screen_running(s, false)
 
 	_set_screen_running(screen, true)
-	if not screen.visible:
-		screen.modulate.a = 0.0
-	screen.visible = true
-	_transition_blocker.visible = true
-
 	_fade_tween = create_tween()
-	_fade_tween.set_parallel(true)
-	_fade_tween.tween_property(screen, "modulate:a", 1.0, SCREEN_FADE_DURATION)
-	if previous != null:
-		_fade_tween.tween_property(previous, "modulate:a", 0.0, SCREEN_FADE_DURATION)
-	ScreenTransitionFx.apply(_fade_tween, screen, previous, going_back, SCREEN_FADE_DURATION)
+	var land := screen as SandScreen
+	if land != null:
+		_take_new_day()
+	if land != null and previous is SandScreen:
+		_transition_blocker.visible = false
+		(previous as SandScreen).hand_over(land, -1 if going_back else 1, _fade_tween)
+	else:
+		_cross_fade(screen, previous, going_back)
 	_fade_tween.finished.connect(_on_transition_finished.bind(screen, previous))
 
 	# BGMの切り替えは画面遷移のハブであるここ1箇所で行い、画面ごとに書き散らさない
 	# (Architecture.md 9章)。対局が終わって結果パネルが出ている間は対局画面が止める。
 	MusicPlayer.play(_track_for(screen))
 	_refresh_wait_banner()
+	if screen == home_screen:
+		home_screen.opened()
+
+
+func _cross_fade(screen: Control, previous: Control, going_back: bool) -> void:
+	if screen is SandScreen:
+		(screen as SandScreen).settle()
+	if not screen.visible:
+		screen.modulate.a = 0.0
+	screen.visible = true
+	_transition_blocker.visible = true
+	_fade_tween.set_parallel(true)
+	_fade_tween.tween_property(screen, "modulate:a", 1.0, SCREEN_FADE_DURATION)
+	if previous != null:
+		_fade_tween.tween_property(previous, "modulate:a", 0.0, SCREEN_FADE_DURATION)
+	ScreenTransitionFx.apply(_fade_tween, screen, previous, going_back, SCREEN_FADE_DURATION)
 
 
 ## 画面はすべて木に残したまま出し入れするため、隠した画面は丸ごと止める。止めないと見えない画面の

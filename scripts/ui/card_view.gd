@@ -646,23 +646,18 @@ func _fit_art(texture: Texture2D, box: Rect2) -> Rect2:
 func shown_pixels(length: float) -> float:
 	var largest := HAND_HOVER_SCALE if hover_zoom else swell
 	if largest <= 0.0:
-		return length * get_global_transform().get_scale().x * screen_scale()
+		return length * get_global_transform().get_scale().x * ScreenOrientation.pixel_scale()
 	var outside := get_parent() as CanvasItem
 	var around := outside.get_global_transform().get_scale().x if outside != null else 1.0
-	return length * around * base_scale * largest * screen_scale()
-
-
-## 基準解像度の1が、画面で何画素か。
-static func screen_scale() -> float:
-	return (Engine.get_main_loop() as SceneTree).root.get_final_transform().get_scale().x
+	return length * around * base_scale * largest * ScreenOrientation.pixel_scale()
 
 
 static func board_art_pixels() -> float:
-	return BOARD_ART_SIDE * screen_scale()
+	return BOARD_ART_SIDE * ScreenOrientation.pixel_scale()
 
 
 static func hand_pixels() -> float:
-	return HAND_SIZE_PX.x * HAND_HOVER_SCALE * screen_scale()
+	return HAND_SIZE_PX.x * HAND_HOVER_SCALE * ScreenOrientation.pixel_scale()
 
 
 ## 器の1枚絵。演出の写し(溜めの影など)に使う。

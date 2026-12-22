@@ -11,6 +11,7 @@ const KEY_HOME_SEEN := "home_seen"
 const KEY_TUTORIAL_DONE := "tutorial_done"
 const KEY_DECK_AS_LIST := "deck_as_list"
 const KEY_FIRST_PLAY_DATE := "first_play_date"
+const KEY_SPOTLIGHT := "spotlight"
 
 static var _save_path := SAVE_PATH
 static var _loaded := false
@@ -71,6 +72,22 @@ static func set_deck_as_list(value: bool) -> void:
 	if bool(_state.get(KEY_DECK_AS_LIST, false)) == value:
 		return
 	_state[KEY_DECK_AS_LIST] = value
+	_save()
+
+
+## 最後に読めたカードスポットライト(`{"day", "art_key"}`。`SpotlightMemory`)。
+static func spotlight() -> Dictionary:
+	_ensure_loaded()
+	var kept: Variant = _state.get(KEY_SPOTLIGHT, {})
+	return kept if kept is Dictionary else {}
+
+
+static func set_spotlight(day: String, art_key: String) -> void:
+	_ensure_loaded()
+	var next := {"day": day, "art_key": art_key}
+	if spotlight() == next:
+		return
+	_state[KEY_SPOTLIGHT] = next
 	_save()
 
 

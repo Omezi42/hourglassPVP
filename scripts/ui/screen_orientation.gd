@@ -29,6 +29,11 @@ static func base_size() -> Vector2i:
 	return PORTRAIT_SIZE if is_portrait() else LANDSCAPE_SIZE
 
 
+## 基準解像度の1が、画面で何画素か。
+static func pixel_scale() -> float:
+	return (Engine.get_main_loop() as SceneTree).root.get_final_transform().get_scale().x
+
+
 ## テストとモックから縦の配置を確かめるためだけに使う(`ENABLED` によらず縦にする)。
 static func force_portrait_for_test(on: bool = true) -> void:
 	_forced = on

@@ -1,0 +1,55 @@
+class_name SandLand
+extends RefCounted
+## 全画面でひと続きの地形(GameDesign.md 9章「画面の移り変わり」/ Architecture.md 10.24節)。staticのみ。
+##
+## 地形の絵は1組だけ描き、`SandView` を持つ画面が同じ絵を貼る。画面が替わっても地形はつながったまま動き、
+## 画面の数だけ絵を持たずに済む。対局の画面と結果は、この上へ重なるため自分の `SandScene` を持つ。
+
+const POSE_PATH := "res://resources/sand_poses/%s.tres"
+const PORTRAIT := "_portrait"
+const TRAVEL_SECONDS := 0.3
+
+static var _scene: SandScene
+static var _here := ""
+
+
+static func scene() -> SandScene:
+	if not is_instance_valid(_scene):
+		_scene = SandScene.new()
+		_scene.unseen = true
+		_scene.visible = false
+		_here = ""
+		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_scene)
+	return _scene
+
+
+## いまの地形を動かさずに `name` の姿にする。
+static func settle(name: String) -> void:
+	_here = name
+	scene().show_pose(_pose(name), SandPalette.today(), _area())
+
+
+## `name` の姿へ動く。`way` は 1 で進む、-1 で戻る、0 でその場のまま(色だけが替わるとき)。
+static func travel(name: String, way: int) -> void:
+	_here = name
+	scene().travel(_pose(name), SandPalette.today(), _area(), way, TRAVEL_SECONDS)
+
+
+## いま地形を使っている画面。
+static func here() -> String:
+	return _here
+
+
+## `name` の姿の、いちばん手前の砂(足元へ砂を寄せる物が使う)。
+static func ground_of(name: String) -> SandGround:
+	var pose := _pose(name)
+	var front: SandFront = pose.fronts.back()
+	return SandGround.of(front, SandPalette.today(), _area().y, pose.pattern_scale)
+
+
+static func _pose(name: String) -> SandPose:
+	return load(POSE_PATH % (name + (PORTRAIT if ScreenOrientation.is_portrait() else "")))
+
+
+static func _area() -> Vector2:
+	return Vector2(ScreenOrientation.base_size())

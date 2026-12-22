@@ -53,6 +53,9 @@ func _shoot(spec: String, portrait: bool, out_dir: String) -> void:
 	_stage.add_child(screen)
 	if screen.has_method("apply_orientation"):
 		screen.call("apply_orientation", portrait)
+	if screen is SandScreen:
+		screen.visible = true
+		(screen as SandScreen).settle()
 	for method in OPEN_METHODS:
 		if screen.has_method(method):
 			screen.call(method)

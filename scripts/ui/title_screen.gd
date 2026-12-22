@@ -1,112 +1,96 @@
 class_name TitleScreen
-extends Control
-## 起動して最初に出るタイトル画面(GameDesign.md 9章)。
-## 画面のどこかを押すとホーム画面へ移る。移るときの演出はMainのSandTransitionが担う。
+extends SandScreen
+## 起動して最初に出るタイトル画面(GameDesign.md 9章)。日の前に今日の砂時計が立ち、題字が砂に埋もれている。
+## 画面のどこかを押すとホームへ移る。
 ##
-## ロゴと背景は画像アセットを優先し、未配置ならコード描画(TitleLogo)と
-## ホーム画面の背景で代替する。画像の生成はユーザーの手作業で行う運用のため、
-## 画像が無い状態でも画面が成立している必要がある。
+## `Boot` がほかの画面より先に読むため、**カードの定義や対局の部品へつながる型を書かない**
+## (起動で最初の1枚が出るまでの時間が延びる。Architecture.md 4.0.6節)。
 
 signal start_requested
 ## 右下の「アカウント」を押した(GameDesign.md 14章)。開始とは別の導線。
 signal account_requested
 
-## ロゴ画像を置く場所。ここにファイルがあれば、コード描画の代わりにこれを表示する。
-const LOGO_PATH := "res://assets/title/logo.png"
-## タイトル専用の背景。無ければホーム画面のものを流用する。
-const BACKGROUND_PATH := "res://assets/backgrounds/processed/title/background.png"
-const FALLBACK_BACKGROUND_PATH := "res://assets/backgrounds/processed/home/background.png"
-
-## 起動直後にロゴが浮かび上がるまで。厳かに見せたいので、他のUIのフェード(0.18秒)より長い。
-const INTRO_DURATION := 1.1
-const INTRO_RISE := 26.0
-## ロゴがゆっくり上下する幅と周期。静止画に見えないようにするためだけの微動。
-const FLOAT_AMPLITUDE := 7.0
-const FLOAT_PERIOD := 4.6
-## 「クリックしてはじめる」の明滅。
-const BLINK_PERIOD := 1.6
-const BLINK_MIN_ALPHA := 0.28
-
-## 押された瞬間の演出。ロゴが一瞬伸び上がって光る。
-const LAUNCH_DURATION := 0.42
-const LAUNCH_SCALE := 1.06
-## 読み込みを終える前に押されたときの文言(GameDesign.md 9章「タイトル」)。
-## 開始の文言の縁取り(背景の絵の上でも読めるように夜の藍で縁取る)。
-const START_OUTLINE_SIZE := 8
+const START_TEXT := "画面を押してはじめる"
 const LOADING_TEXT := "読み込み中… %d%%"
+## 起動直後に、器と題字が砂の上へ現れるまで。
+const INTRO_SECONDS := 0.9
+const INTRO_RISE := 18.0
+## シェーダーの準備で止まるコマを、現れる前に済ませる(この濃さなら見えないが、描かれはする)。
+const INTRO_UNSEEN := 0.012
+const INTRO_WAIT_FRAMES := 2
+const BLINK_PERIOD := 2.4
+const BLINK_MIN_ALPHA := 0.45
+## 押した返事。砂時計がくるりと回る。
+const LAUNCH_SECONDS := 0.34
+const LABEL_LEAVE := 0.12
 
-## 縦画面(GameDesign.md 9章「縦画面」)。ロゴは同じ大きさのまま画面の中央へ寄せ、
-## 開始の文言とアカウントの入口は指で読める・押せる大きさにする。
-const PORTRAIT_LOGO_CENTER := Vector2(360, 470)
-const PORTRAIT_START_TOP := 860.0
-const PORTRAIT_START_HEIGHT := 56.0
-const PORTRAIT_START_FONT := UiPalette.T_TITLE
-const PORTRAIT_ACCOUNT_SIZE := Vector2(260, 80)
-const PORTRAIT_ACCOUNT_FONT := UiPalette.T_HEAD
-const PORTRAIT_MARGIN := 24.0
+const TITLE := "砂時計アリーナ"
+const PORTRAIT_TITLES: Array[String] = ["砂時計", "アリーナ"]
+const EDGE := 0.14
+## 題字を置く点(足元の線の中央)と大きさ。
+const TITLE_AT := Vector3(640.0, 566.0, 158.0)
+const PORTRAIT_TITLE_AT: Array[Vector3] = [
+	Vector3(360.0, 860.0, 200.0), Vector3(360.0, 1034.0, 158.0)
+]
+## 砂時計の足元と高さ。
+const GLASS_AT := Vector3(640.0, 541.0, 452.0)
+const PORTRAIT_GLASS_AT := Vector3(360.0, 761.0, 560.0)
+const START_AT := Vector2(640.0, 648.0)
+const START_FONT := 22
+const PORTRAIT_START_AT := Vector2(360.0, 1140.0)
+const PORTRAIT_START_FONT := 30
+const ACCOUNT_AT := Vector2(1224.0, 690.0)
+const ACCOUNT_FONT := 18
+const PORTRAIT_ACCOUNT_AT := Vector2(684.0, 1240.0)
+const PORTRAIT_ACCOUNT_FONT := 26
+
+var start_label := Label.new()
+var account_button := SandWord.make("アカウント", SandWord.On.SAND)
 
 var _started := false
-var _float_time := 0.0
-var _logo_rest_y := 0.0
-var _start_text := ""
-## 横の配置(`.tscn` の値)。縦から戻すときに使う。
-var _landscape_logo := Vector2.ZERO
-var _landscape_start := Rect2()
-var _landscape_start_font := 0
-var _landscape_account := Rect2()
-var _landscape_account_font := 0
+var _time := 0.0
+var _glass := TodayGlass.new()
+var _letters := Control.new()
 
-@onready var background: TextureRect = $Background
-@onready var logo_holder: Control = $LogoHolder
-@onready var logo_image: TextureRect = $LogoHolder/LogoImage
-@onready var logo_drawn: TitleLogo = $LogoHolder/LogoDrawn
-@onready var start_label: Label = $StartLabel
-@onready var account_button: Button = $AccountButton
+
+func _init() -> void:
+	super("title")
+	_letters.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_letters.draw.connect(_draw_letters)
+	middle.add_child(_glass)
+	middle.add_child(_letters)
+	start_label.text = START_TEXT
+	start_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	start_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 明るい砂の上の濃い字なので、テーマの縁取りと影を外す(にじんで二重に見える)。
+	start_label.add_theme_constant_override("outline_size", 0)
+	start_label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	face.add_child(start_label)
+	face.add_child(account_button)
+	account_button.pressed.connect(func() -> void: account_requested.emit())
+	var known := SpotlightMemory.recall()
+	if not known.is_empty():
+		SandPalette.set_today(known)
 
 
 func _ready() -> void:
-	start_label.add_theme_color_override("font_color", UiPalette.IVORY)
-	start_label.add_theme_color_override("font_outline_color", UiPalette.INK_900)
-	start_label.add_theme_constant_override("outline_size", START_OUTLINE_SIZE)
-	start_label.add_theme_font_size_override("font_size", UiPalette.T_HEAD)
-	CodedButton.apply_styles(account_button, CodedButton.WIDE_GROUP)
-	account_button.add_theme_font_size_override("font_size", UiPalette.T_LEAD)
-	background.texture = _load_texture(BACKGROUND_PATH, FALLBACK_BACKGROUND_PATH)
-	var logo := _load_texture(LOGO_PATH, "")
-	logo_image.texture = logo
-	logo_image.visible = logo != null
-	logo_drawn.visible = logo == null
-	_logo_rest_y = logo_holder.position.y
-	_landscape_logo = logo_holder.position
-	_landscape_start = Rect2(start_label.position, start_label.size)
-	_landscape_start_font = start_label.get_theme_font_size("font_size")
-	_landscape_account = Rect2(
-		account_button.offset_left,
-		account_button.offset_top,
-		account_button.offset_right,
-		account_button.offset_bottom
-	)
-	_landscape_account_font = account_button.get_theme_font_size("font_size")
-	logo_holder.pivot_offset = logo_holder.size * 0.5
-	account_button.pressed.connect(func() -> void: account_requested.emit())
+	apply_orientation(ScreenOrientation.is_portrait())
+	settle()
 	_play_intro()
 
 
 func _process(delta: float) -> void:
-	_float_time += delta
-	if not _started:
-		logo_holder.position.y = (
-			_logo_rest_y + sin(_float_time * TAU / FLOAT_PERIOD) * FLOAT_AMPLITUDE
-		)
-	var blink := absf(sin(_float_time * PI / BLINK_PERIOD))
-	start_label.modulate.a = lerpf(BLINK_MIN_ALPHA, 1.0, blink)
+	if _started:
+		return
+	_time += delta
+	var beat := (cos(_time * TAU / BLINK_PERIOD) + 1.0) * 0.5
+	start_label.modulate.a = lerpf(BLINK_MIN_ALPHA, 1.0, beat)
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
-		var button := event as InputEventMouseButton
-		if button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
-			_begin_start()
+	var mouse := event as InputEventMouseButton
+	if mouse != null and mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
+		_begin_start()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -116,95 +100,83 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_begin_start()
 
 
-## 縦横が変わったときに `Main` から呼ばれる(Architecture.md 4.7節)。
-func apply_orientation(portrait: bool) -> void:
-	if not portrait:
-		logo_holder.position = _landscape_logo
-		start_label.position = _landscape_start.position
-		start_label.size = _landscape_start.size
-		start_label.add_theme_font_size_override("font_size", _landscape_start_font)
-		_set_account_offsets(_landscape_account)
-		account_button.add_theme_font_size_override("font_size", _landscape_account_font)
-	else:
-		logo_holder.position = PORTRAIT_LOGO_CENTER - logo_holder.size * 0.5
-		var width := float(ScreenOrientation.PORTRAIT_SIZE.x)
-		start_label.position = Vector2(0.0, PORTRAIT_START_TOP)
-		start_label.size = Vector2(width, PORTRAIT_START_HEIGHT)
-		start_label.add_theme_font_size_override("font_size", PORTRAIT_START_FONT)
-		var margin := Vector2.ONE * PORTRAIT_MARGIN
-		var end := -margin
-		_set_account_offsets(Rect2(end - PORTRAIT_ACCOUNT_SIZE, end))
-		account_button.add_theme_font_size_override("font_size", PORTRAIT_ACCOUNT_FONT)
-	_logo_rest_y = logo_holder.position.y
-
-
-## 右下に固定した入口の位置(`Rect2` の position を左上、size を右下の offset として使う)。
-func _set_account_offsets(offsets: Rect2) -> void:
-	account_button.offset_left = offsets.position.x
-	account_button.offset_top = offsets.position.y
-	account_button.offset_right = offsets.size.x
-	account_button.offset_bottom = offsets.size.y
-
-
-## 押された瞬間の演出。Mainはこれを待ってから砂のトランジションへ入る。
+## 押された返事。`Main` はこれを待ってからホームへ移る。
 func play_launch() -> void:
+	_glass.turn_over(LAUNCH_SECONDS)
 	var tween := create_tween()
-	tween.set_parallel(true)
-	(
-		tween
-		. tween_property(logo_holder, "scale", Vector2.ONE * LAUNCH_SCALE, LAUNCH_DURATION)
-		. set_trans(Tween.TRANS_BACK)
-		. set_ease(Tween.EASE_OUT)
-	)
-	tween.tween_property(
-		logo_holder, "modulate", Color(1.35, 1.28, 1.1, 1.0), LAUNCH_DURATION * 0.6
-	)
-	tween.tween_property(start_label, "modulate:a", 0.0, LAUNCH_DURATION * 0.5)
+	tween.tween_property(start_label, "modulate:a", 0.0, LABEL_LEAVE)
+	tween.tween_interval(LAUNCH_SECONDS - LABEL_LEAVE)
 	await tween.finished
 
 
 ## 読み込みを終える前に押された間、開始の文言を進み具合に替える。1で元の文言へ戻す。
 func show_loading(ratio: float) -> void:
-	if _start_text.is_empty():
-		_start_text = start_label.text
-	start_label.text = LOADING_TEXT % int(ratio * 100.0) if ratio < 1.0 else _start_text
+	start_label.text = LOADING_TEXT % int(ratio * 100.0) if ratio < 1.0 else START_TEXT
 
 
-## タイトルへ戻ってきた場合(将来ホームから戻す導線を足した場合)に備え、押せる状態へ戻す。
+## 押せる状態へ戻す。
 func reset() -> void:
 	_started = false
-	logo_holder.scale = Vector2.ONE
-	logo_holder.modulate = Color.WHITE
-	logo_holder.position.y = _logo_rest_y
-	start_label.modulate.a = 1.0
+	_time = 0.0
 
 
 func _begin_start() -> void:
 	if _started:
 		return
 	_started = true
+	start_label.modulate.a = 1.0
 	SoundBank.play(SoundBank.Sfx.BUTTON)
 	start_requested.emit()
 
 
 func _play_intro() -> void:
-	logo_holder.modulate.a = 0.0
-	logo_holder.position.y = _logo_rest_y + INTRO_RISE
-	start_label.modulate.a = 0.0
+	fade(INTRO_UNSEEN)
+	for i in INTRO_WAIT_FRAMES:
+		await get_tree().process_frame
 	var tween := create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(logo_holder, "modulate:a", 1.0, INTRO_DURATION)
+	tween.tween_method(fade, INTRO_UNSEEN, 1.0, INTRO_SECONDS)
 	(
 		tween
-		. tween_property(logo_holder, "position:y", _logo_rest_y, INTRO_DURATION)
+		. tween_property(middle, "position:y", 0.0, INTRO_SECONDS)
+		. from(INTRO_RISE)
 		. set_trans(Tween.TRANS_CUBIC)
 		. set_ease(Tween.EASE_OUT)
 	)
 
 
-func _load_texture(path: String, fallback: String) -> Texture2D:
-	if ResourceLoader.exists(path):
-		return load(path) as Texture2D
-	if fallback != "" and ResourceLoader.exists(fallback):
-		return load(fallback) as Texture2D
-	return null
+func _compose() -> void:
+	var glass := PORTRAIT_GLASS_AT if portrait else GLASS_AT
+	_glass.stand(Vector2(glass.x, glass.y), glass.z)
+	_letters.queue_redraw()
+	var px := PORTRAIT_START_FONT if portrait else START_FONT
+	start_label.add_theme_font_size_override("font_size", px)
+	start_label.add_theme_color_override("font_color", SandPalette.today().ink)
+	var at := PORTRAIT_START_AT if portrait else START_AT
+	start_label.size = Vector2(at.x * 2.0, px * 2.0)
+	start_label.position = Vector2(0.0, at.y - px * 1.4)
+	account_button.place(
+		PORTRAIT_ACCOUNT_AT if portrait else ACCOUNT_AT,
+		PORTRAIT_ACCOUNT_FONT if portrait else ACCOUNT_FONT,
+		HORIZONTAL_ALIGNMENT_RIGHT
+	)
+
+
+func _draw_letters() -> void:
+	if not portrait:
+		_draw_word(TITLE, TITLE_AT)
+		return
+	for i in PORTRAIT_TITLES.size():
+		_draw_word(PORTRAIT_TITLES[i], PORTRAIT_TITLE_AT[i])
+
+
+## 象牙色の字に、夜の色の縁。`at` は足元の線の中央と、字の大きさ。
+func _draw_word(text: String, at: Vector3) -> void:
+	var palette := SandPalette.today()
+	var font := SandText.title_font(text)
+	var px := int(at.z)
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var pen := Vector2(at.x - width * 0.5, at.y)
+	var side := HORIZONTAL_ALIGNMENT_LEFT
+	_letters.draw_string_outline(font, pen, text, side, -1, px, int(px * EDGE), palette.plate_low)
+	_letters.draw_string(font, pen, text, side, -1, px, palette.text)

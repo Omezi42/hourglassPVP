@@ -8,6 +8,11 @@ static var _signed_in := false
 static var _signing_in := false
 
 
+## いまの持ち主のuid。まだ分からないあいだは空(手元の記録は空のuidで引ける)。
+static func uid() -> String:
+	return auth.uid if client != null and auth != null else ""
+
+
 static func ensure_ready(parent: Node) -> void:
 	if auth != null:
 		return

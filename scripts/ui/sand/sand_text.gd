@@ -1,0 +1,139 @@
+class_name SandText
+extends RefCounted
+## 空・板・砂へ直に書く字(Architecture.md 10.24節)。`_draw()` の中から使う。`at` は足元の線の上の点。
+## 戻り値はどれも書いた幅。
+
+const MIN_PX := 12
+const CHEVRON_WIDTH := 0.3
+const CHEVRON_WIDTH_MIN := 2.0
+## 縦書きで、右上へ寄せて書く小さな仮名。
+const SMALL_KANA := "ァィゥェォッャュョヮぁぃぅぇぉっゃゅょゎ"
+const SMALL_KANA_SHIFT := Vector2(0.10, -0.10)
+## 副題の中の区切り。
+const DOT := " ・ "
+## 縦書きで、横倒しにする記号。
+const LYING_TURNED := "ー-〜"
+
+
+static func line(
+	item: CanvasItem,
+	text: String,
+	at: Vector2,
+	px: int,
+	color: Color,
+	align := HORIZONTAL_ALIGNMENT_LEFT,
+	room := INF
+) -> float:
+	var font := TextGlyphs.ui_font()
+	var fitted := fit(text, px, room)
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x
+	item.draw_string(
+		font, at - _shift(width, align), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted, color
+	)
+	return width
+
+
+## 見出しの明朝。
+static func title(
+	item: CanvasItem,
+	text: String,
+	at: Vector2,
+	px: int,
+	color: Color,
+	tracking := 0.0,
+	align := HORIZONTAL_ALIGNMENT_LEFT
+) -> float:
+	var font := title_font(text)
+	var width := title_width(text, px, tracking)
+	var pen := at - _shift(width, align)
+	for i in text.length():
+		var glyph := text[i]
+		item.draw_string(font, pen, glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+		pen.x += font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + tracking
+	return width
+
+
+static func title_font(text: String) -> Font:
+	return UiFonts.display_font_for(text, TextGlyphs.ui_font())
+
+
+static func title_width(text: String, px: int, tracking := 0.0) -> float:
+	var font := title_font(text)
+	var width := tracking * maxi(text.length() - 1, 0)
+	for i in text.length():
+		width += font.get_string_size(text[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	return width
+
+
+static func width_of(text: String, px: int) -> float:
+	return TextGlyphs.ui_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+
+
+## 幅へ収まる字の大きさ。
+static func fit(text: String, px: int, room: float) -> int:
+	var width := width_of(text, px)
+	if width <= room:
+		return px
+	return maxi(floori(px * room / width), MIN_PX)
+
+
+## 区切り(空白・「・」)で折って、幅へ収まる行に分ける。区切りの無い長い語は折らない。
+static func lines(text: String, px: int, room: float) -> PackedStringArray:
+	var made := PackedStringArray()
+	var row := ""
+	for word in text.replace(DOT, " " + DOT.strip_edges() + " ").split(" ", false):
+		var joined := word if row.is_empty() else row + " " + word
+		if not row.is_empty() and width_of(joined, px) > room:
+			made.append(row.trim_suffix(" " + DOT.strip_edges()))
+			row = "" if word == DOT.strip_edges() else word
+		else:
+			row = joined
+	if not row.is_empty():
+		made.append(row)
+	return made
+
+
+## 縦書き。`at` は1字目の上端の中央。戻り値は書いた高さ。
+static func upright(
+	item: CanvasItem, text: String, at: Vector2, px: int, color: Color, tracking: float
+) -> float:
+	var font := TextGlyphs.ui_font()
+	var rise := (font.get_ascent(px) - font.get_descent(px)) * 0.5
+	var y := at.y
+	for i in text.length():
+		var glyph := text[i]
+		var width := font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		if glyph in LYING_TURNED:
+			item.draw_set_transform(Vector2(at.x, y + px * 0.5), PI * 0.5, Vector2(1.0, -1.0))
+			item.draw_string(
+				font, Vector2(-width * 0.5, rise), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color
+			)
+			item.draw_set_transform_matrix(Transform2D.IDENTITY)
+		else:
+			var nudge := SMALL_KANA_SHIFT * px if glyph in SMALL_KANA else Vector2.ZERO
+			var pen := Vector2(at.x - width * 0.5, y + px * 0.5 + rise) + nudge
+			item.draw_string(font, pen, glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+		y += px + tracking
+	return y - at.y - tracking
+
+
+## 「開く」「戻る」の印。`dir` は 1 で右、-1 で左を向く。
+static func chevron(item: CanvasItem, at: Vector2, half: float, color: Color, dir := 1.0) -> void:
+	var points := PackedVector2Array(
+		[
+			at + Vector2(-half * 0.5 * dir, -half),
+			at + Vector2(half * 0.5 * dir, 0.0),
+			at + Vector2(-half * 0.5 * dir, half),
+		]
+	)
+	var width := maxf(CHEVRON_WIDTH_MIN, half * CHEVRON_WIDTH)
+	ShapePaint.polyline(item.get_canvas_item(), points, color, width, true)
+
+
+static func _shift(width: float, align: HorizontalAlignment) -> Vector2:
+	match align:
+		HORIZONTAL_ALIGNMENT_CENTER:
+			return Vector2(width * 0.5, 0.0)
+		HORIZONTAL_ALIGNMENT_RIGHT:
+			return Vector2(width, 0.0)
+	return Vector2.ZERO

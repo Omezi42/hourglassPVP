@@ -17,7 +17,7 @@ const DECK_IDS := [
 
 var title_screen: TitleScreen
 var match_screen: CardMatchScreen
-var sand: SandTransition
+var sand: PvCurtain
 
 
 func _ready() -> void:
@@ -30,7 +30,7 @@ func _ready() -> void:
 	match_screen.anchor_bottom = 1.0
 	match_screen.visible = false
 	add_child(match_screen)
-	sand = SandTransition.new()
+	sand = PvCurtain.new()
 	add_child(sand)
 	call_deferred("_run")
 

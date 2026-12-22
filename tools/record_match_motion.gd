@@ -194,6 +194,8 @@ func _setup_match() -> void:
 	match_screen._outcome = QuietOutcome.new(match_screen)
 	match_screen._opening.stop()
 	_quietly(match_screen._on_mulligan_confirmed.bind([]))
+	# マリガンの場面を通らないので、隠れたままの扇をここで見せる。
+	match_screen._hand_layout.fade_fan(true, 0.0)
 	_dress_hand(HAND_IDS)
 	var my := match_screen.my_side
 	var foe := MatchState.other_side(my)

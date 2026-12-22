@@ -38,7 +38,8 @@ func _paint(layer: SandScene.Layer, tone: SandFront.Tone) -> void:
 	front.tone = tone
 	front.top = RIDGE * _scale
 	layer.cover(
-		Rect2(Vector2.ZERO, _tile), clampf(CardView.screen_scale(), 1.0, SandScene.MAX_SHARPNESS)
+		Rect2(Vector2.ZERO, _tile),
+		clampf(ScreenOrientation.pixel_scale(), 1.0, SandScene.MAX_SHARPNESS)
 	)
 	var values := SandScene.front_values(
 		front, SandPalette.today(), front.top + DEPTH * _scale, _scale

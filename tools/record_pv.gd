@@ -85,7 +85,7 @@ const CAPTION_SUB_FONT_SIZE := 20
 var title_screen: TitleScreen
 var match_screen: CardMatchScreen
 var list_screen: CardListScreen
-var sand: SandTransition
+var sand: PvCurtain
 var _caption: Label
 var _caption_sub: Label
 
@@ -108,7 +108,7 @@ func _ready() -> void:
 	list_screen.anchor_bottom = 1.0
 	list_screen.visible = false
 	host.add_child(list_screen)
-	sand = SandTransition.new()
+	sand = PvCurtain.new()
 	host.add_child(sand)
 	_build_captions()
 	call_deferred("_run")

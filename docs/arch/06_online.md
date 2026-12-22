@@ -97,7 +97,7 @@
 - **マッチ成立は1回のcommitで原子的に行う**。キュー/ルームのclaimと
   `matches/{id}`の`player_a`/`player_b`の書き込みを別々にすると、掴まれた側が
   `match_id`を見て`matches/{id}`を読んだときにまだ空という窓ができる。この窓に入ると
-  `BattleTab._on_matched()`の判定(`player_a == 自分のuid`なら先手)が両者ともfalseになり、
+  対局を始める側の判定(`player_a == 自分のuid`なら先手)が両者ともfalseになり、
   **双方が後手(side B)として`deck_b`を書き、互いに`deck_a`を待ち続けて対局が始まらない**。
   `MatchmakingQueue`は「相手のキュー更新 + 自分のキュー更新 + `matches/{id}`の作成
   (`exists:false`)」の3write、`RoomMatch`は「ルーム更新 + `matches/{id}`の作成」の2writeを
@@ -278,8 +278,8 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
 | `RoomSeat`(`scripts/ui/room_seat.gd`) | 部屋の中の1席。アイコン・称号・表示名・(自分の席なら)使用デッキを描く。空席は点線の枠・砂時計の印・巡回ドット付きの文言で描き、印の砂は子の `FallingSand` が毎コマ描く |
 | `FallingSand`(`scripts/ui/falling_sand.gd`) | 与えられた印の矩形へ砂の粒だけを毎コマ描く子ノード(描き方は `EmptyState.draw_falling_sand()` と共有)。席の枠を毎コマ描き直さないために分ける |
 
-**`RoomMatch` を持つのはこの画面**であり、`BattleTab` は参加・部屋作成の
-コードを持たない(ランクマッチも6.6節の専用画面へ入るため、`BattleTab` は入口だけを持つ)。
+**`RoomMatch` を持つのはこの画面**であり、選ぶ画面(`ChoiceScreen`)は入口だけを持つ
+(ランクマッチも6.6節の専用画面へ入る)。
 待機中の巡回ドット・キャンセル・失敗の文言は、6.6節の画面と同じ組み立てをこの画面が
 自前で持つ。**共通化しない**のは、こちらは部屋の作成・相手待ち・参加と状態が
 3つあり、6.6節側(マッチング中の1状態しか持たない)に合わせると使わない分岐を抱えるため。

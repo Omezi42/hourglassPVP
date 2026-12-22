@@ -247,4 +247,4 @@ GameDesign.md 27章の実装方針。**遠征の規則(道・山札・HP・束�
   乱数は `WeeklyExpedition.rng_for_run(run, salt)`(週替わりは種付き、いつもの遠征は毎回ばらばら)。「遠征をやめる」は週替わりでは
   その時点の勝った数で終える(もう挑めない)
 - 出発の画面は `SoloDepartureView.show_weekly()`(左)と `SoloWeeklyBoard`(右。縦は上下)。行は `RankBoardRow` の `weekly` 表示(勝った数・残りHP。称号は出さない)
-- 札の1行(`BattleTab`)の順位は、読み込み済みの上位(`WeeklyBoard` の控え)から出す。読めていなければ「N勝で終了」まで
+- 選ぶ画面の板の1行(`SoloStatus.weekly_line()`)の順位は、読み込み済みの上位(`WeeklyBoard` の控え)から出す。読めていなければ「N勝で終了」まで

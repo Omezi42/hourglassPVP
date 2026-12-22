@@ -172,7 +172,7 @@ func _stand_vessel() -> void:
 	if not _vessel.visible:
 		return
 	var height := ART_WIDTH * HourglassForms.BOX.y / HourglassForms.BOX.x
-	var pixels := height * _page_scale * CardView.screen_scale()
+	var pixels := height * _page_scale * ScreenOrientation.pixel_scale()
 	_vessel.show_form(card.art_key(), height, pixels)
 	var foot := HourglassForms.FOOT_Y / HourglassForms.BOX.y
 	_vessel.position = Vector2(ART_LEFT + ART_WIDTH * 0.5, ART_BLOCK_BOTTOM - height * (1.0 - foot))
