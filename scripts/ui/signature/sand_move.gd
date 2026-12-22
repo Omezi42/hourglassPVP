@@ -52,6 +52,11 @@ func finish() -> void:
 	_parts.clear()
 
 
+## 像の粒の並びを作っておく(`HourglassPreload`)。初めて見せるコマで作ると止まるため。
+func prepare() -> void:
+	SandShape.of(card)
+
+
 ## 登場で、器が砂から立ち始める時刻。
 func stand_at() -> float:
 	return 0.0

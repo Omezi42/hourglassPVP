@@ -276,6 +276,15 @@ static func effect(card: CardData) -> SignatureMove:
 	return _make(EFFECTS, card)
 
 
+## そのカードの演出の下ごしらえを頼む(対局の始めに `HourglassPreload` から)。
+static func prepare(card: CardData) -> void:
+	for table: Dictionary in [ENTRANCES, EFFECTS]:
+		var move := _make(table, card) as SandMove
+		if move != null:
+			# `Callable` は参照を数えないため、ラムダに演出を持たせておく。
+			StillBaker.later(func() -> void: move.prepare())
+
+
 static func _make(table: Dictionary, card: CardData) -> SignatureMove:
 	if card == null or not table.has(card.id):
 		return null

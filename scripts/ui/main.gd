@@ -344,6 +344,7 @@ func warm_up() -> void:
 	_match_screen()
 	# 器と札の面のシェーダーは初回のコンパイルが重い(Web版で合わせて1秒あまり)。対局の最中に止めないよう、ここで済ませる。
 	await CardFaceArt.warm()
+	await SandFigure.warm()
 	# 不透明なタイトルが前にあるため、ホームを出しても映らない。止めたまま描かせるだけ。
 	var home_was_visible := home_screen.visible
 	home_screen.visible = true

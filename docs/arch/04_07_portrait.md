@@ -38,7 +38,7 @@
   一群の高さは `content_height()` が初期手札の最大枚数から出す(先手・後手で一群が動かないように)。誘導対局の帯はマリガンの確定ボタンの下端から位置を決める
 - 結果パネル(`CardMatchResult.apply_layout()`)は縦で `PORTRAIT_PANEL_SIZE`(幅 `PortraitModal.WIDTH`)に組み、`PortraitModal.SCALE` 倍にする。入場の拡大はこの倍率へ戻す
 - ログ(`CardMatchLog.apply_layout()`)は縦で680x1180・文字を24px(見出し30px)にする。詳細パネルは横と同じ詰めた表示のまま
-- 再生の操作(`CardMatchReplay.apply_layout()`)は縦で `CardMatchLayout.replay_center` を中心に3列2段・1.4倍。
+- 再生の操作(`CardMatchReplay.apply_layout()`)は縦で `CardMatchLayout.replay_center` を中心に3列2段。拡大せず、板の見えている高さに収まる大きさと字へ持ち替える。
   遅れて作るため、作った直後にも `apply_layout()` を呼ぶ
 - 遠征の札: `CardMatchArrange.place_history()` が直前の手の列を置き、縦の遠征では `set_layout(layout, 1)` で末尾の1件を空け、
   `SoloMatchPlaque.apply_layout()` がその場所へ同じ縮尺で置く(`_compact` で2行に詰め、説明は札の下へ出す)。遠征の対局の開始・終了でも呼ぶ

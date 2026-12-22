@@ -25,6 +25,10 @@ func duration() -> float:
 	return impact_at() + LAST + 0.12
 
 
+func prepare() -> void:
+	SandShape.of(card, SandShape.COARSE)
+
+
 func open() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = BEES

@@ -3,9 +3,6 @@ extends RefCounted
 ## 対局で使う器と札の面を、対局の始め(マリガン・コイン)の間に作っておく(Architecture.md 10.19節)。
 ## 駒を初めて出す・札を初めて引く瞬間に作ると、そのコマが止まるため。
 
-## 破壊・手札へ戻るときに使う、器の1枚絵の状態。
-const STATES: Array[int] = [HourglassArt.State.UPRIGHT, HourglassArt.State.FALLEN]
-
 
 ## 先に渡したカードから作る(自分のデッキを先に渡す)。
 static func request(cards: Array) -> void:
@@ -25,6 +22,7 @@ static func request(cards: Array) -> void:
 		CardFaceArt.picture(
 			card, CardView.HAND_SIZE_PX, CardView.hand_pixels(), StillBaker.Rank.LATER
 		)
-	for state in STATES:
-		for art_key: String in vessels:
-			HourglassArt.texture(art_key, state, StillBaker.Rank.LATER)
+		SignatureLibrary.prepare(card)
+	# 詳細パネルの1枚絵。
+	for art_key: String in vessels:
+		HourglassArt.texture(art_key, HourglassArt.State.UPRIGHT, StillBaker.Rank.LATER)

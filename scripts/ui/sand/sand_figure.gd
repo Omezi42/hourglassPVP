@@ -15,6 +15,11 @@ const HOLLOW_SHADE := 0.30
 const LIT_SHADE := 0.20
 const LOW_SHADE := 0.20
 
+const WARM_KEY := "sand_figure_warm"
+const WARM_CARD := "sand"
+const WARM_SIDE := 32
+const WARM_GRAINS := 8
+
 ## 0で散っていて、1で像になる。
 var gather := 1.0:
 	set(value):
@@ -38,6 +43,23 @@ static func make(
 	var made := SandFigure.new()
 	made._fill(shape, side, colors, pivot, source, reach)
 	return made
+
+
+## 像と柱のシェーダーのコンパイルを、画面の裏で1度描いて済ませる(`Main.warm_up()`)。
+## 対局の最中に初めて描くと、そのコマが止まるため。
+static func warm() -> void:
+	StillBaker.render(
+		WARM_KEY,
+		Vector2i(WARM_SIDE, WARM_SIDE),
+		func() -> Control:
+			var colors := [Color.WHITE, Color.WHITE, Color.WHITE]
+			var shape := SandShape.of(CardLibrary.find_by_id(WARM_CARD), SandShape.COARSE)
+			var held := Control.new()
+			held.add_child(make(shape, WARM_SIDE, colors, Vector2.ZERO, Vector2.ZERO, 0.0))
+			held.add_child(SandWhirl.make(WARM_GRAINS, colors, WARM_SIDE, Vector2.ONE, 1.0))
+			return held
+	)
+	await StillBaker.finish()
 
 
 func _init() -> void:

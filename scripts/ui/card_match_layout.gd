@@ -101,7 +101,6 @@ var menu_font := 15
 ## 再生の操作の中心と、1段に並べる数。
 var replay_center := Vector2.ZERO
 var replay_columns := 0
-var replay_scale := 1.0
 ## 対象選択の案内の字。
 var prompt_font := 19
 var prompt_small_font := 14
@@ -263,9 +262,8 @@ static func _make_portrait() -> CardMatchLayout:
 	l.tutorial_band_size = Vector2(
 		PORTRAIT_TUTORIAL_BAND.size.x / PORTRAIT_TUTORIAL_SCALE, PORTRAIT_TUTORIAL_BAND.size.y
 	)
-	l.replay_center = Vector2(482, 546)
+	l.replay_center = Vector2(482, 543)
 	l.replay_columns = 3
-	l.replay_scale = 1.4
 	# 縦は一群を画面のちょうど中央へ。札は2列に折り返す。
 	l.mulligan_top = (l.screen_size.y - CardMatchMulligan.content_height(true)) * 0.5
 	l.mulligan_card_gap = 24.0

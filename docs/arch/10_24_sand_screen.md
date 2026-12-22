@@ -30,5 +30,9 @@ Web版は1コマの大半を画素の計算に使うため、次を守る。
 - 字・数字・板・溝は、値が変わったときだけ `queue_redraw()` する
 - **砂粒は1粒ずつ `draw_*` せず `MultiMesh` でまとめて描く。**同時に出す数は上限(`GRAIN_LIMIT`)で切り、超えたら古い粒から消す
 - 多角形は `ShapePaint` / `ShapeCache` を通す(Pitfalls.md)
-- 目安(内蔵GPUのWeb版・1280×720): 止まっているとき1コマ7ms以内、演出中の遅いほうから5%の位置で15ms以内。`tools/bench/` の盤面(両者6体・手札5枚)で測る。
+- 目安(内蔵GPUのWeb版・1280×720): 止まっているとき1コマ7ms以内、演出中の遅いほうから5%の位置で15ms以内。`tools/bench/match_bench.tscn`(本物の対局画面に両者6体・手札5枚)で測る。
+  `python tools/bench/run_web_bench.py --export` が、書き出しプリセット `WebBench`(機能の印 `bench`。`run/main_scene.bench` で起動シーンを差し替える)を
+  書き出し、手元のChromeで横と縦を1回ずつ動かして結果を出す。`--slow 4` でCPUを1/4に絞る。50msを超えたコマは、どの手で出たかを添える
   スマホのブラウザでの重さとメモリは未測定で、公開版へ出す前に測る
+- **新しいシェーダーと粒の並びは、対局の最中に初めて使わない。**シェーダーは `Main.warm_up()`(`CardFaceArt.warm()` / `SandFigure.warm()`)、
+  像の粒の並びは `HourglassPreload` → `SignatureLibrary.prepare()` が先に済ませる(初回のコマが50〜100ms止まるため)

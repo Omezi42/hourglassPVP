@@ -27,6 +27,12 @@ WANT = {
         "exclude_filter": '"assets/bgm/*, tools/balance/*"',
         "export_path": '"build/web_check/index.html"',
     },
+    # 対局画面の速さを測る版(tools/bench/run_web_bench.py)。
+    "WebBench": {
+        "include_filter": COMMON_INCLUDE,
+        "exclude_filter": '"assets/bgm/*, tools/balance/*"',
+        "export_path": '"build/web_bench/index.html"',
+    },
 }
 SECTION = re.compile(r"^\[preset\.\d+\]$", re.MULTILINE)
 

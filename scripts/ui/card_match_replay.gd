@@ -12,7 +12,8 @@ const PLAY_INTERVAL := 0.8
 const BUTTON_SIZE := Vector2(70, 40)
 const BUTTON_FONT := 16
 ## 縦は板の高さに2段が収まるように、低く幅広にする。
-const PORTRAIT_BUTTON_SIZE := Vector2(104, 33)
+const PORTRAIT_BUTTON_SIZE := Vector2(146, 37)
+const PORTRAIT_BUTTON_FONT := 22
 ## 操作の数。手番の板の上へ、横は1段・縦は3列2段で並べる(再生中は板のボタンを押さないため空いている)。
 const CONTROLS := 6
 const GRID_GAP := 8
@@ -37,16 +38,20 @@ func _ready() -> void:
 ## 向きに合わせて置き直す(`CardMatchArrange` と、作った直後の対局画面から呼ぶ)。
 func apply_layout(layout: CardMatchLayout) -> void:
 	_row.columns = layout.replay_columns
-	_row.scale = Vector2.ONE * layout.replay_scale
 	var one := PORTRAIT_BUTTON_SIZE if layout.portrait else BUTTON_SIZE
+	var font := PORTRAIT_BUTTON_FONT if layout.portrait else BUTTON_FONT
 	for child: Control in _row.get_children():
 		child.custom_minimum_size = one
+		if child is SandSlab:
+			(child as SandSlab).font_size = font
+			child.queue_redraw()
+	_counter.add_theme_font_size_override("font_size", font)
 	var rows := ceili(float(CONTROLS) / float(layout.replay_columns))
 	var grid := Vector2(
 		layout.replay_columns * one.x + (layout.replay_columns - 1) * GRID_GAP,
 		rows * one.y + (rows - 1) * GRID_GAP
 	)
-	_row.position = layout.replay_center - grid * layout.replay_scale * 0.5
+	_row.position = layout.replay_center - grid * 0.5
 
 
 ## 再生モードを抜ける。コントロールを隠し、自動再生のタイマーも止める。

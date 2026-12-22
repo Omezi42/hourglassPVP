@@ -25,6 +25,10 @@ func duration() -> float:
 	return impact_at() + 0.24
 
 
+func prepare() -> void:
+	pass
+
+
 func reaches(index: int, t: float) -> bool:
 	return _spot(t).x >= targets[index].x
 
