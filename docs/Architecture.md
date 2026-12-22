@@ -11,7 +11,7 @@
 | 3章 | ロジック層 | [`arch/03_logic.md`](arch/03_logic.md) |
 | 4章 | シーン構成(責務を小さく分け、UI・ロジック・データを分離する)。以下の節に分かれる | — |
 | 4.0節 | 対局画面 | [`arch/04_00_match_screen.md`](arch/04_00_match_screen.md) |
-| 4.1節 | 砂時計イラストの解像度と配置(4.1.5 はじめてのプレイ・4.1.6 Web配信のロード時間を含む) | [`arch/04_01_hourglass_art.md`](arch/04_01_hourglass_art.md) |
+| 4.1節 | 砂時計の絵の置き場とpckの大きさ(4.1.5 はじめてのプレイ・4.1.6 Web配信のロード時間を含む) | [`arch/04_01_hourglass_art.md`](arch/04_01_hourglass_art.md) |
 | 4.2節 | ルール画面(GameDesign.md 16章) | [`arch/04_02_rules_screen.md`](arch/04_02_rules_screen.md) |
 | 4.3節 | キーワード辞書(GameDesign.md 17章) | [`arch/04_03_keyword_dict.md`](arch/04_03_keyword_dict.md) |
 | 4.4節 | 画面の見かた(GameDesign.md 20章) | [`arch/04_04_screen_guide.md`](arch/04_04_screen_guide.md) |
@@ -43,5 +43,6 @@
 | 10.21節 | 攻略サイト(GameDesign.md 32章) | [`arch/10_21_wiki.md`](arch/10_21_wiki.md) |
 | 10.22節 | お知らせとプレゼント(GameDesign.md 33章) | [`arch/10_22_announcements_gifts.md`](arch/10_22_announcements_gifts.md) |
 | 10.23節 | デッキ・遠征・とどめ問題・ミッションのアカウント同期(GameDesign.md 14章) | [`arch/10_23_account_sync.md`](arch/10_23_account_sync.md) |
+| 10.24節 | 砂の画面の描き方(GameDesign.md 9章) | [`arch/10_24_sand_screen.md`](arch/10_24_sand_screen.md) |
 | 11章 | 開発時の落とし穴 | [`Pitfalls.md`](Pitfalls.md)(コードやシーンを触る前に読む。新しく踏んだ穴もそちらへ足す) |
 | — | 未検討事項 | [`arch/99_open_issues.md`](arch/99_open_issues.md) |

@@ -4,7 +4,7 @@ description: |
   新しい砂時計(カード)を1枚、ゲームに追加する際の一連の手順をまとめたSkill。
   「新しい砂時計『○○』を追加して」といった指示があった場合に使用する。
   仕様の追記、カードResourceの生成、イラストの描画、値付けの実測までを一貫して行う。
-  イラストはカードごとにシェーダーを1本書いて焼く。画像生成は使わない。
+  イラストはカードごとに形の記述を1つ書く。画像生成は使わない。
 ---
 
 # add-hourglass Skill
@@ -45,43 +45,28 @@ description: |
 
 ### 3. イラストの描画
 
-**砂時計の絵はカードごとにシェーダーを1本書き、PNGへ焼く**(GameDesign.md 9章 / Architecture.md 10.19節 =
-`docs/arch/10_19_hourglass_shader_art.md`、4.1節 = `docs/arch/04_01_hourglass_art.md`)。
-ガラス玉と砂は全種共通の部品で、カードが描くのは**柱・板・天板の上の飾り**だけ。
+**砂時計の絵は、カードごとに形の記述を1つ書く**(GameDesign.md 9章 / Architecture.md 10.19節 =
+`docs/arch/10_19_hourglass_shader_art.md`)。ガラスと砂は全種共通で、カードが描くのは**器そのものの形**。
 
-- `resources/shaders/hourglasses/{id}.gdshader` を置く。既存のシェーダーを見本にし、
-  `hourglass_lib.gdshaderinc` と `frame_parts.gdshaderinc` を読んで `art_back()` / `art_frame()` を書き、
-  最後に `art_main.gdshaderinc` を読む。**`clock` は使わない**(焼くときは0で評価される)
-- 飾りのモチーフはカード名と世界観から引く(能力の分類にしない)。柱の素材と形・板の模様・天板の上の飾りで個性を出す
+- `tools/forms/{id}.py` を置く。既存の記述を見本にし、`form_lib.py` の道具で `back`(ガラスより奥)と
+  `front`(ガラスより手前)を書く。設計図の座標は x = −220〜220、y = 0〜560(足元が 560)
+- **器がモチーフの形になっているか**を最初に確かめる。柱と板の枠に飾りを足すのではなく、輪郭だけで名前が当たる形にする。
+  モチーフはカード名と世界観から引く(能力の分類にしない)
+- ガラスの形は9種(round / drop / cone / box / tube / bell / ball / gem / slim)から、器に合うものを選ぶ。
+  細いガラスほど砂の量が読みにくいため、器が許すかぎり太いものにする
+- 面は明と陰の2つに硬く割る(光は左上から1つ)。線の飾りで埋めず、大きな面で形を出す
 - `data/hourglass_sands.tres` へ `"{id}": {"sand": [r, g, b]}` を1行足す。砂の質感を変えるなら `"texture"`
   (grain / liquid / crystal / glow / stardust)も足す。**隣の色のカードと見分けが付く色にする**
-- `.tres` に絵への参照も `art_id` も書かない(借りると2枚が同じ姿になる)
-- 焼く: `Godot --path . --script res://tools/bake_hourglass_art.gd -- {id}`(**ウィンドウありで回す**。headlessは描かない)。
-  続けて `Godot --headless --path . --import` で取り込む
-- 天板の上の飾りはキャンバスの上端(y≒1.37)を越えると切れる。焼いた絵を拡大して、
-  **既存の絵と並べて見劣りしない**(飾りが小さすぎない・切れていない・暗すぎない)ことを確かめる。
-  場の駒・手札・図鑑の大きさで並べたスクリーンショットを人に渡し、採否の判定を待つ
-
-### 3b. 紋章の割り当て
-
-**棚・リスト・直前の手のような小さな表示では絵の飾りまで読めないため、そこで見分けるのは紋章である**
-(GameDesign.md 9章)。砂術は絵を持たないため、紋章がそのまま札の顔になる。
-
-- 紋章は**そのカードのモチーフ**(サンド=砂時計 / アイ=目 / ポイズン=髑髏)。
-  能力の分類ではない
-- 素材は**商用可・クレジット表記不要**のアイコンサイトから取る。既存21枚はすべて
-  [icooon-mono](https://icooon-mono.com/)。検索は `https://icooon-mono.com/?s={語}`、
-  SVGは `https://icooon-mono.com/i/icon_{id}/icon_{id}1.svg` で取れる
-- `assets/hourglasses/emblems/sources/{id}.svg` へ置き、
-  `Godot --headless --path . --script tools/build_emblem_icons.gd` を回す
-- `.tres` へ `emblem` の参照を足す。**`[ext_resource]` は既存のext_resourceの直後へ書く**
-  (`[sub_resource]` より後ろへ置くとそのファイルが読み込めなくなる)
-- 出所・元アイコン名を `assets/CREDITS.md` の表へ1行足す
+- `python tools/forms/build.py {id}` で `data/hourglass_forms/{id}.tres` を作り、`Godot --headless --path . --import` で取り込む。
+  紋章(器の影をガラスの形に抜いたもの)は同時に作られる。別の絵を探して足さない
+- 場の駒・手札・図鑑の大きさで、**既存の器と並べた**スクリーンショットを人に渡し、採否の判定を待つ。
+  渡す前に、紋章だけを見て何のカードか当てられるかを確かめる
+- **砂術は器を持たない。**同じ場所に、砂へ描く模様を1つ書く(`build.py` が距離の絵 `assets/spells/{id}.png` を作る)。砂の色は1行足す
 
 ### 3c. カードの演出(省略しない)
 
 **新しいカードは演出とセットで追加する**(GameDesign.md 9章「カードの演出」)。
-カードの個性は、絵に加えて演出でも出す。
+カードの個性は、絵に加えて演出でも出す。**描いてよいのは砂粒と、器の影から作った形だけ**(光の筋・光条は使わない)。
 
 - 見せ方を1〜2行で決め、9章の「カードの演出」の表へ1行足す(仕様の追記として承認を取る)
 - 効果を持つカードは `scripts/ui/signature/moves/{id}_effect.gd`、効果を持たないカードは
@@ -157,7 +142,7 @@ description: |
 - `docs/Hourglasses.md` のカード表へ、実測した勝率とともに1行足す
 - 報告する内容
   - 追加したカード(コスト/総量/効果)と、値付けの根拠となった実測値
-  - イラストの飾りのモチーフ
+  - 器の形のモチーフ
   - 次に追加候補となりそうな方向性(あれば)
 
 ---

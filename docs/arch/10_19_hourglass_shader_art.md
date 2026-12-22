@@ -1,81 +1,74 @@
 # 10.19 砂時計の絵のコード描画(GameDesign.md 9章)
 
-**1種=シェーダー1本。ただしカードのシェーダーは実行時に使わず、ビルド前にPNGへ焼く。実行時に動かすのはガラスと砂だけ。**
-枠と飾りの陰影は部品ごとに展開されて重く、Web版(Chrome・ANGLE/D3D11)では1本の初回コンパイルが4〜5秒かかり、
-その間ゲームが止まるため。ガラスと砂は全カード共通で、砂の質感ごとに1本だけをコンパイルする。
+**1種 = 形の記述1つ。形(器)はSVGの文字列でデータに持ち、実行時に使う大きさでラスタ化する。ガラスと砂は全カード共通のシェーダー1本が描く。**
+どの大きさでも輪郭がぼけず、砂が攻撃力と体力の数字どおりに動き、絵を直しても焼き直しが要らないようにするため。
 
 ## 層
 
-1枚の絵を、下から次の順に重ねて作る。
+1つの器を、下から次の順に重ねて作る。
 
-| 層 | 作り方 | 実行時のコンパイル |
-|---|---|---|
-| 1. 後ろ | カードのシェーダーの `art_back()` を焼いたPNG(ガラス越しに透けて見えるもの: 後光・結界の光・柱の陰の翼) | なし |
-| 2. ガラスと砂 | 全カード共通のシェーダー(砂の質感ごとに1本)。**ここだけが動く** | 質感ごとに1回だけ |
-| 3. 枠 | カードのシェーダーの `art_frame()` を焼いたPNG(ガラスより手前の柱・板・飾り) | なし |
+| 層 | 作り方 |
+|---|---|
+| 1. 後ろ | 形の記述の `back` をラスタ化した絵(ガラスより奥の柱・背) |
+| 2. ガラスと砂 | 全カード共通のシェーダー1本。ガラスの形は幅の並び(49個)と首の位置・高さで受け取る。**ここだけが動く** |
+| 3. 前 | 形の記述の `front` をラスタ化した絵(ガラスより手前の口金・飾り) |
 
-- **ガラスの中に見せる飾り(光の粒など)は後ろに描く。**ガラス越しに見え、砂に隠れる。共通のガラスへカードごとの処理は入れない
-  (入れるとガラスがカードごとのシェーダーに戻るため)
-- 状態で変わる飾り(上の砂が多いほど強い光など)は `sand_top` を読む。3状態ぶん焼くので同じに書ける
-- **後ろの下へ敷く光(結界など)は、描いた絵の濃い所を `(1.0 - acc.a)` で弱めて「下に敷いた」ように見せる**
+後ろと前には、全カード共通の仕上げのシェーダー(粒・日の当たり・足元の陰・上の縁に積もった砂・砕けるときの崩れ)を1本掛ける。
 
 ## ファイル
 
 | 場所 | 中身 |
 |---|---|
-| `resources/shaders/hourglasses/{art_key}.gdshader` | そのカードの絵。**カードを足すときはこれを1本置き、焼き直すだけ**(表もコードも変えない) |
-| `resources/shaders/hourglass/hourglass_lib.gdshaderinc` | uniform・定数・道具(距離関数・陰影・輪郭・砂の質感・光の重ね方・`Px`) |
-| `resources/shaders/hourglass/hourglass_glass.gdshaderinc` | ガラス玉と砂(`draw_glass()`)。砂の筋と砂の面の波紋を `clock` で動かす |
-| `resources/shaders/hourglass/glass_{kind}.gdshader` | 全カード共通のガラスと砂。砂の質感6種(sand/grain/liquid/crystal/glow/stardust)ごとに1本(`SAND_KIND` を `#define` して上を読むだけ) |
-| `resources/shaders/hourglass/frame_parts.gdshaderinc` | 枠の部品(柱・輪・玉・板・受け金・目・象嵌)と共通の色 |
-| `resources/shaders/hourglass/art_main.gdshaderinc` | `fragment()`。uniform `layer`(0=後ろ / 1=枠)で `art_back()` / `art_frame()` を描く |
-| `assets/hourglasses/overrides/{art_key}/state_{full,falling,empty}.png` | 焼いた完成形(手札・一覧などに出す止めた絵。生成物だがcommitする) |
-| `assets/hourglasses/overrides/{art_key}/{back,frame}_{full,falling,empty}.png` | 焼いた層(動く絵の下地と上張り。後ろが空のカードは back を持たない。満杯と同じ状態の層は焼かず、`HourglassLive.layer_path` が満杯の絵で代える。pckの容量を抑えるため) |
-| `tools/bake_hourglass_art.gd` | 全シェーダーを焼いて上へ書き出す。ウィンドウありで回す(headlessは描画しない)。`-- {art_key}` で1枚だけ |
+| `tools/forms/{id}.py` | そのカードの形の記述。**カードを足すときはこれを1つ書く** |
+| `tools/forms/form_lib.py` | 形を書く道具(鏡映し・楕円・角丸・歯車・回転・材質の色・明と陰の2面への割り方・ガラスの形9種) |
+| `tools/forms/build.py` | 記述 → `data/hourglass_forms/{id}.tres`。`build.py {id}` で1種だけ。紋章のSVGと、砂術の模様の距離の絵も同時に出す |
+| `data/hourglass_forms/{id}.tres` | `HourglassFormData`。`back_svg` / `front_svg` / `mark_svg`(紋章)/ ガラスの幅の並び・首の位置・部屋の高さ・面の先計算の表(下記)。`.tres` で持つのは、書き出しのフィルタに頼らず必ずpckへ入るため |
+| `assets/spells/{id}.png` | 砂術の模様の距離の絵(SDF)。札の面と、撃ったときに相手の砂へ刻む浮き彫りが同じ1枚を読む |
+| `resources/shaders/hourglass/glass.gdshader` | ガラスと砂。砂の質感6種(sand / grain / liquid / crystal / glow / stardust)は uniform `kind` で分ける |
+| `resources/shaders/hourglass/skin.gdshader` | 後ろと前の仕上げ |
+| `data/hourglass_sands.tres` | 絵のid → 砂の色と質感(`HourglassSandTable`)。器・札の面・画面の色・演出の砂粒が同じ1行を見る。砂術も1行ずつ持つ |
 
-カードのシェーダーは次の形に書く。
+- **設計図の座標は x = −220〜220、y = 0〜560**(足元が 560)。首の位置の既定は y = 300、部屋の高さは 150
+- **光は左上から1つだけ。面は明と陰の2つに硬く割る**(砂丘と同じ割り方。器と画面が同じ世界の物に見えるため)
+- 紋章は、前と後ろの形を合わせた影から、ガラスの形を抜いたもの。`build.py` が記述から作り、別の絵を持たない(絵と紋章が食い違わないため)
 
-```
-shader_type canvas_item;
-#include ".../hourglass_lib.gdshaderinc"
-#include ".../frame_parts.gdshaderinc"
-// 形(距離関数・定数)
-void art_back(inout vec4 acc, Px f) { ... }
-void art_frame(inout vec4 acc, Px f) { ... }
-#include ".../art_main.gdshaderinc"
-```
+## 砂の量
 
-- **`clock` と時間で動く式を使わない**(焼くときは0で評価され、実行時には使われないため)
-- **砂の色は uniform `sand_color` で外から渡し、値は表(`HourglassSandTable`・`data/hourglass_sands.tres`)のそのカードの行から取る**(`sand` = [r, g, b]、質感は `texture`)。
-  手札の光だまり(`HourglassArt.accent_color()`)・共通のガラス・シェーダーの絵が同じ1行を見るため、色の出どころが1つに保てる(9章「いまの色を引き継ぐ」)
-- **砂の質感は uniform にしない。**6種の分岐が全部コンパイルされ、1.3〜1.5倍重くなるため。表の質感で `glass_{kind}` を選ぶ
-- 400x532 の矩形へ描く(基本の絵の落下中と同じ高さ)。座標は基本の絵と同じで、上へ19px広いぶんを天板の上の飾りに使う
-- 外から渡すのは `sand_color` と `sand_top` / `sand_bottom` / `flow`(上向き=0.85/0/0、落下中=0.45/0.40/1、落ちきり=0/0.85/0)、
-  共通のガラスには `clock`(秒)
+- 満杯(1.0)は `max(札の総量, いまの攻撃力 + 体力)`。上の部屋へ `体力 / 満杯`、下の部屋へ `攻撃力 / 満杯` を渡す。合計が1に満たないぶんが、ダメージで消えた砂
+- **面の高さは、部屋の中の点を重力の向きに並べて、下から割合ぶんを数えた位置**。どの形のガラスでも、傾いていても、同じ割合が同じ面積に見える
+- 並べ替え(1種で約1000点)は `build.py` が先に済ませ、割合 × 傾きの表として `.tres` に持つ。実行時は表を引くだけにする
+  (その場で並べると1回1ms、遅い端末で3msかかり、砂が一斉に落ちるコマに集中するため)
 
-## 焼く(ビルド前)
-
-- `tools/bake_hourglass_art.gd` が3状態ごとに、層(後ろ・枠)と、`clock` = 0 で全層を重ねた完成形を焼く。
-  焼き直しは、シェーダーか共通の部品か表の色・質感を変えたとき
-- キャンバスの原寸で描いてから半分(200x266)へ縮めて書き出す(`BAKE_SCALE`。4.1節)。取り込みは非可逆のWebP(画質0.65)。取り込み設定は焼く道具が置く
-- **焼き忘れの検査は `tools/check_hourglass_bake.py`**(`check.sh` が回す)。焼いた元(共通の部品・そのカードのシェーダー・共通のガラス・表のそのカードの行)のハッシュを `tools/hourglass_bake_manifest.json` に控え、PNGが揃っていないか控えと違えば失敗にする。更新は `bake_hourglass_art.gd` が行う
-
-## 動く絵
+## 実行時のクラス
 
 | クラス | 責務 |
 |---|---|
-| `HourglassLive`(`scripts/logic/hourglass_live.gd`, staticのみ) | `live_texture(art_key, state)`。シェーダーが無いカードは `HourglassArt.texture()` を返す。時計は `Main` の子の `Host` ノードの `_process` で進める |
+| `HourglassForms`(`scripts/logic/hourglass_forms.gd`, staticのみ) | `form(id)` と、形 × 層 × 高さごとにラスタ化した絵の控え。`request()` で頼み、**1コマに1種ずつ**作る。まだ無いあいだは紋章(暗い丸に白い影)を出す |
+| `HourglassVessel`(`scripts/ui/hourglass_vessel.gd`) | 器1つの Control。後ろ・ガラス・前の3枚を重ね、砂の量・ガラスの回転・崩れの進みを受け取る。原点は足元の中央 |
+| `CardFaceArt`(`scripts/ui/card_face_art.gd`) | 札の面(空・日・砂丘・菱形・縁の線)と、その上の器か砂術の模様。`CardView` の札の表示が使う |
 
-- **カード×状態ごとに1つの `SubViewport`** に、後ろ(backのPNG)・ガラス(`glass_{kind}`)・枠(frameのPNG)の3枚を重ねる。
-  **同じカード・同じ状態の駒で1枚を共有し**、直前のフレームで引かれなかったものは描き直さない(`render_target_update_mode` を止める)
-- 引く側は見えている間 `live_texture()` を毎フレーム呼ぶ(戻り値は捨ててよい。`ViewportTexture` は中身が自分で更新されるので、駒・ページを描き直す必要は無い)
-- 引くのは `CardView` の場の表示(大きさと位置は止めた絵で決め、同じ矩形へ動く絵を貼る)と `AlmanacPage` の右のページだけ。**全環境で動かす**
-- 共通のガラスの初回コンパイル(実測。内蔵AMD GPU):デスクトップ約0.3〜0.5秒 / Web版約0.5〜0.7秒。
-  スマホのブラウザではさらに重い。**`Main.warm_up()`(タイトルの裏)で全6種を1コマに1種ずつ描いてコンパイルを済ませる**(対局の開始や初めて駒を出す瞬間に止めないため)
-- **読んだガラスのシェーダーは `HourglassLive` が持ち続ける。**Web版(WebGL2)はコンパイル結果を保存できずGodotのシェーダーキャッシュも無いため、
-  手放すと次に描くときにコンパイルし直す(デスクトップはディスクのキャッシュが効くので気づけない)
+- **ガラスの uniform は、砂の量・回転・流れが変わったコマだけ渡し直す。**止まっている器は何も計算しない
+- **器の大きさは使う場所ごとに段を決めて控える**(場146・160、札の中、図鑑の大きい1枚など)。端数の高さで控えを増やさないため
+- **一覧(図鑑・デッキ編集)は、見えている行とその前後だけを頼む。**1種のラスタ化は約7ms(遅い端末で約33ms)で、255種を一度に作ると止まるため
+- 一覧と手札の器は砂が動かないため、3枚を1枚に合わせて控え、描画の回数を1回にする
+- 対局では `HourglassPreload` が、マリガンのあいだに両者のデッキの器を頼んでおく(自分のデッキから先に)
+- Web版の `Image.load_svg_from_string()` はそのまま使える
 
-- **対局で使う絵(止めた絵・後ろ・枠の3状態ぶん)は、`HourglassPreload` が対局の始め(マリガン・コイン)の間に1コマ4msずつ読んでおく**(`CardMatchScreen._begin_state()` が両者のデッキを渡す。自分のデッキ・上向きの絵から先に読む)。絵は非可逆(WebP)で、1枚の読み込みにデスクトップで5〜10ms・Web版でその数倍かかり、駒を初めて出す・状態が変わる瞬間に読むとそのコマが止まるため。読んだ絵は `HourglassPreload` が持ち続け、後の `load()` は読み直さずに同じものを返す
+## シェーダーのコンパイル
+
+- **ガラス・仕上げ・札の面は、`Main.warm_up()`(タイトルの裏)で1コマに1本ずつ描いて済ませ、`HourglassForms` が持ち続ける。**
+  Web版(WebGL2)はコンパイル結果を保存できず、手放すと次に描くときにコンパイルし直すため。目安はガラス0.25〜0.35秒、札の面0.4〜0.8秒、仕上げ0.1秒
+- 質感をシェーダーの本数で分けない。6本ぶんのコンパイルのほうが、1本の中の分岐より重いため
+
+## 検査
+
+- `tools/tests/hourglass_form_tests.gd` が、全カードに `data/hourglass_forms/` の行と砂の行があるか、部屋の幅がガラスの外へ出ていないか、器が設計図の枠に収まっているか、砂術の距離の絵があるかを確かめる
+- `tools/check_forms.py`(check.sh)が、記述を書き直して `build.py` を回し忘れたものを落とす(記述と道具のハッシュを `.tres` に控える)
+
+## ゲームの外へ渡す画像
+
+攻略サイト(10.21節)・Discord(10.14節)・ショート動画(10.20節)・すなえるの立ち絵は画像が要るため、`tools/export_card_images.gd` が
+器と札の面を PNG へ書き出す。ゲームは書き出した絵を読まない。
 
 ## 廃止したカードスキン(GameDesign.md 21章)
 
