@@ -61,6 +61,8 @@ func _test_result_panel_buttons() -> void:
 	result.size = POINT_SIZE
 	tree.root.add_child(result)
 	var state := MatchState.new()
+	for side in [MatchState.Side.A, MatchState.Side.B]:
+		state.board[side] = []
 	state.winner = MatchState.Side.A
 	state.hp[MatchState.Side.A] = 10
 	state.hp[MatchState.Side.B] = 0
@@ -69,9 +71,7 @@ func _test_result_panel_buttons() -> void:
 	result.rules_pressed.connect(func() -> void: counts[1] += 1)
 
 	result.show_for(_outcome(state, CardMatchResult.Next.EXPEDITION, true))
-	_assert.call(
-		result.main.label == CardMatchResult.EXPEDITION_LABEL, "it leads to the solo mode"
-	)
+	_assert.call(result.main.label == CardMatchResult.EXPEDITION_LABEL, "it leads to the solo mode")
 	_assert.call(result.small.is_empty(), "the tutorial result keeps its one plank")
 	_assert.call(result.link == null, "no rules link after the tutorial")
 	_assert.call(
@@ -103,9 +103,7 @@ func _test_result_panel_buttons() -> void:
 	await tree.process_frame
 
 
-func _outcome(
-	state: MatchState, next: CardMatchResult.Next, hint: bool
-) -> CardMatchResult.Outcome:
+func _outcome(state: MatchState, next: CardMatchResult.Next, hint: bool) -> CardMatchResult.Outcome:
 	var outcome := CardMatchResult.Outcome.new()
 	outcome.state = state
 	outcome.next = next

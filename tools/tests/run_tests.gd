@@ -69,6 +69,9 @@ const NoticeGiftTests = preload("res://tools/tests/notice_gift_tests.gd")
 const TurnForecastTests = preload("res://tools/tests/turn_forecast_tests.gd")
 const TouchScrollTests = preload("res://tools/tests/touch_scroll_tests.gd")
 
+const PART_ARG := "--part="
+const PARTS := ["rules", "chain", "screens", "online"]
+
 var _failures := 0
 
 
@@ -82,6 +85,36 @@ func _run() -> void:
 	SoloProgress.reset_for_test()
 	PuzzleProgress.reset_for_test()
 	DailyMissionService.reset_for_test()
+	var part := _part()
+	if part in ["", "rules"]:
+		_run_rules()
+	if part in ["", "chain"]:
+		EffectChainSweepTests.new().run(_assert_true)
+	if part in ["", "screens"]:
+		_run_screens()
+	if part in ["", "online"]:
+		await _run_online()
+
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_DECK_SAVE))
+	if _failures == 0:
+		print("tests passed")
+		quit(0)
+	else:
+		printerr("tests failed: ", _failures)
+		quit(1)
+
+
+## `-- --part=rules|chain|screens|online` で1組だけ回す(同時に回して待ち時間を縮めるため)。無ければ全部。
+func _part() -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with(PART_ARG):
+			var part := arg.trim_prefix(PART_ARG)
+			_assert_true(part in PARTS, "知らない組: %s" % part)
+			return part
+	return ""
+
+
+func _run_rules() -> void:
 	_test_match_clock_ticks_down_and_times_out()
 	_test_match_clock_resets_only_when_the_turn_changes_sides()
 	V5RulesTests.new().run(_assert_true)
@@ -109,9 +142,11 @@ func _run() -> void:
 	PeekSandTests.new().run(_assert_true)
 	SecondEpicTests.new().run(_assert_true)
 	SpellForecastTests.new().run(_assert_true)
-	EffectChainSweepTests.new().run(_assert_true)
 	TurnForecastTests.new().run(_assert_true)
 	V5SpellTests.new().run(_assert_true)
+
+
+func _run_screens() -> void:
 	EmblemFxTests.new().run(_assert_true)
 	HourglassFormTests.new().run(_assert_true)
 	ReadabilitySettingsTests.new().run(_assert_true)
@@ -125,6 +160,9 @@ func _run() -> void:
 	CpuSpellSearchTests.new().run(_assert_true)
 	SoloModeTests.new().run(_assert_true)
 	SoloStrategyTests.new().run(_assert_true)
+
+
+func _run_online() -> void:
 	var rank_tests := RankTests.new()
 	await rank_tests.run(_assert_true)
 	PvpDisplayTests.new().run(_assert_true)
@@ -164,14 +202,6 @@ func _run() -> void:
 	await read_failure.run(_assert_true)
 	var touch_scroll := TouchScrollTests.new()
 	await touch_scroll.run(_assert_true, root)
-
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_DECK_SAVE))
-	if _failures == 0:
-		print("tests passed")
-		quit(0)
-	else:
-		printerr("tests failed: ", _failures)
-		quit(1)
 
 
 func _test_match_clock_ticks_down_and_times_out() -> void:

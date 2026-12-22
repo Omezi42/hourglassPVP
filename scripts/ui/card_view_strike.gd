@@ -39,6 +39,8 @@ var _home := Vector2.ZERO
 var _zoom := 1.0
 ## 進む向き(左右)。
 var _side := 1.0
+## 散らす砂の色。当たる前に駒が場を離れることがあるため、攻め始めに控える。
+var _colors: Array = []
 
 
 func _init(p_view: CardView) -> void:
@@ -61,6 +63,7 @@ func play(target: Vector2, quick: bool, through: Vector2) -> void:
 	var stop_at := _stop_foot(target)
 	var toward := (stop_at - _home).normalized()
 	var pulled := _home - toward * PULL_BACK * _zoom
+	_colors = CardUnitFx.sand_colors(_view.card)
 	_view.striking = true
 	_view.art_layer.z_index = STRIKE_Z
 	_view.stats.tuck()
@@ -160,7 +163,7 @@ func _hit(at: Vector2, toward: Vector2) -> void:
 		HIT_GRAINS, Vector2(20.0, 26.0), Vector2(toward.x * HIT_THROW.x, HIT_THROW.y)
 	)
 	if how != null:
-		how.colors = CardUnitFx.sand_colors(_view.card) + how.colors
+		how.colors = _colors + how.colors
 		how.spread = HIT_SPREAD
 		how.life = 0.5
 		var tall := CardView.BOARD_ART_SIDE * _zoom

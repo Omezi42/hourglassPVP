@@ -63,9 +63,7 @@ func width() -> float:
 
 func _piece_width(one: Piece, px: int) -> float:
 	var tracked := one.tracking * maxi(one.text.length() - 1, 0) * px / one.px
-	return (
-		_font(one).get_string_size(one.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + tracked
-	)
+	return _font(one).get_string_size(one.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + tracked
 
 
 func _font(one: Piece) -> Font:

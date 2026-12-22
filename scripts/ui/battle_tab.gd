@@ -336,6 +336,7 @@ func _refresh_spotlight() -> void:
 
 func _show_spotlight(card: CardData) -> void:
 	_spotlight_card = card
+	SandPalette.set_today(card)
 	_stand.set_card(card)
 	_spotlight_line.text = SPOTLIGHT_FORMAT % card.display_name
 	_spotlight_line.visible = true

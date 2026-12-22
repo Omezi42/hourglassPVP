@@ -35,6 +35,8 @@ const SCENES := [
 ]
 ## tour で1手ごとに置く間(演出が終わりきるまで)のコマ数。
 const TOUR_STEP_FRAMES := 45
+## 連番の画像を同時に書き出す枚数の上限。
+const SAVES_AT_ONCE := 4
 ## 盤面が落ち着くまで撮らずに待つコマ数と、撮り始めの静止のコマ数。
 const SETTLE_FRAMES := 40
 const PRE_ROLL_FRAMES := 12
@@ -94,6 +96,8 @@ const MULLIGAN_DEAL_FRAMES := 30
 const RESULT_MOVES := 23
 const RESULT_GOLD := 30
 
+## 書き出し中の [仕事の番号, 画像]。
+var _saves: Array[Array] = []
 var _stage: SubViewport
 var _out_dir := ""
 var _scene_name := "attack"
@@ -231,6 +235,7 @@ func _run() -> void:
 	await _frames(POST_HOLD_FRAMES)
 	_recording = false
 	await _frames(2)
+	_drain_saves(0)
 	_write_events()
 	get_tree().quit()
 
@@ -314,6 +319,8 @@ func _scene_tour() -> void:
 	]
 	for step in steps:
 		_mark(step[0])
+		if step[0] == "cast":
+			state.mana[my] = state.max_mana[my]
 		if step[0] == "play":
 			var held: CardView = match_screen._hand_views[0]
 			match_screen._effects.queue_drop_origin(my, step[1]["slot"], _view_center(held))
@@ -671,8 +678,18 @@ func _capture_loop() -> void:
 		if not _recording:
 			return
 		var path := _out_dir.path_join(FRAME_DIR).path_join("%05d.png" % _frame)
-		_stage.get_texture().get_image().save_png(path)
+		var shot := _stage.get_texture().get_image()
+		# Callable は画像の参照を持たないため、書き終わるまで画像も一緒に控える。
+		var task := WorkerThreadPool.add_task(shot.save_png.bind(path))
+		_saves.append([task, shot])
+		_drain_saves(SAVES_AT_ONCE)
 		_frame += 1
+
+
+## 書き出し中の画像が `keep` 枚になるまで、古いものから終わりを待つ(メモリに溜めない)。
+func _drain_saves(keep: int) -> void:
+	while _saves.size() > keep:
+		WorkerThreadPool.wait_for_task_completion(_saves.pop_front()[0])
 
 
 ## 動きの途中を撮るため、時間を落として数コマ進める。
@@ -697,6 +714,7 @@ func _until(condition: Callable) -> void:
 
 func _mark(event_name: String) -> void:
 	_events.append("%s %d" % [event_name, _frame])
+	print("mark %s %d" % [event_name, _frame])
 
 
 func _write_events() -> void:

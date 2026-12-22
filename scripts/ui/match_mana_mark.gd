@@ -123,7 +123,9 @@ func spend_toward(count: int, target_global: Vector2) -> void:
 		)
 		how.life = SPEND_SECONDS
 		how.size = 3.2
-		grains.stream(here * _pip_at(_mana - 1 - i), target_global, Vector2(22.0, 30.0), 26.0, 0.08, how)
+		grains.stream(
+			here * _pip_at(_mana - 1 - i), target_global, Vector2(22.0, 30.0), 26.0, 0.08, how
+		)
 
 
 ## 数字の中心(画面の上)。

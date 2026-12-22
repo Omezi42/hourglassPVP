@@ -180,8 +180,7 @@ func _test_currency_rules(assert_true: Callable) -> void:
 	)
 	assert_true.call(int(bonus_cpu["bonus"]) == 1, "the first win should be bonus 1")
 	assert_true.call(
-		MatchReward.of(bonus_cpu).note == "(3勝ボーナス 1/3)",
-		"a bonus reward should show its count"
+		MatchReward.of(bonus_cpu).note == "(3勝ボーナス 1/3)", "a bonus reward should show its count"
 	)
 	var bonus_last := CurrencyRules.evaluate(
 		CurrencyRules.MatchKind.ROOM, true, enough, 0, CurrencyRules.BONUS_WIN_LIMIT - 1, weekday

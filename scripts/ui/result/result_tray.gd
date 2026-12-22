@@ -81,7 +81,9 @@ static func _card_visual(layout: ResultLayout, card: CardData) -> Control:
 	var height := layout.gift_rect.size.y
 	var visual := Control.new()
 	visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	visual.custom_minimum_size = Vector2(height * HourglassForms.BOX.x / HourglassForms.BOX.y, height)
+	visual.custom_minimum_size = Vector2(
+		height * HourglassForms.BOX.x / HourglassForms.BOX.y, height
+	)
 	var foot := Vector2(visual.custom_minimum_size.x * 0.5, height)
 	if HourglassForms.has_vessel(card.art_key()):
 		var vessel := HourglassVessel.new()

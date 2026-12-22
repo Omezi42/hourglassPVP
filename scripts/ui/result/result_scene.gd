@@ -298,9 +298,7 @@ func _write_texts() -> void:
 	_write_sand()
 
 
-func _line(
-	pieces: Array[SandLine.Piece], at: Vector2, room := -1.0, align := -1
-) -> SandLine:
+func _line(pieces: Array[SandLine.Piece], at: Vector2, room := -1.0, align := -1) -> SandLine:
 	var line := SandLine.new()
 	line.align = (align if align >= 0 else _layout.head_align) as HorizontalAlignment
 	line.room = room if room > 0.0 else _layout.line_room
@@ -317,9 +315,7 @@ func _write_value(at: Vector2) -> void:
 	var gap := px * 0.5
 	var pieces: Array[SandLine.Piece] = [SandLine.piece(_sheet.value_lead, px, palette.text)]
 	if _sheet.value >= 0:
-		pieces.append(
-			SandLine.piece(str(_sheet.value), _layout.value_font, palette.accent, gap)
-		)
+		pieces.append(SandLine.piece(str(_sheet.value), _layout.value_font, palette.accent, gap))
 		at.y += _layout.value_drop - _layout.line_pitch
 	pieces.append(SandLine.piece(_sheet.value_tail, px, palette.text, gap))
 	_line(pieces, at)
@@ -467,8 +463,10 @@ func _play_figure() -> void:
 		. set_ease(Tween.EASE_OUT)
 		. set_trans(Tween.TRANS_BACK)
 	)
-	_tween.tween_callback(_puff.bind(_layout.foot.x, _layout.vessel_height * 0.6, STAND_GRAINS)).set_delay(
-		STAND_DELAY
+	(
+		_tween
+		. tween_callback(_puff.bind(_layout.foot.x, _layout.vessel_height * 0.6, STAND_GRAINS))
+		. set_delay(STAND_DELAY)
 	)
 	if not _sheet.risen:
 		_tween.tween_method(_pour, FULL_SAND, SPENT_SAND, DRAIN_SECONDS).set_delay(STAND_SECONDS)
@@ -514,7 +512,9 @@ func _play_planks(at: float) -> void:
 	)
 	_tween.tween_property(_shade, "modulate:a", 1.0, PLANK_SECONDS).set_delay(at)
 	var plank := _layout.plank
-	_tween.tween_callback(_puff.bind(plank.get_center().x, plank.size.x, PLANK_GRAINS)).set_delay(at)
+	_tween.tween_callback(_puff.bind(plank.get_center().x, plank.size.x, PLANK_GRAINS)).set_delay(
+		at
+	)
 	_tween.tween_callback(_let_press.bind(true)).set_delay(at + PLANK_SECONDS)
 
 
