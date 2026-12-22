@@ -1,112 +1,91 @@
 class_name CardPlaceFx
 extends Control
-## 場に出すとき、札がほどけて器になる演出(GameDesign.md 9章「場に出すときは、札がほどけて器になる」)。
-## 札の面が台座の上へ移り、そのカードの砂の色の粒にほどけてガラスへ流れ込み、粒の中から駒が現れて着地する。
-## 相手が出した札は、先に卓の中央で開いて読ませてから台座へ向かう。
+## 場に出すとき、札が砂へ倒れてほどける演出(GameDesign.md 9章「場に出すときは、札が砂へ倒れてほどけ」)。
+## 手元の札は持ち上がってからくぼみの上へ運ばれ、倒れてそのカードの砂の色の粒にほどける。
+## 相手の札は、裏向きで降りて表へ返り、大きく開いて読ませてから同じようにほどける。
 ##
-## 出した順に1枚ずつ見せる(`_jobs`)。見せている間は `busy()` が真になり、その駒の設置効果の紋章は
-## `CardMatchEffectStrike` が持ち越して、`finished` で放つ(着地より先に効果が飛ばないため)。
-## 駒の着地そのもの(固有の登場・重さ)は呼び出し側の `land` が持つ。
+## 出した順に1枚ずつ見せる(`_jobs`)。見せている間は `busy()` が真になり、その駒の設置効果は
+## `CardMatchEffectStrike` が持ち越して、`finished` で放つ(駒が立つより先に効果が飛ばないため)。
+## 駒が砂から立ち上がる動き(固有の登場・重さ)は呼び出し側の `land` が持つ。
 
 signal finished
 
-const SCREEN_SIZE := Vector2(1280, 720)
-## 相手の札を見せる
-const REVEAL_FROM_SCALE := 0.5
-const REVEAL_SCALE := 1.6
-const REVEAL_POP := 0.18
-const REVEAL_HOLD := 0.5
-const REVEAL_TO_SLOT := 0.2
-## 台座の上へ移る札の大きさ(駒の縮尺に対する割合)と、台座の上で止める高さ。
-const SLOT_FACE_SCALE := 0.8
-const SLOT_FACE_LIFT := 18.0
-const TO_SLOT := 0.16
-## ほどける
-const UNRAVEL := 0.28
-## 札が薄れきる割合・駒が現れ始める割合(ほどける尺に対して)。
-const FACE_FADE_PART := 0.55
-const UNIT_APPEAR_AT := 0.45
-const UNIT_APPEAR_PART := 0.4
-const FACE_SHRINK := 0.6
-const GRAINS := 44
-const GRAIN_RADIUS := 2.4
-## 粒の出だしをずらす幅・ガラスの中で散る幅(x, y)・渦の膨らみ。
-const GRAIN_DELAY := 0.35
-const GRAIN_SPREAD := Vector2(18.0, 40.0)
-const GRAIN_SWIRL := 14.0
-const GRAIN_WHITEN_FROM := 0.15
-const GRAIN_WHITEN_BY := 0.35
-const GRAIN_FADE_FROM := 0.75
-## 札の縁が粒へほどけていく線。ほどける前半だけ縮みながら消える。
-const EDGE_PART := 0.5
-const EDGE_SHRINK := 0.18
-const EDGE_WIDTH := 2.0
-const EDGE_LIGHTEN := 0.35
-const EDGE_ALPHA := 0.9
+const LIFT_SECONDS := 0.12
+const LIFT := 26.0
+const LIFT_SCALE := 1.10
+const CARRY_SECONDS := 0.20
+const CARRY_ARC := 30.0
+## くぼみの上で札が止まる高さと大きさ(駒の縮尺に対する割合)。
+const SLOT_ABOVE := 70.0
+const SLOT_SCALE := 0.92
+## 砂へ倒れ込む。
+const COLLAPSE_SECONDS := 0.10
+const COLLAPSE_DROP := 66.0
+const COLLAPSE_FLAT := 0.14
+const GRAINS := 90
+const GRAIN_AREA := Vector2(52, 8)
+const GRAIN_THROW := Vector2(0, -170)
+const GRAIN_SPREAD := Vector2(380, 180)
+## 相手の札を見せる。
+const DROP_SECONDS := 0.24
+const TURN_AWAY_SECONDS := 0.10
+const TURN_OPEN_SECONDS := 0.12
+const OPEN_SCALE := 1.35
+const HOLD_SECONDS := 0.55
 
-## {view, card, from, reveal, face_scale, center, land}
-var _jobs: Array[Dictionary] = []
+
+class Job:
+	extends RefCounted
+	var view: CardView
+	var card: CardData
+	## 札の出どころ(画面の上の位置)。`reveal` なら、この側の画面の外から入る。
+	var from := Vector2.ZERO
+	var reveal := false
+	var face_scale := 1.0
+	## 相手の札を開いて止める所。
+	var center := Vector2.ZERO
+	## 駒が砂から立ち上がり始める瞬間に呼ぶ。
+	var land := Callable()
+
+
+## 砂粒と跡の道具(`CardMatchArrange` が渡す)。
+var stage: SandStage
+
+var _jobs: Array[Job] = []
 var _playing := false
 var _face: CardView
-var _t := -1.0
-var _face_rect := Rect2()
-var _to := Vector2.ZERO
-var _sand := Color.WHITE
-var _zoom := 1.0
-## `stop()` のたびに進める。待っている間に止められた進行を、再開させずに捨てるため。
-var _gen := 0
+var _back: PaintedShape
+var _tween: Tween
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size = SCREEN_SIZE
-	z_index = 24
 
 
 func busy() -> bool:
 	return _playing
 
 
-## `from` / `center` は画面(この部品の親)の座標。`reveal` なら先に `center` で開いて読ませる。
-## `land` は駒が現れ始める瞬間に呼ぶ(着地・登場の演出を始める)。
-func play(
-	view: CardView,
-	card: CardData,
-	from: Vector2,
-	reveal: bool,
-	face_scale: float,
-	center: Vector2,
-	land: Callable
-) -> void:
-	view.modulate.a = 0.0
-	(
-		_jobs
-		. append(
-			{
-				"view": view,
-				"card": card,
-				"from": from,
-				"reveal": reveal,
-				"face_scale": face_scale,
-				"center": center,
-				"land": land,
-			}
-		)
-	)
+func play(job: Job) -> void:
+	job.view.modulate.a = 0.0
+	job.view.art_layer.rise = 0.0
+	job.view.feet.grow(0.0)
+	_jobs.append(job)
 	if not _playing:
 		_next()
 
 
 ## 対局を離れる・やり直すとき。駒を見える状態へ戻して止める。
 func stop() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
 	for job in _jobs:
-		job["view"].modulate.a = 1.0
+		job.view.modulate.a = 1.0
+		job.view.art_layer.rise = 1.0
+		job.view.feet.grow(1.0)
 	_jobs.clear()
-	_gen += 1
 	_clear_face()
 	_playing = false
-	_t = -1.0
-	queue_redraw()
 
 
 func _next() -> void:
@@ -115,157 +94,137 @@ func _next() -> void:
 		finished.emit()
 		return
 	_playing = true
-	var job: Dictionary = _jobs.pop_front()
-	var gen := _gen
-	await _run(job, gen)
-	if gen == _gen:
-		_next()
+	var job := _jobs[0]
+	_face = _make_face(job.card)
+	_tween = create_tween()
+	if job.reveal:
+		_open(job)
+	else:
+		_pick_up(job)
+	_carry(job)
 
 
-func _run(job: Dictionary, gen: int) -> void:
-	var view: CardView = job["view"]
-	var card: CardData = job["card"]
-	var face_scale: float = job["face_scale"]
-	_face = _make_face(
-		card, job["from"], REVEAL_FROM_SCALE * face_scale if job["reveal"] else face_scale
+## 手元の札: その場で少し持ち上がる。
+func _pick_up(job: Job) -> void:
+	_put(job.from, Vector2.ONE * job.face_scale)
+	var up := job.from - Vector2(0.0, LIFT)
+	_tween.tween_method(
+		func(k: float) -> void:
+			var q := smoothstep(0.0, 1.0, k)
+			_put(job.from.lerp(up, q), Vector2.ONE * job.face_scale * lerpf(1.0, LIFT_SCALE, q)),
+		0.0,
+		1.0,
+		LIFT_SECONDS
 	)
-	if job["reveal"]:
-		_face.modulate.a = 0.0
-		var pop := _face.create_tween().set_parallel()
-		(
-			pop
-			. tween_property(_face, "position", job["center"] - _face.size * 0.5, REVEAL_POP)
-			. set_trans(Tween.TRANS_CUBIC)
-			. set_ease(Tween.EASE_OUT)
-		)
-		(
-			pop
-			. tween_property(_face, "scale", Vector2.ONE * REVEAL_SCALE * face_scale, REVEAL_POP)
-			. set_trans(Tween.TRANS_BACK)
-			. set_ease(Tween.EASE_OUT)
-		)
-		pop.tween_property(_face, "modulate:a", 1.0, REVEAL_POP * 0.6)
-		await _wait(REVEAL_POP + REVEAL_HOLD)
-		if gen != _gen:
-			return
-	var zoom := view.get_global_transform().get_scale().x
-	var art_center := _art_center(view)
-	var duration := REVEAL_TO_SLOT if job["reveal"] else TO_SLOT
-	var lift := Vector2(0.0, 0.0 if job["reveal"] else SLOT_FACE_LIFT * zoom)
-	var move := _face.create_tween().set_parallel()
-	(
-		move
-		. tween_property(_face, "position", art_center - lift - _face.size * 0.5, duration)
-		. set_trans(Tween.TRANS_CUBIC)
-		. set_ease(Tween.EASE_IN_OUT if job["reveal"] else Tween.EASE_OUT)
-	)
-	move.tween_property(_face, "scale", Vector2.ONE * SLOT_FACE_SCALE * zoom, duration).set_trans(
-		Tween.TRANS_CUBIC
-	)
-	await _wait(duration)
-	if gen != _gen:
-		return
-	await _unravel(view, card, art_center, zoom, job["land"], gen)
 
 
-func _unravel(
-	view: CardView, card: CardData, art_center: Vector2, zoom: float, land: Callable, gen: int
-) -> void:
-	_sand = HourglassArt.accent_color(card.art_key())
-	_face_rect = Rect2(
-		_face.position + _face.size * (Vector2.ONE - _face.scale) * 0.5, _face.size * _face.scale
+## 相手の札: 裏向きで降り、表へ返りながら開いて止まる。
+func _open(job: Job) -> void:
+	_face.visible = false
+	_back = PaintedShape.new(_paint_back)
+	add_child(_back)
+	var shown := CardView.HAND_SIZE_PX * job.face_scale
+	var outside := Vector2(job.center.x, -shown.y)
+	if job.from.y > job.center.y:
+		outside.y = CardMatchLayout.current().screen_size.y + shown.y
+	_back.position = outside
+	_back.scale = Vector2.ONE * job.face_scale
+	_tween.tween_property(_back, "position", job.center, DROP_SECONDS).set_trans(Tween.TRANS_SINE)
+	_tween.tween_property(_back, "scale:x", 0.0, TURN_AWAY_SECONDS)
+	_tween.tween_callback(
+		func() -> void:
+			_back.visible = false
+			_face.visible = true
 	)
-	_to = art_center
-	_zoom = zoom
-	var fade := _face.create_tween().set_parallel().set_ease(Tween.EASE_IN)
-	fade.tween_property(_face, "modulate:a", 0.0, UNRAVEL * FACE_FADE_PART)
-	fade.tween_property(_face, "scale", _face.scale * FACE_SHRINK, UNRAVEL * FACE_FADE_PART)
-	var grains := create_tween()
-	grains.tween_method(_set_t, 0.0, 1.0, UNRAVEL)
-	await _wait(UNRAVEL * UNIT_APPEAR_AT)
-	if gen != _gen:
-		return
-	if is_instance_valid(view):
-		view.create_tween().tween_property(view, "modulate:a", 1.0, UNRAVEL * UNIT_APPEAR_PART)
-		land.call()
-	await _wait(UNRAVEL * (1.0 - UNIT_APPEAR_AT))
-	if gen != _gen:
-		return
-	_t = -1.0
-	queue_redraw()
+	_tween.tween_method(
+		func(k: float) -> void:
+			_put(job.center, Vector2(k, 1.0) * job.face_scale * lerpf(1.0, OPEN_SCALE, k)),
+		0.0,
+		1.0,
+		TURN_OPEN_SECONDS
+	)
+	_tween.tween_interval(HOLD_SECONDS)
+
+
+## くぼみの上へ運び、砂へ倒れ込んでほどける。
+func _carry(job: Job) -> void:
+	var from := job.center if job.reveal else job.from - Vector2(0.0, LIFT)
+	var size_from := job.face_scale * (OPEN_SCALE if job.reveal else LIFT_SCALE)
+	var foot := job.view.motion.foot()
+	var zoom := job.view.base_scale * SLOT_SCALE
+	var above := foot - Vector2(0.0, SLOT_ABOVE * job.view.base_scale)
+	_tween.tween_method(
+		func(k: float) -> void:
+			var arc := Vector2(0.0, CARRY_ARC * sin(k * PI))
+			var at := from.lerp(above, smoothstep(0.0, 1.0, k)) - arc
+			_put(at, Vector2.ONE * lerpf(size_from, zoom, k)),
+		0.0,
+		1.0,
+		CARRY_SECONDS
+	)
+	_tween.tween_method(
+		func(k: float) -> void:
+			var fall := k * k
+			_put(
+				above + Vector2(0.0, COLLAPSE_DROP * job.view.base_scale * fall),
+				Vector2(zoom, lerpf(zoom, COLLAPSE_FLAT, fall))
+			),
+		0.0,
+		1.0,
+		COLLAPSE_SECONDS
+	)
+	_tween.tween_callback(_unravel.bind(job))
+	_tween.tween_interval(CardUnitFx.land_duration(CardUnitFx.weight_for_cost(job.card.cost)))
+	_tween.tween_callback(
+		func() -> void:
+			_jobs.pop_front()
+			_next()
+	)
+
+
+## 札がそのカードの砂にほどけ、器が立ち上がり始める。
+func _unravel(job: Job) -> void:
 	_clear_face()
+	var foot := job.view.motion.foot()
+	var zoom := job.view.base_scale
+	var tone := SandPalette.of(HourglassForms.sand_color(job.card.art_key()))
+	var colors := [tone.sand_hi, tone.sand_mid, job.view.ground.dust[0]]
+	var how := SandGrains.spray(GRAINS, colors, GRAIN_AREA * zoom, GRAIN_THROW)
+	how.spread = GRAIN_SPREAD
+	how.life = 0.55
+	how.size = 3.6
+	how.floor_y = foot.y + 4.0
+	stage.grains.burst(foot, how)
+	job.view.modulate.a = 1.0
+	job.land.call()
 
 
-func _set_t(value: float) -> void:
-	_t = value
-	queue_redraw()
+## 札の中心を `at` に置く。
+func _put(at: Vector2, zoom: Vector2) -> void:
+	_face.position = at - _face.size * 0.5
+	_face.scale = zoom
 
 
-func _draw() -> void:
-	if _t < 0.0:
-		return
-	var ci := get_canvas_item()
-	var edge := clampf(1.0 - _t / EDGE_PART, 0.0, 1.0)
-	if edge > 0.0:
-		var shrunk := _face_rect.grow(-_face_rect.size.x * EDGE_SHRINK * (1.0 - edge))
-		draw_rect(
-			shrunk, Color(_sand.lightened(EDGE_LIGHTEN), edge * EDGE_ALPHA), false, EDGE_WIDTH
-		)
-	for i in GRAINS:
-		var delay := SignaturePaint.jitter(i, 7) * GRAIN_DELAY
-		var local := clampf((_t - delay) / (1.0 - delay), 0.0, 1.0)
-		if local <= 0.0 or local >= 1.0:
-			continue
-		var start := (
-			_face_rect.position
-			+ Vector2(SignaturePaint.jitter(i, 3), SignaturePaint.jitter(i, 5)) * _face_rect.size
-		)
-		var end := (
-			_to
-			+ (
-				Vector2(SignaturePaint.jitter(i, 11) - 0.5, SignaturePaint.jitter(i, 13) - 0.5)
-				* GRAIN_SPREAD
-				* _zoom
-			)
-		)
-		var eased := local * local * (3.0 - 2.0 * local)
-		var side := Vector2(-(end - start).y, (end - start).x).normalized()
-		var swirl := (
-			side * sin(local * PI) * GRAIN_SWIRL * (SignaturePaint.jitter(i, 17) - 0.5) * 2.0
-		)
-		var color := _sand.lerp(Color.WHITE, GRAIN_WHITEN_FROM + GRAIN_WHITEN_BY * local)
-		color.a = 1.0 - smoothstep(GRAIN_FADE_FROM, 1.0, local)
-		ShapePaint.circle(
-			ci, start.lerp(end, eased) + swirl, GRAIN_RADIUS * _zoom * (1.0 - 0.4 * local), color
-		)
+func _paint_back(shape: PaintedShape) -> void:
+	var rect := Rect2(-CardView.HAND_SIZE_PX * 0.5, CardView.HAND_SIZE_PX)
+	var back := CardFaceArt.back_picture(rect.size, rect.size.x * _back.scale.y)
+	shape.draw_texture_rect(back, CardFaceArt.picture_rect(rect), false)
 
 
-func _make_face(card: CardData, center: Vector2, start_scale: float) -> CardView:
+func _make_face(card: CardData) -> CardView:
 	var face := CardView.new()
 	face.mode = CardView.Mode.HAND
 	face.card = card
 	face.size = CardView.HAND_SIZE_PX
 	face.pivot_offset = face.size * 0.5
-	face.scale = Vector2.ONE * start_scale
-	face.position = center - face.size * 0.5
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(face)
 	return face
 
 
 func _clear_face() -> void:
-	if _face != null and is_instance_valid(_face):
-		_face.queue_free()
+	for part: Node in [_face, _back]:
+		if part != null and is_instance_valid(part):
+			part.queue_free()
 	_face = null
-
-
-## 駒の絵の中心(台座の上、絵の高さの半分)をこの部品の座標で。
-func _art_center(view: CardView) -> Vector2:
-	var local := Vector2(
-		view.size.x * 0.5, CardView.PEDESTAL_CENTER_Y - CardView.BOARD_ART_SIDE * 0.5
-	)
-	return get_global_transform().affine_inverse() * (view.get_global_transform() * local)
-
-
-func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
+	_back = null

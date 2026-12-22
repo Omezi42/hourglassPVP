@@ -574,9 +574,11 @@ func _v8_finish() -> void:
 	_shake()
 	_flash_now()
 	match_screen.refresh()
-	match_screen._result.show_for(
-		match_screen.state, my, match_screen.state.turn_count, "", false, false
-	)
+	var outcome := CardMatchResult.Outcome.new()
+	outcome.state = match_screen.state
+	outcome.my_side = my
+	outcome.decider = match_screen.decider
+	match_screen._result.show_for(outcome)
 	_cam_to(_center_of(match_screen._result), ZOOM_PAIR * 0.8, 0.3)
 	await _until(length, 0.6)
 

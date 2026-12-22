@@ -164,3 +164,16 @@ func _clear_brace() -> void:
 		view.brace = false
 	for view in _screen._own_slots:
 		view.brace = false
+
+
+## 1手が決まった。選ぶための印(選択の輪・予測の札・「反転」の板)を、演出の前に下げる。
+## 動いている駒の足元に、選んでいたときの印が残らないようにするため。
+func hush() -> void:
+	clear_forecast()
+	_clear_brace()
+	_screen.foe_bar.targetable = false
+	for view: CardView in _screen._own_slots + _screen._foe_slots:
+		view.selected = false
+		view.preview_health = -1
+		view.preview_dead = false
+	_screen._flip_fold.set_shown(false)

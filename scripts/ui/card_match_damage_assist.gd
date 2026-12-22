@@ -4,26 +4,24 @@ extends Control
 ## 自陣の即時攻撃可能な総打点を算出し、相手の守護の有無やリーサル(トドメ)の
 ## 機会をひと目で把握できるように支援する。
 ##
-## **相手の情報帯のHPの器の右隣へ、枠を持たない文字として置く**(GameDesign.md 9章
-## 「対局画面の見た目」)。枠で囲うとボタンに見えるため、山の札と同じ「見出し + 数字」の語彙で彫る。
+## **相手の体力の溝の右隣へ、枠を持たない文字として置く**(GameDesign.md 9章
+## 「対局画面の見た目」)。枠で囲うとボタンに見えるため、山札の字と同じ書き方にする。
 
-const AREA_SIZE := Vector2(150, PlayerInfoBar.BAR_HEIGHT)
-## HPの器のバッジの右端からの余白。
-const HP_GAP := 14.0
-const LABEL_BASELINE := 22.0
-const VALUE_BASELINE := 46.0
-const LABEL_FONT_SIZE := UiPalette.T_MICRO
-const VALUE_FONT_SIZE := UiPalette.T_LEAD
-const NOTE_FONT_SIZE := UiPalette.T_SMALL
-const NOTE_GAP := 8.0
+## 数字と2行目の字の大きさ(見出しに対する比)と、行の送り。
+const VALUE_FONT := 1.3
+const NOTE_FONT := 1.2
+const LINE_PITCH := 1.6
+const VALUE_GAP := 0.45
 const LETHAL_PULSE_SPEED := 0.01
 ## 「決着可能」に変わった瞬間の光(GameDesign.md 9章)。脈打ちだけでは変わった瞬間に気づきにくい。
 const LETHAL_FLASH_DURATION := 0.7
-const LETHAL_FLASH_GROW := 6
-const LETHAL_FLASH_RADII := Vector2(46.0, 16.0)
+const LETHAL_FLASH_GROW := 0.35
+const LETHAL_FLASH_RADII := Vector2(4.2, 1.7)
+const LETHAL_FLASH_ALPHA := 0.45
 
 var _screen: Control
 var _font: Font
+var _px := 14
 var _total_attack := 0
 var _has_guard := false
 var _is_lethal := false
@@ -39,27 +37,14 @@ func _init(screen: Control) -> void:
 
 func _ready() -> void:
 	_font = TextGlyphs.ui_font()
-	custom_minimum_size = AREA_SIZE
-	size = AREA_SIZE
 
 
-## 相手の情報帯のHPの器の右隣(帯の縮尺・段を通した画面座標)。`CardMatchArrange` が呼ぶ。
+## 見出しの左下が `assist_position` に来るように置く(`CardMatchArrange`)。
 func place() -> void:
-	var bar: PlayerInfoBar = _screen.foe_bar
-	var hp := bar.hp_bar_rect()
-	var local := Vector2(hp.end.x + PlayerInfoBar.HP_BADGE_RADIUS + HP_GAP, hp.get_center().y)
-	position = bar.position + local * bar.scale - Vector2(0.0, AREA_SIZE.y * 0.5)
-	# 縦画面では帯の右端が画面端に近いため、最も長い表示が画面の余白の内側へ収まるまで左へ寄せる。
-	var right_limit := CardMatchLayout.current().screen_size.x - CardMatchLayout.PORTRAIT_SIDE
-	position.x = minf(position.x, right_limit - _widest_text())
-
-
-## 数字と「決着可能」を並べたときの幅(数字は2桁を見込む)。
-func _widest_text() -> float:
-	var font := _font if _font != null else TextGlyphs.ui_font()
-	var value_width := font.get_string_size("00", HORIZONTAL_ALIGNMENT_LEFT, -1, VALUE_FONT_SIZE).x
-	var note_width := font.get_string_size("決着可能", HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_FONT_SIZE).x
-	return value_width + NOTE_GAP + note_width
+	var layout := CardMatchLayout.current()
+	_px = layout.assist_font
+	position = layout.assist_position
+	queue_redraw()
 
 
 func _process(_delta: float) -> void:
@@ -112,35 +97,30 @@ func sync() -> void:
 func _draw() -> void:
 	if not visible:
 		return
-	var label := "総打点" if _has_guard else "直接打点"
-	_text(Vector2(0, LABEL_BASELINE), label, LABEL_FONT_SIZE, UiPalette.GOLD)
-	var value := str(_total_attack)
-	var value_color := UiPalette.SAND_HI
-	if _has_guard:
-		value_color = UiPalette.MUTED
-	_text(Vector2(0, VALUE_BASELINE), value, VALUE_FONT_SIZE, value_color)
-	var note_x := (
-		_font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, VALUE_FONT_SIZE).x + NOTE_GAP
-	)
+	var palette := SandPalette.today()
+	var head := "総打点" if _has_guard else "直接打点"
+	_text(Vector2.ZERO, head, _px, palette.soft)
+	var value_px := roundi(_px * VALUE_FONT)
+	var value_at := Vector2(_width(head, _px) + _px * VALUE_GAP, 0.0)
+	_text(value_at, str(_total_attack), value_px, palette.soft if _has_guard else palette.text)
+	var note_at := Vector2(0.0, _px * LINE_PITCH)
+	var note_px := roundi(_px * NOTE_FONT)
 	if _is_lethal:
-		var pulse := (sin(Time.get_ticks_msec() * LETHAL_PULSE_SPEED) + 1.0) * 0.5
-		var color := UiPalette.SAND.lerp(UiPalette.GOLD_HI, pulse)
-		var font_size := NOTE_FONT_SIZE + roundi(LETHAL_FLASH_GROW * _lethal_flash)
-		if _lethal_flash > 0.0:
-			var note_width := (
-				_font.get_string_size("決着可能", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-			)
-			UiPaint.fill_ellipse(
-				get_canvas_item(),
-				Vector2(note_x + note_width * 0.5, VALUE_BASELINE - 7.0),
-				LETHAL_FLASH_RADII * (0.6 + 0.4 * _lethal_flash),
-				Color(UiPalette.SAND, 0.45 * _lethal_flash),
-				24
-			)
-			color = color.lerp(Color.WHITE, _lethal_flash)
-		_text(Vector2(note_x, VALUE_BASELINE - 2.0), "決着可能", font_size, color)
+		_draw_lethal(note_at, note_px, palette)
 	elif _has_guard:
-		_text(Vector2(note_x, VALUE_BASELINE - 2.0), "守護あり", NOTE_FONT_SIZE, UiPalette.MUTED)
+		_text(note_at, "守護あり", note_px, palette.soft)
+
+
+func _draw_lethal(at: Vector2, px: int, palette: SandPalette) -> void:
+	var pulse := (sin(Time.get_ticks_msec() * LETHAL_PULSE_SPEED) + 1.0) * 0.5
+	var color := palette.accent.lerp(palette.text, pulse * 0.6)
+	var grown := roundi(px * (1.0 + LETHAL_FLASH_GROW * _lethal_flash))
+	if _lethal_flash > 0.0:
+		var middle := at + Vector2(_width("決着可能", grown) * 0.5, -px * 0.36)
+		var tone := Color(palette.accent, LETHAL_FLASH_ALPHA * _lethal_flash)
+		UiKit.glow(get_canvas_item(), middle, LETHAL_FLASH_RADII * px, tone)
+		color = color.lerp(Color.WHITE, _lethal_flash)
+	_text(at, "決着可能", grown, color)
 
 
 func _play_lethal_flash() -> void:
@@ -155,15 +135,9 @@ func _set_lethal_flash(value: float) -> void:
 	queue_redraw()
 
 
-## 砂の上でも床の上でも読めるよう、暗い影を1pxずらして敷く(情報帯の数字と同じ)。
-func _text(pos: Vector2, value: String, font_size: int, color: Color) -> void:
-	draw_string(
-		_font,
-		pos + Vector2.ONE,
-		value,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		font_size,
-		PlayerInfoBar.TEXT_SHADOW
-	)
-	draw_string(_font, pos, value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+func _width(value: String, px: int) -> float:
+	return _font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+
+
+func _text(pos: Vector2, value: String, px: int, color: Color) -> void:
+	draw_string(_font, pos, value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)

@@ -174,10 +174,10 @@ func _place(avoid := Rect2()) -> Vector2:
 func _bounds() -> Rect2:
 	var table: Rect2 = _screen.layout.table_rect
 	var left := MARGIN
-	var width: float = _screen.layout.play_right - MARGIN * 2.0
+	var width: float = _screen.layout.screen_size.x - MARGIN * 2.0
 	if not _rail_split():
 		return Rect2(Vector2(left, table.position.y), Vector2(width, table.size.y))
-	var rail: Rect2 = _screen.layout.rail_band
+	var rail: Rect2 = _screen.layout.rail_rect
 	if _anchor.get_center().y < rail.get_center().y:
 		var top := rail.end.y + RAIL_GAP
 		return Rect2(Vector2(left, top), Vector2(width, table.end.y - top))

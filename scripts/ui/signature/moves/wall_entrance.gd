@@ -39,7 +39,7 @@ func draw(item: CanvasItem, t: float) -> void:
 		var angle := TAU * (float(i) + SignaturePaint.jitter(i, 151) * 0.5) / float(RAYS)
 		var dir := Vector2(cos(angle), sin(angle) * SQUASH)
 		var length := REACH * (0.6 + 0.4 * SignaturePaint.jitter(i, 152)) * crack
-		var points := PackedVector2Array([from + dir * CardView.PEDESTAL_RADIUS.x * 0.9])
+		var points := PackedVector2Array([from + dir * CardView.HOLLOW_RADIUS.x * 0.9])
 		for k in range(1, KINKS + 1):
 			var s := float(k) / float(KINKS)
 			var side := (

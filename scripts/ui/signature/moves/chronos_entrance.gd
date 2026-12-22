@@ -29,6 +29,6 @@ func draw(item: CanvasItem, t: float) -> void:
 		return
 	var grow := ease(phase(t, impact_at(), GROW), 0.5)
 	var turn := TURN * back_out(phase(t, impact_at() + GROW, SPIN))
-	var radius := CardView.PEDESTAL_RADIUS * RING_SCALE * grow
+	var radius := CardView.HOLLOW_RADIUS * RING_SCALE * grow
 	if radius.x > 0.0:
 		SignaturePaint.gear_ring(item, from, radius, turn, fade_alpha(t))

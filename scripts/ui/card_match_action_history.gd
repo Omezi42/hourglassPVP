@@ -1,28 +1,21 @@
 class_name CardMatchActionHistory
 extends Control
-## 直前の手の列(GameDesign.md 9章)。卓の左の余白へ、直近の手を上から新しい順に積む。
-## 1件は硝子の面に真鍮の縁(名札・山の札と同じ語彙)で、左端の色が誰の手か、
-## 紋章と名前がどのカードかを示す。カーソルを乗せるとそのカードの詳細を出す(駒と同じパネル)。
+## 直前の手の列(GameDesign.md 9章)。相手の砂丘の端へ、直近の手を新しい順に直に書く。
+## 左端の線の色が誰の手か、紋章と名前がどのカードかを示す。
+## カーソルを乗せるとそのカードの詳細を出す(駒と同じパネル)。
 ##
 ## **手は `MatchState` の信号から拾う**。自分の操作・CPU・オンラインの相手のどの経路で
 ## 適用されても同じ信号が出るため、経路ごとに積む処理を書かずに済む。
 
-const TILE_SIZE := Vector2(156, 50)
-const TILE_GAP := 8.0
-const MAX_TILES := 4
-const TILE_RADIUS := 8.0
-const SIDE_STRIPE_WIDTH := 3.0
-const EMBLEM_RADIUS := 14.0
-const EMBLEM_X := 26.0
-const TEXT_X := 48.0
-const VERB_BASELINE := 20.0
-const NAME_BASELINE := 39.0
-const VERB_FONT_SIZE := 11
-const NAME_FONT_SIZE := 14
-const TILE_LIFT := 0.5
-const TILE_ALPHA := 0.80
-const STRIPE_INSET := 4.0
-## 新しい1件が左から滑り込む量と時間。古い件は1段ぶん下へ滑る。
+const MAX_ITEMS := 4
+## 1件の大きさ。字の大きさに対する比で持つ。
+const ITEM_WIDTH := 9.4
+const LINE_WIDTH := 4.0
+const LINE_SHIFT := -14.0
+const NAME_DROP := 1.18
+const SEAL_RADIUS := 0.62
+const SEAL_ROOM := 1.55
+## 新しい1件が左から滑り込む量と時間。古い件は1段ぶん送られる。
 const APPEAR_SHIFT := 24.0
 const APPEAR_DURATION := 0.22
 
@@ -33,15 +26,16 @@ var _state: MatchState
 var _appear := 1.0
 var _appear_tween: Tween
 var _hovered: CardData
-## 縦画面では4件を横1列に並べる(新しい手が左。Architecture.md 4.7節)。
-var _horizontal := false
-## 並べる件数(縦は3件)。積むのは常に `MAX_TILES` 件。
-var _tiles := MAX_TILES
+var _step := Vector2.ZERO
+var _name_px := 17
+var _verb_px := 13
+## 並べる件数(縦は3件)。積むのは常に `MAX_ITEMS` 件。
+var _shown := MAX_ITEMS
 
 
 func _init(screen: Control) -> void:
 	_screen = screen
-	# 板の上だけでカーソルを受ける(`_has_point`)。板の無い所で奥の卓を塞がないため。
+	# 字の上だけでカーソルを受ける(`_has_point`)。何も無い所で奥の砂を塞がないため。
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_exited.connect(_on_mouse_exited)
 
@@ -53,19 +47,18 @@ func _ready() -> void:
 ## 置き場所と並びの向き(`CardMatchArrange`)。
 ## `spare` は列の末尾から空ける件数(縦の遠征で、遠征の札に1件ぶんを譲る)。
 func set_layout(layout: CardMatchLayout, spare: int = 0) -> void:
-	_horizontal = layout.history_horizontal
-	_tiles = layout.history_tiles - spare
-	position = layout.history_position
-	scale = Vector2.ONE * layout.history_scale
-	size = _step() * (_tiles - 1) + TILE_SIZE
+	_step = layout.history_step
+	_name_px = layout.history_font
+	_verb_px = layout.history_small_font
+	_shown = layout.history_tiles - spare
+	# 1件目の「自分 設置」の行の頭が `history_position` に来るように置く。
+	position = layout.history_position + Vector2(LINE_SHIFT, -_verb_px)
+	size = _step * (_shown - 1) + _item_size()
 	queue_redraw()
 
 
-## 1件ぶんの送り。
-func _step() -> Vector2:
-	if _horizontal:
-		return Vector2(TILE_SIZE.x + TILE_GAP, 0.0)
-	return Vector2(0.0, TILE_SIZE.y + TILE_GAP)
+func _item_size() -> Vector2:
+	return Vector2(_name_px * ITEM_WIDTH, _verb_px + _name_px * (NAME_DROP + 0.3))
 
 
 ## 新しい対局の状態へつなぎ直す。前の対局の状態は解放済みのため切らなくてよい。
@@ -97,14 +90,10 @@ func _has_point(point: Vector2) -> bool:
 
 
 func _card_at(point: Vector2) -> CardData:
-	var step := _step()
-	var along := point.x if _horizontal else point.y
-	var index := floori(along / step.length())
-	if index < 0 or index >= mini(_items.size(), _tiles):
-		return null
-	if not Rect2(step * index, TILE_SIZE).has_point(point):
-		return null
-	return _items[index]["card"]
+	for i in mini(_items.size(), _shown):
+		if Rect2(_step * i, _item_size()).has_point(point):
+			return _items[i]["card"]
+	return null
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -123,11 +112,11 @@ func _on_mouse_exited() -> void:
 
 
 func _on_attack(side: int, slot: int, target_slot: int) -> void:
-	var verb := "攻撃 → 本体"
+	var verb := "本体へ攻撃"
 	if target_slot >= 0:
 		var target := _unit_card(MatchState.other_side(side), target_slot)
 		if target != null:
-			verb = "攻撃 → %s" % target.display_name
+			verb = "%sへ攻撃" % target.display_name
 	_push(side, verb, _unit_card(side, slot))
 
 
@@ -142,7 +131,7 @@ func _push(side: int, verb: String, card: CardData) -> void:
 	_items.push_front({"side": side, "verb": verb, "card": card})
 	# 積み直しで板の中身がずれるため、次にカーソルが動いたとき出し直させる。
 	_hovered = null
-	if _items.size() > MAX_TILES:
+	if _items.size() > MAX_ITEMS:
 		_items.pop_back()
 	if _appear_tween != null and _appear_tween.is_valid():
 		_appear_tween.kill()
@@ -158,54 +147,36 @@ func _set_appear(value: float) -> void:
 func _draw() -> void:
 	if _items.is_empty() or _screen.state == null:
 		return
-	var step := _step()
-	for i in mini(_items.size(), _tiles):
-		var at := step * (i - (1.0 - _appear))
+	for i in mini(_items.size(), _shown):
+		var at := _step * (i - (1.0 - _appear))
 		var alpha := 1.0
 		if i == 0:
 			at = Vector2(-APPEAR_SHIFT * (1.0 - _appear), 0.0)
-			if _horizontal:
-				at = Vector2(0.0, -APPEAR_SHIFT * (1.0 - _appear))
 			alpha = _appear
-		_draw_tile(Rect2(at, TILE_SIZE), _items[i], alpha)
+		_draw_item(at, _items[i], alpha)
 
 
-func _draw_tile(rect: Rect2, item: Dictionary, alpha: float) -> void:
-	var ci := get_canvas_item()
+func _draw_item(at: Vector2, item: Dictionary, alpha: float) -> void:
 	var own: bool = item["side"] == _screen.my_side
-	draw_set_transform_matrix(Transform2D.IDENTITY)
-	# 滑り込みの間の薄さは、面ごとまとめて掛ける(硝子の面は不透明度を引数に持たないため)。
-	var stripe_color := UiPalette.SAND if own else UiPalette.FOE
-	UiKit.glass(ci, rect, TILE_RADIUS, TILE_LIFT * alpha, TILE_ALPHA * alpha, _faded_rim(alpha))
-	var stripe := Rect2(
-		rect.position + Vector2(STRIPE_INSET, TILE_RADIUS),
-		Vector2(SIDE_STRIPE_WIDTH, rect.size.y - TILE_RADIUS * 2.0)
-	)
-	UiKit.fill(ci, UiKit.rr(stripe, SIDE_STRIPE_WIDTH * 0.5), Color(stripe_color, alpha))
+	var palette := SandPalette.today()
+	var tone := palette.accent if own else SandPalette.foe
+	var tall := _item_size().y
+	draw_rect(Rect2(at + Vector2(0.0, 1.0), Vector2(LINE_WIDTH, tall - 4.0)), Color(tone, alpha))
+	var left := at.x - LINE_SHIFT
+	var room := at.x + _item_size().x - left
+	var verb := "%s %s" % ["自分" if own else "相手", item["verb"]]
+	_text(Vector2(left, at.y + _verb_px), verb, _verb_px, Color(palette.soft, alpha), room)
 	var card: CardData = item["card"]
-	var emblem_center := rect.position + Vector2(EMBLEM_X, rect.size.y * 0.5)
-	UiKit.seal(ci, emblem_center, EMBLEM_RADIUS, card.emblem, Color(UiPalette.GOLD, alpha))
-	var who := "自分" if own else "相手"
-	var who_color := stripe_color
-	var text_x := rect.position.x + TEXT_X
-	var max_width := rect.end.x - text_x - UiPalette.S2
-	var verb_pos := Vector2(text_x, rect.position.y + VERB_BASELINE)
-	_text(verb_pos, who, VERB_FONT_SIZE, Color(who_color, alpha), max_width)
-	var who_width := _font.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, VERB_FONT_SIZE).x
-	var verb_x := who_width + VERB_FONT_SIZE * 0.5
+	var base := at.y + _verb_px + _name_px * NAME_DROP
+	var seal_at := Vector2(left + _name_px * SEAL_RADIUS, base - _name_px * 0.36)
+	SandMarks.seal(self, seal_at, _name_px * SEAL_RADIUS, card, Color(1.0, 1.0, 1.0, alpha))
+	var lead := _name_px * SEAL_ROOM
 	_text(
-		verb_pos + Vector2(verb_x, 0.0),
-		String(item["verb"]),
-		VERB_FONT_SIZE,
-		Color(UiPalette.MUTED, alpha),
-		max_width - verb_x
-	)
-	_text(
-		Vector2(text_x, rect.position.y + NAME_BASELINE),
+		Vector2(left + lead, base),
 		card.display_name,
-		NAME_FONT_SIZE,
-		Color(UiPalette.IVORY, alpha),
-		max_width
+		_name_px,
+		Color(palette.text, alpha),
+		room - lead
 	)
 
 
@@ -217,21 +188,4 @@ func _text(pos: Vector2, value: String, font_size: int, color: Color, max_width:
 		and _font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_width
 	):
 		shown = shown.left(shown.length() - 2) + "…"
-	draw_string(
-		_font,
-		pos + Vector2.ONE,
-		shown,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		font_size,
-		PlayerInfoBar.TEXT_SHADOW
-	)
 	draw_string(_font, pos, shown, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
-
-
-static func _faded_rim(alpha: float) -> Array:
-	var stops := UiKit.rim_brass()
-	for stop in stops:
-		var color: Color = stop[1]
-		stop[1] = Color(color, alpha)
-	return stops

@@ -1,111 +1,172 @@
 class_name CardArtLayer
 extends Control
-## 場の駒の「台座の面」と「砂時計の絵」を、`CardView` の背面へ敷く子ノード(Architecture.md 4.0節)。
+## 場の駒の「砂に残る印(くぼみ・輪)」と「器」を、`CardView` の背面へ敷く子ノード(Architecture.md 4.0節)。
 ##
-## **攻撃の演出で動くのは絵だけ**。絵を別ノードにして `position` / `rotation` で動かせば、
-## 駒全体(台座・輪・数字・名前)を毎コマ描き直さずに済む。親の描画の順(台座 → 絵 → 輪 →
-## 銘板 → 数字)は、2つの層を `show_behind_parent` で親の手前でなく背面へ並べて保つ。
-## 台座の面は親が描き直したときだけ、絵は親が描き直したときと閃光・砂の動きのときだけ描く。
+## **演出で動くのは器だけ。**器を別ノードにして `position` / `rotation` で動かせば、名前や輪を
+## 毎コマ描き直さずに済む。親の描画の順(くぼみ → 器 → 吹き寄せ砂 → 名前と数字)は、
+## 層を `show_behind_parent` で親の背面へ並べて保つ。
 
-enum Part { PEDESTAL, ART }
+enum Part { GROUND, ART }
+
+## 砂から立つあいだ、足元より下を切り抜くための余白(器は枠より横へ張り出す)。
+const PAD := 24.0
+const CLIP_BELOW := 3.0
+## 出したターンの駒は、砂へ少し沈んで見せる(GameDesign.md 9章)。
+const FRESH_SINK := 5.0
+## 硝子の膜。器を包む薄い楕円と、左上の照り。
+const FILM_CENTER := 0.53
+const FILM_RADII := Vector2(0.34, 0.47)
+const FILM_ALPHA := 0.13
+const FILM_RIM_ALPHA := 0.55
+const FILM_RIM := 1.6
+
+## 砂から立っている割合。1で立ちきる。
+var rise := 1.0:
+	set(value):
+		rise = value
+		clip_contents = value < 1.0
+		_place_vessel()
+## 反転の途中のガラスの傾き。
+var turn := 0.0:
+	set(value):
+		turn = value
+		pour()
+## 反転で持ち上がる高さ。
+var lift := 0.0:
+	set(value):
+		lift = value
+		_place_vessel()
+## 器の伸び縮み(効果の溜め)。足元を軸に掛ける。
+var stretch := Vector2.ONE:
+	set(value):
+		stretch = value
+		if _vessel != null:
+			_vessel.scale = value * CardView.BOARD_ART_SIDE / HourglassForms.BOX.y
+var flash := 0.0:
+	set(value):
+		flash = value
+		if _vessel != null:
+			_vessel.flash = value
 
 var _view: CardView
-var _part: int = Part.ART
+var _part: Part
 var _vessel: HourglassVessel
+## 器の手前に重ねる硝子の膜。
+var _film: PaintedShape
 
 
-func _init(view: CardView, part: int) -> void:
+func _init(view: CardView, part: Part) -> void:
 	_view = view
 	_part = part
 	show_behind_parent = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## 攻撃で絵を回す支点(駒の上端寄り)。回転は `rotation` が `pivot_offset` を軸に行う。
-func set_strike_pivot(pivot: Vector2) -> void:
-	pivot_offset = pivot
+## 駒の枠に合わせる。器の層は、立ち上がりの切り抜きが足元に来る大きさにする。
+func fit() -> void:
+	if _part == Part.GROUND:
+		size = _view.size
+		return
+	size = Vector2(_view.size.x + PAD * 2.0, PAD + CardView.FOOT_Y + CLIP_BELOW)
+	pivot_offset = foot()
+	pose(Vector2.ZERO, 0.0)
+
+
+## 器をずらし、足元を軸に傾ける(攻撃・被弾)。
+func pose(offset: Vector2, angle: float) -> void:
+	position = offset - Vector2(PAD, PAD)
+	rotation = angle
+
+
+## 足元(この層の中の位置)。
+func foot() -> Vector2:
+	return Vector2(PAD + _view.size.x * 0.5, PAD + CardView.FOOT_Y)
+
+
+## 器を手放して渡す(砕ける・沈む・手札へ戻る演出が引き取る)。
+func release() -> HourglassVessel:
+	var freed := _vessel if _vessel != null and _vessel.visible else null
+	if freed == null:
+		return null
+	_vessel = null
+	remove_child(freed)
+	freed.position -= Vector2(PAD, PAD)
+	return freed
+
+
+## いま見せている量の砂を注ぐ。
+func pour() -> void:
+	if _vessel == null or _view.card == null:
+		return
+	var levels: Vector2 = _view.motion.levels
+	_vessel.pour_stats(levels.x, levels.y, _view.card.total_sand, turn, _view.motion.flow)
 
 
 func _draw() -> void:
-	if _view.mode != CardView.Mode.BOARD:
+	var stands := _view.mode == CardView.Mode.BOARD and _view.stands()
+	if _part == Part.GROUND:
+		if _view.mode == CardView.Mode.BOARD:
+			CardViewPaint.ground(_view, self)
+		return
+	if not stands:
 		_hide_vessel()
 		return
-	if _part == Part.PEDESTAL:
-		CardViewPaint.pedestal_base(_view, self)
-		return
-	if _view.card == null:
+	if not HourglassForms.has_vessel(_view.card.art_key()):
 		_hide_vessel()
+		var middle := foot() - Vector2(0.0, CardView.BOARD_ART_SIDE * 0.5)
+		var radius := CardView.BOARD_ART_SIDE * HourglassArt.STAND_IN_RATIO * 0.75
+		SandMarks.seal(self, middle, radius, _view.card, _view.tint())
 		return
-	var tint := _view._tint()
-	var sink := CardView.SUMMONED_SINK if _view.unit != null and _view.unit.is_fresh() else 0.0
-	_draw_art(tint, sink)
-	if _view.striking:
-		_draw_strike_flash()
-	_view._sand.draw(self)
+	_show_vessel()
 
 
-## 器は子ノード(`HourglassVessel`)が描く。ここは置き場所と砂の量を渡すだけ。
-func _draw_art(tint: Color, sink: float) -> void:
-	var rect := _view._fit_art(_view._icon(), _view.board_art_box())
-	rect.position.y += sink + _view._fx.land_offset()
-	var progress := _view._flip_progress
-	if progress >= 0.0:
-		rect.position.y -= sin(PI * progress) * CardView.FLIP_LIFT
-		CardViewPaint.flip_landing(_view, self, progress)
-	if HourglassForms.has_vessel(_view.card.art_key()):
-		_place_vessel(rect, tint)
-	else:
-		_hide_vessel()
-		SandMarks.seal(
-			self, rect.get_center(), rect.size.x * HourglassArt.STAND_IN_RATIO, _view.card, tint
-		)
-	# 硝子は枠ではなくガラスそのものへ膜を掛ける(GameDesign.md 9章)。
-	if _view.unit != null and _view.unit.glass_intact:
-		UiPaint.fill_ellipse(
-			get_canvas_item(), rect.get_center(), rect.size * 0.42, Color(0.6, 0.85, 1.0, 0.16), 28
-		)
-
-
-func _place_vessel(rect: Rect2, tint: Color) -> void:
+func _show_vessel() -> void:
 	if _vessel == null:
 		_vessel = HourglassVessel.new()
-		_vessel.show_behind_parent = true
 		add_child(_vessel)
-	var card := _view.card
-	if _vessel.art_key != card.art_key():
-		_vessel.show_form(card.art_key(), CardView.BOARD_ART_SIDE, CardView.board_art_pixels())
+	var key := _view.card.art_key()
+	if _vessel.art_key != key:
+		_vessel.show_form(key, CardView.BOARD_ART_SIDE, CardView.board_art_pixels())
 	_vessel.visible = true
-	_vessel.modulate = tint
-	var foot := HourglassForms.FOOT_Y / HourglassForms.BOX.y
-	_vessel.position = rect.position + rect.size * Vector2(0.5, foot)
-	if _view.unit == null:
-		_vessel.pour_stats(card.initial_health(), card.initial_attack, card.total_sand)
-	else:
-		_vessel.pour_stats(
-			_view.shown_health(), _view.shown_attack(), card.total_sand, _flip_turn()
-		)
-
-
-## 反転中のガラスの傾き。数字が入れ替わった後は砂も上下が入れ替わっているので、
-## 半回転ぶん戻した向きから続ける(見た目はつながる)。
-func _flip_turn() -> float:
-	var progress := _view._flip_progress
-	if progress < 0.0:
-		return 0.0
-	return PI * (progress if _view._stats_held else progress - 1.0)
+	_vessel.modulate = _view.tint()
+	_place_vessel()
+	pour()
+	var glassy: bool = _view.unit != null and _view.unit.glass_intact
+	if _film == null and glassy:
+		_film = PaintedShape.new(_paint_film)
+		add_child(_film)
+	if _film != null:
+		_film.visible = glassy
+		move_child(_film, -1)
 
 
 func _hide_vessel() -> void:
 	if _vessel != null:
 		_vessel.visible = false
+	if _film != null:
+		_film.visible = false
 
 
-## 当たった瞬間の閃光。絵の下端(当たった側)へ出す。
-func _draw_strike_flash() -> void:
-	var flash := _view.strike_flash
-	if flash <= 0.01:
+func _place_vessel() -> void:
+	if _vessel == null:
 		return
-	var box := _view.board_art_box()
-	var at := Vector2(box.get_center().x, box.end.y - 8.0)
-	var radius := 10.0 + 14.0 * (1.0 - flash)
-	UiPaint.fill_circle(get_canvas_item(), at, radius, Color(1.0, 0.94, 0.72, 0.55 * flash), 20)
+	var sink := FRESH_SINK if _view.unit != null and _view.unit.is_fresh() else 0.0
+	sink += CardView.BOARD_ART_SIDE * (1.0 - rise)
+	_vessel.position = foot() + Vector2(0.0, sink - lift)
+	if _film != null:
+		_film.position = _vessel.position
+
+
+func _paint_film(shape: PaintedShape) -> void:
+	var ci := shape.get_canvas_item()
+	var side := CardView.BOARD_ART_SIDE
+	var center := Vector2(0.0, -side * FILM_CENTER * 0.96)
+	var shell := UiKit.ellipse(center, FILM_RADII * side)
+	var tone := SandPalette.select.lightened(0.35)
+	UiKit.vgrad(ci, shell, [[0.0, Color(tone, FILM_ALPHA * 1.7)], [1.0, Color(tone, 0.02)]], true)
+	UiKit.stroke(ci, shell, Color(tone, FILM_RIM_ALPHA), FILM_RIM)
+	var shine := PackedVector2Array()
+	for i in 9:
+		var angle := lerpf(PI * 1.08, PI * 1.38, i / 8.0)
+		shine.append(center + Vector2(cos(angle), sin(angle)) * FILM_RADII * side * 0.88)
+	ShapePaint.polyline(ci, shine, Color(1.0, 1.0, 1.0, FILM_RIM_ALPHA), 3.0, true)

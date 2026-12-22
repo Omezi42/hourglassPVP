@@ -34,7 +34,7 @@ func draw(item: CanvasItem, t: float) -> void:
 	var ci := item.get_canvas_item()
 	var alpha := fade_alpha(t)
 	var climb := ease(phase(t, impact_at(), CLIMB), 0.5)
-	var frost := CardView.PEDESTAL_RADIUS * FROST_SCALE * climb
+	var frost := CardView.HOLLOW_RADIUS * FROST_SCALE * climb
 	UiPaint.fill_ellipse(ci, from, frost, Color(SignaturePaint.ICE, 0.22 * alpha), 40)
 	UiPaint.draw_ellipse_ring(ci, from, frost, Color(SignaturePaint.ICE, 0.7 * alpha), 1.4, 40)
 	_shell(item, climb, alpha)

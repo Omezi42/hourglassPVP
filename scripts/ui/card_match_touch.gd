@@ -44,7 +44,7 @@ func on_hand_pressed(view: CardView) -> void:
 func _refuse(view: CardView, index: int) -> void:
 	_screen._hand_layout.refuse(view)
 	var card: CardData = MatchDeckTop.card_at(_screen.state, _screen.my_side, index)
-	_screen._own_bar._fx.flash_short(_screen.state.play_cost(_screen.my_side, card))
+	_screen._own_bar.flash_short(_screen.state.play_cost(_screen.my_side, card))
 
 
 ## 手札を空き枠へドラッグして出す(GameDesign.md 9章)。押して枠を選ぶ経路と同じ

@@ -1,7 +1,7 @@
 extends RefCounted
 ## 初日・最初の負け・誘導対局のあとの導線(GameDesign.md 9章・18章・23章)を確かめる。
 ##
-## **確かめたいのは3点。**初めて遊んだ日だけ明日のミッションを予告すること、誘導対局の結果パネルが
+## **確かめたいのは3点。**初めて遊んだ日だけ明日のミッションを予告すること、誘導対局の結果の画面が
 ## 「遠征へ」の1つに絞られること、初めてのCPU戦の敗北でだけ「ルール」への導線が出ること。
 
 const TEST_UI_SAVE := "user://first_day_notes_ui_state.json"
@@ -68,28 +68,46 @@ func _test_result_panel_buttons() -> void:
 	result.expedition_pressed.connect(func() -> void: counts[0] += 1)
 	result.rules_pressed.connect(func() -> void: counts[1] += 1)
 
-	result.show_for(state, MatchState.Side.A, 9, "", true, true)
-	_assert.call(result._rematch.visible, "the tutorial result keeps its one button")
+	result.show_for(_outcome(state, CardMatchResult.Next.EXPEDITION, true))
 	_assert.call(
-		result._rematch.text == CardMatchResult.EXPEDITION_LABEL, "it leads to the solo mode"
+		result.main.label == CardMatchResult.EXPEDITION_LABEL, "it leads to the solo mode"
 	)
-	_assert.call(not result._log_button.visible, "the tutorial result hides the log")
-	_assert.call(not result._home_button.visible, "the tutorial result hides the home button")
-	_assert.call(not result._rules_link.visible, "no rules link after the tutorial")
-	result._rematch.pressed.emit()
-	_assert.call(counts[0] == 1 and counts[1] == 0, "the button asks for the expedition")
+	_assert.call(result.small.is_empty(), "the tutorial result keeps its one plank")
+	_assert.call(result.link == null, "no rules link after the tutorial")
+	_assert.call(
+		result.main.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"the planks cannot be pressed until they have risen"
+	)
+	result.main.pressed.emit()
+	_assert.call(counts[0] == 1 and counts[1] == 0, "the plank asks for the expedition")
 
 	state.winner = MatchState.Side.B
-	result.show_for(state, MatchState.Side.A, 14, "", true, false, false, true)
-	_assert.call(result._log_button.visible and result._home_button.visible, "buttons come back")
-	_assert.call(result._rematch.text == "もう一度", "a normal CPU result offers a rematch")
-	_assert.call(result._rules_link.visible, "the first loss offers the rules")
-	result._rules_link.pressed.emit()
+	result.show_for(_outcome(state, CardMatchResult.Next.REMATCH, true))
+	_assert.call(result.small.size() == 2, "the log and the way home come back")
+	_assert.call(
+		result.main.label == CardMatchResult.REMATCH_LABEL, "a normal CPU result offers a rematch"
+	)
+	_assert.call(result.link != null, "the first loss offers the rules")
+	result.link.pressed.emit()
 	_assert.call(counts[1] == 1, "the link asks for the rules screen")
-	result._rematch.pressed.emit()
+	result.main.pressed.emit()
 	_assert.call(counts[0] == 1, "a rematch is not the expedition")
 
-	result.show_for(state, MatchState.Side.A, 14, "", true, false, false, false)
-	_assert.call(not result._rules_link.visible, "later losses do not offer the rules")
+	result.show_for(_outcome(state, CardMatchResult.Next.HOME, false))
+	_assert.call(result.link == null, "later losses do not offer the rules")
+	_assert.call(
+		result.main.label == CardMatchResult.HOME_LABEL and result.small.size() == 1,
+		"other matches lead home"
+	)
 	result.queue_free()
 	await tree.process_frame
+
+
+func _outcome(
+	state: MatchState, next: CardMatchResult.Next, hint: bool
+) -> CardMatchResult.Outcome:
+	var outcome := CardMatchResult.Outcome.new()
+	outcome.state = state
+	outcome.next = next
+	outcome.rules_hint = hint
+	return outcome

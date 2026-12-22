@@ -1,17 +1,12 @@
 class_name CardViewPaint
 extends RefCounted
-## `CardView._draw()` から台座・紋章の印・バッジ・予測の描画を移す受け皿
-## (Architecture.md 10.10.1節)。`card_view.gd` が1000行の上限に達したため切り出した
-## (Architecture.md 11章)。
+## `CardView` の描画のうち、砂に残る印(くぼみ・輪)と、数字に重ねる予測、名前の下の1行の中身
+## (Architecture.md 10.10.1節)。
 ##
-## `UiPaint` と違って第1引数に `CardView`(= `CanvasItem`)を取る(`EmblemSeal`
-## と同じ流儀)。紋章はテクスチャのため `draw_texture_rect()` を使う場面が
-## 多く、`RenderingServer` 経由のRIDだけでは足りないため。**状態(`unit` / `card` /
-## `selected` / `unselect_amount` / `counter_offset` / `spark_amount` 等)は
-## `CardView` に残し、ここは描画だけを持つ。**
+## 状態(`unit` / `card` / `selected` / `unselect_amount` 等)は `CardView` に残し、ここは描画だけを持つ。
+## 描く先は `canvas` で受け取る(くぼみは足元の層、予測は手前の層が呼ぶ)。
 
-## 反転の予測の札(GameDesign.md 9章)。大きい数字=反転後 / 小さい数字=終了後。
-## 予測・添え字の札の地(`INK_900`)の濃さと、角・縁の太さ。
+## 予測・添え字の札の地の濃さと、角・縁の太さ。
 const GROUND_ALPHA := 0.95
 const BADGE_CORNER := 4.0
 const BADGE_LINE := 1.0
@@ -22,17 +17,37 @@ const PILL_HEIGHT := 30.0
 const PILL_PADDING := 5.0
 const PILL_HEAD_FONT := 20
 const PILL_TAIL_FONT := 16
-## ターン終了で割れる駒のひび。絵の枠に対する比で置く(絵は枠より細い縦長のため内側へ寄せる)。
-## 守護の二重の輪の外側の輪を、台座の縁からどれだけ外へ出すか。
-const GUARD_RING_GAP := Vector2(6.0, 3.5)
-const PEDESTAL_SEGMENTS := 32
-const PEDESTAL_DIMPLE := 0.6
-const PEDESTAL_DIMPLE_COLOR := Color(0.12, 0.07, 0.02, 0.45)
-## 宝石の下半分の色は、石の色をこのぶん暗くして作る。
-const STAT_DEEP_DARKEN := 0.55
-const CRACK_BOX := Vector2(0.55, 0.75)
-const CRACK_BOX_DROP := 0.04
-const CRACK_LIGHT := Color(1.0, 0.95, 0.9, 0.7)
+## くぼみ・輪の中心を、足元からどれだけ上げるか。
+const GROUND_RAISE := 2.0
+const RIM_DROP := 1.5
+const RIM_WIDTH := 1.5
+## 輪の大きさ(くぼみに対する比)。内側から 守護の二重・選択。
+const GUARD_RINGS: Array[float] = [1.14, 1.30]
+const GUARD_WIDTH := 3.0
+const GUARD_ALPHA := 0.95
+const SELECT_RING := 1.46
+const SELECT_WIDTH := 4.0
+## 空いたくぼみは、輪が大きいと隣へ掛かるため一回り小さくする。
+const EMPTY_SELECT_RING := 1.12
+const PIN_RING := 1.46
+const PIN_WIDTH := 5.0
+const RING_SEGMENTS := 48
+## 輪の手前の切れ目と名前のあき。
+const RING_NAME_GAP := 7.0
+const READY_RING := 1.12
+const READY_WIDTH := 1.6
+const READY_ALPHA := 0.75
+## 後ろの光(選択・乗せたとき)。器の胴の高さに広げる。
+const HALO_RISE := 0.40
+const HALO_RADII := Vector2(0.60, 0.62)
+const HALO_ALPHA := 0.55
+const HOVER_HALO := 0.18
+const HOVER_HALO_OPERABLE := 0.34
+## ターン終了で割れる駒のひび。ガラスの前に置く(器の枠に対する比)。
+const CRACK_BOX := Vector2(0.26, 0.56)
+const CRACK_DROP := 0.02
+const CRACK_DARK := 2.4
+const CRACK_LIT := 1.0
 const CRACK_PATHS := [
 	[Vector2(0.55, 0.05), Vector2(0.45, 0.3), Vector2(0.58, 0.5), Vector2(0.48, 0.8)],
 	[Vector2(0.45, 0.3), Vector2(0.25, 0.4)],
@@ -40,173 +55,110 @@ const CRACK_PATHS := [
 ]
 
 
-## 着地の衝撃波。台座と同じ扁平な楕円を外へ広げる。
-static func flip_landing(view: CardView, canvas: CanvasItem, progress: float) -> void:
-	if progress < CardView.FLIP_LAND_AT:
-		return
-	# 行き過ぎ(1.0超)のぶんで衝撃波が広がり続けないよう、進捗は1.0で頭打ちにする。
-	var ratio := clampf(
-		(progress - CardView.FLIP_LAND_AT) / (1.0 - CardView.FLIP_LAND_AT), 0.0, 1.0
-	)
-	var radius := CardView.PEDESTAL_RADIUS * (1.0 + 0.5 * ratio)
-	UiPaint.draw_ellipse_ring(
-		canvas.get_canvas_item(),
-		Vector2(view.size.x * 0.5, CardView.PEDESTAL_CENTER_Y),
-		radius,
-		Color(UiPalette.SAND_HI, 0.7 * (1.0 - ratio)),
-		3.0,
-		40
-	)
-
-
-## 台座。空き枠でも常に描き、そこへ砂時計が立つ場所であることを示す。
-## **上面の楕円+側面の帯を持つ、高さのある真鍮の器**として描く
-## (GameDesign.md 9章「対局画面の再構築」)。光は上から受けるため、上面が明るく
-## 側面は暗い。
-static func pedestal_base(view: CardView, canvas: CanvasItem) -> void:
+## 砂に残る印。空いた枠のくぼみと、駒の足元の輪。
+static func ground(view: CardView, canvas: CanvasItem) -> void:
 	var ci := canvas.get_canvas_item()
-	var top_center := Vector2(view.size.x * 0.5, CardView.PEDESTAL_CENTER_Y)
-	var bottom_center := top_center + Vector2(0.0, CardView.PEDESTAL_HEIGHT)
-	var radius := CardView.PEDESTAL_RADIUS
-	# 接地の影(「光と影」の検証): 器の**足元**(下の楕円の位置)へ敷く。
-	UiPaint.fill_ellipse(ci, bottom_center, radius * 1.12, Color(0.04, 0.03, 0.05, 0.35), 32)
-	# 側面: 上面の楕円の下半分(左→右) + 下面の楕円の下半分(右→左)で帯を作る。
-	var side_points := _pedestal_side_points(top_center, bottom_center, radius, 16)
-	var side_rect := Rect2(
-		top_center - Vector2(radius.x, 0.0),
-		Vector2(radius.x * 2.0, CardView.PEDESTAL_HEIGHT + radius.y)
-	)
-	var seized: bool = view.seized_band.a > 0.0
-	var side_stops: Array = [
-		[0.0, UiPalette.BRASS], [0.45, UiPalette.BRASS_DEEP], [1.0, UiPalette.BRASS_INK]
-	]
-	if seized:
-		var flat := CardViewMark.seized_side_color(view.seized_band)
-		side_stops = [[0.0, flat], [1.0, flat]]
-	UiPaint.fill_gradient_polygon(ci, side_points, side_rect, side_stops)
-	# 上面: 奥が暗く手前が明るい真鍮の面に、砂時計の足が載る暗い窪み。
-	var face := UiKit.ellipse(top_center, radius, PEDESTAL_SEGMENTS)
-	UiKit.vgrad(
-		ci, face, [[0.0, UiPalette.BRASS_DEEP.lerp(UiPalette.BRASS, 0.5)], [1.0, UiPalette.GOLD]]
-	)
-	UiKit.fill(
-		ci,
-		UiKit.ellipse(top_center, radius * PEDESTAL_DIMPLE, PEDESTAL_SEGMENTS),
-		PEDESTAL_DIMPLE_COLOR
-	)
-	if seized:
-		CardViewMark.seized_edges(ci, top_center, bottom_center, radius, view.seized_band)
-	if view.pinned:
-		CardViewMark.pin_ring(view, canvas)
-	# 駒が立っているときだけ、足元の影をもう一段濃く重ねる(既存の踏み込み表現)。
-	if view.card != null:
-		var shadow_base := radius * 0.85
-		UiPaint.fill_ellipse(ci, bottom_center, shadow_base * 0.85, Color(0.0, 0.0, 0.0, 0.12), 24)
-		UiPaint.fill_ellipse(ci, bottom_center, shadow_base * 0.65, Color(0.0, 0.0, 0.0, 0.16), 24)
-		UiPaint.fill_ellipse(ci, bottom_center, shadow_base * 0.45, Color(0.0, 0.0, 0.0, 0.20), 24)
-
-
-## 封じの印(封じの刻)。台座の上面の左、攻撃力の石と紋章の印のあいだへ、絵・石より手前に描く。
-static func lock_mark(view: CardView, canvas: CanvasItem) -> void:
-	if view.lock_mark == CardSealEffects.Mark.NONE:
+	var at := Vector2(view.size.x * 0.5, CardView.FOOT_Y - GROUND_RAISE)
+	var under := view.ground if view.ground != null else SandGround.loose()
+	var rise: float = view.art_layer.rise
+	if not view.stands() or view.striking or rise <= 0.0:
+		_hollow(ci, at, under, 1.0)
+		_select_ring(view, ci, at, EMPTY_SELECT_RING)
 		return
-	var top_center := Vector2(view.size.x * 0.5, CardView.PEDESTAL_CENTER_Y)
-	SealMarkPaint.draw(
-		canvas.get_canvas_item(),
-		view.lock_mark == CardSealEffects.Mark.CAGE,
-		top_center,
-		CardView.PEDESTAL_RADIUS
+	if rise < 1.0:
+		_hollow(ci, at, under, 1.0 - rise)
+	_halo(view, ci)
+	if view._has_live_keyword(CardEnums.Keyword.GUARD):
+		var white := Color(SandPalette.today().text, GUARD_ALPHA * view.guard_blink)
+		for grow in GUARD_RINGS:
+			_ring(view, ci, at, CardView.HOLLOW_RADIUS * grow, white, GUARD_WIDTH)
+	elif view.ready_mark and not view.selected:
+		var lit := Color((under.dust[0] as Color).lightened(0.5), READY_ALPHA)
+		UiPaint.draw_ellipse_ring(
+			ci, at, CardView.HOLLOW_RADIUS * READY_RING, lit, READY_WIDTH, RING_SEGMENTS
+		)
+	if view.pinned:
+		var tone := SandPalette.today().accent
+		_ring(view, ci, at, CardView.HOLLOW_RADIUS * PIN_RING, tone, PIN_WIDTH)
+	_select_ring(view, ci, at, SELECT_RING)
+
+
+## 空いた枠。奥が暗い浅い窪みと、手前の縁の細い照り。
+static func _hollow(ci: RID, at: Vector2, under: SandGround, alpha: float) -> void:
+	var dark := under.hollow
+	(
+		UiKit
+		. vgrad(
+			ci,
+			UiKit.ellipse(at, CardView.HOLLOW_RADIUS),
+			[
+				[0.0, Color(dark, SandGround.HOLLOW_ALPHA.x * alpha)],
+				[1.0, Color(dark, SandGround.HOLLOW_ALPHA.y * alpha)],
+			],
+			true
+		)
+	)
+	UiPaint.draw_ellipse_ring(
+		ci,
+		at + Vector2(0.0, RIM_DROP),
+		CardView.HOLLOW_RADIUS,
+		Color(under.rim, under.rim.a * alpha),
+		RIM_WIDTH,
+		RING_SEGMENTS
 	)
 
 
-## 台座の側面の帯の点列(GameDesign.md 9章「対局画面の再構築」)。「下の楕円の
-## 下半分の弧(左→右) + 上の楕円の下半分の弧(右→左)」の順につなぎ、閉じた帯にする。
-static func _pedestal_side_points(
-	top_center: Vector2, bottom_center: Vector2, radius: Vector2, segments: int
-) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for i in range(segments + 1):
-		var t: float = float(i) / float(segments)
-		var angle: float = PI - t * PI
-		points.append(bottom_center + Vector2(cos(angle) * radius.x, sin(angle) * radius.y))
-	for i in range(segments + 1):
-		var t: float = float(i) / float(segments)
-		var angle: float = t * PI
-		points.append(top_center + Vector2(cos(angle) * radius.x, sin(angle) * radius.y))
-	return points
-
-
-## 台座の輪。守護は真鍮の二重の輪にする(GameDesign.md 9章)。選択・対象の水色の太い一重の輪と
-## 色だけでなく形でも分けるため、対象として光っている間も外側の真鍮の輪は残す。**取り消しの戻る動き**
-## (同章「対局画面の手触り」)は、`selected` が既に false へ戻った後も
-## `unselect_amount` が残っているあいだ、縮んで消えていく輪として描く。
-static func pedestal_ring(view: CardView) -> void:
-	var center := Vector2(view.size.x * 0.5, CardView.PEDESTAL_CENTER_Y)
-	var guard: bool = view._has_live_keyword(CardEnums.Keyword.GUARD)
-	var color := UiPalette.BRASS
-	var width := CardView.PEDESTAL_RING_WIDTH
-	var radius := CardView.PEDESTAL_RADIUS
+## 選択・対象の水色の輪。出るときは大きく薄い輪から締まり、取り消すと縮んで消える。
+## 身構え(狙う指が乗った相手)のあいだは、濃さだけがゆっくり脈打つ。
+static func _select_ring(view: CardView, ci: RID, at: Vector2, grow: float) -> void:
+	var color := SandPalette.select
+	var radius := CardView.HOLLOW_RADIUS * grow
 	if view.selected:
-		color = CardView.SELECT_CYAN
-		width = CardView.PEDESTAL_SELECT_RING_WIDTH
-		if view.select_amount < 1.0:
-			color.a = lerpf(CardViewRing.SELECT_START_ALPHA, 1.0, view.select_amount)
-			radius = radius * lerpf(CardViewRing.SELECT_START_SCALE, 1.0, view.select_amount)
-	elif guard:
-		color = UiPalette.GOLD
-	elif view.card == null:
-		color = Color(UiPalette.BRASS, 0.6)
-	if not view.selected and view.unselect_amount > 0.01:
-		color = Color(CardView.SELECT_CYAN, view.unselect_amount)
-		width = CardView.PEDESTAL_SELECT_RING_WIDTH
-		radius = CardView.PEDESTAL_RADIUS.lerp(
-			CardView.PEDESTAL_RADIUS * CardView.UNSELECT_SHRINK, 1.0 - view.unselect_amount
-		)
-	# 身構え(GameDesign.md 9章「対局画面の手触り」): 既存の選択の輪郭色そのままに、
-	# 濃さだけをゆっくり脈打たせる。新しい輪は描かない。
+		color.a = lerpf(CardViewRing.SELECT_START_ALPHA, 1.0, view.select_amount)
+		radius *= lerpf(CardViewRing.SELECT_START_SCALE, 1.0, view.select_amount)
+	elif view.unselect_amount > 0.01:
+		color.a = view.unselect_amount
+		radius *= lerpf(CardView.UNSELECT_SHRINK, 1.0, view.unselect_amount)
+	else:
+		return
 	if view.brace:
 		var pulse := (sin(view._brace_pulse) + 1.0) * 0.5
-		color = Color(color, lerpf(CardView.BRACE_PULSE_MIN, CardView.BRACE_PULSE_MAX, pulse))
-	if guard:
-		color.a *= view.guard_blink
-	UiPaint.draw_ellipse_ring(view.get_canvas_item(), center, radius, color, width, 40)
-	if guard:
-		UiPaint.draw_ellipse_ring(
-			view.get_canvas_item(),
-			center,
-			CardView.PEDESTAL_RADIUS + GUARD_RING_GAP,
-			Color(UiPalette.GOLD, view.guard_blink),
-			CardView.PEDESTAL_RING_WIDTH,
-			40
-		)
+		color.a *= lerpf(CardView.BRACE_PULSE_MIN, CardView.BRACE_PULSE_MAX, pulse)
+	if view.stands():
+		_ring(view, ci, at, radius, color, SELECT_WIDTH)
+	else:
+		UiPaint.draw_ellipse_ring(ci, at, radius, color, SELECT_WIDTH, RING_SEGMENTS)
 
 
-static func pedestal_glow(view: CardView, color: Color) -> void:
-	UiPaint.fill_ellipse(
-		view.get_canvas_item(),
-		Vector2(view.size.x * 0.5, CardView.PEDESTAL_CENTER_Y),
-		CardView.PEDESTAL_RADIUS * 0.9,
-		color,
-		32
-	)
-
-
-## 台座の正面に彫り込んだ銘板。ここだけは濃く出し、近づいたときに
-## 「この駒が何者か」を確定できるようにする。
-static func pedestal_plaque(view: CardView, tint: Color) -> void:
-	if view.card == null or view.card.emblem == null:
+## 足元の輪。手前の弧は、駒の名前が入る幅だけ空ける(輪の線が名前の字を横切らないため)。
+static func _ring(
+	view: CardView, ci: RID, at: Vector2, radius: Vector2, color: Color, width: float
+) -> void:
+	var gap := minf(CardViewText.name_row_half(view) + RING_NAME_GAP, radius.x * 0.9)
+	var name_top := CardViewText.name_baseline(view) - CardViewText.name_font(view)
+	if at.y + radius.y + width < name_top:
+		gap = 0.0
+	var from := acos(gap / radius.x)
+	if gap <= 0.0:
+		UiPaint.draw_ellipse_ring(ci, at, radius, color, width, RING_SEGMENTS)
 		return
-	var ci := view.get_canvas_item()
-	# 相打ちの反撃中は counter_offset ぶんだけ攻撃側へ突き出す(GameDesign.md 9章)。
-	var center := Vector2(view.size.x * 0.5, CardView.PEDESTAL_CENTER_Y - 4.0) + view.counter_offset
-	UiKit.seal(ci, center, CardView.EMBLEM_PLAQUE_RADIUS, view.card.emblem, UiPalette.GOLD * tint)
-	if view.spark_amount > 0.01:
-		var radius := (
-			CardView.EMBLEM_PLAQUE_RADIUS + CardView.SPARK_RADIUS * (1.0 - view.spark_amount)
-		)
-		UiPaint.draw_ring(
-			ci, center, radius, Color(1.0, 0.92, 0.6, 0.7 * view.spark_amount), 2.0, 28
-		)
+	var points := PackedVector2Array()
+	for i in RING_SEGMENTS + 1:
+		var angle := lerpf(PI - from, TAU + from, float(i) / RING_SEGMENTS)
+		points.append(at + Vector2(cos(angle), sin(angle)) * radius)
+	ShapePaint.polyline(ci, points, color, width, true)
+
+
+## 器の後ろの光。選んだ駒は水色、乗せただけの駒は薄い白。
+static func _halo(view: CardView, ci: RID) -> void:
+	var tall := CardView.BOARD_ART_SIDE
+	var at := Vector2(view.size.x * 0.5, CardView.FOOT_Y - tall * HALO_RISE)
+	if view.selected:
+		var tone := Color(SandPalette.select, HALO_ALPHA * view.select_amount)
+		UiKit.glow(ci, at, HALO_RADII * tall, tone)
+	elif view._hovering and view.enabled:
+		var alpha := HOVER_HALO_OPERABLE if view.operable else HOVER_HALO
+		UiKit.glow(ci, at, HALO_RADII * tall, Color(SandPalette.today().text, alpha))
 
 
 ## 右上の小さな添え字(デッキ編集の「2/2」など)。
@@ -214,8 +166,8 @@ static func badge(view: CardView, rect: Rect2) -> void:
 	var width := view._font.get_string_size(view.badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 12.0
 	var chip := Rect2(rect.size.x - width - 5, 5, width, 22)
 	var ci := view.get_canvas_item()
-	UiKit.fill(ci, UiKit.rr(chip, BADGE_CORNER), Color(UiPalette.INK_900, GROUND_ALPHA))
-	UiKit.stroke(ci, UiKit.rr(chip, BADGE_CORNER), UiPalette.GOLD, BADGE_LINE)
+	UiKit.fill(ci, UiKit.rr(chip, BADGE_CORNER), Color(SandPalette.today().plate_low, GROUND_ALPHA))
+	UiKit.stroke(ci, UiKit.rr(chip, BADGE_CORNER), SandPalette.today().accent, BADGE_LINE)
 	view.draw_string(
 		view._font,
 		chip.position + Vector2(6, 17),
@@ -223,22 +175,13 @@ static func badge(view: CardView, rect: Rect2) -> void:
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1,
 		15,
-		UiPalette.GOLD
+		SandPalette.today().accent
 	)
 
 
-## 攻撃力・体力の宝石(真鍮の縁で嵌めた色の石 + 白い数字)。**数値の跳ね**(GameDesign.md 9章「対局画面の
-## 手触り」)は `radius` に呼び出し側が `stat_punch` ぶんの拡縮を掛けて渡す形にし、
-## ここでは大きさをそのまま使うだけにする(石も数字も半径に連動するため、一緒に跳ねる)。
-static func stat(view: CardView, center: Vector2, value: int, color: Color, radius: float) -> void:
-	var ci := view.get_canvas_item()
-	UiKit.gem(ci, center, radius, color, color.darkened(STAT_DEEP_DARKEN))
-	UiKit.gem_text(ci, view._font, center, radius, str(value))
-
-
-## 「この攻撃の後どうなるか」を体力バッジの上へ出す。相打ちのため攻撃側にも出る。
-## バッジの上は絵だけで文字が無く、名前とキーワードの行に掛からない。大きさは体力バッジの倍率に合わせる。
-static func preview(view: CardView, anchor: Vector2) -> void:
+## 「この攻撃の後どうなるか」を体力の数字の上へ出す。相打ちのため攻撃側にも出る。
+## 数字の上は絵だけで文字が無く、名前とキーワードの行に掛からない。大きさは数字の倍率に合わせる。
+static func preview(view: CardView, canvas: CanvasItem, anchor: Vector2) -> void:
 	var health := view.preview_health
 	var dead := view.preview_dead
 	var fade := 1.0
@@ -250,114 +193,85 @@ static func preview(view: CardView, anchor: Vector2) -> void:
 		dead = closing.dead
 		fade = closing.amount
 	var zoom := view.stat_scale * lerpf(CardView.UNSELECT_SHRINK, 1.0, fade)
-	var color := CardView.PREVIEW_DEAD if dead else CardView.PREVIEW_ALIVE
+	var color := SandPalette.danger if dead else SandPalette.select
 	color.a *= fade
 	var center := preview_center(anchor, view.stat_scale)
 	var radius := CardView.PREVIEW_RADIUS * zoom
-	ShapePaint.circle(
-		view.get_canvas_item(), center, radius, Color(UiPalette.INK_900, GROUND_ALPHA * fade)
-	)
-	ShapePaint.arc(
-		view.get_canvas_item(), center, radius, 0.0, TAU, 20, color, UiKit.LINE_MIN * zoom
-	)
+	var ci := canvas.get_canvas_item()
+	ShapePaint.circle(ci, center, radius, Color(SandPalette.today().plate_low, GROUND_ALPHA * fade))
+	ShapePaint.arc(ci, center, radius, 0.0, TAU, 20, color, UiKit.LINE_MIN * zoom)
 	var text := "破壊" if dead else str(health)
-	var font_size := roundi((PREVIEW_DEAD_FONT if dead else PREVIEW_HEALTH_FONT) * zoom)
-	var text_size := view._font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-	view.draw_string(
-		view._font,
-		center + Vector2(-text_size.x * 0.5, text_size.y * 0.32),
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		font_size,
-		color
-	)
+	var px := roundi((PREVIEW_DEAD_FONT if dead else PREVIEW_HEALTH_FONT) * zoom)
+	_centered(canvas, view._font, text, center, px, color)
 
 
-## 予測の丸・札の中心。体力バッジの上へ、バッジに `PREVIEW_TUCK` だけ食い込ませて置く。
+## 予測の丸・札の中心。体力の数字の上へ、数字に `PREVIEW_TUCK` だけ食い込ませて置く。
 static func preview_center(anchor: Vector2, zoom: float) -> Vector2:
 	return anchor - Vector2(0, CardView.PREVIEW_RISE * zoom)
 
 
-## 「反転」ボタンにカーソルがある間、攻撃力・体力のバッジの真下へ1枚ずつ札を出す
+## 「反転」ボタンにカーソルがある間、攻撃力・体力の数字の上へ1枚ずつ札を出す
 ## (GameDesign.md 9章)。大きい数字が反転後、小さい数字がこの手番の終わりに砂が落ちた後。
-static func flip_preview(view: CardView, attack_anchor: Vector2, health_anchor: Vector2) -> void:
+static func flip_preview(view: CardView, canvas: CanvasItem) -> void:
 	var forecast := view.flip_preview
 	var health_after: int = forecast["health_after"]
-	_forecast_pill(view, attack_anchor, forecast["attack"], str(forecast["attack_after"]), false)
+	var attack_at := view.stats.at(false)
+	var health_at := view.stats.at(true)
+	var after := str(forecast["attack_after"])
+	_forecast_pill(view, canvas, attack_at, forecast["attack"], after, false)
 	var tail := "破壊" if health_after <= 0 else str(health_after)
-	_forecast_pill(view, health_anchor, forecast["health"], tail, health_after <= 0)
+	_forecast_pill(view, canvas, health_at, forecast["health"], tail, health_after <= 0)
 
 
 static func _forecast_pill(
-	view: CardView, anchor: Vector2, now: int, after: String, dead: bool
+	view: CardView, canvas: CanvasItem, anchor: Vector2, now: int, after: String, dead: bool
 ) -> void:
+	var font := view._font
 	var head := str(now)
 	var tail := "›" + after
-	var head_size := view._font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, PILL_HEAD_FONT)
-	var tail_width := (
-		view._font.get_string_size(tail, HORIZONTAL_ALIGNMENT_LEFT, -1, PILL_TAIL_FONT).x
-	)
-	var width := head_size.x + tail_width + PILL_PADDING * 2.0
+	var head_width := font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, PILL_HEAD_FONT).x
+	var tail_width := font.get_string_size(tail, HORIZONTAL_ALIGNMENT_LEFT, -1, PILL_TAIL_FONT).x
+	var face := Vector2(head_width + tail_width + PILL_PADDING * 2.0, PILL_HEIGHT)
 	var center := preview_center(anchor, view.stat_scale)
-	var rect := Rect2(center - Vector2(width, PILL_HEIGHT) * 0.5, Vector2(width, PILL_HEIGHT))
-	var ci := view.get_canvas_item()
-	UiKit.fill(ci, UiKit.rr(rect, BADGE_CORNER), Color(UiPalette.INK_900, GROUND_ALPHA))
-	UiKit.stroke(ci, UiKit.rr(rect, BADGE_CORNER), CardView.PREVIEW_ALIVE, UiKit.LINE_MIN)
-	var baseline := center.y + head_size.y * 0.32
-	var x := rect.position.x + PILL_PADDING
-	view.draw_string(
-		view._font,
-		Vector2(x, baseline),
-		head,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		PILL_HEAD_FONT,
-		CardView.PREVIEW_ALIVE
+	var rect := Rect2(center - face * 0.5, face)
+	var palette := SandPalette.today()
+	var ci := canvas.get_canvas_item()
+	UiKit.fill(ci, UiKit.rr(rect, BADGE_CORNER), Color(palette.plate_low, GROUND_ALPHA))
+	UiKit.stroke(ci, UiKit.rr(rect, BADGE_CORNER), SandPalette.select, UiKit.LINE_MIN)
+	var at := Vector2(rect.position.x + PILL_PADDING, center.y + PILL_HEAD_FONT * 0.36)
+	canvas.draw_string(
+		font, at, head, HORIZONTAL_ALIGNMENT_LEFT, -1, PILL_HEAD_FONT, SandPalette.select
 	)
-	view.draw_string(
-		view._font,
-		Vector2(x + head_size.x, baseline),
-		tail,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		PILL_TAIL_FONT,
-		CardView.PREVIEW_DEAD if dead else CardView.SAND_AMBER
-	)
+	at.x += head_width
+	var tone := SandPalette.danger if dead else palette.accent
+	canvas.draw_string(font, at, tail, HORIZONTAL_ALIGNMENT_LEFT, -1, PILL_TAIL_FONT, tone)
 
 
-## 「ターン終了」で割れる駒のひび。HPの器のひびと同じ描き方(暗い筋 + 明るい筋)。
-static func crack(view: CardView) -> void:
-	var art := view.board_art_box()
-	var box := Rect2(
-		art.get_center() - art.size * CRACK_BOX * 0.5 + Vector2(0, art.size.y * CRACK_BOX_DROP),
-		art.size * CRACK_BOX
+## 「ターン終了」で割れる駒のひび。体力の溝のひびと同じ描き方(暗い筋 + 明るい筋)。
+static func crack(view: CardView, canvas: CanvasItem) -> void:
+	var tall := CardView.BOARD_ART_SIDE
+	var box := CRACK_BOX * tall
+	var corner := Vector2(
+		view.size.x * 0.5 - box.x * 0.5, CardView.FOOT_Y - tall * (0.5 + CRACK_DROP) - box.y * 0.5
 	)
-	for path in CRACK_PATHS:
+	var ci := canvas.get_canvas_item()
+	var dark := SandPalette.today().plate_low
+	for path: Array in CRACK_PATHS:
 		var points := PackedVector2Array()
 		var lit := PackedVector2Array()
-		for p in path:
-			var point := box.position + box.size * (p as Vector2)
-			points.append(point)
-			lit.append(point + Vector2(1.0, 0.0))
-		ShapePaint.polyline(view.get_canvas_item(), points, HpVesselFx.CRACK_DARK, 2.0, true)
-		ShapePaint.polyline(view.get_canvas_item(), lit, CRACK_LIGHT, 1.0, true)
+		for p: Vector2 in path:
+			points.append(corner + box * p)
+			lit.append(corner + box * p + Vector2(1.4, 0.0))
+		ShapePaint.polyline(ci, points, dark, CRACK_DARK, true)
+		ShapePaint.polyline(ci, lit, SandPalette.today().text, CRACK_LIT, true)
 
 
-## 空き枠の点線。
-static func dashed_rect(view: CardView, rect: Rect2, color: Color) -> void:
-	var x := rect.position.x
-	while x < rect.end.x:
-		var to := minf(x + 5, rect.end.x)
-		view.draw_line(Vector2(x, rect.position.y), Vector2(to, rect.position.y), color, 2.0)
-		view.draw_line(Vector2(x, rect.end.y), Vector2(to, rect.end.y), color, 2.0)
-		x += 10.0
-	var y := rect.position.y
-	while y < rect.end.y:
-		var to := minf(y + 5, rect.end.y)
-		view.draw_line(Vector2(rect.position.x, y), Vector2(rect.position.x, to), color, 2.0)
-		view.draw_line(Vector2(rect.end.x, y), Vector2(rect.end.x, to), color, 2.0)
-		y += 10.0
+static func _centered(
+	canvas: CanvasItem, font: Font, text: String, center: Vector2, px: int, color: Color
+) -> void:
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var at := center + Vector2(-width * 0.5, px * 0.36)
+	canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
 ## 名前の下の1行。**語として見せるキーワードだけを語で出し**、それ以外は短い言い換えで

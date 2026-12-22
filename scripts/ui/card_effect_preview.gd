@@ -75,10 +75,9 @@ func clear() -> void:
 ## 盤面と両者の情報帯を囲む矩形(縦横どちらの配置でも同じ問い合わせで取れる)。
 func _crop() -> Rect2:
 	var layout: Variant = _layout()
-	var bar: Vector2 = Vector2(layout.bar_size) * layout.bar_scale
 	var rect: Rect2 = layout.table_rect
-	rect = rect.merge(Rect2(layout.foe_bar_position, bar))
-	rect = rect.merge(Rect2(layout.own_bar_position, bar))
+	rect = rect.merge(MatchBandPlan.foe(layout.portrait).area)
+	rect = rect.merge(MatchBandPlan.own(layout.portrait).area)
 	return rect.grow(CROP_MARGIN).intersection(Rect2(Vector2.ZERO, layout.screen_size))
 
 

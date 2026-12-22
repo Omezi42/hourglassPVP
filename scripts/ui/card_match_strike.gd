@@ -1,7 +1,7 @@
 class_name CardMatchStrike
 extends RefCounted
-## 攻撃の演出の進行役(GameDesign.md 9章)。駒が対象の斜め上まで渡っていき、
-## 反動をつけて当てる一連を、対局画面の代わりに組み立てる。
+## 攻撃の演出の進行役(GameDesign.md 9章)。駒が砂の上を滑って対象へ当たりに行く一連を、
+## 対局画面の代わりに組み立てる。
 ##
 ## **攻撃の解決そのもの(`MatchState.attack()`)は演出を待たずに即座に済ませ、
 ## 演出は結果を後から見せるだけにする。**ロジックを演出の完了へ依存させると、
@@ -14,8 +14,9 @@ extends RefCounted
 
 ## 同じターンで何回目の攻撃から尺を詰めるか(GameDesign.md 9章)。
 const QUICK_AFTER := 1
-## 本体を狙うとき、HPバーの中心からどれだけ盤面側へ寄せるか。
-const FACE_EDGE := 26.0
+## 本体を狙うとき、器の頭が相手の溝のすぐ下に(自分の溝へは足元がすぐ上に)止まる位置。器の高さに対する比。
+const FACE_BELOW := 0.86
+const FACE_ABOVE := 16.0
 
 var _screen: Control
 ## 演出を組む対象。空なら攻撃ではない手だった。
@@ -86,7 +87,7 @@ func on_unit_damaged(side: int, slot: int, amount: int) -> void:
 	if _armed:
 		_damage.append({"side": side, "slot": slot, "amount": amount})
 		return
-	_screen.view_at(side, slot).play_shatter(amount)
+	_screen.view_at(side, slot).motion.play_shatter(amount)
 
 
 ## ターン終了の1粒:砂が下の部屋へ流れる。総量は変わらないため、砕く演出とは分ける。
@@ -95,7 +96,7 @@ func on_unit_ticked(side: int, slot: int) -> void:
 	if _screen.effect_strike.busy():
 		_screen.effect_strike.hold_tick(side, slot)
 		return
-	_screen.view_at(side, slot).play_drop()
+	_screen.view_at(side, slot).motion.play_drop()
 
 
 ## 演出を始める。始めたら true(続きは当たった瞬間と終わりに進む)。
@@ -111,7 +112,7 @@ func play() -> bool:
 	return true
 
 
-## 貫通が本体まで抜けるなら、その行き先(相手のHPバー)を返す。
+## 貫通が本体まで抜けるなら、その行き先(相手の体力の溝)を返す。
 ## **超過分が本体へ抜けるという固有の挙動を、動きそのもので示す**(GameDesign.md 9章)。
 func _pierce_center(side: int, slot: int, target: int) -> Vector2:
 	if target < 0:
@@ -128,19 +129,21 @@ func _pierce_center(side: int, slot: int, target: int) -> Vector2:
 	return _face_target(foe)
 
 
-## 本体を狙うときの的。**HPバーの中心そのものではなく、盤面側の縁を狙う**。
-## 駒は112pxあってバーは24pxしかないため、中心を的にすると当たった瞬間に
-## 残りHPの数字が駒で隠れる。数字が変わるのはまさにその瞬間なので、読めなくなる。
+## 本体を狙うときの的(駒が止まる足元)。**溝そのものには重ねない**。
+## 当たった瞬間に変わる体力の数字を、駒で隠さないため。
 func _face_target(side: int) -> Vector2:
-	var at: Vector2 = _screen._geometry.hp_bar_center(side)
-	var toward_board: float = FACE_EDGE if at.y < _screen.size.y * 0.5 else -FACE_EDGE
-	return at + Vector2(0.0, toward_board)
+	var bar: MatchInfoBand = _screen.bar_for(side)
+	var groove := bar.get_global_transform() * bar.hp_bar_rect()
+	var at := groove.get_center()
+	if side == _screen.my_side:
+		return Vector2(at.x, groove.position.y - FACE_ABOVE)
+	var tall: float = CardView.BOARD_ART_SIDE * _screen.layout.piece_scale
+	return Vector2(at.x, groove.end.y + tall * FACE_BELOW)
 
 
 ## 相打ちの反撃(GameDesign.md 9章)。砂時計を狙った攻撃で、防御側の攻撃力が1以上のときだけ
 ## `_defender` を控える(攻撃力0なら実際には反撃していないため突き出さない)。
 ## 向きは、攻撃側が防御側から見てどちら側に立っているかで決める
-## (`CardViewStrike.play()` の `side_x` と同じ符号)。
 func _capture_defender(attacker: CardView, foe: int, target: int) -> void:
 	_defender = null
 	if target < 0:
@@ -149,21 +152,15 @@ func _capture_defender(attacker: CardView, foe: int, target: int) -> void:
 	if defender_unit == null or defender_unit.attack <= 0:
 		return
 	_defender = _screen.view_at(foe, target)
-	var anchor := attacker.position + attacker.board_art_box().get_center()
-	var dside := signf(anchor.x - _target_center.x)
+	var dside := signf(attacker.motion.foot().x - _target_center.x)
 	_defender_dir = dside if not is_zero_approx(dside) else 1.0
 
 
-## 相手の情報帯・駒の中心。相手プレイヤーを狙う場合はHPバーそのものを的にする
+## 狙う相手の足元(画面の上の位置)。相手プレイヤーを狙う場合は体力の溝を的にする
 ## (「守護がいなければ本体を殴れる」という選択が、駒を殴るときと同じ動きで見える)。
 func _center_of(side: int, slot: int) -> Vector2:
 	var view: CardView = _screen.view_at(side, slot) if slot >= 0 else null
-	if view == null:
-		return _face_target(side)
-	return (
-		view.position
-		+ Vector2(view.size.x * 0.5, CardView.PEDESTAL_CENTER_Y - CardView.BOARD_ART_SIDE * 0.5)
-	)
+	return view.motion.foot() if view != null else _face_target(side)
 
 
 ## 当たった瞬間。預かっていた砂の飛散をここでまとめて出す。
@@ -183,11 +180,17 @@ func _on_impact() -> void:
 	for hit in _damage:
 		var view: CardView = _screen.view_at(hit["side"], hit["slot"])
 		if view != null:
-			view.play_shatter(hit["amount"])
+			view.motion.play_shatter(hit["amount"], _push_on(view))
 	_damage.clear()
 	if _defender != null:
-		_defender.play_counter(_defender_dir)
+		_defender.motion.play_counter(_defender_dir)
 	_screen.finale.on_impact()
+
+
+## 当たった力の向き。攻撃した駒は、当てた側から押し返される。
+func _push_on(view: CardView) -> Vector2:
+	var toward := _target_center - _attacker.motion.foot()
+	return -toward if view == _attacker else toward
 
 
 func _on_finished() -> void:

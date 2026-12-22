@@ -24,6 +24,20 @@ static func number(
 	diamond := false,
 	tint := Color.WHITE
 ) -> void:
+	disc(canvas, at, radius, color, plate, diamond, tint)
+	digits(canvas, font, at, radius, value, tint)
+
+
+## 数字の下の色の面。
+static func disc(
+	canvas: CanvasItem,
+	at: Vector2,
+	radius: float,
+	color: Color,
+	plate: Color,
+	diamond := false,
+	tint := Color.WHITE
+) -> void:
 	var ci := canvas.get_canvas_item()
 	ShapeCache.draw(
 		ci,
@@ -32,6 +46,11 @@ static func number(
 		func(center: Vector2) -> void:
 			_number_shape(ci, center, radius, color * tint, plate * tint, diamond)
 	)
+
+
+static func digits(
+	canvas: CanvasItem, font: Font, at: Vector2, radius: float, value: int, tint := Color.WHITE
+) -> void:
 	var font_size := int(radius * NUMBER_FONT)
 	var text := str(value)
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x

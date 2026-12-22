@@ -11,12 +11,20 @@ const NIGHT_PULL := 0.62
 const DUSK_PULL := 0.34
 ## 鮮やかすぎる砂は、画面の広い面では抑える。
 const MAX_CHROMA := 0.122
+const DEFAULT_KEY := "sand"
 
 ## 数値の色(コスト・攻撃力・体力)。砂の色が変わっても変えない。
 static var cost := lch(0.50, 0.13, 256.0)
 static var attack := lch(0.62, 0.135, 62.0)
 static var health := lch(0.53, 0.19, 24.0)
+## 選択・対象の水色と、相手・取り返せない操作の朱。
+static var select := lch(0.88, 0.10, 215.0)
+static var foe := lch(0.62, 0.19, 25.0)
+static var danger := lch(0.76, 0.12, 25.0)
+static var mana := lch(0.62, 0.13, 250.0)
+static var good := lch(0.80, 0.13, 150.0)
 static var _made := {}
+static var _today: SandPalette
 
 var sky_top: Color
 var sky_low: Color
@@ -40,6 +48,20 @@ var plate_low: Color
 var text: Color
 var soft: Color
 var accent: Color
+## 対局の2つの砂丘の、明るい所・中・陰。自分=日の側、相手=夜の側。
+var warm: PackedColorArray
+var cold: PackedColorArray
+
+
+## 画面の色。「今日のカード」の砂の色から作る(GameDesign.md 26章)。読めないあいだはサンドの色。
+static func today() -> SandPalette:
+	if _today == null:
+		_today = of(HourglassForms.sand_color(DEFAULT_KEY))
+	return _today
+
+
+static func set_today(card: CardData) -> void:
+	_today = of(HourglassForms.sand_color(card.art_key() if card != null else DEFAULT_KEY))
 
 
 static func of(sand: Color) -> SandPalette:
@@ -74,6 +96,12 @@ func _init(sand: Color) -> void:
 	text = lch(0.965, chroma * 0.10, hue)
 	soft = lch(0.80, chroma * 0.22, hue)
 	accent = lch(0.86, chroma * 0.95, hue)
+	warm = [
+		lch(0.80, chroma * 0.72, hue),
+		lch(0.71, chroma * 0.86, _toward_cool(hue, NIGHT_PULL * 0.12)),
+		lch(0.60, chroma * 0.84, _toward_cool(hue, NIGHT_PULL * 0.28)),
+	]
+	cold = [lch(0.46, air * 1.35, dusk), lch(0.385, air * 1.3, dusk), lch(0.30, air * 1.2, night)]
 
 
 static func _toward_cool(hue: float, amount: float) -> float:

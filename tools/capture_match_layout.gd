@@ -5,12 +5,14 @@ extends "res://tools/record_pv.gd"
 ##
 ## 実行(実際の描画結果を読むため --headless は付けない):
 ##   godot --path . res://tools/capture_match_layout.tscn -- <出力先フォルダ> [モード]
-## モード: both(既定)/ landscape / portrait / overlays / panels / a11y
+## モード: both(既定)/ landscape / portrait / overlays / panels / results / a11y
 ## a11y の後に large を付けると文字の大きさ「大」で撮る(`user://` の設定は変えない)。
 ## overlays は縦で、重ね物(遠征の札・再生の操作)を1枚ずつ撮る。
-## panels は縦で、マリガン(先手3枚・後手4枚)と結果パネルを1枚ずつ撮る。
+## panels は縦で、マリガン(先手3枚・後手4枚)を1枚ずつ撮る。
+## results は横と縦で、対局とパズルの結果の場面(勝ち・負け)を1枚ずつ撮る。
 
 const SETTLE_SECONDS := 0.8
+const RESULT_SECONDS := 2.6
 const SETTLE_FRAMES := 4
 
 var _stage: SubViewport
@@ -65,6 +67,11 @@ func _run() -> void:
 		await _shoot_panels()
 		get_tree().quit()
 		return
+	if _which == "results":
+		for portrait: bool in [false, true]:
+			await _shoot_results(portrait)
+		get_tree().quit()
+		return
 	if _which == "a11y":
 		await _shoot_a11y()
 		get_tree().quit()
@@ -76,11 +83,15 @@ func _run() -> void:
 	get_tree().quit()
 
 
-func _shoot(portrait: bool, file_name: String) -> void:
+func _turn(portrait: bool) -> void:
 	ScreenOrientation.force_portrait_for_test(portrait)
 	_stage.size = ScreenOrientation.base_size()
 	match_screen.apply_orientation(portrait)
 	match_screen.refresh()
+
+
+func _shoot(portrait: bool, file_name: String) -> void:
+	_turn(portrait)
 	await _wait(SETTLE_SECONDS)
 	for i in SETTLE_FRAMES:
 		await RenderingServer.frame_post_draw
@@ -107,7 +118,7 @@ func _dress_board() -> void:
 	_dress_hand(HAND_IDS)
 	var history := match_screen._history
 	history._push(foe, "設置", _card("sword"))
-	history._push(my, "攻撃 → 相手", _card("lance"))
+	history._push(my, "本体へ攻撃", _card("lance"))
 	history._push(foe, "反転", _card("glass"))
 	history._push(my, "砂術", _card("tempest"))
 	history._appear = 1.0
@@ -218,7 +229,57 @@ func _shoot_panels() -> void:
 		mulligan._place_cards()
 		await _shoot(true, "mulligan_%d.png" % ids.size())
 	mulligan.close(true)
-	match_screen.state.winner = match_screen.my_side
-	var reward := "砂金 +30\nはじめの7日 3日目を受け取りました"
-	match_screen._result.show_for(match_screen.state, match_screen.my_side, 23, reward, true)
-	await _shoot(true, "result.png")
+
+
+## 結果の場面。勝ちと負け、パズルのクリアと失敗。
+func _shoot_results(portrait: bool) -> void:
+	var suffix := "portrait" if portrait else "landscape"
+	var state := match_screen.state
+	var foe := MatchState.other_side(match_screen.my_side)
+	for won: bool in [true, false]:
+		state.winner = match_screen.my_side if won else foe
+		state.hp[match_screen.my_side] = 14 if won else 0
+		state.hp[foe] = 0 if won else 9
+		var outcome := CardMatchResult.Outcome.new()
+		outcome.state = state
+		outcome.my_side = match_screen.my_side
+		outcome.next = CardMatchResult.Next.REMATCH
+		outcome.names = ["あなた", "CPU"]
+		outcome.decider = MatchDecider.new()
+		outcome.decider.card = _card("hammer" if won else "poison")
+		outcome.decider.how = MatchDecider.How.ATTACK
+		outcome.reward = MatchReward.new()
+		outcome.reward.gold = 30
+		outcome.reward.add("明日来ると テーマを1つ選べる ・ はじめの7日 3/7")
+		outcome.rules_hint = not won
+		await _shoot_result(
+			match_screen._result, outcome, portrait, "result_%s_%s.png" % [won, suffix]
+		)
+		var solved := CardChallengeResult.Outcome.new()
+		solved.cleared = won
+		solved.card = outcome.decider.card
+		solved.eyebrow = "リーサルパズル ・ 第3問"
+		solved.stage_name = "守りの向こう"
+		solved.summary_lead = "相手のHP" if won else "相手のHP あと"
+		solved.summary_value = 12 if won else 3
+		solved.summary_tail = "を削りきった" if won else ""
+		solved.tray_title = "ヒント"
+		solved.tray_text = "守護を持つ駒を先にどかせば、残りの駒はまっすぐ相手へ届く"
+		solved.next_label = "次の問題へ" if won else ""
+		solved.reward = StageReward.new()
+		solved.reward.gold = 50
+		solved.reward.card_set_id = CardSetLibrary.purchasable_ids()[0]
+		solved.reward.icon_id = UserProfileLibrary.DEFAULT_ICON_ID
+		await _shoot_result(
+			match_screen._puzzle._panel, solved, portrait, "challenge_%s_%s.png" % [won, suffix]
+		)
+
+
+func _shoot_result(
+	scene: ResultScene, outcome: RefCounted, portrait: bool, file_name: String
+) -> void:
+	_turn(portrait)
+	scene.call("show_for", outcome)
+	await _wait(RESULT_SECONDS)
+	await _shoot(portrait, file_name)
+	scene.visible = false

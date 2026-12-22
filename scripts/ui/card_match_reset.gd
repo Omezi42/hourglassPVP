@@ -62,6 +62,14 @@ static func run(screen: Control) -> void:
 	if screen._solo != null:
 		screen._solo.close()
 	screen._status.set_waiting("")
+	screen._status.set_targeting(false)
+	screen._status.set_jailed(false)
+	# 前の対局から日が替わっていれば、砂の色ごと置き直す。
+	if screen._stage.stale():
+		CardMatchArrange.apply(screen)
+	screen._stage.show_turn(true, true)
+	screen._stage.tools.grains.clear()
+	screen._stage.tools.traces.clear()
 	screen._match_start_pending = true
 	if screen._mulligan != null:
 		screen._mulligan.close(true)
@@ -87,16 +95,17 @@ static func run(screen: Control) -> void:
 	for view in screen._hand_views:
 		view.clear()
 		view.visible = false
-	# 行動の列も、次の `refresh()`(`_begin_state()` の中)までは実体の無い
+	# 板の上のボタンも、次の `refresh()`(`_begin_state()` の中)までは実体の無い
 	# 状態を操作させないよう一旦隠す。**「戻る」だけは例外**——設定を待つ間に
 	# 中断できる導線が無いと、通信が詰まったときに画面へ閉じ込められる
 	# (GameDesign.md 11章「対局が始まる前はいつでも中断してホームへ戻れる」)。
 	# ここでは表示させず、オンライン対戦の開始処理(`CardMatchOnline`)が
 	# 待機に入る直前に明示的に出す。
 	screen._end_turn_button.visible = false
+	screen._clock_dial.visible = false
+	screen._flip_right.refresh()
 	screen._coin_button.visible = false
-	screen._log_button.visible = false
-	screen._surrender_button.visible = false
+	screen._menu.hide_all()
 	screen._flip_button.visible = false
 	screen._back_button.visible = false
 	# エモートボタン・打点アシストはいずれも既定で可視のまま作られ、通常は毎回の

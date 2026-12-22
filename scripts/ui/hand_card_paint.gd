@@ -38,7 +38,7 @@ static func draw(view: CardView) -> void:
 	var ci := view.get_canvas_item()
 	var s: float = view._hand_scale()
 	var rect := Rect2(Vector2.ZERO, view.size)
-	var tint: Color = view._tint()
+	var tint: Color = view.tint()
 	var ground := view.size.y * CardFaceArt.GROUND_RATIO
 	var face := CardFaceArt.picture(view.card, view.size, view.shown_pixels(view.size.x))
 	view.draw_texture_rect(face, CardFaceArt.picture_rect(rect), false, tint)

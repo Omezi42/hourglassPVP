@@ -1,8 +1,8 @@
 class_name SoloMatchPlaque
 extends Control
 ## 遠征の対局中に出す「遠征の札」(GameDesign.md 27章「画面」節「遠征の札」)。
-## 直前の手の列(`CardMatchActionHistory`)の下に、1件と同じ幅・同じ語彙
-## (硝子の面に真鍮の縁)で常に置く。生成・更新・後始末は `CardMatchSolo` が持つ
+## 直前の手の列(`CardMatchActionHistory`)と同じく、砂の上へ字を直に置く。横は手番の板の下、
+## 縦は直前の手の3件目の場所。生成・更新・後始末は `CardMatchSolo` が持つ
 ## (Architecture.md 10.15節)。遠征以外の対局では作らない。
 ##
 ## 「段目」の行き先の説明はホバーで出す(対局・最終戦は説明を持たないため出さない)。
@@ -10,20 +10,12 @@ extends Control
 ## カードでないものの説明だけを出す用途には合わないため、同じ額縁の見た目
 ## (`content_panel.tres`)で文字だけを出す小さいパネルをここに持つ。
 
-const HEIGHT := 74.0
-const MARGIN_X := 12.0
-const FLOOR_BASELINE := 18.0
-const KIND_BASELINE := 40.0
-const GOAL_BASELINE := 62.0
-const FLOOR_FONT_SIZE := UiPalette.T_MICRO
-const KIND_FONT_SIZE := UiPalette.T_BODY
-const GOAL_FONT_SIZE := UiPalette.T_MICRO
-## 縦: 直前の手の1件と同じ大きさ・同じ縮尺へ詰め、種別と目標(目標の無い対局は段目)の2行にする。
-## 縮尺を掛けて本文20px以上になる大きさ(GameDesign.md 9章「縦画面」)。
-const COMPACT_TOP_BASELINE := 21.0
-const COMPACT_BOTTOM_BASELINE := 42.0
-const COMPACT_KIND_FONT_SIZE := UiPalette.T_BODY
-const COMPACT_SUB_FONT_SIZE := UiPalette.T_SMALL
+## 左端の砂色の線と、字までの間。
+const LINE_WIDTH := 4.0
+const TEXT_LEFT := 14.0
+## 行の下端(札の高さに対する比)。横は3行、縦は種別と目標(目標の無い対局は段目)の2行。
+const ROWS: Array[float] = [0.22, 0.56, 0.90]
+const COMPACT_ROWS: Array[float] = [0.42, 0.86]
 
 ## 残りの数が変わった瞬間の跳ね(`WorkshopStockItem`の「2/2」バッジと同じ流儀)。
 const PUNCH_DURATION := 0.25
@@ -52,6 +44,8 @@ var _punch_tween: Tween
 var _hover_panel: PanelContainer
 var _hover_label: Label
 var _compact := false
+var _kind_px := 17
+var _sub_px := 13
 
 
 func _init(screen: Control, solo: CardMatchSolo) -> void:
@@ -69,23 +63,12 @@ func _ready() -> void:
 	apply_layout(_screen.layout)
 
 
-## 横は直前の手の列(4件)の下端+間隔、縦は横1列の最後の1件の場所(`CardMatchArrange.place_history()`)。
 func apply_layout(layout: CardMatchLayout) -> void:
 	_compact = layout.portrait
-	var tile := CardMatchActionHistory.TILE_SIZE
-	var history := layout.history_position
-	scale = Vector2.ONE * layout.history_scale
-	if _compact:
-		var step := tile.x + CardMatchActionHistory.TILE_GAP
-		position = history + Vector2(step * (layout.history_tiles - 1) * layout.history_scale, 0.0)
-		size = tile
-	else:
-		var pitch := tile.y + CardMatchActionHistory.TILE_GAP
-		position = Vector2(
-			history.x,
-			history.y + pitch * CardMatchActionHistory.MAX_TILES + CardMatchActionHistory.TILE_GAP
-		)
-		size = Vector2(tile.x, HEIGHT)
+	position = layout.plaque_rect.position
+	size = layout.plaque_rect.size
+	_kind_px = layout.history_font
+	_sub_px = layout.history_small_font
 	queue_redraw()
 
 
@@ -158,44 +141,37 @@ func _set_goal_punch(value: float) -> void:
 	queue_redraw()
 
 
+## 横は手前の砂丘の明るい砂、縦は奥の砂丘の空の上に載るため、字の色を下地に合わせる。
 func _draw() -> void:
 	if _run == null:
 		return
-	var rect := Rect2(Vector2.ZERO, size)
-	var ci := get_canvas_item()
-	UiKit.glass(ci, rect)
-	var max_width := size.x - MARGIN_X * 2.0
+	var palette := SandPalette.today()
+	var strong := palette.text if _compact else palette.ink
+	var soft := palette.soft if _compact else palette.ink_soft
+	draw_rect(Rect2(0.0, 0.0, LINE_WIDTH, size.y), palette.accent)
+	var room := size.x - TEXT_LEFT
 	if _compact:
-		_draw_compact(max_width)
+		_text(_row(COMPACT_ROWS[0]), _kind_text, _kind_px, strong, room)
+		if _goal_value >= 0:
+			_draw_goal(_row(COMPACT_ROWS[1]), room, soft)
+		else:
+			_text(_row(COMPACT_ROWS[1]), _floor_text, _sub_px, soft, room)
 		return
-	_text(
-		Vector2(MARGIN_X, FLOOR_BASELINE), _floor_text, FLOOR_FONT_SIZE, UiPalette.MUTED, max_width
-	)
-	_text(Vector2(MARGIN_X, KIND_BASELINE), _kind_text, KIND_FONT_SIZE, UiPalette.IVORY, max_width)
+	_text(_row(ROWS[0]), _floor_text, _sub_px, soft, room)
+	_text(_row(ROWS[1]), _kind_text, _kind_px, strong, room)
 	if _goal_value >= 0:
-		_draw_goal(Vector2(MARGIN_X, GOAL_BASELINE), max_width)
+		_draw_goal(_row(ROWS[2]), room, strong)
 
 
-func _draw_compact(max_width: float) -> void:
-	_text(
-		Vector2(MARGIN_X, COMPACT_TOP_BASELINE),
-		_kind_text,
-		COMPACT_KIND_FONT_SIZE,
-		UiPalette.IVORY,
-		max_width
-	)
-	var bottom := Vector2(MARGIN_X, COMPACT_BOTTOM_BASELINE)
-	if _goal_value >= 0:
-		_draw_goal(bottom, max_width, COMPACT_SUB_FONT_SIZE)
-	else:
-		_text(bottom, _floor_text, COMPACT_SUB_FONT_SIZE, UiPalette.MUTED, max_width)
+func _row(ratio: float) -> Vector2:
+	return Vector2(TEXT_LEFT, size.y * ratio)
 
 
-func _draw_goal(pos: Vector2, max_width: float, font_size: int = GOAL_FONT_SIZE) -> void:
+func _draw_goal(pos: Vector2, max_width: float, color: Color) -> void:
 	var text := "%s %d %s" % [_goal_lead, _goal_value, _goal_tail]
 	var boost := 1.0 + _goal_punch * PUNCH_SCALE
 	draw_set_transform(pos, 0.0, Vector2.ONE * boost)
-	_text(Vector2.ZERO, text, font_size, UiPalette.SAND_HI, max_width / boost)
+	_text(Vector2.ZERO, text, _sub_px, color, max_width / boost)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -207,15 +183,6 @@ func _text(pos: Vector2, value: String, font_size: int, color: Color, max_width:
 		and _font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_width
 	):
 		shown = shown.left(shown.length() - 2) + "…"
-	draw_string(
-		_font,
-		pos + Vector2.ONE,
-		shown,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		font_size,
-		PlayerInfoBar.TEXT_SHADOW
-	)
 	draw_string(_font, pos, shown, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 

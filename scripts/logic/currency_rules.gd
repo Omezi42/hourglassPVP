@@ -89,13 +89,10 @@ static func evaluate(
 	return {"amount": amount, "reason": "", "sunday": sunday, "bonus": bonus}
 
 
-## 結果パネルへ出す1行を組み立てる。
-static func format_reward(result: Dictionary) -> String:
-	var amount: int = int(result.get("amount", 0))
-	if amount > 0:
-		var suffix := "(日曜イベント)" if bool(result.get("sunday", false)) else ""
-		var bonus: int = int(result.get("bonus", 0))
-		if bonus > 0:
-			suffix += "(%d勝ボーナス %d/%d)" % [BONUS_WIN_LIMIT, bonus, BONUS_WIN_LIMIT]
-		return "+%d %s%s" % [amount, CURRENCY_NAME, suffix]
-	return str(result.get("reason", ""))
+## 額に添える内訳(日曜イベント・3勝ボーナス)。無ければ空。
+static func bonus_note(result: Dictionary) -> String:
+	var note := "(日曜イベント)" if bool(result.get("sunday", false)) else ""
+	var bonus: int = int(result.get("bonus", 0))
+	if bonus > 0:
+		note += "(%d勝ボーナス %d/%d)" % [BONUS_WIN_LIMIT, bonus, BONUS_WIN_LIMIT]
+	return note

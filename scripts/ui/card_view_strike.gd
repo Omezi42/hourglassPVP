@@ -1,192 +1,178 @@
 class_name CardViewStrike
 extends RefCounted
-## 攻撃の演出の段取り(GameDesign.md 9章)。「寄る → 溜める → 当てる → 戻る」の4段を
-## 1本の Tween で組む。
+## 攻撃の演出の段取り(GameDesign.md 9章)。「引く → 突進する → 当てる → 戻る」を1本の Tween で組む。
 ##
-## **CardView から切り出したのは、1ファイル1000行の上限に達したため**
-## (Architecture.md 11章)。分ける線は「駒の見た目」と「殴りに行く段取り」に引いた。
-## 絵の変換は `CardArtLayer` の `position` / `rotation` へ入れる(駒全体を描き直さない)。
+## 動くのは器の層(`CardArtLayer`)だけで、くぼみ・名前・当たり判定は枠に残す。
+## 位置はすべて画面の上で決め、器へ渡すときに枠の中の寸法へ直す。
+
+const PULL_SECONDS := 0.12
+const DASH_SECONDS := 0.15
+const HOLD_SECONDS := 0.07
+const RETURN_SECONDS := 0.26
+## 同じターンの2回目以降の尺(GameDesign.md 9章)。
+const QUICK_SCALE := 0.6
+## 引く量と傾き。突進で前へ倒れる傾き。
+const PULL_BACK := 16.0
+const PULL_LEAN := 0.10
+const DASH_LEAN := 0.20
+## 対象の足元から見た、止まる足元の位置。上へ攻めるときは手前(下)、下へ攻めるときは奥(上)。
+const STOP_SIDE := 46.0
+const STOP_BELOW := 26.0
+const STOP_ABOVE := -22.0
+## 手番の板を跳び越える高さと、跳び始める手前の幅。
+const HOP := 34.0
+const HOP_ROOM := 36.0
+const RETURN_ARC := 40.0
+## 轍・舞う砂・当たったときに散る砂。
+const GROOVE_STEPS := 10
+const DASH_GRAINS := 46
+const HIT_GRAINS := 80
+const HIT_SPREAD := Vector2(520.0, 460.0)
+const HIT_THROW := Vector2(300.0, -160.0)
+const BACK_RIPPLE := 84.0
+## 渡っているあいだ、器だけを手前の駒より上に描く。
+const STRIKE_Z := 20
 
 var _view: CardView
-var _offset := Vector2.ZERO
-var _angle := 0.0
+var _tween: Tween
+var _home := Vector2.ZERO
+var _zoom := 1.0
+## 進む向き(左右)。
+var _side := 1.0
 
 
 func _init(p_view: CardView) -> void:
 	_view = p_view
 
 
-## 攻撃:駒が対象の斜め上まで渡っていき、反動をつけて当てる(GameDesign.md 9章)。
-##
-## **動かすのは絵だけで、台座は置いていく**。台座は盤面の設備であって駒の一部ではなく、
-## 一緒に動くと枠ごと飛んでいくように見えるため。絵は子ノード `CardArtLayer` の
-## `position` / `rotation` で上端を支点に回し、`Control` 自身の `position` / `rotation` は触らない
-## (触ると台座も動き、盤面の当たり判定もずれる)。
-##
-## `target_center` はこのビューの**親の座標系**で渡す(`position` と同じ空間)。
-## `quick` は同じターンの2回目以降で、尺を6割へ詰める。
-## `follow_center` を渡すと、当てた後さらにそこまで抜けていく(貫通。GameDesign.md 9章)。
-func play(target_center: Vector2, quick := false, follow_center := Vector2.INF) -> void:
-	if _view.mode != CardView.Mode.BOARD:
+## `target` は狙う相手の足元、`through` は貫通で抜けた先(無ければ `Vector2.INF`)。どちらも画面の上の位置。
+func play(target: Vector2, quick: bool, through: Vector2) -> void:
+	if _view.mode != CardView.Mode.BOARD or not _view.stands():
+		_view.strike_impact.emit()
 		_view.strike_finished.emit()
 		return
-	if _view.strike_tween != null and _view.strike_tween.is_valid():
-		_view.strike_tween.kill()
-	var anchor := _view.position + _view.board_art_box().get_center()
-	# 対象から見てこちら側の斜め上へ立つ。振り下ろす向きがこれで決まる。
-	var side_x := signf(anchor.x - target_center.x)
-	if is_zero_approx(side_x):
-		side_x = 1.0
-	var standoff := (
-		_stop_inside_screen(
-			(
-				target_center
-				+ Vector2(side_x * CardView.STRIKE_STANDOFF.x, -CardView.STRIKE_STANDOFF.y)
-			)
-		)
-		- anchor
-	)
-	var contact: Vector2 = (
-		_stop_inside_screen(
-			target_center + Vector2(side_x * CardView.STRIKE_CONTACT.x, -CardView.STRIKE_CONTACT.y)
-		)
-		- anchor
-	)
-	var scale := CardView.STRIKE_QUICK_SCALE if quick else 1.0
+	stop()
+	_home = _view.motion.foot()
+	_zoom = _view.host_scale() * _view.base_scale
+	_side = signf(target.x - _home.x)
+	if is_zero_approx(_side):
+		_side = 1.0
+	var rate := QUICK_SCALE if quick else 1.0
+	var stop_at := _stop_foot(target)
+	var toward := (stop_at - _home).normalized()
+	var pulled := _home - toward * PULL_BACK * _zoom
 	_view.striking = true
-	_view.z_index = CardView.STRIKE_Z_INDEX
+	_view.art_layer.z_index = STRIKE_Z
+	_view.stats.tuck()
+	_tween = _view.create_tween()
+	_tween.tween_method(_pull.bind(pulled), 0.0, 1.0, PULL_SECONDS * rate)
+	_tween.tween_callback(_leave_marks.bind(pulled, stop_at, DASH_SECONDS * rate))
+	_tween.tween_method(_dash.bind(pulled, stop_at), 0.0, 1.0, DASH_SECONDS * rate)
+	_tween.tween_callback(_hit.bind(stop_at, toward))
+	_tween.tween_interval(HOLD_SECONDS * rate)
+	var last := stop_at
+	if through.is_finite():
+		last = _stop_foot(through)
+		_tween.tween_callback(_leave_marks.bind(stop_at, last, DASH_SECONDS * rate))
+		_tween.tween_method(_dash.bind(stop_at, last), 0.0, 1.0, DASH_SECONDS * rate)
+		_tween.tween_callback(_hit.bind(last, (last - stop_at).normalized()))
+		_tween.tween_interval(HOLD_SECONDS * rate)
+	_tween.tween_method(_return.bind(last), 0.0, 1.0, RETURN_SECONDS * rate)
+	_tween.tween_callback(_finish)
 
-	_view.strike_tween = _view.create_tween()
-	# 寄る:出だしを速く終わりを緩める。下端は慣性で遅れて振れる。
-	var approach := _view.strike_tween.tween_method(
-		_setstrike_offset, Vector2.ZERO, standoff, CardView.STRIKE_APPROACH * scale
+
+## 途中で止める(次の対局へ持ち越さない)。
+func stop() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	_view.art_layer.z_index = 0
+	_view.striking = false
+
+
+func _stop_foot(target: Vector2) -> Vector2:
+	var ahead := STOP_BELOW if target.y < _home.y else STOP_ABOVE
+	return target + Vector2(-_side * STOP_SIDE, ahead) * _zoom
+
+
+func _pull(k: float, pulled: Vector2) -> void:
+	var eased := sin(k * PI * 0.5)
+	_pose(_home.lerp(pulled, eased), -_side * PULL_LEAN * eased)
+
+
+func _dash(k: float, from: Vector2, to: Vector2) -> void:
+	_pose(_path(k * k, from, to), _side * lerpf(-PULL_LEAN, DASH_LEAN, k))
+
+
+func _return(k: float, from: Vector2) -> void:
+	var eased := smoothstep(0.0, 1.0, k)
+	var at := from.lerp(_home, eased) - Vector2(0.0, RETURN_ARC * _zoom * sin(k * PI))
+	_pose(at, _side * DASH_LEAN * (1.0 - eased))
+
+
+## 砂の上を滑り、手番の板の所だけ跳び越える。
+func _path(k: float, from: Vector2, to: Vector2) -> Vector2:
+	var at := from.lerp(to, k)
+	return at - Vector2(0.0, _hop(at.y))
+
+
+func _hop(y: float) -> float:
+	if _view.stage == null:
+		return 0.0
+	var rail := CardMatchLayout.current().rail_rect
+	var top := rail.position.y - HOP_ROOM
+	var bottom := rail.end.y + HOP_ROOM
+	if y <= top or y >= bottom:
+		return 0.0
+	return HOP * _zoom * sin((y - top) / (bottom - top) * PI)
+
+
+func _pose(foot: Vector2, angle: float) -> void:
+	_view.art_layer.pose((foot - _home) / _zoom, angle)
+
+
+## 突進の始まりに、通る道の砂と轍をまとめて置く。
+func _leave_marks(from: Vector2, to: Vector2, seconds: float) -> void:
+	var stage := _view.stage
+	if stage == null:
+		return
+	var how := _view.motion.dust(DASH_GRAINS, Vector2(22.0, 4.0), Vector2(0.0, -70.0))
+	how.spread = Vector2(160.0, 90.0)
+	how.life = 0.4
+	how.gravity = 700.0
+	stage.grains.trail(seconds, func(k: float) -> Vector2: return _path(k * k, from, to), how)
+	var run := PackedVector2Array()
+	var under: SandGround = null
+	for i in GROOVE_STEPS + 1:
+		var at := from.lerp(to, i / float(GROOVE_STEPS))
+		var ground := stage.ground_at(at.y)
+		# 跳んでいるあいだと、面が替わる所では轍が途切れる。
+		if _hop(at.y) > 0.0 or (under != null and ground != under):
+			stage.traces.groove(under, run, _zoom)
+			run = PackedVector2Array()
+		if _hop(at.y) <= 0.0:
+			run.append(at)
+			under = ground
+	stage.traces.groove(under, run, _zoom)
+
+
+func _hit(at: Vector2, toward: Vector2) -> void:
+	var how := _view.motion.dust(
+		HIT_GRAINS, Vector2(20.0, 26.0), Vector2(toward.x * HIT_THROW.x, HIT_THROW.y)
 	)
-	approach.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	(
-		_view
-		. strike_tween
-		. parallel()
-		. tween_method(
-			_setstrike_angle,
-			0.0,
-			-side_x * CardView.STRIKE_LAG_ANGLE,
-			CardView.STRIKE_APPROACH * scale
-		)
-		. set_trans(Tween.TRANS_SINE)
-	)
-	# 溜める:上端を支点に後ろへ傾く。
-	(
-		_view
-		. strike_tween
-		. tween_method(
-			_setstrike_angle,
-			-side_x * CardView.STRIKE_LAG_ANGLE,
-			-side_x * CardView.STRIKE_WIND_ANGLE,
-			CardView.STRIKE_WIND_UP * scale
-		)
-		. set_trans(Tween.TRANS_SINE)
-		. set_ease(Tween.EASE_OUT)
-	)
-	# 当てる:振り下ろして接触点まで。叩き潰さず、当たったところで止める。
-	(
-		_view
-		. strike_tween
-		. tween_method(
-			_setstrike_angle,
-			-side_x * CardView.STRIKE_WIND_ANGLE,
-			side_x * CardView.STRIKE_HIT_ANGLE,
-			CardView.STRIKE_HIT * scale
-		)
-		. set_trans(Tween.TRANS_CUBIC)
-		. set_ease(Tween.EASE_IN)
-	)
-	(
-		_view
-		. strike_tween
-		. parallel()
-		. tween_method(_setstrike_offset, standoff, contact, CardView.STRIKE_HIT * scale)
-		. set_trans(Tween.TRANS_CUBIC)
-		. set_ease(Tween.EASE_IN)
-	)
-	_view.strike_tween.tween_callback(_on_impact)
-	# 貫通:砕けた対象を通り抜けて、そのまま相手プレイヤーまで届く。
-	var pierced := follow_center.is_finite()
-	if pierced:
-		var through := _stop_inside_screen(follow_center) - anchor
-		(
-			_view
-			. strike_tween
-			. tween_method(_setstrike_offset, contact, through, CardView.STRIKE_PIERCE * scale)
-			. set_trans(Tween.TRANS_CUBIC)
-			. set_ease(Tween.EASE_IN_OUT)
-		)
-		_view.strike_tween.tween_callback(_on_impact)
-		contact = through
-	# 当たった瞬間の閃光。戻りに合わせて消す。
-	_view.strike_tween.parallel().tween_method(
-		_setstrike_flash, 1.0, 0.0, CardView.STRIKE_RETURN * scale * 0.6
-	)
-	# 戻る:数回小さく揺れながら台座へ。
-	(
-		_view
-		. strike_tween
-		. tween_method(_setstrike_offset, contact, Vector2.ZERO, CardView.STRIKE_RETURN * scale)
-		. set_trans(Tween.TRANS_CUBIC)
-		. set_ease(Tween.EASE_OUT)
-	)
-	(
-		_view
-		. strike_tween
-		. parallel()
-		. tween_method(
-			_setstrike_angle,
-			side_x * CardView.STRIKE_HIT_ANGLE,
-			0.0,
-			CardView.STRIKE_RETURN * scale
-		)
-		. set_trans(Tween.TRANS_ELASTIC)
-		. set_ease(Tween.EASE_OUT)
-	)
-	_view.strike_tween.tween_callback(_on_finished)
-
-
-## 立ち止まる場所を画面の中へ収める。**相手プレイヤーを狙うとき、HPバーは画面の上端に
-## あるため「その斜め上」が画面の外になる**。そのまま飛ばすと駒が消えたように見える。
-func _stop_inside_screen(at: Vector2) -> Vector2:
-	var area := _view.get_parent_area_size()
-	if area.x <= 0.0 or area.y <= 0.0:
-		return at
-	var margin := (
-		Vector2(CardView.BOARD_ART_SIDE, CardView.BOARD_ART_SIDE) * 0.5 + Vector2(8.0, 8.0)
-	)
-	return at.clamp(margin, area - margin)
-
-
-func _setstrike_offset(value: Vector2) -> void:
-	_offset = value
-	_view.set_strike_pose(_offset, _angle)
-
-
-func _setstrike_angle(value: float) -> void:
-	_angle = value
-	_view.set_strike_pose(_offset, _angle)
-
-
-func _setstrike_flash(value: float) -> void:
-	_view.strike_flash = value
-	_view.redraw_art()
-
-
-func _on_impact() -> void:
+	if how != null:
+		how.colors = CardUnitFx.sand_colors(_view.card) + how.colors
+		how.spread = HIT_SPREAD
+		how.life = 0.5
+		var tall := CardView.BOARD_ART_SIDE * _zoom
+		_view.stage.grains.burst(at + Vector2(_side * 24.0 * _zoom, -tall * 0.4), how)
 	_view.strike_impact.emit()
 
 
-func _on_finished() -> void:
+func _finish() -> void:
+	_view.art_layer.pose(Vector2.ZERO, 0.0)
+	_view.art_layer.z_index = 0
 	_view.striking = false
-	_offset = Vector2.ZERO
-	_angle = 0.0
-	_view.set_strike_pose(_offset, _angle)
-	_view.strike_flash = 0.0
-	_view.z_index = 0
-	_view.redraw_art()
+	if _view.stands():
+		_view.motion.ripple(BACK_RIPPLE, 0.4)
+		_view.stats.appear()
 	_view.strike_finished.emit()

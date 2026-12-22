@@ -117,9 +117,9 @@ func pour(upper: float, lower: float, turn := 0.0, flow := 0.0) -> void:
 
 
 ## 体力と攻撃力の砂。満杯は、札の総量といまの合計の大きいほう(減ったぶんが、消えた砂に見える)。
-func pour_stats(health: int, attack: int, total: int, turn := 0.0) -> void:
+func pour_stats(health: float, attack: float, total: int, turn := 0.0, flow := 0.0) -> void:
 	var full := maxf(maxf(total, health + attack), 1.0)
-	pour(maxf(health, 0.0) / full, maxf(attack, 0.0) / full, turn)
+	pour(maxf(health, 0.0) / full, maxf(attack, 0.0) / full, turn, flow)
 
 
 func _set_skin(key: String, value: Variant) -> void:

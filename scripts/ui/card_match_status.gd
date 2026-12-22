@@ -1,26 +1,21 @@
 class_name CardMatchStatus
 extends Control
-## 対局画面の状態表示(通信待ちの文言と、設置効果の対象選択の案内)。
-##
-## どちらも盤面の駒より手前へ出す必要があるが、`Control._draw()` は自分の子より
-## 背面に描かれるため、対局画面そのものの `_draw()` で描くと卓と駒に隠れる。
-## 独立したオーバーレイのノードとして持つ(`CardFlipBeam` と同じ理由)。
-## `card_match_screen.gd` が1000行の上限に達しているため切り出した、という事情もある。
+## 対局画面の状態表示(対象選択の案内・通信待ちの文言・バージョン)。
+## 案内と通信待ちは手番の板の上へ直に書く。盤面へ重ねると、選ばせたい駒そのものを隠すため。
 
-## 対象選択の案内は行動のボタンの脇へ出す(盤面へ重ねると、選ばせたい相手の
-## カードそのものを隠してしまう)。位置は `CardMatchLayout.prompt_rect`。
-const WAITING_FONT_SIZE := 24
-## 通信待ちの札は卓の中央(`CardMatchLayout.waiting_center`)へ据える。
-## 幅は文言(切断時の理由など、長い文言もある)に合わせて伸ばす。高さは固定。
-const WAITING_PANEL_MIN_WIDTH := 340.0
-const WAITING_PANEL_HEIGHT := 88.0
-const WAITING_PANEL_PAD_X := 56.0
 ## 通信待ちの「...」演出。他の待機表示(ルームマッチ画面等)と同じ間隔・打ち方に揃える
 ## (GameDesign.md 9章)。
 const BUSY_DOTS_MAX := 3
 const BUSY_DOTS_INTERVAL := 0.5
-## 不具合の報告と突き合わせるためのバージョン表示(GameDesign.md 11章)。位置は `CardMatchLayout.version_position`。
-const VERSION_FONT_SIZE := 12
+const WAITING_FONT := 22
+const WAITING_FONT_PORTRAIT := 28
+const VERSION_ALPHA := 0.5
+## 案内の2行の高さ(案内の範囲に対する比)と、左の色の線。
+const HEAD_AT := 0.46
+const SUB_AT := 0.86
+const LINE_WIDTH := 3.0
+const LINE_GAP := 12.0
+const LINE_INSET := 7.0
 
 var waiting_text := ""
 var targeting := false
@@ -42,11 +37,10 @@ func _ready() -> void:
 
 func set_waiting(text: String) -> void:
 	waiting_text = text
+	_dot_count = 0
 	if text.is_empty():
 		_dots_timer.stop()
-		_dot_count = 0
 	else:
-		_dot_count = 0
 		_dots_timer.start()
 	queue_redraw()
 
@@ -71,84 +65,78 @@ func set_jailed(value: bool) -> void:
 	queue_redraw()
 
 
+## 板の中央に案内を出しているか。縦ではその間、コインと時計が席を空ける。
+func prompting() -> bool:
+	return targeting or jailed
+
+
 func _draw() -> void:
-	draw_string(
-		get_theme_default_font(),
-		CardMatchLayout.current().version_position,
-		GameVersion.display(),
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		VERSION_FONT_SIZE,
-		Color(UiPalette.IVORY, 0.45)
-	)
-	if targeting:
+	_draw_version()
+	if not waiting_text.is_empty():
+		_draw_waiting()
+	elif targeting:
 		_draw_target_prompt()
 	elif jailed:
-		_draw_jail_note()
-	if waiting_text.is_empty():
-		return
-	_draw_waiting_panel()
+		_draw_note("反転できない", "ジェイラーの封じ", SandPalette.danger)
 
 
-## 通信待ちの文言を、他の演出の無い時期(対局の開始前・切断からの復帰)にも
-## 「壊れていない」と分かる硝子の札に載せて見せる。
-func _draw_waiting_panel() -> void:
-	var font := get_theme_default_font()
-	var text := waiting_text + ".".repeat(_dot_count)
-	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, WAITING_FONT_SIZE)
-	var width := maxf(WAITING_PANEL_MIN_WIDTH, text_size.x + WAITING_PANEL_PAD_X)
-	var panel_size := Vector2(width, WAITING_PANEL_HEIGHT)
-	var rect := Rect2(CardMatchLayout.current().waiting_center - panel_size * 0.5, panel_size)
-	UiKit.glass(get_canvas_item(), rect)
-	draw_string(
-		font,
-		rect.get_center() + Vector2(-text_size.x * 0.5, text_size.y * 0.32),
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		WAITING_FONT_SIZE,
-		UiPalette.IVORY
+func _draw_version() -> void:
+	var layout := CardMatchLayout.current()
+	var font := TextGlyphs.ui_font()
+	var text := GameVersion.display()
+	var at := layout.version_position
+	var px := layout.version_font
+	if layout.version_right:
+		at.x -= font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var color := Color(SandPalette.today().ink, VERSION_ALPHA)
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+
+
+## 通信待ち。板の上の部品を板の色で覆い、まん中へ1行で書く(待っているあいだは何も押せないため)。
+func _draw_waiting() -> void:
+	var layout := CardMatchLayout.current()
+	var palette := SandPalette.today()
+	var rail := layout.rail_rect
+	UiKit.vgrad(
+		get_canvas_item(),
+		UiKit.rr(rail.grow_side(SIDE_BOTTOM, -rail.size.y * 0.1), 0.0),
+		[[0.0, palette.plate_hi], [1.0, palette.plate_low]]
 	)
-
-
-## 反転できない理由。対象選択の案内と同じ札の形で、左の見出しと下の補足の2行。
-func _draw_jail_note() -> void:
-	_draw_note("反転できない", "ジェイラーの封じ", UiPalette.FOE)
+	var font := TextGlyphs.ui_font()
+	var px := WAITING_FONT_PORTRAIT if layout.portrait else WAITING_FONT
+	# 点の数で字が動かないよう、いちばん長い形の幅で左端を決める。
+	var widest := waiting_text + ".".repeat(BUSY_DOTS_MAX)
+	var width := font.get_string_size(widest, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var at := Vector2(rail.get_center().x - width * 0.5, rail.position.y + rail.size.y * 0.46)
+	at.y += px * SandSlab.BASELINE
+	var text := waiting_text + ".".repeat(_dot_count)
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, palette.text)
 
 
 func _draw_target_prompt() -> void:
 	if stage == 2:
-		_draw_note("味方を選ぶ", "他を押すと戻る", UiPalette.SELECT)
+		_draw_note("味方を選ぶ", "他を押すと戻る", SandPalette.select)
 	elif stage == 1:
-		_draw_note("相手を選ぶ", "他を押すと取消", UiPalette.SELECT)
+		_draw_note("相手を選ぶ", "他を押すと取消", SandPalette.select)
 	else:
-		_draw_note("対象を選ぶ", "他を押すと取消", UiPalette.SELECT)
+		_draw_note("対象を選ぶ", "他を押すと取消", SandPalette.select)
 
 
 func _draw_note(head: String, sub: String, accent: Color) -> void:
-	var font := get_theme_default_font()
-	# 縦では案内ごと拡大する(`prompt_rect` は拡大後の大きさ)。中身は横の大きさで描いて縮尺を掛ける。
-	var shown := CardMatchLayout.current().prompt_rect
-	var zoom := CardMatchLayout.current().text_scale
-	draw_set_transform(shown.position, 0.0, Vector2.ONE * zoom)
-	var prompt := Rect2(Vector2.ZERO, shown.size / zoom)
-	UiKit.glass(get_canvas_item(), prompt, -1.0, 1.0, UiKit.GLASS_ALPHA, UiKit.rim_color(accent))
-	draw_string(
-		font,
-		prompt.position + Vector2(12, 24),
-		head,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		UiPalette.T_LEAD,
-		accent
+	var layout := CardMatchLayout.current()
+	var rect := layout.prompt_rect
+	var font := TextGlyphs.ui_font()
+	var head_px := layout.prompt_font
+	var sub_px := layout.prompt_small_font
+	var head_width := font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, head_px).x
+	var sub_width := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_px).x
+	var left := rect.get_center().x - (maxf(head_width, sub_width) + LINE_GAP) * 0.5
+	var line := Rect2(
+		left, rect.position.y + LINE_INSET, LINE_WIDTH, rect.size.y - LINE_INSET * 2.0
 	)
-	draw_string(
-		font,
-		prompt.position + Vector2(12, 44),
-		sub,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		UiPalette.T_SMALL,
-		UiPalette.IVORY
-	)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	draw_rect(line, accent)
+	var head_at := Vector2(left + LINE_GAP, rect.position.y + rect.size.y * HEAD_AT)
+	var sub_at := Vector2(left + LINE_GAP, rect.position.y + rect.size.y * SUB_AT)
+	draw_string(font, head_at, head, HORIZONTAL_ALIGNMENT_LEFT, -1, head_px, accent)
+	var soft := SandPalette.today().soft
+	draw_string(font, sub_at, sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_px, soft)

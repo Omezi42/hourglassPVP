@@ -69,7 +69,7 @@ func turn_seconds() -> float:
 	return clock.turn_seconds if clock != null else MatchClock.DEFAULT_TURN_SECONDS
 
 
-## 行動の列の時計(`TurnClockDial`)へ、いま手番の側の残り時間を渡す(GameDesign.md 9章)。
+## 手番の板の時計(`MatchClockMark`)へ、いま手番の側の残り時間を渡す(GameDesign.md 9章)。
 ## 時計を持たない対局は `set_time(-1)` のまま「∞」を出す。
 func refresh_bars() -> void:
 	if clock == null:
@@ -78,7 +78,7 @@ func refresh_bars() -> void:
 	var is_my_turn: bool = state != null and state.current_turn == _screen.my_side
 	var own_rem := clock.get_remaining(_screen.my_side)
 	var active_side: int = state.current_turn if state != null else _screen.my_side
-	var dial: TurnClockDial = _screen._clock_dial
+	var dial: MatchClockMark = _screen._clock_dial
 	if dial != null:
 		dial.set_time(clock.get_remaining(active_side), turn_seconds(), is_my_turn)
 	var alert: CardMatchAlert = _screen.alert

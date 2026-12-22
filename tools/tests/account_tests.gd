@@ -134,11 +134,12 @@ func _test_currency_rules(assert_true: Callable) -> void:
 	assert_true.call(str(none["reason"]) == "", "an unrewarded match kind should not explain")
 
 	assert_true.call(
-		CurrencyRules.format_reward(random_win) == "+30 %s" % CurrencyRules.CURRENCY_NAME,
-		"a reward should be formatted with a leading plus"
+		MatchReward.of(random_win).gold == 30 and MatchReward.of(random_win).lines.is_empty(),
+		"a reward should carry only its amount"
 	)
+	var silent := MatchReward.of(none)
 	assert_true.call(
-		CurrencyRules.format_reward(none) == "", "a silent non-reward should format to nothing"
+		silent.gold == 0 and silent.lines.is_empty(), "a silent non-reward should show nothing"
 	)
 
 	# 日曜イベント(GameDesign.md 15章・25章): ランクマッチ(と過去のフリーの対戦)だけ2倍、他は据え置き。
@@ -165,7 +166,7 @@ func _test_currency_rules(assert_true: Callable) -> void:
 		int(sunday_cpu["amount"]) == 5, "cpu matches should not be affected by the sunday event"
 	)
 	assert_true.call(
-		CurrencyRules.format_reward(sunday_random).ends_with("(日曜イベント)"),
+		MatchReward.of(sunday_random).note == "(日曜イベント)",
 		"a sunday reward should note the event in its label"
 	)
 
@@ -179,7 +180,7 @@ func _test_currency_rules(assert_true: Callable) -> void:
 	)
 	assert_true.call(int(bonus_cpu["bonus"]) == 1, "the first win should be bonus 1")
 	assert_true.call(
-		CurrencyRules.format_reward(bonus_cpu).ends_with("(3勝ボーナス 1/3)"),
+		MatchReward.of(bonus_cpu).note == "(3勝ボーナス 1/3)",
 		"a bonus reward should show its count"
 	)
 	var bonus_last := CurrencyRules.evaluate(

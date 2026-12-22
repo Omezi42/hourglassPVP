@@ -1,69 +1,78 @@
 class_name CardMatchMenu
 extends RefCounted
-## 縦画面の「メニュー」(GameDesign.md 9章「縦の対局画面」/ Architecture.md 4.7節)。
-## ログ・エモート・投了(誘導対局ではスキップ)を、メニューのボタンの下へ開くパネルへ大きな横長のボタンで縦に並べる。
-## **押したときの処理は横の行動の列のボタンと同じ関数を呼ぶだけ**にし、出す・押せるかも元のボタンから写す。
-## 横ではボタンもパネルも出さない。
+## 右下の「メニュー」(GameDesign.md 9章「対局画面の見た目」)。
+## ログ・エモート・スキップ(誘導対局)・投了を、ボタンの上へ開く板に縦に並べる。
+## 出す・押せるかは対局画面とエモートの進行役が項目そのものへ書き込み、ここは並べ方だけを持つ。
 
-const PANEL_PADDING := 14.0
-const ITEM_GAP := 12.0
+const PADDING := 8.0
+const ITEM_GAP := 6.0
 const PANEL_GAP := 8.0
-const ITEM_SIZE := Vector2(260, 72)
-const ITEM_FONT_SIZE := 28
+const PANEL_ALPHA := 0.94
+const ITEM_SIZE := Vector2(148, 38)
+const ITEM_FONT := 16
+const PORTRAIT_ITEM_SIZE := Vector2(260, 76)
+const PORTRAIT_ITEM_FONT := 28
+const OPEN_SECONDS := 0.16
+const OPEN_SHIFT := 10.0
+
+var log_item: SandSlab
+var emote_item: SandSlab
+var skip_item: SandSlab
+var surrender_item: SandSlab
 
 var _screen: Control
-var _button: RoundActionButton
+var _button: SandSlab
 ## パネルの外を押したら閉じるための透明な幕。
 var _blocker: Control
-var _panel: MenuPanel
-var _portrait := false
-var _log_item: Button
-var _emote_item: Button
-var _surrender_item: Button
-var _skip_item: Button
+var _panel: PaintedPanel
+var _tween: Tween
+var _item_size := ITEM_SIZE
 
 
-class MenuPanel:
+class PaintedPanel:
 	extends Control
 
 	func _draw() -> void:
-		UiKit.glass(get_canvas_item(), Rect2(Vector2.ZERO, size))
+		var palette := SandPalette.today()
+		var face := UiKit.rr(Rect2(Vector2.ZERO, size), SandSlab.CORNER * 2.0)
+		UiKit.fill(get_canvas_item(), face, Color(palette.plate_low, PANEL_ALPHA))
 
 
 func _init(screen: Control) -> void:
 	_screen = screen
-	_button = CardMatchBuild.add_round_button(
-		screen, "メニュー", ActionColumnLayout.SMALL_DIAMETER, false
-	)
-	_button.emblem = UiPaint.Emblem.MENU
+	_button = SandSlab.make("メニュー", ITEM_SIZE, ITEM_FONT)
 	_button.visible = false
 	_button.pressed.connect(toggle)
-	# ボタンだけはマリガン・結果パネル・ログの暗幕より背面へ(直前の手の列の直後)。
-	screen.move_child(_button, screen._history.get_index() + 1)
+	screen.add_child(_button)
 	_blocker = Control.new()
 	_blocker.anchor_right = 1.0
 	_blocker.anchor_bottom = 1.0
 	_blocker.mouse_filter = Control.MOUSE_FILTER_STOP
 	_blocker.visible = false
 	_blocker.gui_input.connect(_on_blocker_input)
-	screen.add_child(_blocker)
-	_panel = MenuPanel.new()
+	_panel = PaintedPanel.new()
 	_panel.visible = false
-	screen.add_child(_panel)
 	EscClose.attach(_panel, close)
-	_log_item = _add_item("ログ", func() -> void: screen._log.set_open(true))
-	_emote_item = _add_item("エモート", func() -> void: screen._emote.toggle_popup())
-	_surrender_item = _add_item("投了", screen._on_surrender_pressed)
-	_skip_item = _add_item("スキップ", func() -> void: screen._tutorial.request_skip())
+	log_item = _add_item("ログ", func() -> void: screen._log.set_open(true))
+	emote_item = _add_item("エモート", func() -> void: screen._emote.toggle_popup())
+	skip_item = _add_item("スキップ", func() -> void: screen._tutorial.request_skip())
+	surrender_item = _add_item("投了", screen._on_surrender_pressed)
+	surrender_item.danger = true
+
+
+## 開いたパネルは、盤面へ重ねるもののいちばん手前に置く。
+func add_panel() -> void:
+	_screen.add_child(_blocker)
+	_screen.add_child(_panel)
 
 
 ## 押したら閉じる(エモートは選択肢がパネルの脇へ開くため閉じない)。
-func _add_item(label: String, action: Callable) -> Button:
-	var item := CodedButton.make(label, ITEM_SIZE)
-	item.add_theme_font_size_override("font_size", ITEM_FONT_SIZE)
+func _add_item(label: String, action: Callable) -> SandSlab:
+	var item := SandSlab.make(label, ITEM_SIZE, ITEM_FONT)
+	item.visible = false
 	item.pressed.connect(
 		func() -> void:
-			if item != _emote_item:
+			if item != emote_item:
 				close()
 			action.call()
 	)
@@ -73,58 +82,78 @@ func _add_item(label: String, action: Callable) -> Button:
 
 ## 向きに合わせて置く(`CardMatchArrange`)。
 func apply(layout: CardMatchLayout) -> void:
-	_portrait = layout.portrait
 	close()
-	_button.scale = Vector2.ONE * layout.button_scale
-	CardMatchBuild.center_on(_button, layout.menu_center)
+	_button.position = layout.menu_rect.position
+	_button.custom_minimum_size = layout.menu_rect.size
+	_button.size = layout.menu_rect.size
+	_button.font_size = layout.menu_font
+	_item_size = PORTRAIT_ITEM_SIZE if layout.portrait else ITEM_SIZE
+	for item in _items():
+		item.font_size = PORTRAIT_ITEM_FONT if layout.portrait else ITEM_FONT
+		item.custom_minimum_size = _item_size
+		item.size = _item_size
 	refresh()
 
 
-## 縦の対局中だけ出す(マリガンと決着の後は、上に重なる幕やパネルが自分の操作を持つ)。
+## 対局中だけ出す(マリガンと決着の後は、上に重なる幕や結果の画面が自分の操作を持つ)。
 func refresh() -> void:
 	var state: MatchState = _screen.state
 	var live := state != null and not state.is_match_over() and not state.mulligan_pending
-	_button.visible = _portrait and _screen.interactive and live
+	_button.visible = _screen.interactive and live
 	if not _button.visible:
 		close()
+
+
+func hide_all() -> void:
+	_button.visible = false
+	close()
 
 
 func toggle() -> void:
 	if _panel.visible:
 		close()
 		return
-	_sync_items()
+	skip_item.visible = _screen._tutorial.visible
+	_arrange_items()
 	_panel.visible = true
 	_blocker.visible = true
-
-
-## 出す項目と押せるかを元のボタンから写し、出す項目だけを詰めて並べる。
-func _sync_items() -> void:
-	var emote: RoundActionButton = _screen._emote.button
-	_log_item.visible = _screen._log_button.visible
-	_emote_item.visible = emote.visible
-	_emote_item.disabled = emote.disabled
-	_emote_item.text = "エモート" if emote.badge.is_empty() else "エモート(%s)" % emote.badge
-	_surrender_item.visible = _screen._surrender_button.visible
-	_skip_item.visible = _screen._tutorial.visible
-	var y := PANEL_PADDING
-	for item: Button in [_log_item, _emote_item, _surrender_item, _skip_item]:
-		item.size = ITEM_SIZE
-		if not item.visible:
-			continue
-		item.position = Vector2(PANEL_PADDING, y)
-		y += ITEM_SIZE.y + ITEM_GAP
-	_panel.size = Vector2(ITEM_SIZE.x + PANEL_PADDING * 2.0, y - ITEM_GAP + PANEL_PADDING)
-	var button_rect := Rect2(_button.position, _button.size * _button.scale)
-	_panel.position = Vector2(button_rect.end.x - _panel.size.x, button_rect.end.y + PANEL_GAP)
-	_screen._emote.anchor_popup(_panel.position + _emote_item.position)
-	_panel.queue_redraw()
+	_tween = _panel.create_tween().set_parallel(true)
+	_tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	_tween.tween_property(_panel, "modulate:a", 1.0, OPEN_SECONDS).from(0.0)
+	var home := _panel.position.y
+	_tween.tween_property(_panel, "position:y", home, OPEN_SECONDS).from(home + OPEN_SHIFT)
 
 
 func close() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
 	_panel.visible = false
 	_blocker.visible = false
-	_screen._emote.close_popup()
+	if _screen._emote != null:
+		_screen._emote.close_popup()
+
+
+func _items() -> Array[SandSlab]:
+	return [log_item, emote_item, skip_item, surrender_item]
+
+
+## 出す項目だけを詰めて並べる。
+func _arrange_items() -> void:
+	var y := PADDING
+	for item in _items():
+		if not item.visible:
+			continue
+		item.position = Vector2(PADDING, y)
+		y += _item_size.y + ITEM_GAP
+	_panel.size = Vector2(_item_size.x + PADDING * 2.0, y - ITEM_GAP + PADDING)
+	var button := Rect2(_button.position, _button.size)
+	_panel.position = Vector2(
+		button.end.x - _panel.size.x, button.position.y - PANEL_GAP - _panel.size.y
+	)
+	_screen._emote.anchor_popup(
+		_panel.position + emote_item.position, _panel.position.y + _panel.size.y
+	)
+	_panel.queue_redraw()
 
 
 func _on_blocker_input(event: InputEvent) -> void:

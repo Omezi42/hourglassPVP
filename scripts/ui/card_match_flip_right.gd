@@ -4,48 +4,32 @@ extends RefCounted
 ## 行動回数。通常の反転(1体1ターン1回・出したターンは不可)を無視し、マナも不要。
 ## 先手・後手で総回数が異なり、手番差の補正を狙う。
 ##
-## `card_match_screen.gd` が1000行の上限に達しているため切り出した
-## (`CardMatchSpell` 等と同じ流儀)。ボタンの生成・対象選択・適用をこの1箇所へ集める。
-
-const ICON := preload("res://assets/ui/icons/flip_right.png")
+## 手番の板の `MatchFlipMark` を押すところから、対象選択・適用までをこの1箇所へ集める。
 
 var _screen: Control
-var _button: RoundActionButton
-var _gauge: FlipRightGauge
+var _mark: MatchFlipMark
 
 
-func _init(screen: Control) -> void:
+func _init(screen: Control, mark: MatchFlipMark) -> void:
 	_screen = screen
-	# 「戻る」ボタンと同じ位置に置く。**両者は同時に見えない**——戻るボタンは
-	# 再生(_interactive == false)だけに出て、反転権は対局中(_interactive == true)
-	# だけに出るため、行動の列を再配置せずに済む。小さな丸ボタン
-	# (GameDesign.md 9章「対局画面の再構築」)。
-	var diameter := ActionColumnLayout.FLIP_RIGHT_DIAMETER
-	_button = CardMatchBuild.add_round_button(screen, "反転権", diameter, false)
-	_button.emblem_texture = ICON
-	_button.visible = false
-	_button.pressed.connect(_on_pressed)
-	# 自分・相手の残り回数の粒(scratchpad/match_rebuild_phase4.md)。再生でも
-	# 見る側の情報として出すため、ボタンとは別に可視状態を持つ。
-	_gauge = FlipRightGauge.new()
-	_gauge.visible = false
-	screen.add_child(_gauge)
-
-
-## ボタンの中心と、残り回数の粒の左上へ置く(`CardMatchArrange`)。縦では両方を拡大する。
-func place(button_center: Vector2, gauge_position: Vector2, button_scale: Vector2) -> void:
-	_button.scale = button_scale
-	_gauge.scale = button_scale
-	CardMatchBuild.center_on(_button, button_center)
-	_gauge.position = gauge_position
+	_mark = mark
+	_mark.visible = false
+	_mark.pressed.connect(_on_pressed)
 
 
 ## 反転権のボタンの矩形。誘導対局で次に押す場所として囲む(GameDesign.md 18章)。
 func button_rect() -> Rect2:
-	return Rect2(_button.position, _button.size)
+	return _screen.layout.flip_mark_rect
+
+
+## 残りの粒の列(画面の上の位置)。
+func dots_rect() -> Rect2:
+	return _mark.get_global_transform() * _mark.dots_rect()
 
 
 func _on_pressed() -> void:
+	if not _screen.is_interactive():
+		return
 	if _screen.selection.is_flip_right():
 		_screen.selection.clear()
 		_screen.refresh()
@@ -77,31 +61,21 @@ func _ready_to_use() -> bool:
 	return int(state.flip_right_remaining.get(_screen.my_side, 0)) > 0
 
 
+## 粒は再生でも見る側の情報として出す。押せるのは自分が指す対局だけ。
 func refresh() -> void:
 	var state: MatchState = _screen.state
+	_mark.visible = state != null
 	if state == null:
-		_button.visible = false
-		_gauge.visible = false
 		return
-	# 札(自分・相手の残り回数)は再生でも見る側の情報として出す
-	# (scratchpad/match_rebuild_phase4.md)。対局が始まる前(state == null)だけ隠す。
-	_gauge.visible = true
-	_refresh_gauge(state)
-	if not _screen.is_interactive():
-		_button.visible = false
-		return
-	_button.visible = true
-	_button.disabled = not _screen.selection.is_flip_right() and not _ready_to_use()
-
-
-func _refresh_gauge(state: MatchState) -> void:
 	var foe := MatchState.other_side(_screen.my_side)
-	_gauge.set_counts(
+	_mark.set_counts(
 		int(state.flip_right_remaining.get(_screen.my_side, 0)),
 		_total_for(state, _screen.my_side),
 		int(state.flip_right_remaining.get(foe, 0)),
 		_total_for(state, foe)
 	)
+	_mark.armed = _screen.selection.is_flip_right()
+	_mark.disabled = not _mark.armed and not (_screen.is_interactive() and _ready_to_use())
 
 
 ## 先手・後手で総回数が異なる(GameDesign.md 2章)ため、`state.first_side`から

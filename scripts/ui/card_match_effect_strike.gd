@@ -49,7 +49,7 @@ var _damage: Array[Dictionary] = []
 ## {"side":..., "slot":..., "raise": bool, "gen":...}
 var _ticks: Array[Dictionary] = []
 ## 当たる瞬間まで持ち越す効果の反転(SPIN)。効果の反転は `unit_flipped` を出さないため、
-## ここで `CardView.play_flip()` を呼ぶ。{"side":..., "slot":..., "gen":...}
+## ここで `CardUnitFx.play_flip()` を呼ぶ。{"side":..., "slot":..., "gen":...}
 var _spins: Array[Dictionary] = []
 ## 撃った直近の砂術(GameDesign.md 6章)。出どころが盤面に無いため、
 ## `spell_cast` から発動元の紋章を控えておく(side → CardData)。
@@ -118,16 +118,21 @@ func note_spell_origin(side: int, at: Vector2) -> void:
 	_noted_origin[side] = at
 
 
+## 砂粒と跡の道具を受け取る(`CardMatchArrange`)。
+func use_stage(stage: SandStage) -> void:
+	_fx.stage = stage
+	_reveal.stage = stage
+
+
 func _on_spell_cast(side: int, card: CardData) -> void:
 	_last_spell[side] = card
 	if _noted_origin.has(side):
 		_spell_origin[side] = _noted_origin[side]
 		_noted_origin.erase(side)
 		return
-	var center: Vector2 = _screen.layout.table_rect.get_center()
+	var center: Vector2 = _screen.layout.reveal_center
 	_spell_origin[side] = center
-	var scale_factor: float = _screen.layout.hand_scale if _screen.layout.portrait else 1.0
-	_reveal.play(card, center, scale_factor)
+	_reveal.play(card, center, _screen.layout.hand_scale)
 
 
 ## 前の対局の札を残さない(`CardMatchReset`)。
@@ -151,18 +156,12 @@ func on_effect_struck(
 	if _play_signature(card, from, entries):
 		return
 	_hold_spins(entries, -1)
-	var to := (
-		from
-		if style == CardEnums.EffectVisualStyle.PULSE
-		else _target_position(target_side, target_slot)
-	)
-	var emblem := card.emblem
-	_queue(_after_windup(func() -> void: _fx.play(emblem, from, to, style, origin)))
+	_queue(_after_windup(_send_shadows.bind(card, from, entries, style, origin)))
 
 
 ## 盤面の駒から起きたドロー(`MatchState.effect_drawn`。GameDesign.md 9章)。カードの演出を
 ## 持っていれば静止の型として組み、自分のHPの器を狙って再生して true を返す。持たなければ
-## `CardMatchEffects` が紋章の周りへ光の輪を添える。
+## `CardMatchEffects` がその駒の足元へ波紋を添える。
 func play_drawn(side: int, slot: int) -> bool:
 	var unit := CardEnums.EffectOrigin.UNIT
 	var card := _source_card(side, slot, unit)
@@ -189,11 +188,25 @@ func on_effect_struck_many(
 	if _play_signature(card, from, targets):
 		return
 	_hold_spins(targets, -1)
-	var tos: Array[Vector2] = []
-	for entry in targets:
-		tos.append(_target_position(entry["side"], entry["slot"]))
-	var emblem := card.emblem
-	_queue(_after_windup(func() -> void: _fx.play_many(emblem, from, tos, style, origin)))
+	_queue(_after_windup(_send_shadows.bind(card, from, targets, style, origin)))
+
+
+## 影を対象の数だけ送り出す。駒から出る影は、溜めで起き上がった高さから飛び始める。
+func _send_shadows(card: CardData, from: Vector2, targets: Array, style: int, origin: int) -> void:
+	var start := from
+	if origin == CardEnums.EffectOrigin.UNIT and _origin_slot >= 0:
+		start = UnitWindupFx.top_of(_screen.view_at(_origin_side, _origin_slot), from)
+	var flights: Array[EmblemStrikeFx.Flight] = []
+	for entry: Dictionary in targets:
+		var flight := EmblemStrikeFx.Flight.new()
+		flight.from = start
+		flight.to = _target_position(entry["side"], entry["slot"])
+		if entry["slot"] >= 0:
+			var view: CardView = _screen.view_at(entry["side"], entry["slot"])
+			flight.foot = view.motion.foot()
+			flight.zoom = view.base_scale
+		flights.append(flight)
+	_fx.play(card, flights, style, origin)
 
 
 ## 反転トリガーの2回目の直前(マエストロ。GameDesign.md 9章)。合図の演出を効果の列へ挟む。
@@ -281,7 +294,7 @@ func _hold_spins(entries: Array, gen: int) -> void:
 		if entry["slot"] < 0:
 			continue
 		var board_unit: CardInstance = _screen.state.board[entry["side"]][entry["slot"]]
-		_screen.view_at(entry["side"], entry["slot"]).hold_stats(board_unit)
+		_screen.view_at(entry["side"], entry["slot"]).stats.hold(board_unit)
 		var tag := gen if gen >= 0 else _gen_for(entry["side"], entry["slot"])
 		_spins.append({"side": entry["side"], "slot": entry["slot"], "gen": tag})
 
@@ -347,7 +360,7 @@ func _on_signature_hit(index: int) -> void:
 			and hit["slot"] == target["slot"]
 			and hit["gen"] <= _signature_job["gen"]
 		):
-			view.play_shatter(hit["amount"])
+			view.motion.play_shatter(hit["amount"])
 		else:
 			rest.append(hit)
 	_damage = rest
@@ -414,7 +427,7 @@ func on_unit_raised(side: int, slot: int, _amount: int) -> void:
 		return
 	var view: CardView = _screen.view_at(side, slot)
 	if view != null:
-		view.play_raise()
+		view.motion.play_raise()
 
 
 ## 紋章が対象へ届いた瞬間。持ち越していた演出(被ダメージ・砂落ち・反転)を
@@ -434,15 +447,15 @@ func _on_impact(upto := -1) -> void:
 	for hit in damage:
 		var view: CardView = _screen.view_at(hit["side"], hit["slot"])
 		if view != null:
-			view.play_shatter(hit["amount"])
+			view.motion.play_shatter(hit["amount"])
 	for tick in _take(_ticks, upto):
 		var view: CardView = _screen.view_at(tick["side"], tick["slot"])
 		if view == null:
 			continue
 		if tick["raise"]:
-			view.play_raise()
+			view.motion.play_raise()
 		else:
-			view.play_drop()
+			view.motion.play_drop()
 	_flip_views(_take(_spins, upto))
 	_screen.finale.on_impact()
 
@@ -487,7 +500,7 @@ func _flip_views(spins: Array[Dictionary]) -> void:
 	for spin in spins:
 		var view: CardView = _screen.view_at(spin["side"], spin["slot"])
 		if view != null:
-			view.play_flip()
+			view.motion.play_flip()
 
 
 func _on_finished() -> void:
@@ -516,11 +529,10 @@ func _origin_position(source_side: int, source_slot: int, origin: int) -> Vector
 		CardEnums.EffectOrigin.SPELL:
 			if _spell_origin.has(source_side):
 				return _spell_origin[source_side]
-			var bar: PlayerInfoBar = _screen.bar_for(source_side)
+			var bar: MatchInfoBand = _screen.bar_for(source_side)
 			return bar.position + bar.size * 0.5
 		CardEnums.EffectOrigin.DEATH:
-			var view: CardView = _screen.view_at(source_side, source_slot)
-			return view.position + Vector2(view.size.x * 0.5, CardView.PEDESTAL_CENTER_Y - 4.0)
+			return _screen.view_at(source_side, source_slot).motion.foot()
 	return CardFlipBeam.unit_center(_screen.view_at(source_side, source_slot))
 
 

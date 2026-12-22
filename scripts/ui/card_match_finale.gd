@@ -2,8 +2,8 @@ class_name CardMatchFinale
 extends RefCounted
 ## 決着の瞬間(GameDesign.md 9章「演出」、Architecture.md 10.10.3節)。
 ##
-## `MatchState.match_ended` は手の適用の途中で出るため、そのまま結果パネルを出すと
-## 最後の一撃がまだ渡っている最中に暗幕が降りる。**後始末(戦績・砂金・リプレイ)は
+## `MatchState.match_ended` は手の適用の途中で出るため、そのまま結果の画面を出すと
+## 最後の一撃がまだ渡っている最中に場面が替わる。**後始末(戦績・砂金・リプレイ)は
 ## 即座に済ませ、見せる側だけを手の演出が終わるまで持ち越す。**
 ##
 ## `card_match_screen.gd` が1000行の上限に近いため、ここへ切り出している。
@@ -16,7 +16,7 @@ const IMPACT_TIME_SCALE := 0.25
 const IMPACT_HOLD_SECONDS := 0.35
 ## 揺れを上限いっぱいにするための攻撃力(`CardMatchShake` の上限に必ず届く値)。
 const IMPACT_SHAKE_POWER := 99
-## 器が砕けきってから結果パネルを出すまでの一呼吸。
+## 体力の溝が割れきってから結果の画面を出すまでの一呼吸。
 const BREATH_SECONDS := 0.4
 
 var _screen: Control
@@ -24,7 +24,7 @@ var _screen: Control
 var _state: MatchState
 var _pending := false
 var _close := Close.RESULT
-var _reward := ""
+var _reward: MatchReward
 ## 時間を落とした対局。1局につき1度だけ落とす(貫通や余砂で当たりが続くため)。
 var _slowed_state: MatchState
 
@@ -39,7 +39,7 @@ func on_match_ended() -> void:
 		_screen.refresh()
 		return
 	_state = _screen.state
-	_reward = ""
+	_reward = null
 	if _screen._puzzle != null and _screen._puzzle.active():
 		# パズルは勝敗ではなく正誤で締める(GameDesign.md 24章)。リプレイも砂金も戦績も出さない。
 		_close = Close.PUZZLE
@@ -92,7 +92,7 @@ func _try_start() -> void:
 		_screen.bar_for(side).play_shatter()
 	if not broken.is_empty():
 		SoundBank.play(SoundBank.Sfx.VESSEL_SHATTER)
-		var wait := HpVesselFx.shatter_seconds() + BREATH_SECONDS
+		var wait := SandGroove.break_seconds() + BREATH_SECONDS
 		await _screen.get_tree().create_timer(wait).timeout
 		if _screen.state != _state:
 			return
@@ -117,16 +117,21 @@ func _show_close() -> void:
 		Close.SOLO:
 			_screen._solo.on_match_ended()
 		_:
-			var can_rematch: bool = _screen._match_kind == CurrencyRules.MatchKind.CPU
-			var can_matchmaking: bool = _screen._match_kind == CurrencyRules.MatchKind.RANKED
-			var is_tutorial: bool = _screen._tutorial.ran_this_match
-			_screen._result.show_for(
-				_state,
-				_screen.my_side,
-				_state.turn_count,
-				_reward,
-				can_rematch,
-				is_tutorial,
-				can_matchmaking,
-				_screen._outcome.rules_hint
-			)
+			_screen._result.show_for(_result_outcome())
+
+
+func _result_outcome() -> CardMatchResult.Outcome:
+	var outcome := CardMatchResult.Outcome.new()
+	outcome.state = _state
+	outcome.my_side = _screen.my_side
+	outcome.decider = _screen.decider
+	outcome.reward = _reward
+	outcome.names = ["あなた", _screen.foe_bar.display_name]
+	outcome.rules_hint = _screen._outcome.rules_hint
+	if _screen._tutorial.ran_this_match:
+		outcome.next = CardMatchResult.Next.EXPEDITION
+	elif _screen._match_kind == CurrencyRules.MatchKind.CPU:
+		outcome.next = CardMatchResult.Next.REMATCH
+	elif _screen._match_kind == CurrencyRules.MatchKind.RANKED:
+		outcome.next = CardMatchResult.Next.MATCHMAKING
+	return outcome

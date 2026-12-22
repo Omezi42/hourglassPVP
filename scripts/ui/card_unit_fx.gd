@@ -1,106 +1,111 @@
 class_name CardUnitFx
-extends Control
-## 場の砂時計に重ねる演出のうち、**駒そのものの状態ではないもの**を描く
-## (GameDesign.md 9章)。設置の着地・破壊の崩落・硝子の割れる閃光の3つ。
+extends RefCounted
+## 場の駒の動き(GameDesign.md 9章「演出」)。砂から立つ・傷つく・砕ける・沈む・反転する・砂が落ちる。
 ##
-## `CardView` の子として同じ矩形に重ね、この3つの描画と進行だけを持つ。
-## `Control._draw()` は親より手前に描かれるため、駒の絵の上へ出せる。
-##
-## **`CardView` から切り出しているのは行数の都合ではなく、この3つが「盤面の状態」を
-## 一切持たないため**である。体力・攻撃力・キーワードのように毎フレーム参照する値と違い、
-## いずれも起きた瞬間に渡された引数だけで完結する。
+## 描くのは器(`CardArtLayer`)と、砂粒・砂に残る跡(`SandStage`)だけ。体力などの値は `CardView` が持ち、
+## ここは段取りと「いま見せている砂の量」だけを持つ。`stage` の無い置き場所(教材の盤面)では器だけが動く。
 
 ## 着地の重さ(GameDesign.md 9章「着地の重さはコストで3段」)。
 enum Weight { LIGHT, MID, HEAVY }
 
-## 設置:台座の少し上から落ちて着地する。
-const LAND_DURATION := 0.26
-const LAND_HEIGHT := 34.0
-## カードの演出の重い着地(GameDesign.md 9章)。高くから、少し長く落ちる。
-const HEAVY_LAND_DURATION := 0.38
-const HEAVY_LAND_HEIGHT := 96.0
-## コストの軽いカードの着地。低く小さく跳ねる。
-const LIGHT_LAND_DURATION := 0.18
-const LIGHT_LAND_HEIGHT := 14.0
+const LIGHT_LAND_DURATION := 0.24
+const LAND_DURATION := 0.30
+const HEAVY_LAND_DURATION := 0.36
 ## 着地の重さの段の境目(コスト)。
 const LIGHT_MAX_COST := 2
 const HEAVY_MIN_COST := 6
-## 着地の砂ぼこりを出し始める進捗。
-const LAND_DUST_AT := 0.66
-## 破壊:ガラスが割れ、残っていた砂が台座へこぼれてから消える。
-const BREAK_DURATION := 0.55
-const BREAK_SAND_GRAINS := 16
-## 縦に割る枚数と、割れた片が外へ開く量・落ちる量。
-const BREAK_SLICES := 3
-const BREAK_SPREAD := 13.0
-const BREAK_FALL := 26.0
-## 割れたガラスの破片(GameDesign.md 9章)。**砂より速く外へ飛んで先に消える**。
-## 同じ瞬間に出しても速さが違えば2つは混ざらず、「器が割れて中身がこぼれた」と読める。
-const BREAK_SHARDS := 10
-const BREAK_SHARD_REACH := 74.0
-const BREAK_SHARD_FADE := 0.62
-## こぼれる砂が横へ流れる量。真下へ落とすと器ではなく穴から漏れたように見える。
-const BREAK_SAND_DRIFT := 26.0
-## 硝子:膜が割れる閃光。
-const GLASS_DURATION := 0.3
-const GLASS_SHARDS := 8
-## 毒砂:割れずに紫に染まり、上から台座へ溶け落ちる(GameDesign.md 9章)。
-const MELT_DURATION := 0.75
-## 染まりきるまでの割合と、溶けながら裾が広がる量(幅に対する割合)。
-const MELT_TINT_AT := 0.25
-const MELT_SPREAD := 0.3
-const MELT_DRIPS := 5
-const MELT_DRIP_FALL := 18.0
-const MELT_BUBBLES := 4
+## 着地で広がる波紋と舞う砂の量(重さの段ごと)。
+const LAND_RIPPLES: Array[float] = [92.0, 118.0, 150.0]
+const LAND_GRAINS: Array[int] = [14, 28, 46]
+const RISE_RIPPLE := 96.0
+const RISE_GRAINS := 80
+const RISE_OVERSHOOT := 0.05
+## 器の高さに対する、頭・上の部屋・下の部屋の位置と、体の半幅。
+const HEAD := 0.92
+const UPPER_ROOM := 0.62
+const LOWER_ROOM := 0.27
+const HALF_BODY := 0.30
+## 被弾。
+const HURT_SECONDS := 0.24
+const HURT_LEAN := 0.10
+const HURT_PUSH := 11.0
+const HURT_FLASH := 0.55
+const HURT_FLASH_SECONDS := 0.11
+const HURT_GRAINS := 26
+const HURT_GRAINS_PER_POINT := 14
+const HURT_GRAINS_MAX := 130
+const HURT_THROW := 420.0
+const HURT_LIFT := -120.0
+## 浮く数字。
+const POP_FONT := 34
+const POP_SECONDS := 0.9
+const POP_RISE := 34.0
+const POP_START := 1.5
+const POP_Z := 21
+const POP_OUTLINE := 6
+## 落ちる砂(ターン終了)。数字は落ちきる少し前に替わる。
+const FALL_SECONDS := 0.62
+const FALL_NUMBER_AT := 0.40
+const RAISE_GRAINS := 16
+## 砕け。
+const CRUMBLE_SECONDS := 0.46
+const CRUMBLE_HOLD := 0.10
+const CRUMBLE_GLASS := 22
+const CRUMBLE_SAND := 50
+const CRUMBLE_TRAIL := 160
+const HEAP_WIDTH := 0.5
+const HEAP_HEIGHT := 0.17
+const HEAP_SINK_SECONDS := 0.36
+const CARRY_GRAINS := 80
+const CARRY_SECONDS := 0.42
+const CARRY_LAG := 0.22
+const CARRY_LIFT := 60.0
+## 毒砂: 紫に染まって沈む。
+const MELT_TINT_SECONDS := 0.24
+const MELT_SINK_SECONDS := 0.52
+const MELT_GRAINS := 36
+const STAIN_SECONDS := 0.7
 const POISON_VIOLET := Color(0.64, 0.36, 0.86, 1.0)
-## 砂へ還す:紋章に包まれて縮み、手札の方向へ吸い込まれる(GameDesign.md 9章)。
-const RECALL_DURATION := 0.32
-const RECALL_MIN_SCALE := 0.15
+const GLASS_SHARDS := 24
+## 手札へ還る。
+const RECALL_SECONDS := 0.32
+const RECALL_GRAINS := 70
+const RECALL_SCALE := 0.18
+## 反転。
+const FLIP_SECONDS := 0.42
+const FLIP_OVERSHOOT := 0.05
+const FLIP_LIFT := 9.0
+const FLIP_RIPPLES := Vector2(118.0, 90.0)
+const FLIP_GRAINS := 16
+## 数字が渡る弧の高さ(攻撃力は上、体力は下を通る)。
+const FLIP_ARCS := Vector2(-26.0, 15.0)
+## 相打ちの反撃: 紋章の影が短く突き出す。
+const COUNTER_OUT := 0.09
+const COUNTER_BACK := 0.16
+const COUNTER_REACH := Vector2(46.0, -10.0)
+const COUNTER_SIDE := 64.0
+const SPARK_RIPPLE := 84.0
+const SPARK_GRAINS := 14
 
-const SAND_AMBER := Color(0.93, 0.78, 0.42, 1.0)
-const GLASS_BLUE := Color(0.72, 0.92, 1.0, 1.0)
-const BREAK_WHITE := Color(1.0, 0.93, 0.82, 1.0)
-## 淡い水色寄りの白。破壊(白)・硝子(青)のどちらとも紛れない色にする。
-const RECALL_TINT := Color(0.85, 0.95, 1.0, 1.0)
+## いま器に見せている砂(体力, 攻撃力)。値が変わると、短い時間で新しい量へ移る。
+var levels := Vector2.ZERO
+## 首を落ちる砂の濃さ。
+var flow := 0.0
 
-var _land := -1.0
-var _land_height := LAND_HEIGHT
-var _break := -1.0
-var _glass := -1.0
-var _recall := -1.0
-var _melt := -1.0
-## 崩れ落ちる駒の絵。破壊されると枠が空になるため、その瞬間に控える。
-var _break_texture: Texture2D
-var _break_rect := Rect2()
-var _glass_rect := Rect2()
-## 手札へ戻る駒の絵と、縮みながら向かう先(親=CardView の座標系)。
-var _recall_texture: Texture2D
-var _recall_rect := Rect2()
-var _recall_target := Vector2.ZERO
-var _land_tween: Tween
-var _break_tween: Tween
-var _glass_tween: Tween
-var _recall_tween: Tween
-var _melt_tween: Tween
-
-
-func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-
-## 設置の着地で、駒の絵を持ち上げる量(負の値)。`CardView` が描画位置へ足す。
-func land_offset() -> float:
-	if _land < 0.0:
-		return 0.0
-	var left := 1.0 - _land
-	return -_land_height * left * left
+var _view: CardView
+var _goal := Vector2(-1.0, -1.0)
+var _pour: Tween
+var _fall: Tween
+var _rise: Tween
+var _lean: Tween
+var _flash: Tween
+var _flip: Tween
+## 演出が引き取った器。枠が空いた後も残る。
+var _ghosts: Array[Node] = []
 
 
-## `time_rate` はカードの演出の短縮版(GameDesign.md 9章)で尺を揃えるための割合。
-func play_land(heavy := false, time_rate := 1.0) -> void:
-	_land_height = HEAVY_LAND_HEIGHT if heavy else LAND_HEIGHT
-	var duration := HEAVY_LAND_DURATION if heavy else LAND_DURATION
-	_land_tween = _restart(_land_tween, _set_land, duration * time_rate)
+func _init(view: CardView) -> void:
+	_view = view
 
 
 static func weight_for_cost(cost: int) -> int:
@@ -120,313 +125,564 @@ static func land_duration(weight: int) -> float:
 	return LAND_DURATION
 
 
-func play_land_weighted(weight: int, time_rate := 1.0) -> void:
-	if weight != Weight.LIGHT:
-		play_land(weight == Weight.HEAVY, time_rate)
+## 砂の中から立ち上がっている最中か。
+func rising() -> bool:
+	return _rise != null and _rise.is_running()
+
+
+func turning() -> bool:
+	return _flip != null and _flip.is_running()
+
+
+## 見せる砂を `health` と `attack` へ合わせる。`at_once` なら動かさない(駒が入れ替わったとき)。
+func pour_to(health: int, attack: int, at_once: bool) -> void:
+	var goal := Vector2(health, attack)
+	if at_once:
+		_kill(_pour)
+		_goal = goal
+		_set_levels(goal)
 		return
-	_land_height = LIGHT_LAND_HEIGHT
-	_land_tween = _restart(_land_tween, _set_land, LIGHT_LAND_DURATION * time_rate)
-
-
-## 破壊された。**枠が空になった後も描き続ける**ため、絵と位置をここで受け取る。
-func play_break(texture: Texture2D, rect: Rect2) -> void:
-	if texture == null:
+	if goal == _goal:
 		return
-	_break_texture = texture
-	_break_rect = rect
-	_break_tween = _restart(_break_tween, _set_break, BREAK_DURATION)
+	_goal = goal
+	_start_pour(FALL_SECONDS if falling() else HURT_SECONDS)
 
 
-## 毒砂で破壊された。崩落(`play_break`)と同じく枠が空になった後も描き続ける。
-func play_melt(texture: Texture2D, rect: Rect2) -> void:
-	if texture == null:
+func falling() -> bool:
+	return _fall != null and _fall.is_running()
+
+
+## 数字を替えるまで待つ秒数。砂が落ちているあいだは、落ちきるのに合わせる。
+func number_delay() -> float:
+	if not falling():
+		return 0.0
+	return maxf(FALL_NUMBER_AT - _fall.get_total_elapsed_time(), 0.0)
+
+
+## 次の対局へ、途中の演出を持ち越さない。
+func stop() -> void:
+	for tween: Tween in [_pour, _fall, _rise, _lean, _flash, _flip]:
+		_kill(tween)
+	for ghost in _ghosts:
+		if is_instance_valid(ghost):
+			ghost.queue_free()
+	_ghosts.clear()
+	flow = 0.0
+	_view.art_layer.rise = 1.0
+	_view.art_layer.lift = 0.0
+	_view.art_layer.turn = 0.0
+	_view.art_layer.flash = 0.0
+	_view.art_layer.pose(Vector2.ZERO, 0.0)
+	_view.stats.settle()
+
+
+# --- 立つ ---------------------------------------------------------------
+
+
+## 場に出した: 砂を割って器が立ち上がる。`time_rate` は尺の割合(短縮版の演出とそろえる)。
+func play_land(weight: int, time_rate := 1.0) -> void:
+	var seconds := land_duration(weight) * time_rate
+	_kill(_rise)
+	_view.stats.tuck()
+	ripple(RISE_RIPPLE, 0.45)
+	var how := dust(RISE_GRAINS, Vector2(_tall() * HALF_BODY, 4.0), Vector2(0.0, 30.0))
+	if how != null:
+		how.spread = Vector2(60.0, 40.0)
+		how.life = 0.5
+		how.floor_y = foot().y
+		var head := foot()
+		var tall := _tall() * HEAD
+		_view.stage.grains.trail(
+			seconds * 0.85,
+			func(k: float) -> Vector2: return head - Vector2(0.0, tall * _risen(k * 0.85)),
+			how
+		)
+	_set_rise(0.0)
+	_rise = _view.create_tween()
+	_rise.tween_method(_set_rise, 0.0, 1.0, seconds)
+	_rise.tween_callback(_landed.bind(weight))
+
+
+func _set_rise(k: float) -> void:
+	var up := _risen(k)
+	_view.art_layer.rise = up
+	_view.feet.layer.queue_redraw()
+	_view.feet.grow(clampf(up, 0.0, 1.0))
+
+
+static func _risen(k: float) -> float:
+	return (1.0 - pow(1.0 - k, 3.0)) * (1.0 + RISE_OVERSHOOT * sin(k * PI))
+
+
+func _landed(weight: int) -> void:
+	_view.art_layer.rise = 1.0
+	_view.feet.grow(1.0)
+	ripple(LAND_RIPPLES[weight], 0.5)
+	var how := dust(LAND_GRAINS[weight], Vector2(50.0, 4.0), Vector2(0.0, -60.0))
+	if how != null:
+		how.spread = Vector2(520.0, 90.0)
+		how.life = 0.4
+		how.gravity = 700.0
+		how.floor_y = foot().y + 6.0
+		_view.stage.grains.burst(foot(), how)
+	_view.stats.appear()
+
+
+# --- 砂が減る・落ちる ------------------------------------------------------
+
+
+## ダメージ: 上の砂が、当たった向きへガラスの外に噴き出して消える。`dir` は力の向き。
+func play_shatter(amount: int, dir := Vector2.UP) -> void:
+	var push := dir.normalized() if dir != Vector2.ZERO else Vector2.UP
+	var count := mini(HURT_GRAINS + HURT_GRAINS_PER_POINT * amount, HURT_GRAINS_MAX)
+	var how := sand(count, Vector2(16.0, 14.0), push * HURT_THROW + Vector2(0.0, HURT_LIFT))
+	if how != null:
+		how.spread = Vector2(330.0, 300.0)
+		how.life = 0.5
+		how.gravity = 700.0
+		how.size = 3.6
+		_view.stage.grains.burst(room(UPPER_ROOM), how)
+	if amount > 0:
+		pop("-%d" % amount, SandPalette.today().text)
+	flash()
+	_view.stats.catch_up()
+	if _view.striking or not _view.stands():
 		return
-	_break_texture = texture
-	_break_rect = rect
-	_melt_tween = _restart(_melt_tween, _set_melt, MELT_DURATION)
+	_kill(_lean)
+	_lean = _view.create_tween()
+	_lean.tween_method(_set_lean.bind(push), 0.0, 1.0, HURT_SECONDS)
 
 
-## 硝子が最初のダメージを吸った。
-func play_glass_break(rect: Rect2) -> void:
-	_glass_rect = rect
-	_glass_tween = _restart(_glass_tween, _set_glass, GLASS_DURATION)
+func flash() -> void:
+	_kill(_flash)
+	_flash = _view.create_tween()
+	_flash.tween_property(_view.art_layer, "flash", 0.0, HURT_FLASH_SECONDS).from(HURT_FLASH)
 
 
-## 砂へ還す(GameDesign.md 9章):紋章に包まれた駒が縮み、持ち主の手札の方向へ
-## 吸い込まれて消える。**破壊の崩落(`play_break`)とは別の消え方**にして、
-## 壊れたのではなく戻ったことが読めるようにする。`toward` は呼び出し側(盤面全体の
-## 座標系)の点で、ここでは親(`CardView`)の座標系へ変換してから使う。
-func play_recall(card: CardData, toward: Vector2) -> void:
-	var view := get_parent() as CardView
-	if card == null or view == null:
+func _set_lean(k: float, push: Vector2) -> void:
+	var bend := sin(k * PI)
+	_view.art_layer.pose(push * HURT_PUSH * bend, push.x * HURT_LEAN * bend)
+
+
+## ターン終了の1粒: 上の部屋から下の部屋へ、首を一筋が通る。
+func play_drop() -> void:
+	_kill(_fall)
+	_fall = _view.create_tween()
+	_fall.tween_method(_set_flow, 0.0, 1.0, FALL_SECONDS)
+	if _pour != null and _pour.is_running():
+		_start_pour(FALL_SECONDS)
+	_view.stats.catch_up()
+
+
+## 効果で砂が上へ戻る(`play_drop()` の逆向き)。
+func play_raise() -> void:
+	_view.stats.catch_up()
+	var how := sand(RAISE_GRAINS, Vector2(8.0, 6.0), Vector2.ZERO)
+	if how == null:
 		return
-	var texture := HourglassArt.texture(card.art_key(), HourglassArt.State.UPRIGHT)
-	if texture == null:
+	how.life = 0.34
+	how.size = 2.6
+	_view.stage.grains.stream(room(LOWER_ROOM), room(UPPER_ROOM), Vector2(8.0, 5.0), 0.0, 0.2, how)
+
+
+func _set_flow(k: float) -> void:
+	flow = 1.0 if k > 0.02 and k < 0.96 else 0.0
+	_view.art_layer.pour()
+
+
+func _start_pour(seconds: float) -> void:
+	_kill(_pour)
+	if not _view.is_inside_tree():
+		_set_levels(_goal)
 		return
-	size = view.size
-	var box := Rect2(
-		Vector2(
-			(size.x - CardView.BOARD_ART_SIDE) * 0.5,
-			CardView.PEDESTAL_CENTER_Y + 4.0 - CardView.BOARD_ART_SIDE
-		),
-		Vector2(CardView.BOARD_ART_SIDE, CardView.BOARD_ART_SIDE)
+	_pour = _view.create_tween()
+	if seconds != FALL_SECONDS:
+		_pour.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_pour.tween_method(_set_levels, levels, _goal, seconds)
+
+
+func _set_levels(value: Vector2) -> void:
+	levels = value
+	_view.art_layer.pour()
+
+
+# --- いなくなる -----------------------------------------------------------
+
+
+## 破壊: 器が上から砂に崩れ、その場に小山を作ってから、墓地の字へ流れていく。
+func play_break(card: CardData) -> void:
+	var ghost := _take()
+	var stage := _view.stage
+	if stage != null:
+		_shed_glass()
+		_shed_sand(card)
+		_heap_up(card)
+	if ghost == null:
+		return
+	var tween := ghost.create_tween()
+	tween.tween_property(ghost, "crumble", 1.0, CRUMBLE_SECONDS).from(0.001)
+	tween.parallel().tween_method(_empty_feet, 1.0, 0.0, CRUMBLE_SECONDS)
+	tween.tween_callback(ghost.queue_free)
+
+
+func _shed_glass() -> void:
+	var tone := SandPalette.select
+	var shards := SandGrains.spray(
+		CRUMBLE_GLASS, [tone.lightened(0.7), tone.lightened(0.3)], Vector2(20, 26), Vector2(0, -90)
 	)
-	var scale: float = box.size.y / texture.get_size().y
-	var art_size := texture.get_size() * scale
-	var art_pos := box.position + Vector2((box.size.x - art_size.x) * 0.5, box.size.y - art_size.y)
-	_recall_rect = Rect2(art_pos, art_size)
-	_recall_texture = texture
-	_recall_target = toward - view.position
-	_recall_tween = _restart(_recall_tween, _set_recall, RECALL_DURATION)
+	shards.spread = Vector2(520.0, 380.0)
+	shards.life = 0.45
+	shards.gravity = 1100.0
+	shards.size = 4.5
+	_view.stage.grains.burst(room(UPPER_ROOM), shards)
 
 
-func _restart(tween: Tween, setter: Callable, duration: float) -> Tween:
+func _shed_sand(card: CardData) -> void:
+	var at := foot()
+	var colors := sand_colors(card)
+	var spill := SandGrains.spray(CRUMBLE_SAND, colors, Vector2(24, 40), Vector2(0, -40))
+	spill.spread = Vector2(260.0, 200.0)
+	spill.life = 0.7
+	spill.size = 3.6
+	spill.floor_y = at.y
+	_view.stage.grains.burst(room(LOWER_ROOM), spill)
+	var tall := _tall()
+	var fall := SandGrains.spray(
+		CRUMBLE_TRAIL,
+		_view.ground.dust + colors,
+		Vector2(tall * HALF_BODY, 6.0),
+		Vector2(0.0, 60.0)
+	)
+	fall.spread = Vector2(70.0, 60.0)
+	fall.life = 0.55
+	fall.size = 3.4
+	fall.floor_y = at.y
+	_view.stage.grains.trail(
+		CRUMBLE_SECONDS,
+		func(k: float) -> Vector2: return at - Vector2(0.0, tall * HEAD * (1.0 - k)),
+		fall
+	)
+
+
+func _heap_up(card: CardData) -> void:
+	var stage := _view.stage
+	var ground := _view.ground
+	var tall := _tall()
+	var at := foot() + Vector2(4.0, 0.0)
+	var heap := stage.traces.heap(ground, at, tall * HEAP_WIDTH, tall * HEAP_HEIGHT)
+	var tween := heap.create_tween()
+	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(heap, "rise", 1.0, CRUMBLE_SECONDS)
+	tween.tween_interval(CRUMBLE_HOLD)
+	var colors: Array = ground.dust + sand_colors(card)
+	tween.tween_callback(
+		func() -> void:
+			var how := SandGrains.spray(
+				CARRY_GRAINS, colors, Vector2(tall * 0.34, 7.0), Vector2.ZERO
+			)
+			how.life = CARRY_SECONDS
+			var goal := stage.grave_of(ground)
+			stage.grains.stream(
+				at - Vector2(0.0, 6.0), goal, Vector2(14.0, 4.0), CARRY_LIFT, CARRY_LAG, how
+			)
+	)
+	tween.tween_property(heap, "rise", 0.0, HEAP_SINK_SECONDS)
+	tween.tween_callback(heap.queue_free)
+
+
+## 毒砂で倒れた: 崩れずに上から紫に染まり、そのまま砂の中へ沈む。染みがしばらく残る。
+func play_melt(_card: CardData) -> void:
+	_stain()
+	var ghost := _take()
+	if ghost == null:
+		return
+	var clip := Control.new()
+	clip.clip_contents = true
+	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip.show_behind_parent = true
+	clip.position = Vector2(-CardArtLayer.PAD, -CardArtLayer.PAD)
+	clip.size = Vector2(
+		_view.size.x + CardArtLayer.PAD * 2.0,
+		CardView.FOOT_Y + CardArtLayer.PAD + CardArtLayer.CLIP_BELOW
+	)
+	_view.add_child(clip)
+	_view.move_child(clip, ghost.get_index())
+	_ghosts.append(clip)
+	ghost.reparent(clip, false)
+	ghost.position -= clip.position
+	var tween := clip.create_tween()
+	tween.tween_property(ghost, "modulate", POISON_VIOLET, MELT_TINT_SECONDS)
+	(
+		tween
+		. tween_property(
+			ghost, "position:y", ghost.position.y + CardView.BOARD_ART_SIDE, MELT_SINK_SECONDS
+		)
+		. set_trans(Tween.TRANS_SINE)
+		. set_ease(Tween.EASE_IN)
+	)
+	tween.parallel().tween_method(_empty_feet, 1.0, 0.0, MELT_SINK_SECONDS)
+	tween.tween_callback(clip.queue_free)
+
+
+func _stain() -> void:
+	var stain := PaintedShape.new(
+		func(shape: PaintedShape) -> void:
+			UiKit.glow(
+				shape.get_canvas_item(),
+				Vector2.ZERO,
+				CardView.HOLLOW_RADIUS * 1.5,
+				Color(POISON_VIOLET.darkened(0.35), 0.9)
+			)
+	)
+	stain.position = Vector2(_view.size.x * 0.5, CardView.FOOT_Y)
+	stain.show_behind_parent = true
+	stain.modulate.a = 0.0
+	_view.add_child(stain)
+	_view.move_child(stain, 0)
+	_ghosts.append(stain)
+	var tween := stain.create_tween()
+	tween.tween_property(stain, "modulate:a", 1.0, MELT_TINT_SECONDS)
+	tween.tween_interval(MELT_SINK_SECONDS)
+	tween.tween_property(stain, "modulate:a", 0.0, STAIN_SECONDS)
+	tween.tween_callback(stain.queue_free)
+	if _view.stage == null:
+		return
+	var tones := [POISON_VIOLET, POISON_VIOLET.darkened(0.3)]
+	var bubbles := SandGrains.spray(MELT_GRAINS, tones, Vector2(44.0, 6.0), Vector2(0.0, -90.0))
+	bubbles.spread = Vector2(60.0, 60.0)
+	bubbles.gravity = 140.0
+	bubbles.life = 0.6
+	bubbles.size = 4.2
+	var at := foot()
+	_view.stage.grains.trail(MELT_SINK_SECONDS, func(_k: float) -> Vector2: return at, bubbles)
+
+
+## 硝子が最初のダメージを吸った: 膜だけが割れて散る。
+func play_glass_break() -> void:
+	flash()
+	if _view.stage == null:
+		return
+	var tone := SandPalette.select
+	var shards := SandGrains.spray(
+		GLASS_SHARDS,
+		[Color.WHITE, tone.lightened(0.5), tone],
+		Vector2(_tall() * HALF_BODY, _tall() * 0.36),
+		Vector2(0.0, -60.0)
+	)
+	shards.spread = Vector2(420.0, 300.0)
+	shards.life = 0.5
+	shards.size = 5.0
+	_view.stage.grains.burst(room(0.5), shards)
+	_view.stage.traces.tinted_ripple(foot(), 110.0, tone.lightened(0.5), tone, 0.4, false)
+
+
+## 砂へ還す: 器が縮みながら浮き、砂の筋になって手札へ戻る。`toward` は画面の上の位置。
+func play_recall(card: CardData, toward: Vector2) -> void:
+	var ghost := _take()
+	if _view.stage != null:
+		var how := SandGrains.spray(
+			RECALL_GRAINS,
+			sand_colors(card),
+			Vector2(_tall() * HALF_BODY, _tall() * 0.3),
+			Vector2.ZERO
+		)
+		how.life = 0.40
+		how.delay = RECALL_SECONDS * 0.4
+		_view.stage.grains.stream(room(0.55), toward, Vector2(30.0, 14.0), 50.0, 0.16, how)
+	ripple(RISE_RIPPLE, 0.4, true)
+	if ghost == null:
+		return
+	var tween := ghost.create_tween()
+	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tween.tween_property(ghost, "scale", ghost.scale * RECALL_SCALE, RECALL_SECONDS)
+	tween.parallel().tween_property(
+		ghost, "position:y", ghost.position.y - CardView.BOARD_ART_SIDE * 0.5, RECALL_SECONDS
+	)
+	tween.parallel().tween_property(ghost, "modulate:a", 0.0, RECALL_SECONDS)
+	tween.parallel().tween_method(_empty_feet, 1.0, 0.0, RECALL_SECONDS)
+	tween.tween_callback(ghost.queue_free)
+
+
+## 器を引き取り、枠からは消えたことにする。器の形が無いカードは null。
+func _take() -> HourglassVessel:
+	var ghost := _view.art_layer.release()
+	_view.leave()
+	if ghost == null:
+		_empty_feet(0.0)
+		return null
+	ghost.show_behind_parent = true
+	_view.add_child(ghost)
+	_view.move_child(ghost, _view.art_layer.get_index() + 1)
+	_ghosts = _ghosts.filter(is_instance_valid)
+	_ghosts.append(ghost)
+	return ghost
+
+
+## 器がいなくなった足元の砂を平らへ戻す。同じ枠に次の駒が出ていれば触らない。
+func _empty_feet(left: float) -> void:
+	if not _view.stands():
+		_view.feet.grow(left)
+
+
+# --- 反転・合図 -----------------------------------------------------------
+
+
+## 反転: 器は立ったまま、ガラスだけが半回転する。2つの数字は足元で入れ替わる。
+func play_flip() -> void:
+	_kill(_flip)
+	ripple(FLIP_RIPPLES.x, 0.7)
+	_flip = _view.create_tween()
+	_flip.tween_method(_set_turn, 0.0, 1.0, FLIP_SECONDS)
+	_flip.tween_callback(_end_flip)
+
+
+func _set_turn(k: float) -> void:
+	var eased := smoothstep(0.0, 1.0, k)
+	var turned := eased + FLIP_OVERSHOOT * sin(eased * PI) * eased
+	_view.art_layer.turn = PI * turned
+	_view.art_layer.lift = FLIP_LIFT * sin(k * PI)
+	_view.stats.carry(eased, FLIP_ARCS)
+
+
+func _end_flip() -> void:
+	_view.art_layer.turn = 0.0
+	_view.art_layer.lift = 0.0
+	_view.stats.carry(0.0, FLIP_ARCS)
+	_view.stats.release()
+	ripple(FLIP_RIPPLES.y, 0.35)
+	var how := dust(FLIP_GRAINS, Vector2(40.0, 3.0), Vector2(0.0, -30.0))
+	if how == null:
+		return
+	how.spread = Vector2(260.0, 60.0)
+	how.life = 0.35
+	how.gravity = 700.0
+	how.floor_y = foot().y + 5.0
+	_view.stage.grains.burst(foot(), how)
+
+
+## 相打ちの反撃: 紋章の影が砂で攻撃側へ短く突き出す。`dir_x` は正で右。
+func play_counter(dir_x: float) -> void:
+	if _view.card == null or _view.card.emblem == null:
+		return
+	var shadow := shadow_of(_view.card, COUNTER_SIDE)
+	shadow.z_index = POP_Z
+	shadow.position = Vector2(_view.size.x * 0.5, CardView.FOOT_Y - CardView.BOARD_ART_SIDE * 0.45)
+	_view.add_child(shadow)
+	_ghosts.append(shadow)
+	var reach := Vector2(dir_x * COUNTER_REACH.x, COUNTER_REACH.y)
+	var home := shadow.position
+	var full := shadow.scale
+	shadow.scale = full * 0.5
+	var tween := shadow.create_tween()
+	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(shadow, "position", home + reach, COUNTER_OUT)
+	tween.parallel().tween_property(shadow, "scale", full, COUNTER_OUT)
+	tween.tween_property(shadow, "position", home + reach * 0.6, COUNTER_BACK)
+	tween.parallel().tween_property(shadow, "modulate:a", 0.0, COUNTER_BACK)
+	tween.tween_callback(shadow.queue_free)
+
+
+## 効果が働いた駒の合図: 足元に波紋が1つ広がり、砂が小さく舞う。
+func play_spark() -> void:
+	ripple(SPARK_RIPPLE, 0.45)
+	var how := dust(SPARK_GRAINS, Vector2(34.0, 3.0), Vector2(0.0, -150.0))
+	if how == null:
+		return
+	how.spread = Vector2(120.0, 70.0)
+	how.life = 0.4
+	how.gravity = 700.0
+	how.floor_y = foot().y + 4.0
+	_view.stage.grains.burst(foot(), how)
+
+
+## カード固有の紋章を、砂の色の影にしたもの。
+static func shadow_of(card: CardData, side: float) -> Sprite2D:
+	var shadow := Sprite2D.new()
+	shadow.texture = card.emblem
+	shadow.scale = Vector2.ONE * side / maxf(card.emblem.get_size().y, 1.0)
+	shadow.modulate = SandPalette.of(HourglassForms.sand_color(card.art_key())).sand_hi.lightened(
+		0.35
+	)
+	return shadow
+
+
+## 駒の上に浮く数字。
+func pop(text: String, color: Color) -> void:
+	var label := PaintedShape.new(
+		func(shape: PaintedShape) -> void:
+			var font := TextGlyphs.ui_font()
+			var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, POP_FONT).x
+			var at := Vector2(-width * 0.5, POP_FONT * 0.36)
+			var ink := SandPalette.today().plate_low
+			shape.draw_string_outline(
+				font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, POP_FONT, POP_OUTLINE, ink
+			)
+			shape.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, POP_FONT, color)
+	)
+	label.z_index = POP_Z
+	label.position = Vector2(
+		_view.size.x * 0.5, CardView.FOOT_Y - CardView.BOARD_ART_SIDE * UPPER_ROOM - 30.0
+	)
+	label.scale = Vector2.ONE * POP_START
+	_view.add_child(label)
+	_ghosts.append(label)
+	var tween := label.create_tween()
+	tween.tween_property(label, "scale", Vector2.ONE, POP_SECONDS / 7.0)
+	(
+		tween
+		. parallel()
+		. tween_property(label, "position:y", label.position.y - POP_RISE, POP_SECONDS)
+		. set_ease(Tween.EASE_OUT)
+		. set_trans(Tween.TRANS_CUBIC)
+	)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, POP_SECONDS * 0.4).set_delay(
+		POP_SECONDS * 0.6
+	)
+	tween.tween_callback(label.queue_free)
+
+
+# --- 道具 ---------------------------------------------------------------
+
+
+## 足元の画面の上の位置。
+func foot() -> Vector2:
+	return _view.on_screen(Vector2(_view.size.x * 0.5, CardView.FOOT_Y))
+
+
+## 器の高さ `ratio` の所の、画面の上の位置。
+func room(ratio: float) -> Vector2:
+	return foot() - Vector2(0.0, _tall() * ratio)
+
+
+func ripple(radius: float, seconds: float, inward := false) -> void:
+	if _view.stage != null:
+		_view.stage.traces.ripple(_view.ground, foot(), radius * _view.base_scale, seconds, inward)
+
+
+## 足元の砂の色の粒。道具が無ければ null。
+func dust(count: int, area: Vector2, velocity: Vector2) -> SandGrains.Spray:
+	if _view.stage == null:
+		return null
+	return SandGrains.spray(count, _view.ground.dust, area * _view.base_scale, velocity)
+
+
+## 駒の砂の色の粒。道具が無ければ null。
+func sand(count: int, area: Vector2, velocity: Vector2) -> SandGrains.Spray:
+	if _view.stage == null or _view.card == null:
+		return null
+	return SandGrains.spray(count, sand_colors(_view.card), area * _view.base_scale, velocity)
+
+
+static func sand_colors(card: CardData) -> Array:
+	var color := HourglassForms.sand_color(card.art_key())
+	return [color, color.lightened(0.3), color.darkened(0.15)]
+
+
+## 画面の上の器の高さ。
+func _tall() -> float:
+	return CardView.BOARD_ART_SIDE * _view.base_scale
+
+
+static func _kill(tween: Tween) -> void:
 	if tween != null and tween.is_valid():
 		tween.kill()
-	var next := create_tween()
-	next.tween_method(setter, 0.0, 1.0, duration)
-	next.finished.connect(setter.bind(-1.0))
-	return next
-
-
-func _set_land(value: float) -> void:
-	_land = value
-	# 着地は駒の絵そのものを動かすため、親にも描き直しを頼む。
-	queue_redraw()
-	get_parent().queue_redraw()
-
-
-func _set_break(value: float) -> void:
-	_break = value
-	queue_redraw()
-
-
-func _set_glass(value: float) -> void:
-	_glass = value
-	queue_redraw()
-
-
-func _set_melt(value: float) -> void:
-	_melt = value
-	queue_redraw()
-
-
-func _set_recall(value: float) -> void:
-	_recall = value
-	queue_redraw()
-
-
-func _draw() -> void:
-	if _land >= LAND_DUST_AT:
-		_draw_land_dust()
-	if _break >= 0.0:
-		_draw_break()
-	if _glass >= 0.0:
-		_draw_glass()
-	if _recall >= 0.0:
-		_draw_recall()
-	if _melt >= 0.0:
-		_draw_melt()
-
-
-## 着地の砂ぼこり。台座と同じ扁平な楕円を外へ広げ、足元へ粒を散らす。
-func _draw_land_dust() -> void:
-	var ratio := (_land - LAND_DUST_AT) / (1.0 - LAND_DUST_AT)
-	var center := Vector2(size.x * 0.5, CardView.PEDESTAL_CENTER_Y)
-	UiPaint.draw_ellipse_ring(
-		get_canvas_item(),
-		center,
-		CardView.PEDESTAL_RADIUS * (0.7 + 0.6 * ratio),
-		Color(SAND_AMBER, 0.55 * (1.0 - ratio)),
-		2.5,
-		40
-	)
-	for i in 6:
-		var angle := PI * (0.15 + 0.7 * float(i) / 5.0)
-		var reach := 16.0 + 22.0 * ratio
-		var at := center + Vector2(cos(angle) * reach, -sin(angle) * reach * 0.35)
-		ShapePaint.circle(
-			get_canvas_item(), at, 2.6 * (1.0 - ratio), Color(SAND_AMBER, 0.8 * (1.0 - ratio))
-		)
-
-
-## 破壊:絵が縦に3つへ割れて左右へずれながら落ち、残っていた砂が台座へこぼれる。
-## **砕けて散る被ダメージ(`CardView._draw_shatter()`)とは向きで描き分ける。**
-## あちらは外へ飛び、こちらは下へ崩れる。**割れ目を線で描くだけでは、絵が薄くなった
-## だけに見えて「壊れた」と読めなかった**(実際に描画して確認した)。
-func _draw_break() -> void:
-	var fade: float = pow(1.0 - _break, 1.4)
-	var size_x: float = _break_rect.size.x / float(BREAK_SLICES)
-	var source := _break_texture.get_size()
-	for i in BREAK_SLICES:
-		# 中央の一片は真下へ、左右の一片は外へ開きながら落ちる。
-		var direction := float(i) - (BREAK_SLICES - 1) * 0.5
-		var fall: float = BREAK_FALL * _break * _break + absf(direction) * 8.0 * _break
-		var at := Vector2(
-			_break_rect.position.x + size_x * i + direction * BREAK_SPREAD * _break,
-			_break_rect.position.y + fall
-		)
-		draw_texture_rect_region(
-			_break_texture,
-			Rect2(at, Vector2(size_x, _break_rect.size.y)),
-			Rect2(
-				Vector2(source.x * i / float(BREAK_SLICES), 0.0),
-				Vector2(source.x / float(BREAK_SLICES), source.y)
-			),
-			Color(1, 1, 1, fade)
-		)
-	var center := _break_rect.get_center()
-	if _break < 0.3:
-		# 割れた瞬間の閃光。ここが無いと、いつ壊れたのかが分からない。
-		var flash := 1.0 - _break / 0.3
-		UiPaint.fill_ellipse(
-			get_canvas_item(), center, _break_rect.size * 0.36, Color(BREAK_WHITE, 0.5 * flash), 28
-		)
-	_draw_break_shards(center)
-	_draw_break_sand(center, fade)
-
-
-## 割れたガラスの破片。**砂より速く飛び、砂が落ちきる前に消える**。
-## 細い三角形として描く(円にすると砂粒と見分けが付かない)。
-func _draw_break_shards(center: Vector2) -> void:
-	if _break >= BREAK_SHARD_FADE:
-		return
-	var ratio := _break / BREAK_SHARD_FADE
-	var fade: float = 1.0 - ratio
-	for i in BREAK_SHARDS:
-		# 上半分へ多く飛ばす。器が割れた破片は横と上へ散り、下は砂が占める。
-		var angle := (
-			PI * (1.15 + 0.7 * float(i) / float(BREAK_SHARDS - 1)) + sin(float(i) * 3.1) * 0.2
-		)
-		var direction := Vector2(cos(angle), sin(angle))
-		var reach: float = BREAK_SHARD_REACH * ratio * (0.6 + 0.4 * absf(sin(float(i) * 2.2)))
-		var at := center + direction * reach
-		var along := direction * (5.0 + 4.0 * fade)
-		var across := Vector2(-direction.y, direction.x) * (1.6 + 1.4 * fade)
-		ShapePaint.colored_polygon(
-			get_canvas_item(),
-			PackedVector2Array([at + along, at - along + across, at - along - across]),
-			Color(GLASS_BLUE, 0.9 * fade)
-		)
-
-
-## こぼれた砂。粒が台座まで落ち、そこへ低い山として溜まってから消える。
-func _draw_break_sand(center: Vector2, fade: float) -> void:
-	var floor_y := CardView.PEDESTAL_CENTER_Y - 2.0
-	for i in BREAK_SAND_GRAINS:
-		# 粒ごとに落ち始めをずらし、ひとかたまりで落ちないようにする。
-		var delay := float(i) / float(BREAK_SAND_GRAINS) * 0.35
-		var t: float = clampf((_break - delay) / maxf(1.0 - delay, 0.01), 0.0, 1.0)
-		if t <= 0.0:
-			continue
-		# **放物線を描いて落とす**(GameDesign.md 9章)。横へは一定の速さで流れ、
-		# 縦は t の二乗で加速する。真下へ降ろすと器ではなく穴から漏れたように見える。
-		var lane: float = float(i % 5) - 2.0
-		var spread: float = lane * 11.0 + (float(i) - 8.0) * 0.9
-		var x: float = center.x + spread * 0.4 + signf(lane) * BREAK_SAND_DRIFT * t
-		var y: float = lerpf(center.y, floor_y, t * t)
-		ShapePaint.circle(
-			get_canvas_item(),
-			Vector2(x, y),
-			2.8 * (1.0 - t * 0.5),
-			Color(SAND_AMBER, 0.95 - 0.35 * t)
-		)
-	var pile: float = clampf((_break - 0.45) / 0.55, 0.0, 1.0)
-	if pile <= 0.0:
-		return
-	UiPaint.fill_ellipse(
-		get_canvas_item(),
-		Vector2(center.x, floor_y),
-		Vector2(CardView.PEDESTAL_RADIUS.x * 0.55 * pile, 5.0 * pile),
-		Color(SAND_AMBER, 0.8 * fade),
-		28
-	)
-
-
-## 硝子が割れた:膜が弾けて外へ広がり、破片が散る。
-func _draw_glass() -> void:
-	var center := _glass_rect.get_center()
-	var fade := 1.0 - _glass
-	var radius: float = _glass_rect.size.x * (0.2 + 0.34 * _glass)
-	UiPaint.draw_ellipse_ring(
-		get_canvas_item(), center, Vector2(radius, radius * 0.9), Color(GLASS_BLUE, fade), 2.0, 40
-	)
-	for i in GLASS_SHARDS:
-		var angle := TAU * float(i) / float(GLASS_SHARDS)
-		var direction := Vector2(cos(angle), sin(angle) * 0.9)
-		draw_line(
-			center + direction * radius * 0.75,
-			center + direction * radius * 1.25,
-			Color(GLASS_BLUE, fade * 0.9),
-			2.0
-		)
-	if _glass < 0.3:
-		var flash := 1.0 - _glass / 0.3
-		UiPaint.fill_ellipse(
-			get_canvas_item(), center, _glass_rect.size * 0.4, Color(1.0, 1.0, 1.0, 0.4 * flash), 28
-		)
-
-
-## 手札へ戻る:絵が縮みながら手札の方向へ移動し、淡い水色の輪郭を薄く重ねて消える。
-func _draw_recall() -> void:
-	var t := _recall
-	var scale: float = lerpf(1.0, RECALL_MIN_SCALE, t)
-	var center := _recall_rect.get_center().lerp(_recall_target, t)
-	var fade := 1.0 - t
-	var half := _recall_rect.size * 0.5 * scale
-	draw_texture_rect(
-		_recall_texture, Rect2(center - half, half * 2.0), false, Color(RECALL_TINT, fade)
-	)
-	UiPaint.draw_ellipse_ring(
-		get_canvas_item(), center, half * 1.15, Color(RECALL_TINT, 0.5 * fade), 1.6, 24
-	)
-
-
-## 毒砂の溶解:絵が紫に染まり、足元を残したまま上から押し潰されて裾が広がる。
-## **ガラスの破片を出さない**ことで、割れる通常の破壊と見分けさせる。
-func _draw_melt() -> void:
-	var t := _melt
-	var tint := Color.WHITE.lerp(POISON_VIOLET, clampf(t / MELT_TINT_AT, 0.0, 1.0))
-	var fade: float = 1.0 - clampf((t - 0.7) / 0.3, 0.0, 1.0)
-	var sink: float = t * t
-	var height: float = _break_rect.size.y * (1.0 - sink)
-	var width: float = _break_rect.size.x * (1.0 + MELT_SPREAD * sink)
-	var bottom: float = _break_rect.end.y
-	var center_x: float = _break_rect.get_center().x
-	if height > 1.0:
-		draw_texture_rect(
-			_break_texture,
-			Rect2(Vector2(center_x - width * 0.5, bottom - height), Vector2(width, height)),
-			false,
-			Color(tint, fade)
-		)
-	var floor_y := CardView.PEDESTAL_CENTER_Y - 2.0
-	var ci := get_canvas_item()
-	UiPaint.fill_ellipse(
-		ci,
-		Vector2(center_x, floor_y),
-		Vector2(CardView.PEDESTAL_RADIUS.x * 0.6 * sink, 5.0 * sink),
-		Color(POISON_VIOLET, 0.75 * fade),
-		28
-	)
-	for i in MELT_DRIPS:
-		var start: float = 0.15 + 0.1 * float(i % 3)
-		var local: float = clampf((t - start) / (1.0 - start), 0.0, 1.0)
-		if local <= 0.0:
-			continue
-		var x: float = center_x + (float(i) - (MELT_DRIPS - 1) * 0.5) * width / float(MELT_DRIPS)
-		var top: float = bottom - height * 0.5
-		var y: float = lerpf(top, floor_y, local) + MELT_DRIP_FALL * local * local * 0.2
-		UiPaint.fill_ellipse(
-			ci,
-			Vector2(x, y),
-			Vector2(2.2, 3.4),
-			Color(POISON_VIOLET, 0.9 * (1.0 - local * 0.5)),
-			12
-		)
-	for i in MELT_BUBBLES:
-		var phase: float = fmod(t * 2.0 + float(i) * 0.27, 1.0)
-		var at := Vector2(center_x + (float(i) - 1.5) * 10.0, floor_y - 4.0 - 16.0 * phase)
-		UiPaint.draw_ring(
-			ci, at, 1.5 + 1.5 * phase, Color(POISON_VIOLET, 0.8 * (1.0 - phase) * fade), 1.0, 12
-		)

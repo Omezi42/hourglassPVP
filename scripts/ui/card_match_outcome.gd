@@ -5,15 +5,15 @@ extends RefCounted
 ## `card_match_screen.gd` が1000行の上限に達したため分けている。
 ## 画面の private メンバを読むのは、既存の切り出しクラスと同じ流儀(Architecture.md 4.0節)。
 
-## 練習ルールのCPU戦(GameDesign.md 13章)の結果パネルの行。
+## 練習ルールのCPU戦(GameDesign.md 13章)の結果の画面の行。
 const PRACTICE_LINE := "練習ルールのため、報酬と戦績の対象外"
 ## 最後の手が送り終わるのを待つ上限。届かないまま待ち続けないための保険。
 const SEND_WAIT_FRAMES := 600
 
-## 初日の結果パネルへ添える、明日のミッションの1行(GameDesign.md 23章)。
+## 初日の結果の画面へ添える、明日のミッションの1行(GameDesign.md 23章)。
 const TOMORROW_MISSION_FORMAT := "明日のミッション ・ %s(%s %d)"
 
-## 直近の `finish()` が、結果パネルへ「ルール」への導線を出すべき局か(初めてのCPU戦の敗北。GameDesign.md 9章)。
+## 直近の `finish()` が、結果の画面へ「ルール」への導線を出すべき局か(初めてのCPU戦の敗北。GameDesign.md 9章)。
 var rules_hint := false
 
 var _screen: Control
@@ -23,17 +23,19 @@ func _init(screen: Control) -> void:
 	_screen = screen
 
 
-## 結果パネルへ出す行(砂金。CPU戦ははじめの7日の明日のぶんを改行で続ける)を返し、リプレイと戦績を残す。
-func finish(kind: int, deck: Array) -> String:
+## 受け取ったもの(砂金。CPU戦ははじめの7日の明日のぶんを続ける)を返し、リプレイと戦績を残す。
+func finish(kind: int, deck: Array) -> MatchReward:
 	rules_hint = false
 	var state: MatchState = _screen.state
 	if state.winner < 0:
-		return ""
+		return MatchReward.new()
 	var won: bool = state.winner == _screen.my_side
 	# 練習ルールの対局は砂金・デイリー・戦績・1局の時間のどれにも数えない(GameDesign.md 13章)。
 	if _screen._cpu_settings != null and _screen._cpu_settings.is_practice():
 		FunnelService.reach(FunnelService.MATCH_END)
-		return PRACTICE_LINE
+		var practice := MatchReward.new()
+		practice.add(PRACTICE_LINE)
+		return practice
 	var uid := _uid()
 	var is_tutorial: bool = _screen._tutorial.ran_this_match
 	# 戦績へ入れる前に決める(入れたあとでは、いまの敗北が「前にも負けた」に数えられる)。
@@ -64,10 +66,8 @@ func finish(kind: int, deck: Array) -> String:
 		RankProgress.apply_result(_screen._client, _screen, uid, won, state.turn_count)
 	var reward := _grant(kind, won, state.turn_count, uid)
 	if kind == CurrencyRules.MatchKind.CPU:
-		var extras: Array[String] = [WelcomeDays.tomorrow_line(), tomorrow_mission_line()]
-		for extra in extras:
-			if not extra.is_empty():
-				reward = extra if reward.is_empty() else "%s\n%s" % [reward, extra]
+		reward.add(WelcomeDays.tomorrow_line())
+		reward.add(tomorrow_mission_line())
 	return reward
 
 
@@ -92,7 +92,7 @@ static func tomorrow_mission_line() -> String:
 
 
 ## 分析用の記録(GameDesign.md 22章)。**オンライン対戦だけ**が対象で、CPU戦・
-## リプレイ再生では呼ばれない。ランクマッチは過去のランダムと同じ「見知らぬ人との対戦」として残す。**完了を待たない**(結果パネルの表示を通信で止めないため。
+## リプレイ再生では呼ばれない。ランクマッチは過去のランダムと同じ「見知らぬ人との対戦」として残す。**完了を待たない**(結果の画面の表示を通信で止めないため。
 ## 砂金の付与が既に通っている扱いと同じ)。失敗しても画面には何も出さない。
 func _submit_record(kind: int) -> void:
 	if not MatchRecordService.is_recorded_kind(kind):
@@ -110,7 +110,7 @@ func _submit_record(kind: int) -> void:
 
 ## 砂金の付与(GameDesign.md 15章)。**判定はキャッシュから即座に行い、実際の加算
 ## (通信)は待たない。**オフラインでも遊べるCPU戦で結果表示が止まらないようにするため。
-func _grant(kind: int, won: bool, moves: int, uid: String) -> String:
+func _grant(kind: int, won: bool, moves: int, uid: String) -> MatchReward:
 	var result := CurrencyRules.evaluate(
 		kind,
 		won,
@@ -127,7 +127,7 @@ func _grant(kind: int, won: bool, moves: int, uid: String) -> String:
 			kind == CurrencyRules.MatchKind.CPU,
 			int(result.get("bonus", 0))
 		)
-	return CurrencyRules.format_reward(result)
+	return MatchReward.of(result)
 
 
 ## オンライン対戦のリプレイとして matches/{id} へ finished_at/winner を書く(GameDesign.md 12章)。

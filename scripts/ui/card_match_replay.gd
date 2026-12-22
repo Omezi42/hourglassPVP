@@ -10,12 +10,11 @@ signal state_rebuilt(state: MatchState)
 
 const PLAY_INTERVAL := 0.8
 const BUTTON_SIZE := Vector2(70, 40)
-## 再生コントロールの置き場所。手札の上に重ねないよう、対局中の行動ボタンと同じ
-## 画面右の列(x=1108、幅148)へ2列で並べる(再生中は行動ボタンを出さないため空いている)。
-const CONTROL_POSITION := Vector2(1108, 372)
-## 縦は行動の列が無いため、再生中は空くレールの中央(反転権の札とターン終了の間)へ3列2段で置く。
-const PORTRAIT_COLUMNS := 3
-const PORTRAIT_SCALE := 1.4
+const BUTTON_FONT := 16
+## 縦は板の高さに2段が収まるように、低く幅広にする。
+const PORTRAIT_BUTTON_SIZE := Vector2(104, 33)
+## 操作の数。手番の板の上へ、横は1段・縦は3列2段で並べる(再生中は板のボタンを押さないため空いている)。
+const CONTROLS := 6
 const GRID_GAP := 8
 
 var deck_a: Array = []
@@ -27,7 +26,7 @@ var index := 0
 var _row: GridContainer
 var _counter: Label
 var _timer: Timer
-var _play_button: Button
+var _play_button: SandSlab
 
 
 func _ready() -> void:
@@ -37,19 +36,17 @@ func _ready() -> void:
 
 ## 向きに合わせて置き直す(`CardMatchArrange` と、作った直後の対局画面から呼ぶ)。
 func apply_layout(layout: CardMatchLayout) -> void:
-	if not layout.portrait:
-		_row.columns = 2
-		_row.scale = Vector2.ONE
-		_row.position = CONTROL_POSITION
-		return
-	_row.columns = PORTRAIT_COLUMNS
-	_row.scale = Vector2.ONE * PORTRAIT_SCALE
-	var rows := ceili(float(_row.get_child_count()) / float(PORTRAIT_COLUMNS))
+	_row.columns = layout.replay_columns
+	_row.scale = Vector2.ONE * layout.replay_scale
+	var one := PORTRAIT_BUTTON_SIZE if layout.portrait else BUTTON_SIZE
+	for child: Control in _row.get_children():
+		child.custom_minimum_size = one
+	var rows := ceili(float(CONTROLS) / float(layout.replay_columns))
 	var grid := Vector2(
-		PORTRAIT_COLUMNS * BUTTON_SIZE.x + (PORTRAIT_COLUMNS - 1) * GRID_GAP,
-		rows * BUTTON_SIZE.y + (rows - 1) * GRID_GAP
+		layout.replay_columns * one.x + (layout.replay_columns - 1) * GRID_GAP,
+		rows * one.y + (rows - 1) * GRID_GAP
 	)
-	_row.position = layout.replay_center - grid * PORTRAIT_SCALE * 0.5
+	_row.position = layout.replay_center - grid * layout.replay_scale * 0.5
 
 
 ## 再生モードを抜ける。コントロールを隠し、自動再生のタイマーも止める。
@@ -92,15 +89,14 @@ func goto(count: int) -> void:
 
 func _refresh() -> void:
 	_counter.text = "%d/%d" % [index, actions.size()]
-	_play_button.text = "停止" if not _timer.is_stopped() else "再生"
+	_play_button.label = "停止" if not _timer.is_stopped() else "再生"
 
 
 func _build() -> void:
 	_row = GridContainer.new()
-	_row.columns = 2
+	_row.columns = CONTROLS
 	_row.add_theme_constant_override("h_separation", GRID_GAP)
 	_row.add_theme_constant_override("v_separation", GRID_GAP)
-	_row.position = CONTROL_POSITION
 	add_child(_row)
 	_row.add_child(_make("先頭", func() -> void: goto(0)))
 	# 画面の出口(「戻る」)と紛れないよう、1手ぶんの前後は「1手戻/1手進」と書く。
@@ -110,7 +106,8 @@ func _build() -> void:
 	_row.add_child(_make("1手進", func() -> void: goto(index + 1)))
 	_row.add_child(_make("最後", func() -> void: goto(actions.size())))
 	_counter = Label.new()
-	_counter.custom_minimum_size = Vector2(BUTTON_SIZE.x, 30)
+	_counter.custom_minimum_size = BUTTON_SIZE
+	_counter.add_theme_color_override("font_color", SandPalette.today().text)
 	_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_counter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_row.add_child(_counter)
@@ -120,8 +117,8 @@ func _build() -> void:
 	add_child(_timer)
 
 
-func _make(label: String, handler: Callable) -> Button:
-	var button := CodedButton.make(label, BUTTON_SIZE)
+func _make(label: String, handler: Callable) -> SandSlab:
+	var button := SandSlab.make(label, BUTTON_SIZE, BUTTON_FONT)
 	button.pressed.connect(handler)
 	return button
 

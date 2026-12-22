@@ -5,7 +5,7 @@ extends Control
 ## **ルール画面専用の描画は1つも書かない。**`CardView` / `BoardTable` / `PlayerInfoBar` を
 ## `CardInstance` / `MatchState` で駆動し、対局画面とまったく同じ絵を出す。教材用の絵を
 ## 別に持つと、対局画面と食い違った時点で誤った予習になるため。演出も
-## `CardView.play_drop()` / `play_shatter()` / `play_flip()` をそのまま呼ぶ。
+## `CardUnitFx.play_drop()` / `play_shatter()` / `play_flip()` をそのまま呼ぶ。
 ##
 ## 中身は「自然なサイズで組み立ててから、ステージの矩形へ収まる倍率で拡縮する」。
 ## ページごとに必要な広さが違うため、置き方をページごとに決め打ちしない。
@@ -390,11 +390,11 @@ func _drop_step() -> void:
 	var unit := _units[0]
 	var view := _views[0]
 	unit.tick()
-	view.play_drop()
+	view.motion.play_drop()
 	view.queue_redraw()
 	if unit.is_dead():
 		# 体力0で破壊される。砕けて散る演出をそのまま使う。
-		view.play_shatter(0)
+		view.motion.play_shatter(0)
 
 
 func _play_flip() -> void:
@@ -405,7 +405,7 @@ func _play_flip() -> void:
 
 func _flip_step() -> void:
 	_units[0].flip()
-	_views[0].play_flip()
+	_views[0].motion.play_flip()
 	_views[0].queue_redraw()
 
 
@@ -423,8 +423,8 @@ func _combat_step() -> void:
 	var attack_b := _units[1].attack
 	_units[0].take_damage(attack_b)
 	_units[1].take_damage(attack_a)
-	_views[0].play_shatter(attack_b)
-	_views[1].play_shatter(attack_a)
+	_views[0].motion.play_shatter(attack_b)
+	_views[1].motion.play_shatter(attack_a)
 	_views[0].queue_redraw()
 	_views[1].queue_redraw()
 
@@ -439,11 +439,11 @@ func _play_sand_diff() -> void:
 
 func _sand_diff_step() -> void:
 	_units[0].tick()
-	_views[0].play_drop()
+	_views[0].motion.play_drop()
 	_views[0].queue_redraw()
 	var amount := 2
 	_units[1].take_damage(amount)
-	_views[1].play_shatter(amount)
+	_views[1].motion.play_shatter(amount)
 	_views[1].queue_redraw()
 
 
@@ -457,7 +457,7 @@ func _summon_step() -> void:
 	if _units.is_empty() or _views.is_empty():
 		return
 	_views[0].show_unit(_units[0])
-	_views[0].play_drop()
+	_views[0].motion.play_drop()
 
 
 ## 「場に出す」の手札と場のあいだの矢印。文字の「→」は明朝に無いため、軸と矢じりを描く。

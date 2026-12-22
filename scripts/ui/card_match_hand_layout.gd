@@ -21,8 +21,8 @@ const HELD_ALPHA := 0.35
 ## 出さずに放した札が指の位置から手札へ弾んで戻る尺。
 const RETURN_DURATION := 0.32
 const AVOID_DURATION := 0.12
-## 相手の手番の間、手札全体を沈める量。`CardView.SUMMONED_SINK` と同じ語彙。
-const TURN_SINK := CardView.SUMMONED_SINK
+## 相手の手番の間、手札全体を沈める量。
+const TURN_SINK := 6.0
 const ACTIVE_MODULATE := Color(1, 1, 1, 1)
 const INACTIVE_MODULATE := Color(0.82, 0.82, 0.85, 1.0)
 ## 縦の扇(GameDesign.md 9章「縦の対局画面」)。中央から1枚離れるごとの傾きと、離れた数の2乗に掛ける下げ幅。
@@ -129,6 +129,28 @@ func apply(hand: Array, my_turn: bool) -> void:
 			view.position = target
 		_was_visible[i] = true
 	_draw_origin = Vector2.INF
+
+
+## 使った札を手札から抜き、残りをその場で詰める。効果の演出が終わって手札を並べ直すまで、
+## 使った札が手元に残って見えないようにするため。札の部品は列の末尾へ回す。
+func take_out(index: int, hand: Array, my_turn: bool) -> void:
+	var views: Array[CardView] = _screen._hand_views
+	if index < 0 or index >= mini(hand.size(), views.size()):
+		return
+	on_left()
+	var used := views[index]
+	used.selected = false
+	views.remove_at(index)
+	_was_visible.remove_at(index)
+	_screen.move_child(used, views[-1].get_index())
+	views.append(used)
+	_was_visible.append(false)
+	var rest := hand.duplicate()
+	rest.remove_at(index)
+	# この手で引いた札は、手札を並べ直すときに山札から飛ばす。
+	var drawn_from := _draw_origin
+	apply(rest, my_turn)
+	_draw_origin = drawn_from
 
 
 ## 次の `apply()` で新しく現れる札を、この座標(山札)から飛ばす。同じフレームのうちに

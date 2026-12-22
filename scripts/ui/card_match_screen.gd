@@ -3,7 +3,7 @@ extends Control
 ## v5.0の対局画面(GameDesign.md 9章「対局画面」)。
 ## 上から「相手の情報帯 / 相手の場6枠 / 自分の場6枠 / 自分の情報帯 / 自分の手札」。
 ##
-## 子はすべてコード描画のControl(`CardView`/`PlayerInfoBar`)で、Inspectorから
+## 子はすべてコード描画のControl(`CardView`/`MatchInfoBand`)で、Inspectorから
 ## 編集する値を持たないため、.tscn を作らずこの1クラスで組み立てている。
 
 signal back_pressed
@@ -22,7 +22,7 @@ var silent := false
 var selection: CardMatchSelection:
 	get:
 		return _selection
-var foe_bar: PlayerInfoBar:
+var foe_bar: MatchInfoBand:
 	get:
 		return _foe_bar
 ## 持ち時間の焦燥演出。残り時間は時計の進行役(`CardMatchClock`)が書き込む。
@@ -75,6 +75,8 @@ var finale: CardMatchFinale:
 	get:
 		return _finale
 ## 当たった瞬間の盤面の揺れ。攻撃の進行役から呼ぶ。
+## 決着をつけたカード(結果の画面が使う)。
+var decider := MatchDecider.new()
 var shake: CardMatchShake:
 	get:
 		return _shake
@@ -84,17 +86,17 @@ var layout: CardMatchLayout:
 	get:
 		return CardMatchLayout.current()
 
-var _foe_bar: PlayerInfoBar
-## 卓。プレイマットを敷き替えるために持つ(GameDesign.md 9章)。
-var _table: BoardTable
-var _own_bar: PlayerInfoBar
+## 砂丘と手番の板、演出の道具(砂粒・跡)。
+var _stage: CardMatchStage
+var _foe_bar: MatchInfoBand
+var _own_bar: MatchInfoBand
 var _foe_slots: Array[CardView] = []
 var _own_slots: Array[CardView] = []
 var _hand_views: Array[CardView] = []
-var _flip_button: Button
+var _flip_button: SandSlab
 var _flip_fold: ButtonFold
-var _coin_button: Button
-var _end_turn_button: Button
+var _coin_button: MatchCoinMark
+var _end_turn_button: MatchTurnEnd
 var _selection := CardMatchSelection.new()
 var _cpu: CardCpuStrategy = null
 var _cpu_timer: Timer
@@ -123,7 +125,6 @@ var _started_msec := 0
 var _log: CardMatchLog
 var _result: CardMatchResult
 var _pile: CardPileViewer
-var _log_button: Button
 var _flip_beam: CardFlipBeam
 var _drag_arrow: CardDragArrow
 ## 対象を取る砂術を構えた札と矢印(GameDesign.md 9章「砂術」)。
@@ -145,13 +146,12 @@ var _effect_target: CardMatchEffectTarget
 var _flip_right: CardMatchFlipRight
 var _feed: CardMatchTurnFeed
 var _cpu_followup := false
-var _surrender_button: Button
-var _back_button: Button
+var _back_button: SandSlab
 var _status: CardMatchStatus
 var _online_ctl: CardMatchOnline
 var _emote: CardMatchEmote
 var _alert: CardMatchAlert
-var _clock_dial: TurnClockDial
+var _clock_dial: MatchClockMark
 var _damage_assist: CardMatchDamageAssist
 var _history: CardMatchActionHistory
 var _puzzle: CardMatchPuzzle
@@ -161,12 +161,7 @@ var _touch: CardMatchTouch
 var _hand_layout: CardMatchHandLayout
 var _cpu_ctl: CardMatchCpu
 var _pointer: CardMatchPointer
-## 向きが変わったときに置き直す下地・卓まわり(`CardMatchArrange`)。
-var _backdrop: MatchBackdrop
-var _action_panel: ActionColumnPanel
-var _table_dust: BoardDust
-var _hand_panel: HandLeatherPanel
-## 縦画面のメニュー(ログ・エモート・投了)。
+## 右下のメニュー(ログ・エモート・投了)。
 var _menu: CardMatchMenu
 
 
@@ -193,7 +188,6 @@ func _ready() -> void:
 	_effect_target = CardMatchEffectTarget.new(self)
 	_clocks = CardMatchClock.new(self)
 	_emote = CardMatchEmote.new(self)
-	_menu = CardMatchMenu.new(self)
 	CardMatchArrange.apply(self)
 
 
@@ -204,14 +198,12 @@ func apply_orientation(portrait: bool) -> void:
 	CardMatchArrange.apply(self)
 
 
-## 卓へ敷くマットを決める(GameDesign.md 9章)。自分の設定と相手の設定を別々に受ける。
+## 両者の砂丘のマットを決める(GameDesign.md 9章)。自分の設定と相手の設定を別々に受ける。
 ## **公開メソッドにしない**——このクラスは既に gdlint の上限へ張り付いており、
 ## 切り出した進行役(`CardMatchOnline` 等)は他の私設メンバも直に触っている。
 func _set_playmats(own_id: String, foe_id: String) -> void:
-	if _table == null:
-		return
-	_table.own_mat = own_id if PlaymatLibrary.has(own_id) else PlaymatLibrary.DEFAULT_ID
-	_table.foe_mat = foe_id if PlaymatLibrary.has(foe_id) else PlaymatLibrary.DEFAULT_ID
+	_stage.own_mat = own_id if PlaymatLibrary.has(own_id) else PlaymatLibrary.DEFAULT_ID
+	_stage.foe_mat = foe_id if PlaymatLibrary.has(foe_id) else PlaymatLibrary.DEFAULT_ID
 
 
 func _reset_for_new_match() -> void:
@@ -297,7 +289,7 @@ func _on_action_received(action: Dictionary) -> void:
 			_emote.handle_emote(action)
 		return
 	_strike.capture(action)
-	MatchAction.apply(state, action)
+	_apply(action)
 	if _clocks.active() and state != null and not state.is_match_over():
 		_clocks.start_turn()
 		# 添えられた残り時間で上書きするのは、相手の手番がまだ続いている間だけ。
@@ -406,6 +398,8 @@ func _begin_state(
 		_sound.watch(state)
 	_effects.watch(state)
 	_history.watch(state)
+	decider = MatchDecider.new()
+	decider.watch(state)
 	# 設置効果・砂術・余砂の「紋章が飛ぶ一撃」(GameDesign.md 9章)。
 	_effect_strike.watch(state)
 	# 決着で止めた対局のBGMを、「もう一度」で戻す(GameDesign.md 9章)。
@@ -414,29 +408,13 @@ func _begin_state(
 	refresh()
 
 
+## 足す順がそのまま重なる順になる。砂丘と板 → 跡 → 情報帯 → 駒 → 手札 → 砂粒 → 重ねるもの。
 func _build() -> void:
-	# 下地と卓は最初に足して盤面の駒より背面へ置く。
-	_backdrop = MatchBackdrop.new()
-	add_child(_backdrop)
-	# 行動の列の地。ボタンより先に足して背面へ置く(GameDesign.md 9章「対局画面の再構築」)。
-	_action_panel = ActionColumnPanel.new()
-	add_child(_action_panel)
-	_table = BoardTable.new()
-	add_child(_table)
-	# 卓の上に薄く漂う砂埃(GameDesign.md 9章「空気感」)。カードより先に足し、
-	# 駒の絵の手前へは出ないようにする。
-	_table_dust = BoardDust.new()
-	add_child(_table_dust)
-	# 時計は卓より手前(縦では卓のレールの右端の上に掛かる)。
-	_clock_dial = CardMatchBuild.make_clock_dial(self)
+	_stage = CardMatchStage.new(self)
 	_foe_bar = CardMatchBuild.make_bar(self, true)
 	_own_bar = CardMatchBuild.make_bar(self, false)
 	_foe_slots = CardMatchBuild.make_row(self, true)
 	_own_slots = CardMatchBuild.make_row(self, false)
-	# 手札は「手元の面」の上に置く(GameDesign.md 9章)。革の面を、乗る手札のCardViewより
-	# 先に足して背面へ回す(札が宙に浮いて見えないようにするための下敷き)。
-	_hand_panel = HandLeatherPanel.new()
-	add_child(_hand_panel)
 	# 手札の最大枚数に、シビルが並べる山札の一番上の1枚を足す。
 	for i in MatchState.DECK_SIZE + 1:
 		var view := CardView.new()
@@ -454,22 +432,12 @@ func _build() -> void:
 	for views in [_hand_views, _foe_slots, _own_slots]:
 		pressable.append_array(views)
 	_pointer.watch_views(pressable)
-	# 反転だけは選んだ駒のすぐ下へ出す。位置は `_refresh_buttons()` が毎回決める。
-	_flip_button = CardMatchBuild.add_button(self, "反転", CardMatchLayout.FLIP_BUTTON_SIZE)
-	_flip_button.visible = false
-	_flip_fold = ButtonFold.new(_flip_button)
-	_flip_button.pressed.connect(_on_flip_pressed)
-	# `_targets` は `_build()` の後に作るため、乗った時点で引く。
-	_flip_button.mouse_entered.connect(func() -> void: _targets.show_flip_forecast())
-	_flip_button.mouse_exited.connect(func() -> void: _targets.clear_forecast())
-	CardMatchBuild.action_column(self)
-	# 反転権も行動の列の一員。重ね物(マリガンの暗幕など)より先に足して背面へ置く。
-	_flip_right = CardMatchFlipRight.new(self)
+	CardMatchBuild.actions(self)
 	_cpu_timer = Timer.new()
 	_cpu_timer.one_shot = true
 	_cpu_timer.timeout.connect(_cpu_ctl.take_action)
 	add_child(_cpu_timer)
-	# 盤面へ重ねるもの(光の筋・実況・マリガン・ログ・結果パネル等)は最後に足す。
+	# 盤面へ重ねるもの(砂粒・実況・マリガン・ログ・結果パネル等)は最後に足す。
 	CardMatchBuild.overlays(self)
 
 
@@ -488,13 +456,14 @@ func refresh() -> void:
 	_refresh_row(_own_slots, my_side)
 	_refresh_hand()
 	_targets.refresh()
-	_refresh_buttons()
 	if _damage_assist != null:
 		_damage_assist.sync()
+	_stage.show_turn(state.current_turn == my_side, false)
 	_status.set_targeting(_target_prompt_shown(), _target_stage())
 	_status.set_jailed(
 		live and state.current_turn == my_side and CardSealEffects.flip_locked(state, my_side)
 	)
+	_refresh_buttons()
 	# 対象選択に入った・演出が始まったぶんは、ホバーが動かなくてもここで引っ込める。
 	if _detail != null:
 		_detail.sync()
@@ -519,15 +488,15 @@ func _refresh_row(views: Array[CardView], side: int) -> void:
 		views[i].operable = side == my_side and _my_turn() and unit != null
 
 
-## 奪った駒の台座の縁の帯の色。元の持ち主の側が自分なら自分の色、相手なら相手の色。奪われていなければ透明。
+## 奪った駒の足元に立てる旗の色。元の持ち主の側が自分なら自分の色、相手なら相手の色。奪われていなければ透明。
 func _seized_band(unit: CardInstance, board_side: int) -> Color:
 	if unit == null or not CardTurncoatEffects.is_seized(unit, board_side):
 		return Color.TRANSPARENT
-	return UiPalette.GOOD if unit.owner_side == my_side else UiPalette.FOE
+	return SandPalette.good if unit.owner_side == my_side else SandPalette.foe
 
 
 func _refresh_hand() -> void:
-	var hand: Array = MatchDeckTop.playable_hand(state, my_side)
+	var hand: Array = MatchDeckTop.playable_hand(state, my_side).duplicate()
 	# 位置・沈み・暗さは `CardMatchHandLayout` が持つ(GameDesign.md 9章「対局画面の手触り」)。
 	# 手札は最大10枚を超えうるため、収まらなくなったら重ねてでも領域内に留める
 	# (はみ出すと「ログ」「投了」のボタンへ潜り込んでしまう)。
@@ -573,18 +542,17 @@ func _refresh_buttons() -> void:
 	var over: bool = state.is_match_over()
 	_end_turn_button.visible = _interactive
 	_end_turn_button.disabled = not _my_turn()
-	_end_turn_button.modulate = Color(1, 1, 1)
-	_log_button.visible = _interactive
+	_end_turn_button.set_turn(state.current_turn == my_side)
+	_menu.log_item.visible = _interactive
 	# 誘導対局はスキップと役目が重なるため投了を出さない(GameDesign.md 18章)。
 	var is_tutorial := _tutorial != null and _tutorial.visible
-	_surrender_button.visible = _interactive and not over and not is_tutorial
+	_menu.surrender_item.visible = _interactive and not over and not is_tutorial
 	# 攻略サイトから開いた再生には戻る先が無い(GameDesign.md 32章)。
 	_back_button.visible = not _interactive and not ReplayLaunch.requested()
-	# 横は「対象を選ぶ」の札がコインの席の下へ入るため、札が出ている間はコインを退ける(GameDesign.md 9章)。
-	var coin_in_the_way: bool = not layout.portrait and _target_prompt_shown()
-	_coin_button.visible = (
-		_interactive and state.coin_available.get(my_side, false) and not coin_in_the_way
-	)
+	# 縦は案内が板の中央へ入るため、出ている間はコインと時計が席を空ける(GameDesign.md 9章)。
+	var roomy: bool = not layout.portrait or not _status.prompting()
+	_clock_dial.visible = _interactive and roomy
+	_coin_button.visible = _interactive and state.coin_available.get(my_side, false) and roomy
 	_coin_button.disabled = not _my_turn()
 	var show_flip := (
 		_selection.is_board_selection() and _my_turn() and state.can_flip(my_side, _selection.slot)
@@ -602,17 +570,16 @@ func _refresh_buttons() -> void:
 		_emote.refresh()
 	if _flip_right != null:
 		_flip_right.refresh()
-	if _menu != null:
-		_menu.refresh()
+	_menu.refresh()
 
 
-## 選んだ駒の名前の行の下(キーワードの行の席)。駒の中心へ横を揃え、名前の行の下端へわずかに重ねて置く。
+## 選んだ駒の名前の行の下(キーワードの行の席)。駒の中心へ横を揃え、名前の行のすぐ下へ置く。
 func _flip_button_position(slot: int) -> Vector2:
 	var view: CardView = _own_slots[slot]
 	var x: float = view.position.x + (view.size.x - layout.flip_button_size.x) * 0.5
 	var center_y: float = view.position.y + view.size.y * 0.5
 	var name_bottom := center_y + (view.name_row_bottom() - view.size.y * 0.5) * view.base_scale
-	return Vector2(x, name_bottom - CardMatchLayout.FLIP_BUTTON_NAME_TUCK)
+	return Vector2(x, name_bottom + CardMatchLayout.FLIP_BUTTON_GAP)
 
 
 func _my_turn() -> bool:
@@ -720,11 +687,19 @@ func _perform(action: Dictionary) -> void:
 		if _clocks.active():
 			payload["clock"] = _clocks.remaining(my_side)
 		_online.send(payload)
-	MatchAction.apply(state, action)
+	_apply(action)
 	if _puzzle != null and _puzzle.active():
 		_puzzle.after_action(action)
 	_clocks.start_turn()
 	_finish_action()
+
+
+## 状態へ適用し、手元の札を使った手なら、その札を手札から抜く。
+func _apply(action: Dictionary) -> void:
+	var hand: Array = MatchDeckTop.playable_hand(state, my_side).duplicate()
+	var applied := MatchAction.apply(state, action)
+	if applied and action.get("type", "") in ["play", "cast"] and action["side"] == my_side:
+		_hand_layout.take_out(action["hand_index"], hand, state.current_turn == my_side)
 
 
 ## 1手を適用し終えたときの締め。攻撃なら演出を挟み、終わってから表示を更新する。
@@ -735,6 +710,7 @@ func _perform(action: Dictionary) -> void:
 ## の中で既に組み上がっている(`effect_struck` を受けて armed 済み)ため、ここでは
 ## `busy()` を見るだけでよい。攻撃(`_strike`)と違って `play()` に当たる関数を持たない。
 func _finish_action() -> void:
+	_targets.hush()
 	if _strike.play():
 		return
 	if _effect_strike.busy():
@@ -750,7 +726,7 @@ func on_strike_finished() -> void:
 
 
 ## 情報帯。ドロー・疲労の演出の出どころとして進行役から引く。
-func bar_for(side: int) -> PlayerInfoBar:
+func bar_for(side: int) -> MatchInfoBand:
 	return _own_bar if side == my_side else _foe_bar
 
 
@@ -785,34 +761,16 @@ func mulligan_open() -> bool:
 	return _mulligan != null and _mulligan.is_open()
 
 
-## 反転した。行った側の情報帯から対象の駒へ光の筋を伸ばし、届いた瞬間に駒を裏返す。
-## 自分の駒しか反転できないため、筋の向き(上から / 下から)がそのまま
-## 「どちらのプレイヤーが手を出したのか」を示す。
 func _on_turn_started(side: int) -> void:
 	_mulligan.close()
 	_hide_detail()
 	refresh()
-	# **対局そのものが始まった瞬間だけ、専用の幕を出す**(GameDesign.md 9章)。
-	# パズル(1手番だけの局面)と誘導対局は、すなえるの案内と重なるため対象にしない。
-	var is_puzzle := _puzzle != null and _puzzle.active()
-	var is_tutorial := _tutorial != null and _tutorial.visible
-	if _match_start_pending and _interactive and not is_puzzle and not is_tutorial:
-		_match_start_pending = false
-		if not state.is_match_over():
-			var foe_name := _foe_bar.display_name
-			_feed.announce_match_start(
-				side == my_side,
-				AccountService.display_name_or_default(),
-				foe_name if not foe_name.is_empty() else "対戦相手",
-				_foe_note
-			)
-			_cpu_ctl.on_turn_started(side, true)
-			return
 	_match_start_pending = false
-	# 自分の番が回ってきたことだけ知らせる。相手の番であることは情報帯の縁と実況で分かる。
-	# **誘導対局では出さない**(GameDesign.md 9章)。手番の流れはすなえるの帯が案内するため。
+	# 自分の番が回ってきたことを2音の鐘で知らせる。**誘導対局では鳴らさない**(GameDesign.md 9章)。
+	# 手番の流れはすなえるの帯が案内するため。
+	var is_tutorial := _tutorial != null and _tutorial.visible
 	if side == my_side and _interactive and not state.is_match_over() and not is_tutorial:
-		_feed.announce_turn()
+		SoundBank.play(SoundBank.Sfx.TURN_START)
 	_cpu_ctl.on_turn_started(side)
 
 

@@ -9,34 +9,76 @@ const MIN_FONT_SIZE := 9
 ## キーワードが1行で字の下限を割るときの2段折り(段の字の大きさ・段の送りの倍率)。
 const FOLD_FONT_SIZE := 10
 const FOLD_LINE_PITCH := 1.15
-## 駒の下の文字を大きくしたとき(`label_scale`)、倍率1増えるごとに名前・キーワードの行を下げる量。
-const LABEL_NAME_DROP := 30.0
-const LABEL_NOTE_DROP := 52.0
-const NAME_FONT_SIZE := 14
+## 駒の下の名前とキーワード。足元からの距離は字の大きさから決まる。
+const NAME_FONT_SIZE := 15
 const NOTE_FONT_SIZE := 12
-const NAME_BOTTOM_GAP := 18.0
-const NOTE_BOTTOM_GAP := 3.0
+const NAME_GAP := 13.0
+const NOTE_PITCH := 1.12
+## 名前の左の紋章。字の大きさに対する半径と、名前とのあき。
+const SEAL_RADIUS := 0.60
+const SEAL_GAP := 0.30
+const NAME_LEAD := SEAL_RADIUS * 2.0 + SEAL_GAP
 
 
-## 場の駒の下の名前とキーワード。文字を大きくしたぶんは駒の下へはみ出させる
-## (上へ寄せると攻撃力・体力のバッジに重なる)。
+## 場の駒の下の名前とキーワード。立っている砂の面に合わせた色で書く。
 static func board_labels(view: CardView, tint: Color) -> void:
-	var name_size := roundi(NAME_FONT_SIZE * view.label_scale)
-	centered(view, view.card.display_name, name_size, name_baseline(view), UiPalette.IVORY * tint)
+	var under := view.ground if view.ground != null else SandGround.loose()
+	_name(view, under.text * tint)
 	var note := CardViewPaint.keyword_text(view)
-	if note.is_empty() or view.keywords_hidden:
-		return
-	var baseline := view.size.y - NOTE_BOTTOM_GAP + (view.label_scale - 1.0) * LABEL_NOTE_DROP
-	_note(view, note, baseline, UiPalette.GOLD * tint)
+	if not note.is_empty() and not view.keywords_hidden:
+		_note(view, note, note_baseline(view), under.text_soft * tint)
 
 
 static func name_baseline(view: CardView) -> float:
-	return view.size.y - NAME_BOTTOM_GAP + (view.label_scale - 1.0) * LABEL_NAME_DROP
+	return CardView.FOOT_Y + NAME_GAP + NAME_FONT_SIZE * view.label_scale
 
 
-## 名前の行の下端(駒ローカル)。
+static func note_baseline(view: CardView) -> float:
+	return name_baseline(view) + NAME_FONT_SIZE * view.label_scale * NOTE_PITCH
+
+
+## 名前の行の下端(枠の中の高さ)。
 static func name_row_bottom(view: CardView) -> float:
 	return name_baseline(view) + view._font.get_descent(roundi(NAME_FONT_SIZE * view.label_scale))
+
+
+## 名前の行の半分の幅(紋章を含む)と字の大きさ。
+static func name_row_half(view: CardView) -> float:
+	var px := name_font(view)
+	return (_width(view, view.card.display_name, px) + px * NAME_LEAD) * 0.5
+
+
+static func name_font(view: CardView) -> int:
+	var px := roundi(NAME_FONT_SIZE * view.label_scale)
+	while _width(view, view.card.display_name, px) + px * NAME_LEAD > view.label_room:
+		if px <= MIN_FONT_SIZE:
+			break
+		px -= 1
+	return px
+
+
+## 紋章と名前。**どのカードかは、この印と名前で見分ける**(GameDesign.md 9章)。
+## 幅に収まらない長い名前は、紋章ごと縮める。
+static func _name(view: CardView, color: Color) -> void:
+	var text := view.card.display_name
+	var px := name_font(view)
+	var left := view.size.x * 0.5 - name_row_half(view)
+	var baseline := name_baseline(view)
+	var seal_at := Vector2(left + px * SEAL_RADIUS, baseline - px * 0.36)
+	SandMarks.seal(view, seal_at, px * SEAL_RADIUS, view.card)
+	view.draw_string(
+		view._font,
+		Vector2(left + px * NAME_LEAD, baseline),
+		text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		px,
+		color
+	)
+
+
+static func _width(view: CardView, text: String, px: int) -> float:
+	return view._font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 
 ## カードの幅に収まらない文字列は、収まるまでフォントを縮めて描く。
@@ -71,22 +113,21 @@ static func _note(view: CardView, note: String, baseline: float, color: Color) -
 	var start := roundi(NOTE_FONT_SIZE * view.label_scale)
 	var lowest := roundi(MIN_FONT_SIZE * view.label_scale)
 	var words := note.split(" ")
+	var room := view.label_room
 	if words.size() < 2 or _fitted_size(view, note, start, lowest) > 0:
-		centered(view, note, start, baseline, color)
+		centered(view, note, start, baseline, color, room)
 		return
 	var half := ceili(words.size() * 0.5)
 	var fold_size := roundi(FOLD_FONT_SIZE * view.label_scale)
-	centered(view, " ".join(words.slice(0, half)), fold_size, baseline, color)
+	centered(view, " ".join(words.slice(0, half)), fold_size, baseline, color, room)
 	var pitch := fold_size * FOLD_LINE_PITCH
-	centered(view, " ".join(words.slice(half)), fold_size, baseline + pitch, color)
+	centered(view, " ".join(words.slice(half)), fold_size, baseline + pitch, color, room)
 
 
 ## 幅に収まる最大の字の大きさ。`lowest` まで下げても収まらなければ 0。
 static func _fitted_size(view: CardView, text: String, font_size: int, lowest: int) -> int:
-	var font: Font = view._font
-	var limit := view.size.x - TEXT_MARGIN * 2.0
 	while font_size >= lowest:
-		if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= limit:
+		if _width(view, text, font_size) <= view.label_room:
 			return font_size
 		font_size -= 1
 	return 0

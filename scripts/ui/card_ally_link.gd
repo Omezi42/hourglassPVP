@@ -70,4 +70,4 @@ func _xf(view: Control) -> Transform2D:
 
 
 func _pedestal_at(view: CardView) -> Vector2:
-	return _xf(view) * Vector2(view.size.x * 0.5, CardView.PEDESTAL_CENTER_Y)
+	return _xf(view) * Vector2(view.size.x * 0.5, CardView.FOOT_Y)

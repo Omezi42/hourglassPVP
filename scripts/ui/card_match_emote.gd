@@ -4,31 +4,25 @@ extends RefCounted
 ## ボタン・ポップアップUI・クールダウン・相手ミュート・CPU返答を受け持つ。
 
 const COOLDOWN_SECONDS := 9.0
-## ボタンは「ログ」「投了」と同じ寸法・同じ作り方(`RoundActionButton`)で作る。
-## 数pxでも違えると、同じ列に並んだときに1つだけ別物のボタンに見える。
-const EMOTE_BUTTON_DIAMETER := ActionColumnLayout.PILL_SIZE.y
 const POPUP_WIDTH := 244.0
 const POPUP_PADDING := 12.0
 const POPUP_ITEM_HEIGHT := 34.0
 const POPUP_ITEM_GAP := 5.0
-## ポップアップとエモートボタンの間隔。
+## ポップアップとメニューの間隔。
 const POPUP_GAP := 8.0
 
 var mute_opponent := false
-## ボタンの実体。縦画面ではメニューのパネルへ付け替える(`CardMatchMenu`)。
-var button: RoundActionButton:
-	get:
-		return _button
 
 var _screen: Control
-var _button: RoundActionButton
+## 「メニュー」の中の項目(`CardMatchMenu`)。
+var _button: SandSlab
 var _popup: EmotePopupPanel
 var _mute_btn: Button
 ## 選択肢を入れる欄。中身は開くたびに組み直す(枠の設定は対局の外で変えられるため)。
 var _items_box: VBoxContainer
+## 選択肢を開く所(右端)と、下端の限り。
 var _popup_anchor := Vector2.ZERO
-## メニューの項目の脇へ開くか(縦)。横ではボタンの上へ開く。
-var _popup_beside := false
+var _popup_floor := 0.0
 var _cooldown := 0.0
 
 
@@ -38,10 +32,7 @@ func _init(screen: Control) -> void:
 
 
 func _setup_ui() -> void:
-	_button = RoundActionButton.new("エモート", EMOTE_BUTTON_DIAMETER, false)
-	_button.width = ActionColumnLayout.PILL_SIZE.x
-	_button.pressed.connect(_toggle_popup)
-	_screen.add_child(_button)
+	_button = _screen._menu.emote_item
 
 	_popup = EmotePopupPanel.new()
 	_popup.visible = false
@@ -89,31 +80,21 @@ func _hairline() -> Control:
 	return line
 
 
-## ポップアップを出す基準(ボタンの左上の画面座標)だけを差し替える。ボタンがメニューの中にあるとき用。
-func anchor_popup(at: Vector2) -> void:
+## 選択肢を、メニューの項目の左へ開く。`floor_y` より下へは出さない。
+func anchor_popup(at: Vector2, floor_y: float) -> void:
 	_popup_anchor = at
-	_popup_beside = true
+	_popup_floor = floor_y
 	_place_popup()
 
 
-## 縦では選択肢を拡大し、メニューの項目の脇へ開く(`CardMatchArrange`)。
+## 縦では選択肢を拡大する(`CardMatchArrange`)。
 func apply_layout(layout: CardMatchLayout) -> void:
 	_popup.scale = Vector2.ONE * layout.text_scale
-	_popup_beside = false
 	_place_popup()
 
 
 func toggle_popup() -> void:
 	_toggle_popup()
-
-
-## エモートのボタンと、その上へ開くポップアップの位置。**ポップアップは下端をボタンの
-## 上へ合わせる**(上端を固定すると、選択肢を足したときに情報帯・手札まで伸びる)。
-func set_position(btn_pos: Vector2) -> void:
-	if _button != null:
-		_button.position = btn_pos
-	_popup_anchor = btn_pos
-	_place_popup()
 
 
 ## 出すのはセットしている4つだけ(GameDesign.md 9章)。所有していても枠に入って
@@ -134,11 +115,8 @@ func _place_popup() -> void:
 		return
 	var height: float = maxf(_popup.get_combined_minimum_size().y, _popup.size.y)
 	var shown := Vector2(POPUP_WIDTH, height) * _popup.scale
-	if _popup_beside:
-		_popup.position = Vector2(_popup_anchor.x - shown.x - POPUP_GAP, _popup_anchor.y)
-		return
 	_popup.position = Vector2(
-		_popup_anchor.x - shown.x - 12.0, _popup_anchor.y - shown.y - POPUP_GAP
+		_popup_anchor.x - shown.x - POPUP_GAP, minf(_popup_anchor.y, _popup_floor - shown.y)
 	)
 
 
@@ -162,7 +140,6 @@ func refresh() -> void:
 		_popup.visible = false
 		return
 
-	_button.label = "エモート"
 	if _cooldown > 0.0:
 		_button.badge = _cooldown_label()
 		_button.disabled = true
@@ -243,7 +220,7 @@ func handle_emote(action: Dictionary) -> void:
 	var text := EmoteLibrary.get_emote_text(emote_id)
 	if text.is_empty():
 		return
-	var bar: PlayerInfoBar = _screen._foe_bar if is_foe else _screen._own_bar
+	var bar: MatchInfoBand = _screen._foe_bar if is_foe else _screen._own_bar
 	if bar != null:
 		bar.show_emote(text)
 
@@ -286,7 +263,9 @@ class EmotePopupPanel:
 		add_theme_stylebox_override("panel", empty)
 
 	func _draw() -> void:
-		UiKit.glass(get_canvas_item(), Rect2(Vector2.ZERO, size))
+		var palette := SandPalette.today()
+		var face := UiKit.rr(Rect2(Vector2.ZERO, size), SandSlab.CORNER * 2.0)
+		UiKit.fill(get_canvas_item(), face, Color(palette.plate_low, CardMatchMenu.PANEL_ALPHA))
 
 
 ## エモート選択用カスタムボタン

@@ -58,7 +58,7 @@ func tick() -> void:
 	_screen._own_bar.highlight_cost(_screen.state.play_cost(_screen.my_side, _card))
 	var mouse := _screen.get_local_mouse_position()
 	var layout: CardMatchLayout = _screen.layout
-	var above := mouse.y < layout.hand_area.position.y and mouse.x < layout.play_right
+	var above := mouse.y < layout.hand_area.position.y
 	if above != _above:
 		_above = above
 		_switch(mouse)

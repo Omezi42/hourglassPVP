@@ -28,7 +28,7 @@ func _ready() -> void:
 	z_index = 24
 
 
-## 尺の割合。短縮版は `CardView.play_land()` にも同じ割合を渡して着地を揃える。
+## 尺の割合。短縮版は `CardUnitFx.play_land()` にも同じ割合を渡して着地を揃える。
 ## 設定の「演出を短く」(`ShortFx`)が入っていれば、さらにその倍率を掛ける。
 static func rate(short: bool) -> float:
 	return (SHORT_RATE if short else 1.0) * ShortFx.factor()

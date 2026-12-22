@@ -2,58 +2,38 @@ class_name CardMatchLayout
 extends RefCounted
 ## 対局画面の座標の組(GameDesign.md 9章「対局画面」「縦の対局画面」/ Architecture.md 4.7節)。
 ## 横(1280x720)と縦(720x1280)の2組を持ち、`CardMatchArrange` がいまの組で部品を置き直す。
-## 対局画面への参照を持たない描画部品(下地・吊りランプ・行動の列の地・固有演出)は `current()` を読む。
+## 対局画面への参照を持たない描画部品(固有演出・攻撃の段取り)は `current()` を読む。
+## 情報帯の中の座標は `MatchBandPlan` が持つ。
 
-const OFFSCREEN := Vector2(-1000.0, -1000.0)
 ## 盤面を覆う暗幕(マリガン・結果パネル)の濃さと、現れる時間。2画面で同じ値にそろえる。
 const OVERLAY_DIM_ALPHA := 0.78
 const OVERLAY_DIM_FADE := 0.3
-const CARD_GAP := 12.0
 const HAND_GAP := 8.0
-## 相手の場6枠だけをわずかに縮小して奥行きを出す。
+## 相手の場6枠だけをわずかに縮小して奥行きを出す。数字と名前は手前の列と同じ大きさに保つ。
 const FOE_ROW_SCALE := 0.92
 ## 反転ボタンは選んだ駒の名前の行の下へ、キーワードの行の席へ出す(GameDesign.md 9章)。
-## 大きさは画面上の寸法。縦は幅を駒(119)以下にして隣の駒の文字へ掛けない。
-const FLIP_BUTTON_SIZE := Vector2(104, 34)
-const FLIP_BUTTON_SIZE_PORTRAIT := Vector2(112, 50)
-## ボタンの上端を、名前の行の下端より食い込ませる量。
-const FLIP_BUTTON_NAME_TUCK := 3.0
+const FLIP_BUTTON_GAP := 2.0
 
 const PORTRAIT_SIDE := 10.0
 ## 縦の文字は720幅の基準で本文24px・小さい見出し20pxを目安にする(GameDesign.md 9章「縦画面」)。
-## 部品ごとの倍率はその目安から決めている。
-const PORTRAIT_BAR_SCALE := 1.5
-const PORTRAIT_PIECE_SCALE := 0.88
-const PORTRAIT_STAT_SCALE := 1.4
-## 文字の大きさ「大」で場のバッジへ掛ける倍率。縦は既に1.4倍で、隣の駒のバッジと触れない上限。
+const PORTRAIT_PIECE_SCALE := 0.975
+const PORTRAIT_STAT_SCALE := 1.10
+## 縦は隣の駒と近いため、数字を内側へ寄せる。
+const PORTRAIT_STAT_SPREAD := 0.225
+## 文字の大きさ「大」で場の数字へ掛ける倍率。縦は隣の駒の数字と触れない上限。
 const PORTRAIT_STAT_LARGE_FACTOR := 1.1
-const PORTRAIT_HISTORY_SCALE := 1.3
+const PORTRAIT_LABEL_SCALE := 1.44
 const PORTRAIT_HISTORY_TILES := 3
-const PORTRAIT_HAND_HEIGHT := 262.0
 ## 手札の札は重ねた扇にして大きく見せる。
 const PORTRAIT_HAND_SCALE := 1.35
 const PORTRAIT_DETAIL_SCALE := 1.6
-## 駒の下の名前とキーワード。
-const PORTRAIT_LABEL_SCALE := 1.65
-## 丸いボタン(反転権・コイン・メニュー)と残り回数の粒。
-const PORTRAIT_BUTTON_SCALE := 1.4
-## 盤面へ重ねる文字の部品(反転ボタン・対象選択の案内・実況・エモート・墓地の一覧・誘導対局の帯)。
+## 盤面へ重ねる文字の部品(実況・エモート・墓地の一覧)。
 const PORTRAIT_TEXT_SCALE := 1.5
 ## 選んだ手札の札を飛び出させる量。
 const PORTRAIT_HAND_SELECT_LIFT := 40.0
-## 誘導対局の帯: 相手のHPの行の下(相手のマナの行と直前の手の列)へ重ね、右端は「メニュー」の丸の手前で止める。
+## 誘導対局の帯: 相手のHPの行の下(相手のマナの行と直前の手の列)へ重ねる。
 const PORTRAIT_TUTORIAL_SCALE := 1.5
-const PORTRAIT_TUTORIAL_BAND_TOP := 98.0
-const PORTRAIT_TUTORIAL_BAND_LEFT := 8.0
-const PORTRAIT_TUTORIAL_BAND_HEIGHT := 112.0
-const PORTRAIT_TUTORIAL_MENU_GAP := 6.0
-## 駒の列を各陣地の中央からレールと反対側へ寄せる量。レールの右端の時計とターン終了に駒のバッジが掛からないように。
-const PORTRAIT_ROW_SPREAD := 45.0
-## 相手の列はさらに上へ寄せる(レールの右端の時計に駒の下の文字が掛からないように)。
-const PORTRAIT_FOE_ROW_SPREAD := 60.0
-## 自分の列は上へ上げる。駒の下の文字(縦は1.65倍で矩形の外へ伸びる)を卓の下端と情報帯の内側へ収める。
-const PORTRAIT_OWN_ROW_RAISE := 28.0
-const PORTRAIT_GAP := 8.0
+const PORTRAIT_TUTORIAL_BAND := Rect2(8.0, 108.0, 704.0, 112.0)
 const PORTRAIT_LOG_SCALE := 1.4
 
 static var _landscape: CardMatchLayout
@@ -62,70 +42,73 @@ static var _current: CardMatchLayout
 
 var portrait := false
 var screen_size := Vector2.ZERO
-## 12枠を載せる卓上。
+## 地形の姿(`SandPose`)。
+var pose_path := ""
+## 12枠が立つ範囲。まん中を手番の板が横切る。
 var table_rect := Rect2()
-## 手札の革の面。
+## 手番の板と、その上の部品。
+var rail_rect := Rect2()
+var flip_mark_rect := Rect2()
+var coin_rect := Rect2()
+var clock_rect := Rect2()
+var turn_end_rect := Rect2()
+## 相手が出した札を開いて読ませる所。
+var reveal_center := Vector2.ZERO
+## 対象選択の案内(板の中央)。
+var prompt_rect := Rect2()
+## 手札を並べる範囲と、札の上端。
 var hand_area := Rect2()
-## 手札の札の上端。
 var hand_top := 0.0
 ## 手札を両端の下がった扇に並べるか(縦)。
 var hand_fan := false
-## 情報帯。`bar_scale` を掛ける前の大きさで持つ。
-var foe_bar_position := Vector2.ZERO
-var own_bar_position := Vector2.ZERO
-var bar_size := Vector2.ZERO
-var bar_scale := 1.0
-var bar_stacked := false
 ## 盤面の6枠。駒の大きさは `CardView.BOARD_SIZE_PX` のまま、`piece_scale` を中心から掛ける。
-var slot_left := 0.0
-var slot_pitch := 0.0
-var foe_row_top := 0.0
-var own_row_top := 0.0
+## 相手と自分で、左端の駒の足元と隣までの間隔を分けて持つ。
+var foe_foot := Vector2.ZERO
+var own_foot := Vector2.ZERO
+var foe_pitch := 0.0
+var own_pitch := 0.0
 var piece_scale := 1.0
 var stat_scale := 1.0
+var stat_spread := CardView.STAT_SPREAD
 var label_scale := 1.0
-## 反転ボタンの画面上の大きさ。
-var flip_button_size := FLIP_BUTTON_SIZE
+## 反転ボタンの大きさと字。
+var flip_button_size := Vector2(92, 28)
+var flip_button_font := 17
+var flip_button_reach := Vector2.ZERO
 ## 手札の札と詳細パネルの縮尺。
 var hand_scale := 1.0
 var detail_scale := 1.0
-var button_scale := 1.0
 var text_scale := 1.0
 var hand_select_lift := 0.0
 ## 誘導対局の帯(画面座標の位置と、縮尺を掛ける前の大きさ)と縮尺。
 var tutorial_band_position := Vector2.ZERO
 var tutorial_band_size := Vector2.ZERO
 var tutorial_scale := 1.0
-## 直前の手の列。
+## 直前の手の1件目の字の左下と、次の1件への送り。
 var history_position := Vector2.ZERO
-var history_horizontal := false
-var history_scale := 1.0
+var history_step := Vector2.ZERO
+var history_font := 17
+var history_small_font := 13
 var history_tiles := 0
-## 行動のボタンの中心。横では行動の列、縦では卓と自分の情報帯の脇。
-var flip_right_center := Vector2.ZERO
-var flip_gauge_position := Vector2.ZERO
-var coin_center := Vector2.ZERO
-var clock_center := Vector2.ZERO
-var turn_end_center := Vector2.ZERO
-var back_center := Vector2.ZERO
-## 横だけ: 行動の列の板・ログ・エモート・投了。縦だけ: メニューのボタン。
-var action_panel_rect := Rect2()
-## 縦ではログ・エモート・投了をメニューの中へまとめ、元のボタンは画面の外へ置く
-## (出す・押せるかはメニューが元のボタンから写すため、隠さずに外へ出す)。
-var log_center := OFFSCREEN
-var emote_center := OFFSCREEN
-var surrender_center := OFFSCREEN
-var menu_center := Vector2.ZERO
-## 縦だけ: レールのボタン(反転権・粒の札・コイン・時計・ターン終了)の外接矩形。
-var rail_band := Rect2()
-## 縦だけ: 再生の操作の中心(行動の列の代わり)。
+## 遠征の札。
+var plaque_rect := Rect2()
+## 打点アシストの見出しの左下。
+var assist_position := Vector2.ZERO
+var assist_font := 14
+## 右下の「メニュー」。再生中は同じ席へ「戻る」を置く。
+var menu_rect := Rect2()
+var menu_font := 15
+## 再生の操作の中心と、1段に並べる数。
 var replay_center := Vector2.ZERO
-## 詳細パネルを収める範囲の右端(行動の列の手前)。
-var play_right := 0.0
-## 対象選択の案内・通信待ちの札・バージョンの表示。
-var prompt_rect := Rect2()
-var waiting_center := Vector2.ZERO
+var replay_columns := 0
+var replay_scale := 1.0
+## 対象選択の案内の字。
+var prompt_font := 19
+var prompt_small_font := 14
 var version_position := Vector2.ZERO
+var version_font := 12
+## バージョンを右揃えにするか(「メニュー」の左へ置く横)。
+var version_right := false
 ## マリガンの一群(見出し〜確定ボタン)の上端と、札の間隔。
 var mulligan_top := 0.0
 var mulligan_card_gap := 0.0
@@ -157,183 +140,137 @@ static func portrait_set() -> CardMatchLayout:
 	return _portrait
 
 
-## 文字の大きさ「大」のとき、場の攻撃力・体力のバッジへ掛ける倍率。
+## 文字の大きさ「大」のとき、場の攻撃力・体力の数字へ掛ける倍率。
 func stat_text_factor() -> float:
 	if not TextSize.is_large():
 		return 1.0
 	return PORTRAIT_STAT_LARGE_FACTOR if portrait else TextSize.factor()
 
 
-## 盤面の1枠の左上(縮める前の大きさ基準)。
+func row_scale(opponent: bool) -> float:
+	return piece_scale * (FOE_ROW_SCALE if opponent else 1.0)
+
+
+func row_pitch(opponent: bool) -> float:
+	return foe_pitch if opponent else own_pitch
+
+
+## 盤面の1枠の足元。
+func slot_foot(opponent: bool, slot: int) -> Vector2:
+	var first := foe_foot if opponent else own_foot
+	return first + Vector2(slot * row_pitch(opponent), 0.0)
+
+
+## 盤面の1枠の左上(縮める前の大きさ基準)。縮尺は枠の中心から掛かるため、足元が合う位置を逆算する。
 func slot_position(opponent: bool, slot: int) -> Vector2:
-	return Vector2(slot_left + slot * slot_pitch, foe_row_top if opponent else own_row_top)
+	var half := CardView.BOARD_SIZE_PX * 0.5
+	var foot := Vector2(half.x, CardView.FOOT_Y)
+	return slot_foot(opponent, slot) - half - (foot - half) * row_scale(opponent)
 
 
-## 卓の中央のレールの高さ。
+## 手番の板の高さ。
 func rail_y() -> float:
-	return table_rect.get_center().y
+	return rail_rect.get_center().y
 
 
 static func _make_landscape() -> CardMatchLayout:
 	var l := CardMatchLayout.new()
 	l.screen_size = Vector2(ScreenOrientation.LANDSCAPE_SIZE)
-	l.table_rect = Rect2(190, 74, 900, 372)
-	l.hand_area = Rect2(190, 520, 900, 166)
-	l.hand_top = 528.0
-	var margin := 24.0
-	var column_x := 1108.0
-	var column_center := column_x + 80.0
-	l.foe_bar_position = Vector2(margin, 8.0)
-	l.own_bar_position = Vector2(margin, 456.0)
-	l.bar_size = Vector2(column_x - margin - 24.0, PlayerInfoBar.BAR_HEIGHT)
-	var row_width := MatchState.BOARD_SIZE * CardView.BOARD_SIZE_PX.x
-	row_width += (MatchState.BOARD_SIZE - 1) * CARD_GAP
-	l.slot_left = l.table_rect.position.x + (l.table_rect.size.x - row_width) * 0.5
-	l.slot_pitch = CardView.BOARD_SIZE_PX.x + CARD_GAP
-	l.foe_row_top = 92.0
-	l.own_row_top = 268.0
-	l.history_position = Vector2(18.0, 96.0)
-	l.history_tiles = CardMatchActionHistory.MAX_TILES
+	l.pose_path = "res://resources/sand_poses/match.tres"
+	l.rail_rect = Rect2(0, 292, 1280, 58)
+	l.flip_mark_rect = Rect2(0, 292, 372, 58)
+	l.coin_rect = Rect2(396, 302, 124, 34)
+	l.prompt_rect = Rect2(526, 292, 330, 54)
+	l.clock_rect = Rect2(860, 292, 98, 54)
+	l.turn_end_rect = Rect2(980, 292, 300, 58)
+	l.table_rect = Rect2(190, 84, 900, 474)
+	l.reveal_center = Vector2(640, 232)
+	l.foe_pitch = 142.0
+	l.own_pitch = 156.0
+	var first := (MatchState.BOARD_SIZE - 1) * 0.5
+	var middle := l.screen_size.x * 0.5
+	l.foe_foot = Vector2(middle - first * l.foe_pitch, 234.0)
+	l.own_foot = Vector2(middle - first * l.own_pitch, 486.0)
+	l.hand_area = Rect2(300, 544, 700, 172)
+	l.hand_top = 556.0
+	l.history_position = Vector2(56, 122)
+	l.history_step = Vector2(0, 46)
+	l.history_tiles = CardMatchActionHistory.MAX_ITEMS
+	l.plaque_rect = Rect2(28, 372, 150, 74)
+	l.assist_position = Vector2(846, 28)
+	l.menu_rect = Rect2(1136, 676, 88, 32)
+	l.version_position = Vector2(1124, 698)
+	l.version_right = true
 	l.tutorial_band_position = CardMatchTutorial.BAND_RECT.position
 	l.tutorial_band_size = CardMatchTutorial.BAND_RECT.size
-	l.flip_right_center = Vector2(column_center, ActionColumnLayout.FLIP_RIGHT_Y)
-	l.flip_gauge_position = Vector2(
-		column_center - FlipRightGauge.GAUGE_SIZE.x * 0.5, ActionColumnLayout.FLIP_GAUGE_TOP
-	)
-	l.coin_center = Vector2(column_center, ActionColumnLayout.COIN_Y)
-	l.clock_center = Vector2(column_center, ActionColumnLayout.CLOCK_Y)
-	l.turn_end_center = Vector2(column_center, ActionColumnLayout.TURN_END_Y)
-	l.back_center = l.flip_right_center
-	l.log_center = Vector2(column_center, ActionColumnLayout.LOG_Y)
-	l.emote_center = Vector2(column_center, ActionColumnLayout.EMOTE_Y)
-	l.surrender_center = Vector2(column_center, ActionColumnLayout.SURRENDER_Y)
-	l.action_panel_rect = Rect2(column_x + 6.0, 10.0, l.screen_size.x - column_x - 22.0, 700.0)
-	l.play_right = column_x
-	var prompt_width := l.action_panel_rect.size.x - ActionColumnLayout.PROMPT_SIDE_INSET * 2.0
-	l.prompt_rect = Rect2(
-		l.action_panel_rect.get_center().x - prompt_width * 0.5,
-		ActionColumnLayout.prompt_center_y() - ActionColumnLayout.PROMPT_HEIGHT * 0.5,
-		prompt_width,
-		ActionColumnLayout.PROMPT_HEIGHT
-	)
-	l.waiting_center = Vector2(640, 260)
-	l.version_position = Vector2(24, 700)
+	l.replay_center = Vector2(middle, 319.0)
+	l.replay_columns = CardMatchReplay.CONTROLS
 	l.mulligan_top = 110.0
 	l.mulligan_card_gap = CardMatchMulligan.CARD_GAP
 	l.log_panel_size = CardMatchLog.PANEL_SIZE
 	return l
 
 
-static func _rail_band(
-	l: CardMatchLayout,
-	flip_radius: float,
-	gauge_height: float,
-	coin_radius: float,
-	end_radius: float
-) -> Rect2:
-	var clock_radius := ActionColumnLayout.CLOCK_DIAMETER * 0.5
-	var gauge := Rect2(
-		l.flip_gauge_position,
-		Vector2(FlipRightGauge.GAUGE_SIZE.x * PORTRAIT_BUTTON_SCALE, gauge_height)
-	)
-	var band := gauge
-	for round_button: Array in [
-		[l.flip_right_center, flip_radius],
-		[l.coin_center, coin_radius],
-		[l.clock_center, clock_radius],
-		[l.turn_end_center, end_radius],
-	]:
-		var center: Vector2 = round_button[0]
-		var radius: float = round_button[1]
-		band = band.merge(Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0))
-	return band
-
-
-## 上から 相手の情報帯(2段)/ 直前の手(横1列)+メニュー / 卓 / 自分の情報帯(2段)/ 手札(扇)。
+## 上から 相手の帯(2段)/ 直前の手 / 相手の砂丘 / 手番の板 / 自分の砂丘 / 自分の帯 / 手札 / メニュー。
 static func _make_portrait() -> CardMatchLayout:
 	var l := CardMatchLayout.new()
 	l.portrait = true
 	l.screen_size = Vector2(ScreenOrientation.PORTRAIT_SIZE)
-	var side := PORTRAIT_SIDE
-	var width := l.screen_size.x - side * 2.0
-	l.bar_stacked = true
-	l.bar_scale = PORTRAIT_BAR_SCALE
-	l.bar_size = Vector2(PlayerInfoBar.STACKED_WIDTH, PlayerInfoBar.STACKED_HEIGHT)
-	var bar_height := PlayerInfoBar.STACKED_HEIGHT * PORTRAIT_BAR_SCALE
-	l.foe_bar_position = Vector2(side, PORTRAIT_GAP)
-	l.history_horizontal = true
-	l.history_scale = PORTRAIT_HISTORY_SCALE
-	l.history_tiles = PORTRAIT_HISTORY_TILES
-	l.history_position = Vector2(side + 2.0, l.foe_bar_position.y + bar_height + 6.0)
-	var history_height := CardMatchActionHistory.TILE_SIZE.y * PORTRAIT_HISTORY_SCALE
-	var menu_radius := ActionColumnLayout.SMALL_DIAMETER * 0.5 * PORTRAIT_BUTTON_SCALE
-	l.menu_center = Vector2(
-		l.screen_size.x - side - menu_radius, l.history_position.y + history_height * 0.5
-	)
-	l.back_center = l.menu_center
-	l.hand_fan = true
-	l.hand_area = Rect2(
-		side, l.screen_size.y - PORTRAIT_HAND_HEIGHT - side, width, PORTRAIT_HAND_HEIGHT
-	)
-	l.hand_top = l.hand_area.position.y + 16.0
-	l.own_bar_position = Vector2(side, l.hand_area.position.y - PORTRAIT_GAP - bar_height)
-	var table_top := l.history_position.y + history_height + side
-	l.table_rect = Rect2(side, table_top, width, l.own_bar_position.y - PORTRAIT_GAP - table_top)
+	l.pose_path = "res://resources/sand_poses/match_portrait.tres"
+	l.rail_rect = Rect2(0, 496, 720, 104)
+	l.flip_mark_rect = Rect2(0, 496, 250, 104)
+	l.coin_rect = Rect2(258, 510, 96, 72)
+	l.prompt_rect = Rect2(250, 500, 204, 92)
+	l.clock_rect = Rect2(356, 496, 80, 104)
+	l.turn_end_rect = Rect2(458, 496, 262, 104)
+	l.table_rect = Rect2(10, 230, 700, 636)
+	l.reveal_center = Vector2(360, 372)
+	l.foe_pitch = 116.8
+	l.own_pitch = 116.8
+	l.foe_foot = Vector2(68, 392)
+	l.own_foot = Vector2(68, 794)
 	l.piece_scale = PORTRAIT_PIECE_SCALE
 	l.stat_scale = PORTRAIT_STAT_SCALE
+	l.stat_spread = PORTRAIT_STAT_SPREAD
 	l.label_scale = PORTRAIT_LABEL_SCALE
+	l.flip_button_size = Vector2(104, 44)
+	l.flip_button_font = 24
+	# 指で押す高さの下限(72px)まで、面の外へ広げる。
+	l.flip_button_reach = Vector2(4, 14)
+	l.hand_fan = true
+	l.hand_area = Rect2(10, 964, 700, 230)
+	l.hand_top = 968.0
 	l.hand_scale = PORTRAIT_HAND_SCALE
-	l.detail_scale = PORTRAIT_DETAIL_SCALE
-	l.button_scale = PORTRAIT_BUTTON_SCALE
-	l.text_scale = PORTRAIT_TEXT_SCALE
 	l.hand_select_lift = PORTRAIT_HAND_SELECT_LIFT
+	l.detail_scale = PORTRAIT_DETAIL_SCALE
+	l.text_scale = PORTRAIT_TEXT_SCALE
+	l.history_position = Vector2(26, 180)
+	l.history_step = Vector2(232, 0)
+	l.history_font = 22
+	l.history_small_font = 18
+	l.history_tiles = PORTRAIT_HISTORY_TILES
+	l.plaque_rect = Rect2(476, 162, 230, 48)
+	l.assist_position = Vector2(334, 62)
+	l.assist_font = 21
+	l.menu_rect = Rect2(566, 1204, 136, 72)
+	l.menu_font = 26
+	l.version_position = Vector2(26, 1250)
+	l.version_font = 18
+	l.prompt_font = 26
+	l.prompt_small_font = 20
 	l.tutorial_scale = PORTRAIT_TUTORIAL_SCALE
-	var menu_left := l.menu_center.x - menu_radius
-	var band_right := menu_left - PORTRAIT_TUTORIAL_MENU_GAP
-	l.tutorial_band_position = Vector2(PORTRAIT_TUTORIAL_BAND_LEFT, PORTRAIT_TUTORIAL_BAND_TOP)
+	l.tutorial_band_position = PORTRAIT_TUTORIAL_BAND.position
 	l.tutorial_band_size = Vector2(
-		(band_right - PORTRAIT_TUTORIAL_BAND_LEFT) / PORTRAIT_TUTORIAL_SCALE,
-		PORTRAIT_TUTORIAL_BAND_HEIGHT
+		PORTRAIT_TUTORIAL_BAND.size.x / PORTRAIT_TUTORIAL_SCALE, PORTRAIT_TUTORIAL_BAND.size.y
 	)
-	l.slot_pitch = (width - side * 2.0) / float(MatchState.BOARD_SIZE)
-	var half_piece := CardView.BOARD_SIZE_PX * 0.5
-	l.slot_left = side * 2.0 + l.slot_pitch * 0.5 - half_piece.x
-	var quarter := l.table_rect.size.y * 0.25
-	l.foe_row_top = l.table_rect.position.y + quarter - PORTRAIT_FOE_ROW_SPREAD - half_piece.y
-	l.own_row_top = (
-		l.table_rect.end.y - quarter + PORTRAIT_ROW_SPREAD - PORTRAIT_OWN_ROW_RAISE - half_piece.y
-	)
-	l.flip_button_size = FLIP_BUTTON_SIZE_PORTRAIT
-	var rail := l.rail_y()
-	var end_radius := ActionColumnLayout.TURN_END_DIAMETER * 0.5
-	l.turn_end_center = Vector2(l.screen_size.x - 2.0 - end_radius, rail)
-	l.clock_center = Vector2(
-		l.turn_end_center.x, rail - end_radius - ActionColumnLayout.CLOCK_DIAMETER * 0.5
-	)
-	# 反転権(+残り回数の粒)とコインはレールの左端。右端のターン終了と対にする。
-	var flip_radius := ActionColumnLayout.FLIP_RIGHT_DIAMETER * 0.5 * PORTRAIT_BUTTON_SCALE
-	l.flip_right_center = Vector2(l.table_rect.position.x + PORTRAIT_GAP + flip_radius, rail)
-	var gauge_height := FlipRightGauge.GAUGE_SIZE.y * PORTRAIT_BUTTON_SCALE
-	l.flip_gauge_position = Vector2(
-		l.flip_right_center.x + flip_radius + PORTRAIT_GAP, rail - gauge_height * 0.5
-	)
-	var coin_radius := ActionColumnLayout.COIN_DIAMETER * 0.5 * PORTRAIT_BUTTON_SCALE
-	l.coin_center = Vector2(
-		l.flip_right_center.x + flip_radius + PORTRAIT_GAP + coin_radius,
-		rail - gauge_height * 0.5 - PORTRAIT_GAP - coin_radius
-	)
-	l.play_right = l.screen_size.x
-	l.rail_band = _rail_band(l, flip_radius, gauge_height, coin_radius, end_radius)
-	var gauge_right := l.flip_gauge_position.x + FlipRightGauge.GAUGE_SIZE.x * PORTRAIT_BUTTON_SCALE
-	l.replay_center = Vector2((gauge_right + l.turn_end_center.x - end_radius) * 0.5, rail)
-	var prompt_size := Vector2(148, ActionColumnLayout.PROMPT_HEIGHT) * PORTRAIT_TEXT_SCALE
-	# 粒の札とターン終了のあいだの空きへ(卓の中央に置くと粒の札へ重なる)。
-	l.prompt_rect = Rect2(l.replay_center - prompt_size * 0.5, prompt_size)
-	l.waiting_center = l.table_rect.get_center()
-	l.version_position = Vector2(side + 6.0, l.screen_size.y - 6.0)
+	l.replay_center = Vector2(482, 546)
+	l.replay_columns = 3
+	l.replay_scale = 1.4
 	# 縦は一群を画面のちょうど中央へ。札は2列に折り返す。
 	l.mulligan_top = (l.screen_size.y - CardMatchMulligan.content_height(true)) * 0.5
 	l.mulligan_card_gap = 24.0
-	l.log_panel_size = Vector2(width - side * 2.0, l.screen_size.y - side * 10.0)
+	l.log_panel_size = Vector2(
+		l.screen_size.x - PORTRAIT_SIDE * 4.0, l.screen_size.y - PORTRAIT_SIDE * 10.0
+	)
 	l.log_scale = PORTRAIT_LOG_SCALE
 	return l

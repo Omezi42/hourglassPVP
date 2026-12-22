@@ -24,20 +24,20 @@ func _init(screen: Control) -> void:
 	_panel.quit_pressed.connect(func() -> void: finished.emit())
 	_panel.log_pressed.connect(func() -> void: _screen._log.set_open(true))
 	add_result_panel(screen, _panel)
-	# 遠征の札(GameDesign.md 27章)も結果パネル・ログより背面に置く(`add_result_panel`と同じ理由)。
+	# 遠征の札(GameDesign.md 27章)も結果の画面・ログより背面に置く(`add_result_panel`と同じ理由)。
 	_plaque = SoloMatchPlaque.new(screen, self)
 	screen.add_child(_plaque)
 	screen.move_child(_plaque, screen._result.get_index())
 
 
-## 結果パネルを対局画面へ置く。**ログより奥に差し込む**——結果パネルの「ログ」で開いたログが
-## パネルの下へ隠れないように(閉じると結果パネルへ戻る。GameDesign.md 27章)。
+## 結果の画面を対局画面へ置く。**ログより奥に差し込む**——結果の画面の「ログ」で開いたログが
+## パネルの下へ隠れないように(閉じると結果の画面へ戻る。GameDesign.md 27章)。
 static func add_result_panel(screen: Control, panel: CardChallengeResult) -> void:
 	screen.add_child(panel)
 	screen.move_child(panel, screen._log.get_index())
 
 
-## いま挑戦中か。終局の受け口が結果パネルを出し分けるのに使う。
+## いま挑戦中か。終局の受け口が結果の画面を出し分けるのに使う。
 func active() -> bool:
 	return _run != null
 
@@ -160,7 +160,7 @@ func _settle(won: bool) -> void:
 
 ## 砂金(対局・関門に勝つたびに20、踏破で100)と節目の限定カード・アイコンを渡す。
 ## **通信は待たない**——結果の表示を通信で止めない扱いは、対局の砂金と同じ。
-## **複数の節目が同時に届いたときは、すべてを結果パネルの札として並べる**(4勝目の
+## **複数の節目が同時に届いたときは、すべてを結果の画面の札として並べる**(4勝目の
 ## 「ウォード」と踏破の「揺さぶりの一手」が同時に届く場合など。GameDesign.md 27章)。
 func _grant_rewards(uid: String, won: bool, reached: Array[Dictionary]) -> StageReward:
 	var reward := StageReward.new()
@@ -183,7 +183,7 @@ func _grant_rewards(uid: String, won: bool, reached: Array[Dictionary]) -> Stage
 	return reward
 
 
-## 結果パネルの中身(GameDesign.md 27章「結果パネル」)。
+## 結果の画面の中身(GameDesign.md 27章「結果の画面」)。
 func _outcome(
 	won: bool,
 	floor_played: int,
@@ -197,6 +197,7 @@ func _outcome(
 	var outcome := CardChallengeResult.Outcome.new()
 	outcome.cleared = won
 	outcome.reward = reward
+	outcome.card = _screen.decider.stands_for(_screen.state)
 	outcome.show_log = true
 	var kind_label := "対局"
 	if floor_played == SoloRun.FLOOR_COUNT - 1:

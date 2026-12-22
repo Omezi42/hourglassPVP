@@ -435,9 +435,11 @@ func _cut7() -> void:
 	match_screen._perform(MatchAction.attack(my, 1, -1))
 	await _wait(C7_STRIKE_WAIT)
 	match_screen.refresh()
-	match_screen._result.show_for(
-		match_screen.state, my, match_screen.state.turn_count, "", false, false
-	)
+	var outcome := CardMatchResult.Outcome.new()
+	outcome.state = match_screen.state
+	outcome.my_side = my
+	outcome.decider = match_screen.decider
+	match_screen._result.show_for(outcome)
 	await _cap_hide()
 	await _wait(C7_RESULT_HOLD)
 

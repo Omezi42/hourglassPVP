@@ -29,7 +29,7 @@ func _init(screen: Control) -> void:
 	CardMatchSolo.add_result_panel(screen, _panel)
 
 
-## いま解いている最中か。終局の受け口が結果パネルを出し分けるのに使う。
+## いま解いている最中か。終局の受け口が結果の画面を出し分けるのに使う。
 func active() -> bool:
 	return _stage != null
 
@@ -111,11 +111,12 @@ func _settle(cleared: bool) -> void:
 	_panel.show_for(_outcome(cleared, reward))
 
 
-## 結果パネルの中身(GameDesign.md 24章「結果パネル」)。
+## 結果の画面の中身(GameDesign.md 24章「結果の画面」)。
 func _outcome(cleared: bool, reward: StageReward) -> CardChallengeResult.Outcome:
 	var outcome := CardChallengeResult.Outcome.new()
 	outcome.cleared = cleared
 	outcome.reward = reward
+	outcome.card = _screen.decider.stands_for(_screen.state)
 	if _endless:
 		outcome.eyebrow = "リーサルパズル ・ エンドレス"
 	elif DailyPuzzle.is_daily(_stage):

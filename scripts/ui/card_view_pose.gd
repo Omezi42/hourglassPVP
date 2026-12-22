@@ -1,8 +1,8 @@
 class_name CardViewPose
 extends RefCounted
-## 場の駒の拡縮(GameDesign.md 9章「対局画面の手触り」)。自分の駒は乗せると台座から立ち上がり、
+## 場の駒の拡縮(GameDesign.md 9章「対局画面の手触り」)。自分の駒は乗せると伸び上がり、
 ## 押すと沈み、選ぶと構えたまま。身構え(狙われる相手)は縮む。倍率は `target_factor()` が1つに決め、
-## 1本の tween で動かす。支点は台座の中心(駒が台座から離れず、上へ伸びる)。
+## 1本の tween で動かす。支点は足元(駒が砂から離れず、上へ伸びる)。
 ##
 ## 駒の `scale` は置き場所の縮尺 `base_scale` にこの倍率を掛けた値。手札は `CardView._zoom()` が持つ。
 ## 攻撃の演出は絵の描画だけを動かし `scale` を触らないため、演出中は倍率を動かさず、終わってから合わせる。
@@ -96,12 +96,12 @@ func _set_factor(factor: float) -> void:
 	_view.pivot_offset = _pivot(factor, total)
 
 
-## 置き場所の配置は駒の中心を軸にした縮尺を前提にしている。倍率を台座の中心を軸に掛けた結果と
+## 置き場所の配置は駒の中心を軸にした縮尺を前提にしている。倍率を足元を軸に掛けた結果と
 ## 同じ見た目になるよう、その合計の縮尺に対応する支点を逆算する(倍率1のときは中心のまま)。
 func _pivot(factor: float, total: float) -> Vector2:
 	var center := _view.size * 0.5
-	var pedestal := Vector2(_view.size.x * 0.5, CardView.PEDESTAL_CENTER_Y)
-	var shift := (1.0 - factor) * _view.base_scale * (pedestal - center)
+	var foot := Vector2(_view.size.x * 0.5, CardView.FOOT_Y)
+	var shift := (1.0 - factor) * _view.base_scale * (foot - center)
 	if shift == Vector2.ZERO:
 		return center
 	var gap := 1.0 - total
