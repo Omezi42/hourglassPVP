@@ -171,6 +171,11 @@ var mana_row_first := false:
 		mana_row_first = value
 		_sync_vessel()
 		_redraw_all()
+## 名前とHPだけを出す(誘導対局。GameDesign.md 18章)。マナ・山札・墓地・手札・コインを描かない。
+var hp_only := false:
+	set(value):
+		hp_only = value
+		queue_redraw()
 ## 攻撃の対象として選べる状態か。光らせて示す。
 var targetable := false:
 	set(value):
@@ -284,7 +289,8 @@ func show_state(state: MatchState, side: int, max_hp: int = MatchState.INITIAL_H
 	_hp = state.hp[side]
 	_max_hp = max_hp
 	if _vessel != null:
-		_vessel.hp = _hp
+		# 誘導対局の器は小さな上限で満ちている。満ちた器にはひびを入れない。
+		_vessel.hp = MatchState.INITIAL_HP if hp_only and _hp == max_hp else _hp
 	# **最初の1回は演出しない。**教材の盤面(ルール画面・画面の見かた)は初期値30から
 	# 教材用のHPへ差し替えるため、そのままだと開いた瞬間に「-6」が浮いてしまう。
 	if not _initialized:
@@ -448,7 +454,7 @@ func _gui_input(event: InputEvent) -> void:
 	if _tracker.feed(event, size) != PressTracker.Result.CONFIRMED:
 		return
 	var position: Vector2 = (event as InputEventMouseButton).position
-	if _graveyard_rect().has_point(position):
+	if not hp_only and _graveyard_rect().has_point(position):
 		graveyard_pressed.emit()
 	elif targetable:
 		face_pressed.emit()
@@ -459,6 +465,9 @@ func _draw() -> void:
 	_draw_name_plate()
 	_draw_portrait(ci)
 	_draw_hp()
+	if hp_only:
+		_sync_fx()
+		return
 	_draw_mana()
 	_pile(deck_pile_rect(), "山札", _deck)
 	if _deck_top_open:
@@ -625,28 +634,19 @@ func _graveyard_rect() -> Rect2:
 	return Rect2(_right(Vector2(GRAVE_PILE_X, PILE_TOP)), PILE_SIZE)
 
 
-## HPバーは彫り込まれた溝に見せる(角丸 + 内側の落ち込み影)。残量の色は
-## 十分なうちは琥珀、危険域まで減ったら赤(GameDesign.md 9章)。
-## HPバーの矩形。攻撃の演出が本体を狙うときの的であり、被弾の演出の出どころでもある。
-## マナの数字のバッジと粒の列を合わせた矩形(ローカル)。誘導対局で「使ったマナ」を光らせる。
-func mana_rect() -> Rect2:
-	var badge := Rect2(
-		_right(MANA_BADGE_CENTER) - Vector2.ONE * MANA_BADGE_RADIUS,
-		Vector2.ONE * MANA_BADGE_RADIUS * 2.0
-	)
-	return badge.merge(Rect2(_right(MANA_TROUGH_RECT.position), MANA_TROUGH_RECT.size))
-
-
 ## 右端のHPの器(赤い数字の丸)の中心。攻撃ドラッグの矢印の先端が吸い付く先(全体座標)。
 func hp_badge_global_center() -> Vector2:
 	var rect := hp_bar_rect()
 	return get_global_transform() * Vector2(rect.end.x, rect.get_center().y)
 
 
+## HPバーの矩形。攻撃の演出が本体を狙うときの的であり、被弾の演出の出どころでもある。
 func hp_bar_rect() -> Rect2:
 	return Rect2(_left(Vector2(HP_BAR_X, CENTER_Y - HP_BAR_SIZE.y * 0.5)), HP_BAR_SIZE)
 
 
+## HPバーは彫り込まれた溝に見せる(角丸 + 内側の落ち込み影)。残量の色は
+## 十分なうちは琥珀、危険域まで減ったら赤(GameDesign.md 9章)。
 func _draw_hp() -> void:
 	var ci := get_canvas_item()
 	var rect := hp_bar_rect()

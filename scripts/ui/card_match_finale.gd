@@ -9,7 +9,7 @@ extends RefCounted
 ## `card_match_screen.gd` が1000行の上限に近いため、ここへ切り出している。
 
 ## 見せ終えた後の締め。
-enum Close { RESULT, PUZZLE, SOLO }
+enum Close { RESULT, PUZZLE, SOLO, TUTORIAL }
 
 ## 決着の一撃が当たった瞬間の時間の流れと、それを保つ実時間。
 const IMPACT_TIME_SCALE := 0.25
@@ -46,6 +46,9 @@ func on_match_ended() -> void:
 	elif _screen._solo != null and _screen._solo.active():
 		# ソロモードのステージ報酬は `CardMatchSolo` が持つ(GameDesign.md 27章)。
 		_close = Close.SOLO
+	elif _screen._tutorial.continues():
+		# 誘導対局の途中の盤面は、結果パネルも報酬も出さずに次の盤面へ続く(GameDesign.md 18章)。
+		_close = Close.TUTORIAL
 	else:
 		_close = Close.RESULT
 		_reward = _screen._outcome.finish(_screen._match_kind, _screen._own_deck)
@@ -110,6 +113,9 @@ func _broken_sides() -> Array[int]:
 
 
 func _show_close() -> void:
+	if _close == Close.TUTORIAL:
+		_screen._tutorial.on_board_closed()
+		return
 	_screen.sound.play_result()
 	match _close:
 		Close.PUZZLE:
@@ -130,3 +136,5 @@ func _show_close() -> void:
 				can_matchmaking,
 				_screen._outcome.rules_hint
 			)
+			if is_tutorial:
+				_screen._tutorial.on_board_closed()

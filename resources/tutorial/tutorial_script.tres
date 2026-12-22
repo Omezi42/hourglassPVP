@@ -1,152 +1,117 @@
 [gd_resource type="Resource" script_class="TutorialScriptData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/tutorial_script_data.gd" id="1_5cgen"]
+[ext_resource type="Script" path="res://scripts/data/puzzle_stage_data.gd" id="2_stage"]
+
+[sub_resource type="Resource" id="Board_flip"]
+script = ExtResource("2_stage")
+id = "tutorial_flip"
+title = "ひっくり返して、殴る"
+foe_hp = 4
+own_hp = 24
+own_units = Array[String](["-", "-", "sand:4:1"])
+
+[sub_resource type="Resource" id="Board_wait"]
+script = ExtResource("2_stage")
+id = "tutorial_wait"
+title = "出して、待って、殴る"
+foe_hp = 3
+own_hp = 24
+mana = 2
+hand_ids = Array[String](["sand"])
+foe_units = Array[String](["-", "-", "bell:2:1"])
+
+[sub_resource type="Resource" id="Board_guard"]
+script = ExtResource("2_stage")
+id = "tutorial_guard"
+title = "守護を、反転権で崩す"
+foe_hp = 4
+own_hp = 24
+own_units = Array[String](["-", "-", "sand:1:4"])
+foe_units = Array[String](["-", "-", "shield:4:0"])
 
 [resource]
 script = ExtResource("1_5cgen")
-deck_a_ids = Array[String](["grain", "wand", "wand", "shield", "sand", "sand", "sword", "grain", "sword", "shield", "dash", "dash", "dust", "dust", "glass", "glass", "drill", "drill", "echo", "echo", "lock", "lock", "twin", "twin", "hammer", "hammer", "guard", "guard", "wall", "wall"])
-foe_start_hp = 5
-deck_b_ids = Array[String](["grain", "wand", "wand", "shield", "shield", "sand", "grain", "sand", "dash", "dash", "dust", "dust", "glass", "glass", "drill", "drill", "sword", "sword", "echo", "echo", "lock", "lock", "twin", "twin", "hammer", "hammer", "guard", "guard", "wall", "wall"])
+boards = Array[ExtResource("2_stage")]([SubResource("Board_flip"), SubResource("Board_wait"), SubResource("Board_guard")])
 steps = Array[Dictionary]([{
-"kind": "mulligan",
-"side": "a",
-"stage": 0,
-"text": "こんにちは、ぼく、すなえるだよ！\n手札は引き直せるけど、今回はこのまま下のボタンを押してね"
-}, {
-"card_id": "grain",
-"done": "出したばかりの子はまだ動けないよ。攻撃や反転は次のターンからだね",
-"kind": "play",
-"ref": "ag",
-"side": "a",
-"stage": 1,
-"text": "手札の「グレイン」を、空いている台座へ出してみてね。\n左上の数字ぶんマナを使うよ",
-"topic": "mana"
-}, {
-"ref": "ag",
-"side": "info",
-"stage": 1,
-"text": "上の砂が体力、下の砂が攻撃力だよ",
-"topic": "stats"
-}, {
-"done": "ターンを終えるたびに、砂が1粒ずつ落ちていくんだよ",
-"kind": "end_turn",
-"ref": "ag",
-"side": "a",
-"stage": 1,
-"text": "つぎは画面右の「ターン終了」を押してみてね"
-}, {
-"card_id": "grain",
-"kind": "play",
-"ref": "bg",
-"side": "b",
-"stage": 1,
-"wait_text": "つぎはCPUの番だよ。おなじ「グレイン」を出すみたい"
-}, {
-"actor_ref": "ag",
-"done": "攻撃はおたがいさま！殴った側も相手の攻撃力ぶん削れちゃうんだよ",
-"kind": "attack",
-"side": "a",
-"stage": 2,
-"target_kind": "unit",
-"target_ref": "bg",
-"text": "「グレイン」で、相手の「グレイン」を殴ってみてね"
-}, {
-"card_id": "sand",
-"kind": "play",
-"ref": "as1",
-"side": "a",
-"stage": 2,
-"text": "手札の「サンド」を、空いている台座へ出してみてね"
-}, {
-"kind": "end_turn",
-"side": "a",
-"stage": 2,
-"text": "「ターン終了」を押してみてね"
-}, {
-"actor_ref": "bg",
-"kind": "attack",
-"side": "b",
-"stage": 2,
-"target_kind": "unit",
-"target_ref": "as1",
-"wait_text": "CPUの番だよ。「グレイン」で「サンド」を殴ってくるみたい"
-}, {
-"card_id": "sand",
-"kind": "play",
-"ref": "bs",
-"side": "b",
-"stage": 2,
-"wait_text": "つづけて「サンド」を出すみたい"
-}, {
-"card_id": "sand",
-"kind": "play",
-"ref": "as2",
-"side": "a",
-"stage": 3,
-"text": "2枚目の「サンド」を出してみてね"
-}, {
-"actor_ref": "as1",
-"done": "相手のHPを0にしたらきみの勝ちだよ",
-"kind": "attack",
-"side": "a",
-"stage": 3,
-"target_kind": "face",
-"text": "「サンド」で、相手のHP帯を押して本体を殴ってみてね",
-"topic": "foe_hp"
-}, {
-"auto": true,
-"kind": "end_turn",
-"side": "a",
-"stage": 3
-}, {
-"actor_ref": "bs",
-"auto": true,
-"kind": "attack",
-"side": "b",
-"stage": 3,
-"target_kind": "unit",
-"target_ref": "as1",
-"wait_text": "CPUの番だよ。「サンド」で「サンド」を殴ってくるみたい"
-}, {
-"auto": true,
-"card_id": "shield",
-"kind": "play",
-"ref": "shield1",
-"side": "b",
-"stage": 3,
-"wait_text": "つづけて「シールド」を出すみたい"
-}, {
-"done": "体力が減って倒しやすくなったね！反転権はここぞで使おう",
-"kind": "flip_right",
-"side": "a",
-"stage": 4,
-"target_ref": "shield1",
-"target_side": "foe",
-"text": "「反転権」(先手2回・後手3回)で、相手の「シールド」を弱めてみよう！",
-"topic": "flip_right"
-}, {
-"actor_ref": "as1",
-"done": "守護がいなくなったから、これで本体を殴れるよ！",
-"kind": "attack",
-"side": "a",
-"stage": 4,
-"target_kind": "unit",
-"target_ref": "shield1",
-"text": "「守護」の子がいる間は本体を殴れないよ。弱った「シールド」を「サンド」で倒そう"
-}, {
-"actor_ref": "as2",
-"done": "ふだんは長生きのために反転するけど、決めきるときは攻撃に使おう！",
+"actor_ref": "own2",
 "kind": "flip",
 "side": "a",
-"stage": 4,
-"text": "2枚目の「サンド」を選んで、「反転」を押してみてね"
+"stage": 0,
+"text": "ぼく、すなえる！\n[ひっくり返して]みてね"
 }, {
-"actor_ref": "as2",
-"done": "相手のHPを0にしたよ！\nやったね、きみの勝ちだよ！つぎは遠征に出発してみてね",
+"actor_ref": "own2",
+"done": "相手のHPを[0]にしたら、\nきみの勝ちだよ",
 "kind": "attack",
 "side": "a",
-"stage": 4,
+"stage": 0,
 "target_kind": "face",
-"text": "反転した「サンド」で、相手のHP帯を殴って決めよう！",
-"topic": "foe_hp"
+"topic": "foe_hp",
+"text": "体力と攻撃力が[入れ替わった]！\nそのまま、相手を殴ってみてね"
+}, {
+"card_id": "sand",
+"kind": "play",
+"ref": "sand",
+"side": "a",
+"stage": 1,
+"text": "つぎは[手札]から。\n台座へ出してみてね"
+}, {
+"done": "ターンごとに砂が[1粒]落ちて、\n体力が攻撃力に変わるんだ",
+"kind": "end_turn",
+"side": "a",
+"stage": 1,
+"text": "動けるのは、つぎのターンから。\n[ターン終了]を押してみてね",
+"topic": "stats",
+"topic_ref": "sand"
+}, {
+"actor_ref": "foe2",
+"done": "殴り合うと、\n[おたがい]に砂が減るんだ",
+"kind": "attack",
+"side": "b",
+"stage": 1,
+"target_kind": "unit",
+"target_ref": "sand",
+"text": "相手の番だよ。\nこっちへ来るみたい"
+}, {
+"done": "体力が[0]になると、\n砕けちゃうよ",
+"kind": "end_turn",
+"side": "b",
+"stage": 1,
+"text": "相手もターン終了。\nまた砂が落ちるよ"
+}, {
+"actor_ref": "sand",
+"kind": "flip",
+"side": "a",
+"stage": 1,
+"text": "もう、わかるよね。\n[ひっくり返して]、決めちゃおう！"
+}, {
+"actor_ref": "sand",
+"kind": "attack",
+"side": "a",
+"stage": 1,
+"target_kind": "face",
+"text": "そのまま、\n相手を[殴っちゃおう]！"
+}, {
+"kind": "read",
+"side": "info",
+"stage": 2,
+"text": "この子は[守護]だよ。\nいる間は、相手を殴れないんだ",
+"topic": "guard",
+"topic_ref": "foe2"
+}, {
+"done": "攻撃力0だったから、\n体力が[0]になった！",
+"kind": "flip_right",
+"side": "a",
+"stage": 2,
+"target_ref": "foe2",
+"target_side": "foe",
+"text": "[反転権]なら、相手の子も\nひっくり返せるよ"
+}, {
+"actor_ref": "own2",
+"done": "これで、ひととおり覚えたよ。\nつぎは[遠征]に出発だね",
+"kind": "attack",
+"side": "a",
+"stage": 2,
+"target_kind": "face",
+"text": "これで殴れるね。\n[とどめ]だよ！"
 }])

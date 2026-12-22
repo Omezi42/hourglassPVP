@@ -42,7 +42,13 @@ func place(button_center: Vector2, gauge_position: Vector2, button_scale: Vector
 
 ## 反転権のボタンの矩形。誘導対局で次に押す場所として囲む(GameDesign.md 18章)。
 func button_rect() -> Rect2:
-	return Rect2(_button.position, _button.size)
+	return Rect2(_button.position, _button.size * _button.scale)
+
+
+## 誘導対局で反転権を使わない盤面(GameDesign.md 18章)。次の `refresh()` で元へ戻る。
+func hide_parts() -> void:
+	_button.visible = false
+	_gauge.visible = false
 
 
 func _on_pressed() -> void:

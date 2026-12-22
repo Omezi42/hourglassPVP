@@ -472,7 +472,7 @@ func _start_cpu_match(settings: CpuMatchSettings) -> void:
 	rng.randomize()
 	var deck := settings.pick_foe_deck(rng)
 	_match_screen().start_cpu_match(
-		CardDeckSave.selected_deck(), deck["cards"], -1, false, null, deck["name"], settings
+		CardDeckSave.selected_deck(), deck["cards"], -1, deck["name"], settings
 	)
 	_match_return_screen = home_screen
 	_show_only(_match_screen())
@@ -543,9 +543,7 @@ func _on_waiting_cpu_requested(screen: Control) -> void:
 	if _active_screen != screen or screen.queue == null:
 		return
 	waiting_cpu.begin(screen)
-	_match_screen().start_cpu_match(
-		screen.deck, deck["cards"], -1, false, null, CardCpuDecks.foe_name(deck)
-	)
+	_match_screen().start_cpu_match(screen.deck, deck["cards"], -1, CardCpuDecks.foe_name(deck))
 	_match_return_screen = screen
 	_show_only(_match_screen())
 

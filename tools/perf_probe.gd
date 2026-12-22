@@ -316,7 +316,6 @@ func _measure_match() -> void:
 	await _wait_switch()
 	var s: CardMatchScreen = _main.card_match_screen
 	var t: CardMatchTutorial = s._tutorial
-	var st: MatchState = s.state
 	var idle_stage := 0
 	var settle_left := 0
 	var phase_left := 0
@@ -336,16 +335,14 @@ func _measure_match() -> void:
 				_census_begin()
 				phase_left = MATCH_IDLE_FRAMES
 			continue
-		if st.is_match_over() or (play_done and end_done and idle_stage == 2):
+		if s._result.visible or (play_done and end_done and idle_stage == 2):
 			break
 		if s.strike_busy():
 			continue
-		if t._showing_done or not t._callout_active.is_empty():
-			t._on_next_pressed()
-		elif st.mulligan_pending:
-			s._mulligan._on_confirm_pressed()
-		elif st.current_turn == s.my_side and str(t._current_step().get("side", "")) == "a":
-			var action := t._cpu_action_for(st, s.my_side, t._current_step())
+		if t.telling():
+			t.advance()
+		elif t._phase == CardMatchTutorial.Phase.ASK and str(t.current_step()["side"]) == "a":
+			var action := t._moves.cpu_action(s.my_side, t.current_step())
 			if action.is_empty():
 				continue
 			var kind: String = action.get("type", "")

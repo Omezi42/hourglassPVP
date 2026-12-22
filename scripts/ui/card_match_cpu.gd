@@ -20,21 +20,14 @@ func start(
 	deck_self: Array,
 	deck_foe: Array,
 	difficulty: int,
-	keep_deck_order: bool,
-	tutorial_script: TutorialScriptData,
 	foe_name: String = "CPU",
 	settings: CpuMatchSettings = null
 ) -> void:
 	var s := _screen
 	s._reset_for_new_match()
 	s._own_deck = deck_self
-	if tutorial_script != null:
-		s._tutorial.load_script(tutorial_script)
-		s._mulligan.picking_disabled = true
-		s._cpu = TutorialCpuStrategy.new(s._tutorial)
-	else:
-		s._cpu = CardCpuStrategy.new()
-		s._cpu.difficulty = CardCpuStrategy.resolve_difficulty(difficulty)
+	s._cpu = CardCpuStrategy.new()
+	s._cpu.difficulty = CardCpuStrategy.resolve_difficulty(difficulty)
 	s._interactive = true
 	s._match_kind = CurrencyRules.MatchKind.CPU
 	s.my_side = MatchState.Side.A
@@ -49,7 +42,6 @@ func start(
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var seed_value := rng.randi_range(1, 1 << 30)
-	s._keep_deck_order = keep_deck_order
 	if settings == null:
 		s._begin_state(deck_self, deck_foe, seed_value, true)
 	else:
@@ -150,4 +142,4 @@ func rematch() -> void:
 		settings.pick_foe_deck(rng) if settings != null else CardCpuDecks.pick(rng)
 	)
 	var foe_name: String = deck["name"] if settings != null else CardCpuDecks.foe_name(deck)
-	_screen.start_cpu_match(_screen._own_deck, deck["cards"], -1, false, null, foe_name, settings)
+	_screen.start_cpu_match(_screen._own_deck, deck["cards"], -1, foe_name, settings)

@@ -30,13 +30,13 @@
 - `CardMatchActionHistory.set_layout()`: 縦では3件を横1列に並べ、1.3倍で置く(積むのは常に4件)
 - 縦の反転権とコインはレールの左端(右端のターン終了と対)、対象選択の案内はレールの中央
 - `button_scale`(縦=1.4)は反転権・粒・コイン・メニューのボタン、`text_scale`(縦=1.5)は反転ボタン・対象選択の案内・実況の文字・
-  エモートの選択肢・墓地の一覧に掛ける。`CardMatchBuild.center_on()` は縮尺を通して中心を合わせる。誘導対局の帯は縦で画面幅いっぱい・1.4倍
+  エモートの選択肢・墓地の一覧に掛ける。`CardMatchBuild.center_on()` は縮尺を通して中心を合わせる。誘導対局の帯は縦で画面幅いっぱい・1.5倍
 - 手札は縦で選んだ札を `hand_select_lift` だけ上へ出し、`z_index` で最前面へ(`CardMatchHandLayout`)
-- `CardMatchMenu`: 縦のときだけ出す「メニュー」ボタン(紋章 `MENU`)と、ログ・エモート・投了・スキップの横長のボタンを縦に並べたパネル。横では出さない。
+- `CardMatchMenu`: 縦のときだけ出す「メニュー」ボタン(紋章 `MENU`)と、ログ・エモート・投了の横長のボタンを縦に並べたパネル。横では出さない。
   項目は押したら行動の列のボタンと同じ関数を呼ぶだけで、出す・押せる・エモートの残り秒は開くたびに元のボタン(`_log_button` など)から写す。
-  スキップは `CardMatchTutorial.request_skip()` を通し、縦では `TutorialSkip` を隠す。エモートの選択肢はメニューの項目の脇へ開く(`anchor_popup()`)
+  誘導対局では出さない。エモートの選択肢はメニューの項目の脇へ開く(`anchor_popup()`)
 - マリガン(`apply_layout()`)は見出し〜確定ボタンの一群を縦の中央へ置き、札を `PORTRAIT_COLUMNS`(2)列・`PORTRAIT_CARD_SCALE`(2.0)倍で折り返す。
-  一群の高さは `content_height()` が初期手札の最大枚数から出す(先手・後手で一群が動かないように)。誘導対局の帯はマリガンの確定ボタンの下端から位置を決める
+  一群の高さは `content_height()` が初期手札の最大枚数から出す(先手・後手で一群が動かないように)
 - 結果パネル(`CardMatchResult.apply_layout()`)は縦で `PORTRAIT_PANEL_SIZE`(幅 `PortraitModal.WIDTH`)に組み、`PortraitModal.SCALE` 倍にする。入場の拡大はこの倍率へ戻す
 - ログ(`CardMatchLog.apply_layout()`)は縦で680x1180・文字を24px(見出し30px)にする。詳細パネルは横と同じ詰めた表示のまま
 - 再生の操作(`CardMatchReplay.apply_layout()`)は縦で `CardMatchLayout.replay_center` を中心に3列2段・1.4倍。

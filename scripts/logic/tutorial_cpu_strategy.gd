@@ -14,11 +14,6 @@ func _init(tutorial: CardMatchTutorial) -> void:
 	_tutorial = tutorial
 
 
-## 誘導対局のCPUは引き直さない(GameDesign.md 18章「同じ」)。
-func choose_mulligan(_state: MatchState, _side: int) -> Array:
-	return []
-
-
 ## 説明を読んでいる間は空を返して待つ。読み終えたら `cpu_resumed` で指し直す。
 func choose_action(_state: MatchState, side: int) -> Dictionary:
 	if _tutorial.cpu_waiting():

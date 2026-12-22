@@ -213,6 +213,9 @@ func _on_unit_shielded(side: int, slot: int) -> void:
 ## 伏せた枚数の山で表しているため、相手側は札の代わりに砂の筋を流す。
 func _on_cards_drawn(side: int, _count: int) -> void:
 	var bar: PlayerInfoBar = _screen.bar_for(side)
+	# 山札を出していない帯(誘導対局)では、札の出どころが無い。
+	if bar.hp_only:
+		return
 	bar.play_deck_pulse(false)
 	var from: Vector2 = bar.position + bar.deck_pile_rect().get_center()
 	if side == _screen.my_side:

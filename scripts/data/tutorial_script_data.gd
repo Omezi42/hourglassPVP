@@ -1,60 +1,78 @@
 class_name TutorialScriptData
 extends Resource
 ## 誘導対局の台本(GameDesign.md 18章、Architecture.md 4.1.5節)。
-## **両者の手をすべて決めた台本**として持つ。何ターン目に何を出し、どこを殴り、
-## 次に何を引くかまで決まっている。カードの調整で段が崩れたときに `.tres` だけを
-## 直せば済むよう、台本をコードへ書かない。
+## 3つの始まりの局面と、**両者の手をすべて決めた並び**を持つ。カードの調整で成立しなくなったときに
+## `.tres` だけを直せば済むよう、台本をコードへ書かない。
 ## 成立は `tools/tests/tutorial_script_tests.gd` が確かめる。
 
 const RESOURCE_PATH := "res://resources/tutorial/tutorial_script.tres"
+const OWN_REF := "own%d"
+const FOE_REF := "foe%d"
 
-## プレイヤー側の山札(id、引く順)。プリセット「基本」と同じ30枚の並べ替え。
-@export var deck_a_ids: Array[String] = []
-## CPU側の山札(id、引く順)。
-@export var deck_b_ids: Array[String] = []
-## 相手(CPU)の開始HP。4手番目の最後の一撃でぴったり0になる値(GameDesign.md 18章)。
-@export var foe_start_hp: int = 5
-## 両者の手を順に並べた台本本体。各要素は以下の形の Dictionary:
+## 始まりの局面。並び順に解く。
+@export var boards: Array[PuzzleStageData] = []
+## 両者の手を順に並べた台本本体。添字が手順の番号(ファネル・スキップの記録)になる。
+## 各要素は以下の形の Dictionary:
+##   stage: 何番目の局面の手か(`boards` の添字)
 ##   side: "a"(プレイヤー) / "b"(CPU) / "info"(読むだけ、行動を持たない)
-##   kind: "mulligan" / "play" / "attack" / "flip" / "flip_right" / "end_turn"
+##   kind: "play" / "attack" / "flip" / "flip_right" / "end_turn"
 ##   card_id: kind=="play" のとき出すカードのid
 ##   ref: kind=="play" のとき、置いた駒をこの名前で後の手から参照できるように覚える
 ##   actor_ref: kind in ["attack","flip"] のとき、手を指す駒の参照名
 ##   target_kind: kind=="attack" のとき "unit"(相手の駒) / "face"(本体)
 ##   target_ref: 攻撃(駒)/反転権の対象の参照名
 ##   target_side: kind=="flip_right" のとき対象の陣営。"own" / "foe"
-##   text: 指示の文(side=="a"/"info" のときだけ表示)
-##   done: 手を終えたときの説明(実際の数値は実行時に組み込む)
-##   wait_text: side=="b" のとき、CPUの手を待つ間に出す文
-##   topic: 説明を読んでいる間に光らせる数字("mana"/"stats"/"foe_hp"/"flip_right")
-##   auto: true なら前の手順の続きとして自動で進む手(プレイヤーのターン終了と、その後のCPUの手)。
-##     手順(ファネル・スキップの番号)には数えず、直前の手順へ含める
+##   text: 手を指すまで出す文("b" のときはCPUが指すのを待つ間の文)。`[ ]` で囲んだ語が琥珀になる
+##   done: 手を終えたときの説明。押すまで残る。無ければすぐ次の手へ進む
+##   topic: 説明を読んでいる間に光らせる数字("stats"/"foe_hp"/"guard")
+##   topic_ref: topic in ["stats","guard"] のとき、光らせる駒の参照名
+## 始めから置いてある駒の参照名は `own<枠>` / `foe<枠>`。
 @export var steps: Array[Dictionary] = []
 
 
-## `steps` の各手の手順番号。`auto` の手は直前の手順と同じ番号になる。
-func funnel_numbers() -> Array[int]:
-	var numbers: Array[int] = []
-	var current := -1
+## その局面にプレイヤーの `kind` の手があるか。使わない部品を隠すのに使う(GameDesign.md 18章)。
+func uses(stage: int, kind: String) -> bool:
 	for step in steps:
-		if not bool(step.get("auto", false)):
-			current += 1
-		numbers.append(maxi(current, 0))
-	return numbers
+		if (
+			int(step.get("stage", 0)) == stage
+			and str(step.get("side", "")) == "a"
+			and str(step.get("kind", "")) == kind
+		):
+			return true
+	return false
 
 
-func deck_a() -> Array:
-	return _resolve(deck_a_ids)
+## その局面の最初の手の番号。
+func first_step_of(stage: int) -> int:
+	for i in steps.size():
+		if int(steps[i].get("stage", 0)) == stage:
+			return i
+	return steps.size()
 
 
-func deck_b() -> Array:
-	return _resolve(deck_b_ids)
+## 始めから置いてある駒の参照名の表。
+static func placed_refs(state: MatchState, my_side: int) -> Dictionary:
+	var refs := {}
+	var foe := MatchState.other_side(my_side)
+	for slot in MatchState.BOARD_SIZE:
+		if state.board[my_side][slot] != null:
+			refs[OWN_REF % slot] = state.board[my_side][slot]
+		if state.board[foe][slot] != null:
+			refs[FOE_REF % slot] = state.board[foe][slot]
+	return refs
 
 
-func _resolve(ids: Array[String]) -> Array:
+## 局面を組むあいだだけ使う山札。局面に出る駒だけで埋める(ほかの絵を読み込ませないため)。
+func filler_deck(stage: int) -> Array:
+	var board := boards[stage]
 	var cards: Array = []
-	for id in ids:
-		var card := CardLibrary.find_by_id(id)
-		if card != null:
-			cards.append(card)
-	return cards
+	for row in board.own_units + board.foe_units:
+		var parsed := PuzzleStageData.parse_unit(row)
+		if not parsed.is_empty():
+			cards.append(parsed["card"])
+	for id in board.hand_ids:
+		cards.append(CardLibrary.find_by_id(id))
+	var deck: Array = []
+	for i in MatchState.DECK_SIZE:
+		deck.append(cards[i % cards.size()])
+	return deck

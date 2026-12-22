@@ -1,189 +1,96 @@
 extends RefCounted
-## 誘導対局の台本(`TutorialScriptData`、GameDesign.md 18章)の検証。
-## **両者の手をすべて決めた台本**をそのまま先頭から `MatchState` へ適用し、
-## すべて合法であること・要所の数値が想定どおりであること・最後の手でプレイヤーが
-## 勝つことを確かめる(Architecture.md 4.1.5節「成立は自動テストが確かめる」)。
-## プールの調整で台本が崩れていないかをここで検知する。
+## 誘導対局の台本(`TutorialScriptData`、GameDesign.md 18章)の検証。始まりの局面を `MatchState` へ写し、
+## 両者の手を先頭から当てて、すべて合法であること・要所の数値・各盤面の最後の手で相手のHPがちょうど0になることを見る。
+## カードの調整で台本が崩れたら、ここで分かる。
 
 const SIDE_A := MatchState.Side.A
 const SIDE_B := MatchState.Side.B
+## 手の番号 → その手のあとの駒の体力/攻撃力(GameDesign.md 18章の表)。
+const EXPECTED_UNITS := {
+	0: {"own2": [1, 4]},
+	2: {"sand": [5, 0]},
+	3: {"sand": [4, 1]},
+	4: {"sand": [3, 1], "foe2": [1, 1]},
+	6: {"sand": [1, 3]},
+}
+## 手の番号 → その手で砕ける駒。
+const EXPECTED_BROKEN := {5: "foe2", 9: "foe2"}
 
 var _assert: Callable
+var _script: TutorialScriptData
 var _state: MatchState
 var _refs: Dictionary = {}
+var _moves: TutorialMoves
 
 
 func run(assert_true: Callable) -> void:
 	_assert = assert_true
-	_test_script_is_legal_and_player_wins()
-	_test_funnel_numbers_fold_auto_steps()
+	_script = load(TutorialScriptData.RESOURCE_PATH)
+	_test_steps_cover_boards_in_order()
+	for stage in _script.boards.size():
+		_test_board_is_won(stage)
 
 
-func _test_script_is_legal_and_player_wins() -> void:
-	var script: TutorialScriptData = load(TutorialScriptData.RESOURCE_PATH)
-	_state = MatchState.new()
-	_state.keep_deck_order = true
-	_state.start_match(script.deck_a(), script.deck_b(), SIDE_A, 1, MatchState.COIN_ENABLED, true)
-	_state.mulligan(SIDE_A, [])
-	_state.mulligan(SIDE_B, [])
-	# 相手の開始HPは台本の値(GameDesign.md 18章「相手のHPは4から」)。
-	_state.hp[SIDE_B] = script.foe_start_hp
-	_refs = {}
-
-	for i in script.steps.size():
-		var step: Dictionary = script.steps[i]
-		_apply_step(step, i)
-		# CPUの手はここでは1手ずつ台本どおりに適用するだけで、そのターンの最後の手の
-		# あとに実際のCPU(`CardMatchCpu.take_action()`)が自分でターン終了を返す
-		# (`TutorialCpuStrategy.choose_action()`が台本を使い切ると `end_turn` を返す)。
-		if str(step.get("side", "")) == "b":
-			var next_is_b := (
-				i + 1 < script.steps.size() and str(script.steps[i + 1].get("side", "")) == "b"
-			)
-			if not next_is_b:
-				_state.end_turn()
-
-	_assert.call(_state.is_match_over(), "the scripted match should finish")
-	_assert.call(_state.winner == SIDE_A, "the player should win the scripted tutorial match")
-
-
-## 自動で進む手は直前の手順の番号へ畳まれ、番号は欠けずに増える(最初の手は自動にしない)。
-func _test_funnel_numbers_fold_auto_steps() -> void:
-	var script: TutorialScriptData = load(TutorialScriptData.RESOURCE_PATH)
-	var numbers := script.funnel_numbers()
-	_assert.call(numbers.size() == script.steps.size(), "funnel numbers should cover every step")
+func _test_steps_cover_boards_in_order() -> void:
+	var stage := 0
+	for i in _script.steps.size():
+		var next: int = _script.steps[i]["stage"]
+		_assert.call(next == stage or next == stage + 1, "step %d: boards should be in order" % i)
+		stage = next
+	_assert.call(stage == _script.boards.size() - 1, "every board should have steps")
 	_assert.call(
-		not bool(script.steps[0].get("auto", false)), "the first step should not be an auto step"
+		not str(_script.steps[-1].get("done", "")).is_empty(), "the last step needs a closing line"
 	)
-	for i in range(1, numbers.size()):
-		var step: Dictionary = script.steps[i]
-		var expected: int = numbers[i - 1] + (0 if bool(step.get("auto", false)) else 1)
-		_assert.call(numbers[i] == expected, "step %d: funnel number should fold auto steps" % i)
+
+
+func _test_board_is_won(stage: int) -> void:
+	_start_board(stage)
+	for i in range(_script.first_step_of(stage), _script.first_step_of(stage + 1)):
+		var step := _script.steps[i]
+		if str(step["side"]) == "info":
+			continue
+		_assert.call(not _state.is_match_over(), "step %d: the board ended too early" % i)
+		_apply_step(step, i)
+		_check_units(i)
+	_assert.call(_state.is_match_over(), "board %d should finish" % stage)
+	_assert.call(_state.winner == SIDE_A, "board %d should be won by the player" % stage)
+	_assert.call(int(_state.hp[SIDE_B]) == 0, "board %d should end at exactly 0 HP" % stage)
+	_state.free()
+
+
+## 対局画面の `CardMatchTutorial._start_board()` と同じ組み方。
+func _start_board(stage: int) -> void:
+	_state = MatchState.new()
+	var deck := _script.filler_deck(stage)
+	_state.start_match(deck, deck, SIDE_A, 1, MatchState.COIN_ENABLED, false)
+	StageBoard.apply(_state, SIDE_A, _script.boards[stage])
+	_state.deck[SIDE_A] = []
+	_refs = TutorialScriptData.placed_refs(_state, SIDE_A)
+	_moves = TutorialMoves.new(_state, SIDE_A, _refs)
 
 
 func _apply_step(step: Dictionary, index: int) -> void:
-	var side_tag := str(step.get("side", ""))
-	if side_tag == "info":
+	var side := SIDE_A if str(step["side"]) == "a" else SIDE_B
+	_assert.call(_state.current_turn == side, "step %d: should be this side's turn" % index)
+	var action := _moves.cpu_action(side, step)
+	_assert.call(not action.is_empty(), "step %d: the move should be possible" % index)
+	if action.is_empty():
 		return
-	var side := SIDE_A if side_tag == "a" else SIDE_B
-	match str(step.get("kind", "")):
-		"mulligan":
-			pass
-		"play":
-			_apply_play(step, side, index)
-		"attack":
-			_apply_attack(step, side, index)
-		"flip":
-			var actor_ref := str(step.get("actor_ref", ""))
-			var slot := _slot_of(side, actor_ref)
-			_assert.call(_state.flip(side, slot), "step %d: flip should be legal" % index)
-			# 自分4:2枚目のサンドは反転で1/4になり、攻撃力を上げて決めきる形になる。
-			if actor_ref == "as2":
-				var as2: CardInstance = _refs["as2"]
-				_assert.call(
-					as2.health == 1 and as2.attack == 4, "step %d: as2 should flip to 1/4" % index
-				)
-		"flip_right":
-			var target_side := (
-				side if str(step.get("target_side", "")) == "own" else MatchState.other_side(side)
-			)
-			var slot := _slot_of(target_side, str(step.get("target_ref", "")))
-			_assert.call(
-				_state.use_flip_right(side, target_side, slot),
-				"step %d: flip_right should be legal" % index
-			)
-			# 反転権でシールドを返した:3/1→1/3になる(GameDesign.md 18章)。
-			if str(step.get("target_ref", "")) == "shield1":
-				var shield1: CardInstance = _refs["shield1"]
-				_assert.call(
-					shield1.health == 1 and shield1.attack == 3,
-					"step %d: shield1 should flip to 1/3" % index
-				)
-		"end_turn":
-			_state.end_turn()
-			_check_after_end_turn(index)
+	_assert.call(MatchAction.apply(_state, action), "step %d: the move should be legal" % index)
+	if str(step["kind"]) == "play":
+		_refs[str(step["ref"])] = _state.board[side][int(action["slot"])]
 
 
-func _apply_play(step: Dictionary, side: int, index: int) -> void:
-	var card_id := str(step.get("card_id", ""))
-	var hand_index := _hand_index_of(side, card_id)
-	_assert.call(hand_index >= 0, "step %d: %s should be in hand" % [index, card_id])
-	var empty: Array = _state.empty_slots(side)
-	_assert.call(not empty.is_empty(), "step %d: an empty slot should be available" % index)
-	var slot: int = empty[0]
-	_assert.call(_state.play_card(side, hand_index, slot), "step %d: play should be legal" % index)
-	var ref := str(step.get("ref", ""))
-	if not ref.is_empty():
-		_refs[ref] = _state.board[side][slot]
-
-
-func _apply_attack(step: Dictionary, side: int, index: int) -> void:
-	var actor_slot := _slot_of(side, str(step.get("actor_ref", "")))
-	var target_slot := -1
-	if str(step.get("target_kind", "")) != "face":
-		target_slot = _slot_of(MatchState.other_side(side), str(step.get("target_ref", "")))
-	_assert.call(
-		_state.attack(side, actor_slot, target_slot), "step %d: attack should be legal" % index
-	)
-	# 自分2:グレイン同士の相打ちは双方1/1になる(GameDesign.md 18章)。
-	if str(step.get("actor_ref", "")) == "ag" and str(step.get("target_ref", "")) == "bg":
-		var ag: CardInstance = _refs["ag"]
-		var bg: CardInstance = _refs["bg"]
+func _check_units(index: int) -> void:
+	for ref: String in EXPECTED_UNITS.get(index, {}):
+		var unit: CardInstance = _refs[ref]
+		var wants: Array = EXPECTED_UNITS[index][ref]
 		_assert.call(
-			ag.health == 1 and ag.attack == 1, "step %d: ag should trade down to 1/1" % index
+			unit.health == wants[0] and unit.attack == wants[1],
+			"step %d: %s should be %d/%d" % [index, ref, wants[0], wants[1]]
 		)
+	if EXPECTED_BROKEN.has(index):
 		_assert.call(
-			bg.health == 1 and bg.attack == 1, "step %d: bg should trade down to 1/1" % index
+			_moves.slot_of(SIDE_B, EXPECTED_BROKEN[index]) < 0,
+			"step %d: %s should be broken" % [index, EXPECTED_BROKEN[index]]
 		)
-	# 自分3:サンドで本体を攻撃すると4→3になる(GameDesign.md 18章)。
-	if str(step.get("actor_ref", "")) == "as1" and str(step.get("target_kind", "")) == "face":
-		_assert.call(
-			int(_state.hp[SIDE_B]) == 4, "step %d: face attack should bring the foe to 4" % index
-		)
-	# 自分4:弱めたシールドをサンドで殴ると相打ちで双方が砕ける(GameDesign.md 18章)。
-	if str(step.get("actor_ref", "")) == "as1" and str(step.get("target_ref", "")) == "shield1":
-		_assert.call(
-			not _state.board[side].has(_refs["as1"]),
-			"step %d: as1 should be destroyed in the trade" % index
-		)
-		_assert.call(
-			not _state.board[MatchState.other_side(side)].has(_refs["shield1"]),
-			"step %d: shield1 should be destroyed in the trade" % index
-		)
-	# 自分4:反転したサンドの本体攻撃で3→0になり勝利する(GameDesign.md 18章)。
-	if str(step.get("actor_ref", "")) == "as2" and str(step.get("target_kind", "")) == "face":
-		_assert.call(
-			int(_state.hp[SIDE_B]) == 0, "step %d: the final blow should bring the foe to 0" % index
-		)
-
-
-func _check_after_end_turn(index: int) -> void:
-	# 自分1のターン終了でグレインは2/1になる(GameDesign.md 18章)。
-	if _refs.has("ag") and index == 3:
-		var ag: CardInstance = _refs["ag"]
-		_assert.call(ag.health == 2 and ag.attack == 1, "step %d: ag should tick to 2/1" % index)
-	# 自分2のターン終了で、相打ちで1/1まで削れたグレインは砂が落ちきって割れる。
-	if _refs.has("ag") and index == 7:
-		_assert.call(
-			not _state.board[SIDE_A].has(_refs["ag"]),
-			"step %d: ag should have broken from the sand running out" % index
-		)
-
-
-func _slot_of(side: int, ref: String) -> int:
-	var target: CardInstance = _refs.get(ref)
-	if target == null:
-		return -1
-	for slot in MatchState.BOARD_SIZE:
-		if _state.board[side][slot] == target:
-			return slot
-	return -1
-
-
-func _hand_index_of(side: int, card_id: String) -> int:
-	var hand: Array = _state.hand[side]
-	for i in hand.size():
-		var card: CardData = hand[i]
-		if card.id == card_id:
-			return i
-	return -1

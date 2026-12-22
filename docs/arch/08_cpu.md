@@ -66,7 +66,6 @@
   カードを消したり枚数の制限を変えたりしたときに、黙って別の中身へすり替わるのを防ぐため
 - デッキどうしの強さの釣り合いは `tools/balance/run_cpu_deck_league.gd` で測る(総当たり・ランダム混成相手。
   `trial=id,...` で表を変えずに候補の15種を測れる)。表を変えたら回し、`BalanceReport_v5.md` 13章を更新する
-- 誘導対局のときだけ台本(`TutorialScriptData`、4.1.5節)の山札を切らずに使う(GameDesign.md 18章)
 - CPU戦はオンライン対戦ではないため、`matches/{match_id}` への書き込みは行わない。棋譜も残さない(GameDesign.md 12章)
 
 ## 8.1 CPU戦の思考レベル(GameDesign.md 13章)
@@ -134,7 +133,7 @@
 - 思考レベルは `CardCpuDifficultySave`(`user://cpu_difficulty.json`)が持つ(`CardCpuStrategy.resolve_difficulty()` と待っている間のCPU戦が読むため)。
   それ以外の値を `CpuMatchSettings` が持つ。どちらも `CardDeckSave` と同じ「Autoloadを使わずstaticで持つ」流儀
 - 相手のデッキは文字列のキーで持つ:空文字がランダム、CPUデッキのid、`own:N`(保存デッキの位置)。保存デッキが消えて位置が無くなったらランダムへ落とす
-- **設定は `CardMatchScreen.start_cpu_match()` の引数 `settings` で渡す。**省略(null)なら従来のCPU戦と同じ(待っている間のCPU戦・誘導対局が使う)。
+- **設定は `CardMatchScreen.start_cpu_match()` の引数 `settings` で渡す。**省略(null)なら従来のCPU戦と同じ(待っている間のCPU戦が使う)。
   `CardMatchCpu.start()` が先手・マリガン・コインを `_begin_state()` へ渡し、HPを `MatchState.hp_max` と `hp` へ直に当て(遠征と同じく `hp_changed` は出さない)、
   速さ・練習・手札の公開を画面の `_cpu_settings` に控える。「もう一度」(`rematch()`)も同じ `settings` を渡す
 - **最大HPは `MatchState.hp_max`(側ごと)が持つ。**`heal_player()` の上限と砂術「HPの反転」の基準はこれを読む。

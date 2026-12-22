@@ -47,12 +47,6 @@ func end_turn_button_rect() -> Rect2:
 	return Rect2(_screen._end_turn_button.position, _screen._end_turn_button.size)
 
 
-## マナのバッジと粒の列(GameDesign.md 18章「数字の光」)。話題が「使ったマナ」の段(出す)でだけ使う。
-func mana_badge_rect(side: int) -> Rect2:
-	var bar: PlayerInfoBar = _screen._own_bar if side == _screen.my_side else _screen._foe_bar
-	return _to_screen(bar, bar.mana_rect())
-
-
 ## 盤面の1体の体力・攻撃力のバッジ(GameDesign.md 18章「数字の光」)。
 ## 話題が「駒の体力と攻撃力」の段(読むだけ)でだけ使う。
 func unit_stat_rects(side: int, slot: int) -> Array[Rect2]:
@@ -89,13 +83,6 @@ func hp_target_global_rect(side: int) -> Rect2:
 		0.0,
 		maxf(TOUCH_MIN_HEIGHT - rect.size.y, 0.0) * 0.5
 	)
-
-
-## 反転権の残り回数を示す粒(GameDesign.md 18章「数字の光」)。話題が「反転権の残り」の
-## 段でだけ使う。
-func flip_right_gauge_rect() -> Rect2:
-	var gauge: FlipRightGauge = _screen._flip_right._gauge
-	return Rect2(gauge.position, FlipRightGauge.GAUGE_SIZE)
 
 
 func _badge_rect(center: Vector2, radius: float) -> Rect2:

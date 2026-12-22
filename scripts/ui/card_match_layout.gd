@@ -41,12 +41,8 @@ const PORTRAIT_BUTTON_SCALE := 1.4
 const PORTRAIT_TEXT_SCALE := 1.5
 ## 選んだ手札の札を飛び出させる量。
 const PORTRAIT_HAND_SELECT_LIFT := 40.0
-## 誘導対局の帯: 相手のHPの行の下(相手のマナの行と直前の手の列)へ重ね、右端は「メニュー」の丸の手前で止める。
+## 誘導対局の帯(縦)。自分の情報帯の場所いっぱいに置く。
 const PORTRAIT_TUTORIAL_SCALE := 1.5
-const PORTRAIT_TUTORIAL_BAND_TOP := 98.0
-const PORTRAIT_TUTORIAL_BAND_LEFT := 8.0
-const PORTRAIT_TUTORIAL_BAND_HEIGHT := 112.0
-const PORTRAIT_TUTORIAL_MENU_GAP := 6.0
 ## 駒の列を各陣地の中央からレールと反対側へ寄せる量。レールの右端の時計とターン終了に駒のバッジが掛からないように。
 const PORTRAIT_ROW_SPREAD := 45.0
 ## 相手の列はさらに上へ寄せる(レールの右端の時計に駒の下の文字が掛からないように)。
@@ -54,6 +50,9 @@ const PORTRAIT_FOE_ROW_SPREAD := 60.0
 ## 自分の列は上へ上げる。駒の下の文字(縦は1.65倍で矩形の外へ伸びる)を卓の下端と情報帯の内側へ収める。
 const PORTRAIT_OWN_ROW_RAISE := 28.0
 const PORTRAIT_GAP := 8.0
+## 誘導対局の帯(横)。自分の情報帯の場所。すなえるの頭と帯が、どの台座の「反転」のボタンにも掛からないよう、
+## 左端の台座より左から始め、ボタンの下端より下へ置く。
+const TUTORIAL_BAND_RECT := Rect2(144, 458, 580, 62)
 const PORTRAIT_LOG_SCALE := 1.4
 
 static var _landscape: CardMatchLayout
@@ -194,8 +193,8 @@ static func _make_landscape() -> CardMatchLayout:
 	l.own_row_top = 268.0
 	l.history_position = Vector2(18.0, 96.0)
 	l.history_tiles = CardMatchActionHistory.MAX_TILES
-	l.tutorial_band_position = CardMatchTutorial.BAND_RECT.position
-	l.tutorial_band_size = CardMatchTutorial.BAND_RECT.size
+	l.tutorial_band_position = TUTORIAL_BAND_RECT.position
+	l.tutorial_band_size = TUTORIAL_BAND_RECT.size
 	l.flip_right_center = Vector2(column_center, ActionColumnLayout.FLIP_RIGHT_Y)
 	l.flip_gauge_position = Vector2(
 		column_center - FlipRightGauge.GAUGE_SIZE.x * 0.5, ActionColumnLayout.FLIP_GAUGE_TOP
@@ -288,13 +287,8 @@ static func _make_portrait() -> CardMatchLayout:
 	l.text_scale = PORTRAIT_TEXT_SCALE
 	l.hand_select_lift = PORTRAIT_HAND_SELECT_LIFT
 	l.tutorial_scale = PORTRAIT_TUTORIAL_SCALE
-	var menu_left := l.menu_center.x - menu_radius
-	var band_right := menu_left - PORTRAIT_TUTORIAL_MENU_GAP
-	l.tutorial_band_position = Vector2(PORTRAIT_TUTORIAL_BAND_LEFT, PORTRAIT_TUTORIAL_BAND_TOP)
-	l.tutorial_band_size = Vector2(
-		(band_right - PORTRAIT_TUTORIAL_BAND_LEFT) / PORTRAIT_TUTORIAL_SCALE,
-		PORTRAIT_TUTORIAL_BAND_HEIGHT
-	)
+	l.tutorial_band_position = l.own_bar_position
+	l.tutorial_band_size = Vector2(width, bar_height) / PORTRAIT_TUTORIAL_SCALE
 	l.slot_pitch = (width - side * 2.0) / float(MatchState.BOARD_SIZE)
 	var half_piece := CardView.BOARD_SIZE_PX * 0.5
 	l.slot_left = side * 2.0 + l.slot_pitch * 0.5 - half_piece.x

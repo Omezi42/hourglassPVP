@@ -58,6 +58,8 @@ const TABLE_SHADOW_ALPHA_MAX := 0.42
 static var _glow_cache: GradientTexture2D
 
 var _lamp: SwingingLamp
+var _hand_shadow := true
+var _action_shadow := true
 
 
 func _ready() -> void:
@@ -66,6 +68,15 @@ func _ready() -> void:
 	anchor_bottom = 1.0
 	_lamp = SwingingLamp.new()
 	add_child(_lamp)
+
+
+## 手札の面と行動の列の落ち影。面を出さない誘導対局では、影だけが残らないよう一緒に消す。
+func show_shadows(hand: bool, action: bool) -> void:
+	if hand == _hand_shadow and action == _action_shadow:
+		return
+	_hand_shadow = hand
+	_action_shadow = action
+	queue_redraw()
 
 
 ## 向きが変わった(`CardMatchArrange`)。縦では吊りランプを下ろさない(情報帯と直前の手に重なるため)。
@@ -158,19 +169,20 @@ func _draw_drop_shadows(ci: RID) -> void:
 		SHADOW_ALPHA_MIN,
 		TABLE_SHADOW_ALPHA_MAX
 	)
-	_draw_shadow_layers(
-		ci,
-		layout.hand_area,
-		SHADOW_STEPS,
-		SHADOW_GROW_MIN,
-		SHADOW_GROW_MAX,
-		SHADOW_ALPHA_MIN,
-		SHADOW_ALPHA_MAX
-	)
+	if _hand_shadow:
+		_draw_shadow_layers(
+			ci,
+			layout.hand_area,
+			SHADOW_STEPS,
+			SHADOW_GROW_MIN,
+			SHADOW_GROW_MAX,
+			SHADOW_ALPHA_MIN,
+			SHADOW_ALPHA_MAX
+		)
 	# 情報帯は1枚の板ではなく器具の並びになったため、影は `PlayerInfoBar` が器具ごとに持つ。
 	# ActionColumnPanel(真鍮枠の操作盤)と同じ矩形に合わせる。縦では行動の列を置かない。
 	var action_rect := layout.action_panel_rect
-	if not action_rect.has_area():
+	if not _action_shadow or not action_rect.has_area():
 		return
 	_draw_shadow_layers(
 		ci,

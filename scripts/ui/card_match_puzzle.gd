@@ -50,7 +50,7 @@ func start(target: PuzzleStageData, endless: bool = false) -> void:
 	_endless = endless
 	_settled = false
 	_panel.visible = false
-	_apply(target)
+	StageBoard.apply(_screen.state, _screen.my_side, target)
 	_screen.refresh()
 
 
@@ -180,53 +180,3 @@ func _grant() -> StageReward:
 	if DailyPuzzle.is_daily(_stage):
 		DailyStreak.record(uid, DailyPuzzle.date_key())
 	return reward
-
-
-## 問題の局面を盤面へ写す。**駒は出したターン扱いを解いて置く**
-## (そのままだと反転も攻撃もできず、どの問題も解けない)。
-func _apply(target: PuzzleStageData) -> void:
-	var state: MatchState = _screen.state
-	var mine: int = _screen.my_side
-	var foe: int = MatchState.other_side(mine)
-	state.hp[mine] = target.own_hp
-	state.hp[foe] = target.foe_hp
-	state.max_mana[mine] = target.mana
-	state.mana[mine] = target.mana
-	state.coin_available[mine] = false
-	state.hand[mine] = _hand(target.hand_ids)
-	state.hand[foe] = []
-	_place(state, mine, target.own_units)
-	_place(state, foe, target.foe_units)
-	# **`hp_changed` は出さない。**`_screen.refresh()` が `state.hp` を直接読んで
-	# 情報帯を更新するため不要な上、`CardMatchSound`/`CardMatchLog` がこの信号を
-	# 「初期HP24 → 問題のHP」の被弾/回復として解釈し、開始直後に誤った演出とログを出す。
-	state.mana_changed.emit(mine, state.mana[mine], state.max_mana[mine])
-	state.hand_changed.emit(mine)
-	state.board_changed.emit(mine)
-	state.board_changed.emit(foe)
-
-
-func _hand(ids: Array[String]) -> Array:
-	var cards: Array = []
-	for id in ids:
-		var card := CardLibrary.find_by_id(id)
-		if card != null:
-			cards.append(card)
-	return cards
-
-
-func _place(state: MatchState, side: int, rows: Array[String]) -> void:
-	var slots: Array = []
-	slots.resize(MatchState.BOARD_SIZE)
-	for i in rows.size():
-		if i >= MatchState.BOARD_SIZE:
-			break
-		var parsed := PuzzleStageData.parse_unit(rows[i])
-		if parsed.is_empty():
-			continue
-		var unit := CardInstance.new(parsed["card"])
-		unit.health = int(parsed["health"])
-		unit.attack = int(parsed["attack"])
-		unit.summoned_this_turn = false
-		slots[i] = unit
-	state.board[side] = slots

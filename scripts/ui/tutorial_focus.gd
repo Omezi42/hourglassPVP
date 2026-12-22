@@ -4,10 +4,12 @@ extends RefCounted
 ## いま話題にしている数字(色違いの光)を、台本の1手から対局画面の座標へ写す。
 ## いつ光らせるか(説明を読んでいる間か)は `CardMatchTutorial` が決め、ここは場所だけを答える。
 
+const CENTER_SLOT := 2
+
 var _screen: Control
 var _state: MatchState
 var _my_side: int
-## 台本の参照名 → 盤面の枠(`CardMatchTutorial._slot_of()`)。
+## 台本の参照名 → 盤面の枠(`TutorialMoves.slot_of()`)。
 var _slot_of: Callable
 
 
@@ -22,18 +24,17 @@ func _init(screen: Control, state: MatchState, my_side: int, slot_of: Callable) 
 func action_rects(step: Dictionary) -> Array[Rect2]:
 	var found: Array[Rect2] = []
 	match str(step.get("kind", "")):
-		"mulligan":
-			if _state.mulligan_pending and _screen._mulligan != null:
-				found.append(_screen._mulligan.confirm_rect())
 		"play":
-			found.append_array(_hand_rects_for(str(step.get("card_id", ""))))
+			found.append_array(_play_rects(str(step.get("card_id", ""))))
 		"end_turn":
 			found.append(_screen._geometry.end_turn_button_rect())
 		"attack":
 			found.append_array(_attack_rects(step))
 		"flip":
 			var slot: int = _slot_of.call(_my_side, str(step.get("actor_ref", "")))
-			if slot >= 0:
+			if _chosen(slot):
+				found.append(Rect2(_screen._flip_button.position, _screen.layout.flip_button_size))
+			elif slot >= 0:
 				found.append(_slot_rect(_my_side, slot))
 		"flip_right":
 			# 反転権のボタンを押す前はボタンを、押した後は対象を囲む(攻撃の段と同じ2段階)。
@@ -51,25 +52,30 @@ func action_rects(step: Dictionary) -> Array[Rect2]:
 	return found
 
 
-## 台本の手が話題にしている数字(GameDesign.md 18章「数字の光」)。
-func number_rects(step: Dictionary) -> Array[Rect2]:
+## 説明で話題にしている数字(GameDesign.md 18章)。守護の説明では、数字ではなくその駒を囲む。
+func topic_rects(step: Dictionary) -> Array[Rect2]:
 	var found: Array[Rect2] = []
-	match str(step.get("topic", "")):
-		"mana":
-			found.append(_screen._geometry.mana_badge_rect(_my_side))
-		"stats":
-			var slot: int = _slot_of.call(_my_side, str(step.get("ref", "")))
-			if slot >= 0:
-				found.append_array(_screen._geometry.unit_stat_rects(_my_side, slot))
-		"foe_hp":
-			found.append(_screen._geometry.hp_bar_global_rect(MatchState.other_side(_my_side)))
-		"flip_right":
-			found.append(_screen._geometry.flip_right_gauge_rect())
+	var topic := str(step.get("topic", ""))
+	if topic == "foe_hp":
+		found.append(_screen._geometry.hp_target_global_rect(MatchState.other_side(_my_side)))
+		return found
+	for side: int in [_my_side, MatchState.other_side(_my_side)]:
+		var slot: int = _slot_of.call(side, str(step.get("topic_ref", "")))
+		if slot < 0:
+			continue
+		if topic == "stats":
+			found.append_array(_screen._geometry.unit_stat_rects(side, slot))
+		else:
+			found.append(_slot_rect(side, slot))
 	return found
 
 
-func _hand_rects_for(card_id: String) -> Array[Rect2]:
+## 手札を選ぶ前は台本の札を、選んだ後は中央の台座を囲む(出す先は空いていればどこでもよい)。
+func _play_rects(card_id: String) -> Array[Rect2]:
 	var found: Array[Rect2] = []
+	if _screen.selection.is_hand_selection():
+		found.append(_slot_rect(_my_side, CENTER_SLOT))
+		return found
 	var hand: Array = _state.hand[_my_side]
 	for i in hand.size():
 		var card: CardData = hand[i]
@@ -87,8 +93,7 @@ func _attack_rects(step: Dictionary) -> Array[Rect2]:
 	if actor_slot < 0:
 		return found
 	var foe_side := MatchState.other_side(_my_side)
-	var chosen: CardMatchSelection = _screen.selection
-	if chosen.is_board_selection() and chosen.slot == actor_slot:
+	if _chosen(actor_slot):
 		if str(step.get("target_kind", "")) == "face":
 			found.append(_screen._geometry.hp_target_global_rect(foe_side))
 		else:
@@ -98,6 +103,11 @@ func _attack_rects(step: Dictionary) -> Array[Rect2]:
 		return found
 	found.append(_slot_rect(_my_side, actor_slot))
 	return found
+
+
+func _chosen(slot: int) -> bool:
+	var chosen: CardMatchSelection = _screen.selection
+	return chosen.is_board_selection() and chosen.slot == slot
 
 
 func _slot_rect(side: int, slot: int) -> Rect2:

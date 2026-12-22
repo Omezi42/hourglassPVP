@@ -36,6 +36,10 @@ func finish(kind: int, deck: Array) -> String:
 		return PRACTICE_LINE
 	var uid := _uid()
 	var is_tutorial: bool = _screen._tutorial.ran_this_match
+	# 誘導対局は最後の盤面が1手で終わるため、手数の下限を満たした1局として数える(GameDesign.md 18章)。
+	var moves := (
+		maxi(state.turn_count, CurrencyRules.MIN_MOVES) if is_tutorial else state.turn_count
+	)
 	# 戦績へ入れる前に決める(入れたあとでは、いまの敗北が「前にも負けた」に数えられる)。
 	rules_hint = (
 		kind == CurrencyRules.MatchKind.CPU
@@ -55,14 +59,14 @@ func finish(kind: int, deck: Array) -> String:
 		FunnelService.MATCH_END if kind == CurrencyRules.MatchKind.CPU else FunnelService.ONLINE_END
 	)
 	var cpu: CardCpuStrategy = _screen._cpu as CardCpuStrategy
-	if kind == CurrencyRules.MatchKind.CPU and cpu != null and not _screen._tutorial.ran_this_match:
+	if kind == CurrencyRules.MatchKind.CPU and cpu != null and not is_tutorial:
 		FunnelService.reach_first_cpu_end(cpu.difficulty, deck)
-	DailyMissionService.commit(uid, won, state.turn_count)
+	DailyMissionService.commit(uid, won, moves)
 	save_replay()
 	_submit_record(kind)
 	if kind == CurrencyRules.MatchKind.RANKED:
 		RankProgress.apply_result(_screen._client, _screen, uid, won, state.turn_count)
-	var reward := _grant(kind, won, state.turn_count, uid)
+	var reward := _grant(kind, won, moves, uid)
 	if kind == CurrencyRules.MatchKind.CPU:
 		var extras: Array[String] = [WelcomeDays.tomorrow_line(), tomorrow_mission_line()]
 		for extra in extras:

@@ -184,11 +184,13 @@ func show_for(
 	var foe_side: int = MatchState.other_side(my_side if my_side >= 0 else MatchState.Side.A)
 	var texts: PackedStringArray = []
 	_roles.clear()
-	texts.append("自分 %d / 相手 %d" % [own_hp, state.hp[foe_side]])
-	_roles.append(Role.HP)
-	texts.append("%d手で決着" % moves)
-	_roles.append(Role.MOVES)
-	if winner >= 0:
+	# 誘導対局は最後の盤面だけの数字が振り返りにならないため、手に入れたものだけを出す(GameDesign.md 18章)。
+	if not is_tutorial:
+		texts.append("自分 %d / 相手 %d" % [own_hp, state.hp[foe_side]])
+		_roles.append(Role.HP)
+		texts.append("%d手で決着" % moves)
+		_roles.append(Role.MOVES)
+	if winner >= 0 and not is_tutorial:
 		texts.append("決め手: %s" % CardMatchLog.reason_text(state, winner))
 		_roles.append(Role.REASON)
 	if not reward.is_empty():
@@ -211,6 +213,11 @@ func show_for(
 	_flash = 1.0 if _won else 0.0
 	visible = true
 	_start_entrance()
+
+
+## パネルの下端(画面の座標)。誘導対局の締めの一言をその下へ置く。
+func panel_bottom() -> float:
+	return _screen_size.y * 0.5 + _panel_size.y * 0.5 * _panel_scale
 
 
 func _title_text(winner: int, my_side: int) -> String:

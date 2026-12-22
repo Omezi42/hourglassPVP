@@ -1,7 +1,7 @@
 class_name CardMatchMenu
 extends RefCounted
 ## 縦画面の「メニュー」(GameDesign.md 9章「縦の対局画面」/ Architecture.md 4.7節)。
-## ログ・エモート・投了(誘導対局ではスキップ)を、メニューのボタンの下へ開くパネルへ大きな横長のボタンで縦に並べる。
+## ログ・エモート・投了を、メニューのボタンの下へ開くパネルへ大きな横長のボタンで縦に並べる。
 ## **押したときの処理は横の行動の列のボタンと同じ関数を呼ぶだけ**にし、出す・押せるかも元のボタンから写す。
 ## 横ではボタンもパネルも出さない。
 
@@ -10,6 +10,10 @@ const ITEM_GAP := 12.0
 const PANEL_GAP := 8.0
 const ITEM_SIZE := Vector2(260, 72)
 const ITEM_FONT_SIZE := 28
+
+var button: RoundActionButton:
+	get:
+		return _button
 
 var _screen: Control
 var _button: RoundActionButton
@@ -20,7 +24,6 @@ var _portrait := false
 var _log_item: Button
 var _emote_item: Button
 var _surrender_item: Button
-var _skip_item: Button
 
 
 class MenuPanel:
@@ -54,7 +57,6 @@ func _init(screen: Control) -> void:
 	_log_item = _add_item("ログ", func() -> void: screen._log.set_open(true))
 	_emote_item = _add_item("エモート", func() -> void: screen._emote.toggle_popup())
 	_surrender_item = _add_item("投了", screen._on_surrender_pressed)
-	_skip_item = _add_item("スキップ", func() -> void: screen._tutorial.request_skip())
 
 
 ## 押したら閉じる(エモートは選択肢がパネルの脇へ開くため閉じない)。
@@ -106,9 +108,8 @@ func _sync_items() -> void:
 	_emote_item.disabled = emote.disabled
 	_emote_item.text = "エモート" if emote.badge.is_empty() else "エモート(%s)" % emote.badge
 	_surrender_item.visible = _screen._surrender_button.visible
-	_skip_item.visible = _screen._tutorial.visible
 	var y := PANEL_PADDING
-	for item: Button in [_log_item, _emote_item, _surrender_item, _skip_item]:
+	for item: Button in [_log_item, _emote_item, _surrender_item]:
 		item.size = ITEM_SIZE
 		if not item.visible:
 			continue

@@ -137,29 +137,28 @@ func _shoot_a11y() -> void:
 		await _shoot_band(portrait, "a11y_band_%s.png" % tag)
 
 
-## 誘導対局の帯を、台本の中で最も長い指示の文で出す。
+## 誘導対局の帯を、台本の中で最も長い文と「つぎへ」で出す。
 func _shoot_band(portrait: bool, file_name: String) -> void:
-	var tutorial := match_screen._tutorial
-	tutorial.apply_layout(match_screen.layout)
-	tutorial._label.text = _longest_tutorial_text()
-	# 縦は文の行数で帯の高さが決まる。ゲームが文を替えたときと同じ合わせ方を通す。
-	if portrait:
-		tutorial._fit_portrait_band()
-	tutorial.visible = true
-	tutorial._band.visible = true
+	var band := match_screen._tutorial._band
+	band.apply_layout(match_screen.layout)
+	band.say(_longest_tutorial_text(), true)
+	match_screen._tutorial.visible = true
 	await _settle()
 	_save(file_name)
-	tutorial.visible = false
+	match_screen._tutorial.visible = false
 	match_screen.apply_orientation(portrait)
 
 
+## 説明(「つぎへ」と並ぶ)のうち、1行がいちばん長い文。
 func _longest_tutorial_text() -> String:
-	var data: TutorialScriptData = load("res://resources/tutorial/tutorial_script.tres")
+	var data: TutorialScriptData = load(TutorialScriptData.RESOURCE_PATH)
 	var longest := ""
+	var width := 0
 	for step: Dictionary in data.steps:
-		var text := str(step.get("text", ""))
-		if text.length() > longest.length():
-			longest = text
+		for line in str(step.get("done", "")).split("\n"):
+			if line.length() > width:
+				width = line.length()
+				longest = str(step["done"])
 	return longest
 
 
