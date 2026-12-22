@@ -16,7 +16,8 @@ const PRESS_SINK := 2.0
 const COUNT_GAP := 14.0
 const HEAP_DROP := 21.0
 const HEAP_HEIGHT := 9.0
-const NOTICE_RADIUS := 0.34
+const NOTICE_RADIUS := 0.30
+const NOTICE_LIFT := Vector2(0.12, -0.46)
 const FAINT := 0.55
 
 var _rows: Array[Dictionary] = []
@@ -49,11 +50,11 @@ func _draw() -> void:
 	for row in _rows:
 		done += 1 if row["done"] else 0
 		waiting += 1 if row["done"] and not row["claimed"] else 0
-	end += CHEVRON_GAP
 	if waiting > 0:
+		# 見出しの右肩。横へ並べると、縦の狭い列で「今日 N/3 達成」が縮む。
 		var radius := head * NOTICE_RADIUS
-		SandMarks.notice(self, Vector2(end + radius, top), radius, waiting)
-		end += radius * 2.0 + CHEVRON_GAP
+		SandMarks.notice(self, Vector2(end, top) + NOTICE_LIFT * head, radius, waiting)
+	end += CHEVRON_GAP
 	var tip := Vector2(end + _hover * CHEVRON_SLIDE, top)
 	SandText.chevron(self, tip, head * CHEVRON, palette.soft.lerp(palette.text, _hover))
 	SandText.line(

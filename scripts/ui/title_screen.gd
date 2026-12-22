@@ -19,7 +19,7 @@ const INTRO_RISE := 18.0
 const INTRO_UNSEEN := 0.012
 const INTRO_WAIT_FRAMES := 2
 const BLINK_PERIOD := 2.4
-const BLINK_MIN_ALPHA := 0.45
+const BLINK_MIN_ALPHA := 0.62
 ## 押した返事。砂時計がくるりと回る。
 const LAUNCH_SECONDS := 0.34
 const LABEL_LEAVE := 0.12
