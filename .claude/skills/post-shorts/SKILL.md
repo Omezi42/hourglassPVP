@@ -27,6 +27,19 @@ APIを使わないのは、X API が従量課金で予約の機能を持たず�
   動画の添付は1回のバッチに1本だけにする
 - YouTube は1日のアップロード数に上限がある(電話番号の確認をしていないチャンネルで約10本)。
   上限に当たると公開設定の画面に「1日のアップロード数の上限に達しました」と出る。そこで止め、残りは24時間後に回す
+- **YouTube の投稿先は「砂時計アリーナ」(`UCl9x379YCy7HsSncs006oWg`)だけ。**Chrome では個人のチャンネルが選ばれていることがあり、
+  Studio のトップから入るとそちらへ上げてしまう。始める前に下の「投稿先を確かめる」を行い、URLはいつもIDつきで開く
+
+### 投稿先を確かめる(YouTube)
+
+1. `https://studio.youtube.com/channel/UCl9x379YCy7HsSncs006oWg/videos/short` を開く。動画の一覧が出れば投稿先は合っている
+2. 「このページを表示する権限がありません」と出たら、別のチャンネルが選ばれている。`https://www.youtube.com/account` を開き、
+   右上のアイコン →「アカウントを切り替える」→「砂時計アリーナ」を押す(並び順は選択中のものによって変わるので、画面を撮って名前で選ぶ)
+3. `https://studio.youtube.com/` を一度開き、`ytcfg.get('CHANNEL_ID')` が上のIDになったことを JS で確かめてから1へ戻る
+   (切り替えた直後にIDつきのURLを開くと、権限のエラーが出たままになる)
+4. 一覧に「砂時計アリーナ」が無い・サインインを求められるときは、そこで止めてユーザーへ頼む
+
+切り替える前に選ばれていたチャンネルを覚えておき、終わったら戻す(4章)。
 
 ## 手順
 
@@ -41,7 +54,7 @@ python tools/shorts/reserve.py list youtube --days 7
 
 **入れる前に、各サイトの予約一覧と突き合わせる。**ユーザーが手で入れたものや、割り振りを変える前の予約が残っていることがある。
 - X: `https://x.com/compose/post/unsent/scheduled`(ページの `div` から「〜に送信されます」の行を拾うと一覧になる)
-- YouTube: `https://studio.youtube.com/channel/<id>/videos/short`(`ytcp-video-row` の文字に「公開予約 日付」が出る)
+- YouTube: `https://studio.youtube.com/channel/UCl9x379YCy7HsSncs006oWg/videos/short`(`ytcp-video-row` の文字に「公開予約 日付」が出る)
 
 すでに入っているものは `reserve.py done` で印だけ付ける。今の割り振りと食い違う予約(日時・番号が違う)は
 **消さずにユーザーへ一覧で伝え、消してもらう**(予約の削除は取り消せないため Claude は行わない)。
@@ -64,7 +77,7 @@ python tools/shorts/reserve.py list youtube --days 7
 
 ### 3. YouTube へ入れる(1本ずつ・2回の browser_batch)
 
-1. `https://studio.youtube.com/channel/<id>/videos/upload?d=ud` を開き、`find` でアップロードダイアログの file input の ref を取る
+1. `https://studio.youtube.com/channel/UCl9x379YCy7HsSncs006oWg/videos/upload?d=ud` を開き、`find` でアップロードダイアログの file input の ref を取る
 2. `file_upload` → 6秒待つ → 続けて次を行う
    - タイトル・説明: `ytcp-uploads-dialog #textbox` の1つ目・2つ目へ、`execCommand('selectAll')` → `execCommand('insertText')` で入れる
      (`type` だと説明のハッシュタグの候補を Enter が拾う)
@@ -85,4 +98,5 @@ python tools/shorts/reserve.py list youtube --days 7
   - YouTube: 一覧の `ytcp-video-row` の `.video` に、予約時刻(`scheduledPublishingDetails.scheduledPublishings[0].scheduledTimeSeconds`)と
     処理の状態(`status` が `VIDEO_STATUS_PROCESSED`)がある。画面の一覧には日付しか出ないため、時刻はここで確かめる
 - `tools/shorts/schedule.json` の印をコミットして push する
+- YouTube のチャンネルを切り替えていたら、同じ手順で元のチャンネルへ戻す
 - 作ったタブを閉じる
