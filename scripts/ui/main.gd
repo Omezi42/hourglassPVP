@@ -518,7 +518,7 @@ func _on_room_deck_change_requested() -> void:
 func pick_deck_for(screen: Control, then: Callable) -> void:
 	_pending_battle = then
 	_deck_pick_return = screen
-	card_deck_list_screen.open_pick()
+	card_deck_list_screen.open_pick(CardDeckListScreen.USE)
 	_show_only(card_deck_list_screen)
 
 
@@ -584,7 +584,7 @@ func _on_deck_edit_requested(index: int) -> void:
 
 ## 編集画面は一覧からしか開かないため、閉じたら一覧へ戻す。
 func _on_deck_editor_closed() -> void:
-	card_deck_list_screen.open_manage()
+	card_deck_list_screen.open_manage(true)
 	_show_only(card_deck_list_screen, true)
 
 

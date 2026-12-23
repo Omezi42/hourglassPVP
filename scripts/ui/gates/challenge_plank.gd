@@ -13,6 +13,12 @@ const GO_WIDTH := 330.0
 const GO_HEIGHT := 110.0
 ## 「挑む」の面の左の辺の傾き(横)。
 const GO_SLANT := 44.0
+const GO_TITLE := "挑む"
+const GO_PX := Vector2i(46, 50)
+const GO_NOTE_PX := Vector2i(15, 20)
+## 縦の、添える1行の右端からの幅と、砂に埋まらずに見えている高さ。
+const GO_NOTE_INSET := 28.0
+const GO_SEEN := 90.0
 ## 字の左端と、横で相手の列が始まる位置。
 const LEFT := 52.0
 const PORTRAIT_LEFT := 28.0
@@ -40,59 +46,8 @@ var _rule := ""
 var _portrait := false
 ## 強さの代わりに置く1行(今週の主)。
 var _foot_note := ""
-var _go := GoFace.new()
+var _go := SandGo.new()
 var _levels: Array[LevelWord] = []
-
-
-## 砂色の「挑む」。押せないときは板に沈んだ色になり、理由を下に出す。
-class GoFace:
-	extends SandTap
-	const TITLE := "挑む"
-	const TITLE_PX := Vector2i(46, 50)
-	const NOTE_PX := Vector2i(15, 20)
-	const TRACKING := 8.0
-	const TITLE_AT := Vector2(20.0, 6.0)
-	const PORTRAIT_TITLE_AT := Vector2(0.0, 8.0)
-	const NOTE_AT := Vector2(18.0, 40.0)
-	const PORTRAIT_NOTE_INSET := 28.0
-	const SINK := 3.0
-	const LIGHTEN := 0.16
-	const DARKEN := 0.10
-	const OFF_ALPHA := 0.45
-	const OFF_NOTE_ALPHA := 0.9
-
-	var note := ""
-	var portrait := false
-
-	func _draw() -> void:
-		var palette := SandPalette.today()
-		var slant := 0.0 if portrait else GO_SLANT
-		var corners := PackedVector2Array(
-			[Vector2(slant, 0.0), Vector2(size.x, 0.0), size, Vector2(0.0, size.y)]
-		)
-		var high := palette.sand_hi.lightened(LIGHTEN * _hover * (1.0 - _press))
-		var low := palette.sand_mid.lightened(LIGHTEN * _hover * (1.0 - _press))
-		if disabled:
-			high = palette.plate_top
-			low = palette.plate_top.darkened(DARKEN)
-		elif _press > 0.0:
-			high = high.darkened(DARKEN * _press)
-			low = low.darkened(DARKEN * _press)
-		ShapePaint.polygon(get_canvas_item(), corners, PackedColorArray([high, high, low, low]))
-		var ink := palette.text if disabled else palette.ink
-		var sink := Vector2(0.0, SINK * _press)
-		var center := size * 0.5 + sink
-		var at := center + (PORTRAIT_TITLE_AT if portrait else TITLE_AT)
-		var title_ink := Color(ink, OFF_ALPHA) if disabled else ink
-		var middle := HORIZONTAL_ALIGNMENT_CENTER
-		var px := TITLE_PX.y if portrait else TITLE_PX.x
-		SandText.title(self, TITLE, at, px, title_ink, TRACKING, middle)
-		var note_ink := Color(ink, OFF_NOTE_ALPHA) if disabled else ink
-		if portrait:
-			var right := Vector2(size.x - PORTRAIT_NOTE_INSET, center.y + TITLE_AT.y)
-			SandText.line(self, note, right, NOTE_PX.y, note_ink, HORIZONTAL_ALIGNMENT_RIGHT)
-		else:
-			SandText.line(self, note, center + NOTE_AT, NOTE_PX.x, note_ink, middle)
 
 
 ## 強さ1つ。選んでいるものに下線、越えたものに灯った粒。
@@ -155,7 +110,12 @@ func arrange(portrait: bool) -> void:
 	var rect := PORTRAIT_RECT if portrait else RECT
 	position = rect.position
 	size = rect.size
-	_go.portrait = portrait
+	_go.title = GO_TITLE
+	_go.title_px = _px(GO_PX)
+	_go.note_px = _px(GO_NOTE_PX)
+	_go.note_x = GO_NOTE_INSET if portrait else -1.0
+	_go.slant = 0.0 if portrait else GO_SLANT
+	_go.text_height = GO_SEEN if portrait else 0.0
 	if portrait:
 		_go.position = Vector2(0.0, size.y - GO_HEIGHT)
 		_go.size = Vector2(size.x, GO_HEIGHT)

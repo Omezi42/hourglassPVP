@@ -94,7 +94,7 @@ func _pick(screen: GateScreen, gate: SoloGateData, portrait: bool, crossed: int)
 		return
 	field.choose(gate, false)
 	await _audit.check(tag, screen, portrait)
-	_check_buried(tag, GateField.POSE)
+	_audit.check_buried(tag, GateField.POSE)
 
 
 func _check_span(tag: String, field: GateField, stand: GateStand, portrait: bool) -> void:
@@ -108,23 +108,6 @@ func _check_span(tag: String, field: GateField, stand: GateStand, portrait: bool
 	var need := MIN_SPAN.y if portrait else MIN_SPAN.x
 	if near < need:
 		_audit.problems.append("%s: 隣の器との間 %.0fpx < %.0fpx" % [tag, near, need])
-
-
-## 板の文が、手前の砂の尾根より下(砂の後ろ)に入っていないか。
-func _check_buried(tag: String, pose: String) -> void:
-	var sand := SandLand.front_of(pose, SandLand.front_count(pose) - 1)
-	for text: Dictionary in _audit.texts():
-		if not _is_on_plank(text["item"]):
-			continue
-		var rect: Rect2 = text["rect"]
-		for x: float in [rect.position.x, rect.get_center().x, rect.end.x]:
-			if rect.end.y > sand.crest_at(x):
-				_audit.problems.append("%s: 板の文字「%s」が砂に隠れる" % [tag, text["name"]])
-				break
-
-
-static func _is_on_plank(item: CanvasItem) -> bool:
-	return item is ChallengePlank or item.get_parent() is ChallengePlank
 
 
 ## 3体の主それぞれで、順位の出方4通り(誰も居ない・上位に入った・圏外・サインインしていない)。
@@ -150,7 +133,7 @@ func _audit_weekly(portrait: bool) -> void:
 			screen._standings.open(week, screen._uid)
 			var tag := "%s/%s/%s" % [_side_name(portrait), boss.display_name, state]
 			await _audit.check(tag, screen, portrait)
-			_check_buried(tag, WeeklyBossScreen.POSE)
+			_audit.check_buried(tag, WeeklyBossScreen.POSE)
 	WeeklyBossBoard.clear_cache()
 	await _close(screen)
 

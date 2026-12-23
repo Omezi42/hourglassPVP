@@ -60,6 +60,17 @@ static func make_way() -> void:
 	_jobs[Rank.NOW].clear()
 
 
+## 控えを手放す。ほかで使っている絵と、まだ作っている途中の絵は残す。
+static func release(key: String) -> void:
+	if not _made.has(key) or (_made[key] as RefCounted).get_reference_count() > 1:
+		return
+	for jobs in _jobs:
+		for job: Job in jobs:
+			if job.key == key:
+				return
+	_made.erase(key)
+
+
 ## まだ作り終えていない仕事の数。
 static func pending() -> int:
 	return _jobs[Rank.NOW].size() + _jobs[Rank.LATER].size()

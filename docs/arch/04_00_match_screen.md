@@ -123,16 +123,15 @@
 
 ## 4.0.5 デッキ編集・デッキ一覧
 
-- **2カラム**(`GRID_RECT` / `SIDE_RECT`)。高さは `ScreenHeader.CONTENT_TOP` / `CONTENT_HEIGHT` から取り、画面ごとに数えない
+- `CardDeckEditorScreen`(`SandScreen`)は、奥の層(`middle`)に `CardWall`(全カードの一覧)と `DeckPlank`(板)、手前(`face`)に `DeckBed`(入れたカード)と字の入口を置く。一覧の下端は板に、板の下端は手前の砂に隠れる。編成中のデッキは画面が `_deck` の配列で持ち、変えるたびに3つへ渡す(部品は自分では持たない)
+- **`CardWall` は見えている段の `CardTile` だけを作って使い回す**(254枚を全部置くと、部品と絵の控えが端末の記憶を使い切るため)。面の絵は直近 `KEEP` 枚ぶんだけ控え、古いものから `CardFaceArt.release()` で手放す。`release()` はほかで使っている絵を残すので、**札を描く部品は絵(`Texture2D`)を自分の変数にも持つ**
+- `CardTile` の面・字・印は手札と同じ `CardFaceArt.picture()` + `CardFaceInk.paint()`。`name_only` は一言を外して名前を大きくする(縦の一覧)。乗る・押す・首を振るは位置と大きさだけで動かし、描き直さない。`CardSpread` は押せない `CardTile` を敷くだけの並び(「30枚を見る」)
+- `DeckBed` は種類ごとに `DeckPiece` を1つ持ち、`show_deck(deck, moving, coming)` で差分だけを足し引きする。`coming`(飛んでくるカード)は場所だけ空けて待ち、`VesselFlight` が着いたら `land()` で立つ。`seat_rect()` は滑っている途中でも着く先を返す
+- 札を読むのは、対局の外の画面で共通の `CardReader`(`show_card(card, body)` / `leave()`)
 - 絞り込みと検索は `CardDeckFilter` / `CardDeckFilterModal` が `matches(card)` として合成し、画面は `changed` を受けて並べ直す。テーマの条件は `theme_matches(card, theme)`(空=指定なし / `THEME_BASE` / `CardSetLibrary` のid)で、チップは `theme_groups()`(`ShopCatalog.pack_ids()` の弾ごとのテーマ)から作る
-- **`CardDeckShelf` は1つの `Control` が30枠を `_draw()` で描き、当たり判定を矩形の表として持つ**(30個のノードだと1枚動かすたびに生成と破棄が走る)。枠の数は `MatchState.DECK_SIZE` から実行時に読む(横 `COLUMNS`=6)。空き枠も枠として描き当たり判定にも積む。バッジ半径は `clampf(art_w * 0.20, 8, 13)`。**共有のデッキ表(`CardDeckSheet`)も同じ棚**(`columns=10` / `readonly=true`)
-- **`CardDeckList` は同じ場所へ出すリスト表示**(1種類1行・1列・行の高さ固定。`ScrollContainer` の中に置き、種類数から `custom_minimum_size.y` を決める。行は `PressTracker` で離したときに確定し、指のスクロールで戻さない)。シグナルと `global_rect_for_card()` は `CardDeckShelf` と同じ形で、画面は見えている方を `_deck_rect()` で選ぶ。どちらを出すかは `UiState.deck_as_list()` に保存
-- **カードを並べる画面(`CardDeckShelf` / `CardDeckList` / `WorkshopStockItem` / `AlmanacEntry`)の攻撃力・体力の丸は `CardStatBadge.pair()` が描く**(場に出た時点の値。砂術は体力の位置へ「術」だけ)。紋章(`EmblemSeal`)は右上、手札の札(`HandCardPaint`)と同じ四隅
-- **工房の面は夜の藍の幕を掛けた板壁の上の硝子の面**(在庫棚・組立台。`WorkshopBackdrop` が描き、小見出しは金の字 + `UiKit.hairline`)。組立台の中の棚・リストの行・名前欄は面の中へ沈めた区画(`UiKit.well`)、棚板は藍の天板と真鍮の帯。硝子の面の中へ硝子の面を入れないため(`CardStatBadge.cost_diamond()` がコストの菱形を描く)
-- デッキ一覧の札(`CardDeckCase`)は名前と要約を札の上半分へ寄せ、要約と下のボタンのあいだに8px以上空ける
+- **`CardDeckShelf` は1つの `Control` が30枠を `_draw()` で描く**(共有のデッキ表 `CardDeckSheet` と、みんなのデッキの中身)。枠の数は `MatchState.DECK_SIZE` から実行時に読む。攻撃力・体力の丸は `CardStatBadge.pair()`(図鑑の `AlmanacEntry` も同じ)
 - ショップの一覧(`CardShopScreen` の中央)は品のタイル(硝子)を場所の壁の上へ直に並べ、パネルの面を持たない(面の中へ面を入れないため)。選んだ品の枠は水色の線
-- 詳細は `interactive = false` で幅400px、`CardDetailPanel.place_near()` で置く(`MOUSE_FILTER_IGNORE` でホバーを奪わない)
-- 一覧のカードは `CardView.badge` で「2/2」。保存は30枚ちょうどのときだけ。編集画面は必ず一覧から `open(index)`(-1は新規)。デッキ名の入力欄は編成中の欄の上端
+- 保存は30枚ちょうどのときだけ。編集画面は必ず一覧から `open(index)`(-1は新規)
 - **テーマ既定の見た目も硝子の言語**(`main_theme.tres`。`CodedButton` / `CodedPanel` を通さない素の `Button` は `img_wide_text_*`、`Panel` / `PanelContainer` は `content_panel.tres`、字は全状態でオフホワイト。素の部品が出ても古い見た目にならないため。TabBar / TabContainer は除く)
 - デッキ一覧・対局前の選択は `CardDeckListScreen` 1つが `Mode`(MANAGE / PICK)で兼ねる(4.5節)
 
@@ -223,7 +222,7 @@ v1.0(位相制)の画面・クラス・`data/hourglasses/*.tres` は削除済み
   - `EmblemPlacement.CENTER` の紋章は単位座標 ±0.55 程度に留める(±0.85 まで描くと額縁へ載り上がる)
   - 既存の `.tscn` が参照する `resources/theme/buttons/img_{グループ}_{state}.tres` はパスを維持したまま中身だけコードStyleBoxへ差し替えてある
 - **見出しの書体は `UiFonts.display_font(fallback)`**(Zen Old Mincho のサブセット、約100KB)。タイトルロゴ・共通ヘッダー・`HomeFrame`・砂の画面の決まった見出し(`SandText.title()`)にだけ当てる。**返すフォントへ `fallbacks` を設定する**ため、サブセットに無い文字は静かに本文用へ戻る(豆腐にならない)。サブセットの更新手順は `assets/fonts/LICENSE_ZenOldMincho.txt` 末尾
-- **背景イラストを持たない画面は `ScreenBackdrop`**(場所の壁の上へ夜の藍の幕を掛ける。上下が濃く中ほどが薄い縦のグラデーション + グレイン + 左右の落ち込み)。`Room`(無地 / 書庫 / 記録室 / 控えの間 / 帳場)を1行入れるだけ。部品は `RoomPaint`(static、第1引数 `CanvasItem`)。`WorkshopBackdrop` も同じ部品から組む。場所ごとの違いは壁の色味と造作だけ
+- **背景イラストを持たない画面は `ScreenBackdrop`**(場所の壁の上へ夜の藍の幕を掛ける。上下が濃く中ほどが薄い縦のグラデーション + グレイン + 左右の落ち込み)。`Room`(無地 / 書庫 / 記録室 / 控えの間 / 帳場)を1行入れるだけ。部品は `RoomPaint`(static、第1引数 `CanvasItem`)。場所ごとの違いは壁の色味と造作だけ
 - **UIに出す記号は共通フォントが字形を持つものだけ**。使える: `● ○ ◆ ■ ▲ ▼ → ← ↑ ↓ ★ ※ ×(U+00D7) −(U+2212) ＋`。使えない: `▸ ▶ ▷ ► ◀ ✓ ✔ ✕ ▪ ⌛`。エディタ実行では代替されて気づけないため、**`python tools/check_font_glyphs.py` を記号を足したら回す**
 - **共通テーマはボタン3px・ラベル2pxの暗い縁取りを掛けている**。明るい面(紙)へ置く `Control` には `outline_size` を0にする(テーマ側の既定は変えない)
 - **画像アセットを使う場合は原寸のアスペクト比を保った倍率だけで大きさを決め、`StyleBoxTexture` の `texture_margin_*`(9-slice)は使わない**(角だけ元ピクセルのまま残り縁が太くなる)。コード描画のStyleBoxにはこの制約は無い

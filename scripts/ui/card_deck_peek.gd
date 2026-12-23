@@ -1,125 +1,94 @@
 class_name CardDeckPeek
 extends Control
-## デッキ一覧の「一覧」(GameDesign.md 9章「デッキ一覧」)。暗幕の上へ、30枚を共有のデッキ表と同じ棚
-## (`CardDeckShelf`、横10×縦3。縦画面は6×5)で出す。
-## `CardDeckSheet` をそのまま使わないのは、書き出し用の隅の作品名とバージョンを画面に出さないため。
-## パネルの下端に「閉じる」と主の操作(管理=編集する / 対局前=このデッキで対局)だけを持ち、駒は押せない。
-## ボタンはパネルの内側へ置く(外へ出すと、縦で暗幕に浮いた別の部品に見えるため)。
+## デッキ一覧の「30枚を見る」(GameDesign.md 9章「デッキ一覧」)。夜の色を掛けた上へ、30枚を手札と同じ札で
+## 横10×縦3(縦画面は6×5)に並べる。
 
-signal primary_pressed
-
-const PANEL_STYLE := "res://resources/theme/content_panel.tres"
-## 横の棚は共有のデッキ表(1208×510)と同じ縦横比。
-const SHELF_SIZE := Vector2(1108, 468)
-const PORTRAIT_SHELF_SIZE := Vector2(624, 730)
+const NIGHT_ALPHA := 0.97
+const SUMMARY := "%d枚    平均コスト %.1f"
+const CLOSE := "閉じる"
+const NAME_AT := Vector2(32.0, 72.0)
+const NAME_PX := 34
+const NOTE_PX := 18
+const NOTE_GAP := 26.0
+const SPREAD := Rect2(30.0, 108.0, 1220.0, 486.0)
+const COLUMNS := 10
+const GAP := Vector2(8.0, 11.0)
+const CLOSE_RECT := Rect2(540.0, 632.0, 200.0, 54.0)
+const CLOSE_PX := 20
+const PORTRAIT_NAME_AT := Vector2(32.0, 104.0)
+const PORTRAIT_NAME_PX := 46
+const PORTRAIT_NOTE_AT := Vector2(33.0, 148.0)
+const PORTRAIT_NOTE_PX := 23
+const PORTRAIT_SPREAD := Rect2(26.0, 196.0, 668.0, 850.0)
+const PORTRAIT_CLOSE_RECT := Rect2(220.0, 1120.0, 280.0, 84.0)
+const PORTRAIT_CLOSE_PX := 28
 const PORTRAIT_COLUMNS := 6
-const PORTRAIT_TEXT_SCALE := 1.7
-const ROW_GAP := 12.0
-const TITLE_FONT := 30
-const SUB_FONT := 17
-const PORTRAIT_TITLE_FONT := 36
-const PORTRAIT_SUB_FONT := 24
-const CLOSE_SIZE := Vector2(180, 56)
-const PRIMARY_SIZE := Vector2(240, 56)
-const PORTRAIT_CLOSE_SIZE := Vector2(200, 72)
-const PORTRAIT_PRIMARY_SIZE := Vector2(300, 72)
-const PORTRAIT_BUTTON_FONT := 26
+const PORTRAIT_GAP := Vector2(9.0, 20.0)
 
-var _panel: PanelContainer
-var _title: Label
-var _sub: Label
-var _shelf: CardDeckShelf
-var _close: Button
-var _primary: Button
+var _deck_name := ""
+var _note := ""
 var _portrait := false
-var _center: CenterContainer
+var _night := ColorRect.new()
+var _face := Control.new()
+var _spread := CardSpread.new()
+var _close := SandSlab.make(CLOSE, CLOSE_RECT.size, CLOSE_PX)
 
 
 func _ready() -> void:
 	visible = false
-	anchor_right = 1.0
-	anchor_bottom = 1.0
-	var dim := ColorRect.new()
-	dim.color = UiPalette.MODAL_DIM
-	dim.anchor_right = 1.0
-	dim.anchor_bottom = 1.0
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(dim)
-	_center = CenterContainer.new()
-	_center.anchor_right = 1.0
-	_center.anchor_bottom = 1.0
-	_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_center)
-	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", load(PANEL_STYLE))
-	_center.add_child(_panel)
-	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", ROW_GAP)
-	_panel.add_child(body)
-	_title = Label.new()
-	body.add_child(_title)
-	_sub = Label.new()
-	_sub.add_theme_color_override("font_color", UiPalette.MUTED)
-	body.add_child(_sub)
-	_shelf = CardDeckShelf.new()
-	_shelf.readonly = true
-	_shelf.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(_shelf)
-
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", ROW_GAP)
-	body.add_child(buttons)
-	_close = CodedButton.make("閉じる", CLOSE_SIZE)
+	for part: Control in [self, _night, _face]:
+		part.anchor_right = 1.0
+		part.anchor_bottom = 1.0
+	_night.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_night)
+	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_face.draw.connect(_draw_head)
+	add_child(_face)
+	_face.add_child(_spread)
 	_close.pressed.connect(close)
-	buttons.add_child(_close)
-	_primary = CodedButton.make_in_group("", PRIMARY_SIZE, CodedButton.PRIMARY_ACTION_GROUP)
-	_primary.pressed.connect(
-		func() -> void:
-			close()
-			primary_pressed.emit()
-	)
-	buttons.add_child(_primary)
+	_face.add_child(_close)
+	EscClose.attach(self, close)
 	_layout()
 
 
-func open(deck_name: String, cards: Array, primary_label: String) -> void:
-	_title.text = deck_name
-	_sub.text = "%d枚  ・  %s" % [cards.size(), CardDeckCase.summary_of(cards)]
-	_shelf.deck = cards.duplicate()
-	_primary.text = primary_label
-	ModalMotion.show(self, _center)
+func open(deck_name: String, cards: Array) -> void:
+	_deck_name = deck_name
+	_note = SUMMARY % [cards.size(), DeckSlot.average(cards)]
+	_spread.show_cards(cards)
+	_night.color = Color(SandPalette.today().plate_low, NIGHT_ALPHA)
+	_face.queue_redraw()
+	ModalMotion.show(self, _face)
 
 
 func close() -> void:
-	ModalMotion.hide(self, _center)
+	ModalMotion.hide(self, _face, _spread.clear)
 
 
 func apply_orientation(portrait: bool) -> void:
 	_portrait = portrait
-	if _panel != null:
+	if is_node_ready():
 		_layout()
 
 
 func _layout() -> void:
-	_shelf.columns = PORTRAIT_COLUMNS if _portrait else CardDeckSheet.COLUMNS
-	_shelf.text_scale = PORTRAIT_TEXT_SCALE if _portrait else 1.0
-	_shelf.custom_minimum_size = PORTRAIT_SHELF_SIZE if _portrait else SHELF_SIZE
-	_title.add_theme_font_size_override(
-		"font_size", PORTRAIT_TITLE_FONT if _portrait else TITLE_FONT
-	)
-	_sub.add_theme_font_size_override("font_size", PORTRAIT_SUB_FONT if _portrait else SUB_FONT)
-	_close.custom_minimum_size = PORTRAIT_CLOSE_SIZE if _portrait else CLOSE_SIZE
-	_primary.custom_minimum_size = PORTRAIT_PRIMARY_SIZE if _portrait else PRIMARY_SIZE
-	for button in [_close, _primary]:
-		if _portrait:
-			button.add_theme_font_size_override("font_size", PORTRAIT_BUTTON_FONT)
-		else:
-			button.remove_theme_font_size_override("font_size")
+	if _portrait:
+		_spread.arrange(PORTRAIT_SPREAD, PORTRAIT_COLUMNS, PORTRAIT_GAP, true)
+	else:
+		_spread.arrange(SPREAD, COLUMNS, GAP)
+	var button := PORTRAIT_CLOSE_RECT if _portrait else CLOSE_RECT
+	_close.position = button.position
+	_close.custom_minimum_size = button.size
+	_close.size = button.size
+	_close.font_size = PORTRAIT_CLOSE_PX if _portrait else CLOSE_PX
+	_face.queue_redraw()
 
 
-## 開いている間のEscは、一覧画面から戻らずにこれを閉じる(`Main` より先に受ける)。
-func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		close()
+func _draw_head() -> void:
+	var palette := SandPalette.today()
+	var at := PORTRAIT_NAME_AT if _portrait else NAME_AT
+	var px := PORTRAIT_NAME_PX if _portrait else NAME_PX
+	var wide := SandText.line(_face, _deck_name, at, px, palette.text)
+	if _portrait:
+		SandText.line(_face, _note, PORTRAIT_NOTE_AT, PORTRAIT_NOTE_PX, palette.soft)
+	else:
+		SandText.line(_face, _note, at + Vector2(wide + NOTE_GAP, 0.0), NOTE_PX, palette.soft)

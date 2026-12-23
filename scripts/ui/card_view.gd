@@ -127,6 +127,8 @@ var lock_mark := CardSealEffects.Mark.NONE
 var badge := ""
 ## 乗せると膨らむ倍率(膨らませるのが札の外側の画面のとき)。0なら膨らまない。
 var swell := 0.0
+## 札の面の絵。出しているあいだ持ち続ける(`StillBaker.release()` に手放されないため)。
+var face_picture: Texture2D
 ## 攻撃の対象を選んでいる間だけ出す予測(GameDesign.md 9章)。
 ## 負のときは出さない。`preview_dead` なら破壊されることを示す。
 var preview_health := -1:

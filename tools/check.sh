@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 変更後の検証を1コマンドにまとめる: 読み込み順の生成 → gdformat → gdlint → ヘッドレステスト → 誘導対局の通し → 対局の操作の通し → 初回起動の直行 → 起動シーンの通し → 関門の画面の監査 → 起動スモーク。
+# 変更後の検証を1コマンドにまとめる: 読み込み順の生成 → gdformat → gdlint → ヘッドレステスト → 誘導対局の通し → 対局の操作の通し → 初回起動の直行 → 起動シーンの通し → 関門とデッキの画面の監査 → 起動スモーク。
 # 引数なし: git で変更のある .gd だけを整形・lint する。 --all: scripts/ と tools/ の全 .gd。
 # 出力は要点だけに絞る(ログ全文は logs/check_*.log)。
 set -u
@@ -103,7 +103,7 @@ done
 wait
 for part in $PARTS; do report "tests_$part" "tests passed"; done
 
-# 誘導対局の通し / 対局の操作(引く・押す・取り消す)の横と縦 / 初回起動の直行 / 起動シーン / 関門の画面の合格基準 / 起動スモーク。
+# 誘導対局の通し / 対局の操作(引く・押す・取り消す)の横と縦 / 初回起動の直行 / 起動シーン / 関門とデッキの画面の合格基準 / 起動スモーク。
 echo "== screens"
 run_apart flow --script $TESTS/tutorial_flow_smoke.gd &
 run_apart gesture_landscape --script $TESTS/match_gesture_smoke.gd -- landscape &
@@ -111,6 +111,7 @@ run_apart gesture_portrait --script $TESTS/match_gesture_smoke.gd -- portrait &
 run_apart first --script $TESTS/first_launch_smoke.gd &
 run_apart boot --script $TESTS/boot_smoke.gd &
 run_apart solo_ui --script $TESTS/solo_ui_audit.gd &
+run_apart deck_ui --script $TESTS/deck_ui_audit.gd &
 run_apart smoke --quit-after 60 &
 wait
 report flow "tutorial flow passed"
@@ -119,7 +120,8 @@ report gesture_portrait "match gesture passed"
 report first "first launch passed"
 report boot "boot smoke passed"
 report solo_ui "solo ui audit passed"
-grep -q "solo ui audit passed" logs/check_solo_ui.log || grep -E "^(landscape|portrait)/" logs/check_solo_ui.log | head -20
+report deck_ui "deck ui audit passed"
+grep -hE "^(landscape|portrait)[/:]" logs/check_solo_ui.log logs/check_deck_ui.log | head -20
 if grep -E "SCRIPT ERROR|Parse Error|Failed to load" logs/check_smoke.log | head -10 | grep .; then
   status=1
 else

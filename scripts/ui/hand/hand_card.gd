@@ -58,6 +58,8 @@ var stand_height := CardView.BOARD_ART_SIDE
 var stand_lift := 0.0
 
 var _still := PaintedShape.new(_paint_still)
+## 面の絵。出しているあいだ持ち続ける(`StillBaker.release()` に手放されないため)。
+var _picture: Texture2D
 var _live := Node2D.new()
 var _shade := PaintedShape.new(_paint_shade)
 var _ring := PaintedShape.new(_paint_ring)
@@ -296,8 +298,8 @@ func _shown_width() -> float:
 
 func _paint_still(shape: PaintedShape) -> void:
 	var box := Vector2(CardFaceInk.WIDTH, CardFaceInk.REST_HEIGHT)
-	var picture := CardFaceArt.picture(look.card, box, _shown_width())
-	shape.draw_texture_rect(picture, CardFaceArt.picture_rect(Rect2(-box * 0.5, box)), false)
+	_picture = CardFaceArt.picture(look.card, box, _shown_width())
+	shape.draw_texture_rect(_picture, CardFaceArt.picture_rect(Rect2(-box * 0.5, box)), false)
 
 
 func _paint_shade(shape: PaintedShape) -> void:

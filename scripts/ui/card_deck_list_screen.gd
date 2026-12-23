@@ -1,12 +1,10 @@
 class_name CardDeckListScreen
-extends Control
-## 保存済みデッキの一覧(GameDesign.md 9章)。**管理**(編集・削除・並び替え)と、
-## **対局の開始前に使うデッキを選ぶ**の2つのモードを1つの画面で兼ねる。
+extends SandScreen
+## 保存済みデッキの一覧(GameDesign.md 9章「デッキ一覧」)。**管理**(編集・削除・並び替え)と、
+## **使うデッキを選ぶ**の2つを1つの画面で兼ねる。どちらも同じ並びを見せるためで、選ぶ側だけ別に作ると
+## 片方の見た目が古くなる。
 ##
-## どちらも同じ見た目のカード一覧を出すためで、選ぶ側だけ別の画面を作ると
-## 片方の見た目が古くなる。件数が増えても1画面に収まるよう**横2列のグリッド**とする。
-## 札(`CardDeckCase`)を押すと管理では編集・選択ではそのデッキに決まり、中身は札の「一覧」から
-## `CardDeckPeek` で重ねて見る(札の砂時計だけではどのカードか分からないため)。
+## 手前の砂でデッキを1つ選ぶと、奥の砂丘にその中身が立ち、黒い板がそのデッキにできることへ変わる。
 
 signal back_pressed
 signal create_requested
@@ -15,70 +13,142 @@ signal deck_picked(index: int)
 
 enum Mode { MANAGE, PICK }
 
-const HEADER_SCENE := "res://scenes/screen_header.tscn"
 const CONFIRM_SCENE := "res://scenes/confirm_modal.tscn"
-## 空の案内を出す矩形を、パネルの縁と上の1行から内側へ寄せる幅。
-const EMPTY_INSET := Vector2(40.0, 56.0)
-const LIST_RECT := Rect2(24, ScreenHeader.CONTENT_TOP, 1232, ScreenHeader.CONTENT_HEIGHT)
-## 札の幅は一覧の幅を2列で割る(左右24px・札の間16px)。
-const GRID_GAP := 16
-const CARD_SIZE := Vector2((LIST_RECT.size.x - GRID_GAP) / 2.0, 140)
-const GUIDE_FONT := 20
+const TITLE := "デッキ"
+const PICK_TITLE := "使うデッキを選ぶ"
+const SORT := "並び替え"
+const SORT_DONE := "並び替えを終える"
+const INTRO := "みんなのデッキ"
+const EDIT := "編集する"
+const CREATE := "新しく作る"
+const FIGHT := "このデッキで対局"
+const USE := "このデッキにする"
+const PEEK := "%d枚を見る"
+const DELETE := "削除"
+const SUMMARY := "平均コスト %.1f    砂時計 %d枚    砂術 %d枚"
+const SHORT := "持っていないカードが%d枚入っています"
+const EMPTY_NAME := "まだデッキがありません"
+const EMPTY_NOTE := "%d枚を選んで、自分のデッキを作れます"
+const EMPTY_PICK_NOTE := "このまま戻っても、プリセットの「基本」で対局へ入れます"
+const DELETE_TITLE := "デッキの削除"
+const DELETE_NOTE := "「%s」を削除します。元に戻せません"
+const KEEP := "やめる"
 
-## 縦画面(GameDesign.md 9章「縦画面」)。1列にし、札を中身ごと大きく描く。
-const PORTRAIT_COLUMNS := 1
-## 縦の札は左右24pxを引いた幅いっぱい。下の右に72px以上のボタンを置くぶん背を高くする。
-const PORTRAIT_CARD_SIZE := Vector2(
-	ScreenOrientation.PORTRAIT_SIZE.x - ScreenHeader.OUTER_MARGIN * 2.0, 236
-)
-const PORTRAIT_GUIDE_FONT := 24
-## 削除した札が縮んで消えるまでの尺(GameDesign.md 9章)。
-const DELETE_SHRINK_DURATION := 0.15
+const BACK_AT := Vector2(56.0, 60.0)
+const BACK_PX := 34
+const PORTRAIT_BACK_AT := Vector2(30.0, 80.0)
+const PORTRAIT_BACK_PX := 44
+const WORD_AT := Vector2(1228.0, 56.0)
+const WORD_PX := 18
+const WORD_GAP := 34.0
+const PORTRAIT_WORD_AT := Vector2(692.0, 76.0)
+const PORTRAIT_WORD_PX := 24
+const PORTRAIT_WORD_GAP := 30.0
+const PORTRAIT_REACH := Vector2(12.0, 26.0)
+const NAME_AT := Vector2(56.0, 146.0)
+const NAME_PX := 44
+const NOTE_AT := Vector2(57.0, 182.0)
+const NOTE_PX := 18
+const PORTRAIT_NAME_AT := Vector2(32.0, 186.0)
+const PORTRAIT_NAME_PX := 54
+const PORTRAIT_NOTE_AT := Vector2(33.0, 232.0)
+const PORTRAIT_NOTE_PX := 23
+const NEWS_STEP := 1.6
+## 板。下の端は手前の砂に埋まるので、字は見えている高さの中へ置く。
+const PLANK := Rect2(44.0, 472.0, 812.0, 110.0)
+const PLANK_TEXT := 84.0
+const PLANK_PX := 46
+const PEEK_PLANK := Rect2(870.0, 472.0, 176.0, 110.0)
+const DELETE_PLANK := Rect2(1060.0, 472.0, 176.0, 110.0)
+const SIDE_PX := 19
+const PORTRAIT_PLANK := Rect2(24.0, 734.0, 400.0, 140.0)
+const PORTRAIT_PLANK_TEXT := 112.0
+const PORTRAIT_PLANK_PX := 50
+const PORTRAIT_PEEK_PLANK := Rect2(434.0, 734.0, 146.0, 140.0)
+const PORTRAIT_DELETE_PLANK := Rect2(590.0, 734.0, 106.0, 140.0)
+const PORTRAIT_SIDE_PX := 23
+## 横の小さい板が無いぶん、大きい板を伸ばす右端。
+const PLANK_END := 1236.0
+const PORTRAIT_PLANK_END := 696.0
 
-var _header: ScreenHeader
-var _grid: GridContainer
-## 一覧の上に出す1行(並び替え中・空のときの案内と、サイトから届いた知らせ)。
-var _empty_label: Label
-## 1つも無いときだけ、棚の中央へ出す印と案内。
-var _empty_state: EmptyState
-var _reorder_button: Button
-var _intro_button: Button
-## みんなのデッキ(GameDesign.md 26章)。この画面の上へ重ねて開く。
-var _intro_screen: CardDeckIntroScreen
-var _confirm: ConfirmModal
-var _peek: CardDeckPeek
-## 「一覧」で開いているデッキの添字(主の操作で編集・選択へ渡す)。
-var _peek_index := -1
-var _mode: Mode = Mode.MANAGE
-var _reordering := false
+var _mode := Mode.MANAGE
+var _use_label := FIGHT
+var _decks: Array = []
+var _index := -1
+var _sorting := false
 var _pending_delete := -1
-## 選ぶモードで押した、不足のあるデッキ(確認でデッキ編集へ渡す)。
-var _pending_fix := -1
-var _room: VBoxContainer
-var _portrait := false
+## サイトから届いた知らせ(1行)。
+var _news := ""
+var _back := SandWord.make_back(TITLE)
+var _sort_word := SandWord.make(SORT, SandWord.On.NIGHT)
+var _intro_word := SandWord.make(INTRO, SandWord.On.NIGHT)
+var _head := Control.new()
+var _reader := CardReader.new()
+var _dune: DeckDune
+var _slots := DeckSlots.new()
+var _plank := SandSlab.make("", PLANK.size, PLANK_PX, SandSlab.Kind.MAIN)
+var _peek_plank := SandSlab.make("", PEEK_PLANK.size, SIDE_PX, SandSlab.Kind.SIDE)
+var _delete_plank := SandSlab.make(DELETE, DELETE_PLANK.size, SIDE_PX, SandSlab.Kind.SIDE)
+var _peek := CardDeckPeek.new()
+var _confirm: ConfirmModal
+## みんなのデッキ(GameDesign.md 26章)。この画面の上へ重ねて開く。
+var _intro_screen := CardDeckIntroScreen.new()
+
+
+func _init() -> void:
+	super(DeckDune.POSE)
+	visible = false
+	_dune = DeckDune.new(_view, _reader)
+	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_head.draw.connect(_draw_head)
+	for part: Control in [_head, _dune, _slots, _back, _sort_word, _intro_word]:
+		face.add_child(part)
+	add_child(_reader)
 
 
 func _ready() -> void:
-	_build()
+	EscClose.attach(self, _go_back)
+	# 板は手前の砂に埋まるので、いちばん手前の砂の面のすぐ奥へ置く。
+	var behind := _view.ledge(SandLand.front_count(_pose_name) - 2)
+	for plank: SandSlab in [_plank, _peek_plank, _delete_plank]:
+		behind.add_child(plank)
+	_back.pressed.connect(_go_back)
+	_sort_word.pressed.connect(_sort.bind(true))
+	_intro_word.pressed.connect(_intro_screen.open)
+	_plank.pressed.connect(_act)
+	_peek_plank.pressed.connect(_open_peek)
+	_delete_plank.pressed.connect(_ask_delete)
+	_slots.chosen.connect(_on_chosen)
+	_slots.create_pressed.connect(_create)
+	_slots.move_pressed.connect(_on_move_pressed)
+	# モーダルは最後に足す(後から足した子ほど手前に描かれるため)。
+	add_child(_peek)
+	_confirm = load(CONFIRM_SCENE).instantiate()
+	add_child(_confirm)
+	_confirm.confirmed.connect(_delete)
+	add_child(_intro_screen)
+	_intro_screen.closed.connect(func() -> void: _reload(_index))
+	apply_orientation(ScreenOrientation.is_portrait())
 
 
-## 管理として開く(デッキタブから)。
-func open_manage() -> void:
+## 管理として開く。`stay` のときは、前に選んでいたデッキのまま(編集から戻ったとき)。
+func open_manage(stay := false) -> void:
+	_open(Mode.MANAGE, _index if stay and _index >= 0 else CardDeckSave.selected_index())
+
+
+## 使うデッキを選ぶ。`use_label` は板の文言(押すと対局へ入るか、元の画面へ戻るか)。
+func open_pick(use_label := FIGHT) -> void:
+	_use_label = use_label
+	_open(Mode.PICK, CardDeckSave.selected_index())
+
+
+func _open(mode: Mode, index: int) -> void:
 	_intro_screen.visible = false
 	_peek.close()
-	_mode = Mode.MANAGE
-	_reordering = false
-	_refresh()
-	_receive_from_site()
-
-
-## 対局の開始前に使うデッキを選ぶ(GameDesign.md 9章)。
-func open_pick() -> void:
-	_intro_screen.visible = false
-	_peek.close()
-	_mode = Mode.PICK
-	_reordering = false
-	_refresh()
+	_mode = mode
+	_sorting = false
+	_news = ""
+	_reload(index)
 	_receive_from_site()
 
 
@@ -87,278 +157,212 @@ func _receive_from_site() -> void:
 	await DeckInboxService.receive(NetSession.client, AccountSyncService.synced_uid())
 	if not is_inside_tree():
 		return
-	var announcement := DeckInboxService.take_announcement()
-	if announcement.is_empty():
+	var news := DeckInboxService.take_announcement()
+	if news.is_empty():
 		return
-	_refresh()
-	_empty_label.text = announcement
-	_empty_label.visible = true
-
-
-func _build() -> void:
-	var backdrop := ScreenBackdrop.new()
-	backdrop.room = ScreenBackdrop.Room.HALL
-	add_child(backdrop)
-
-	_header = load(HEADER_SCENE).instantiate()
-	add_child(_header)
-	_header.back_pressed.connect(func() -> void: back_pressed.emit())
-	_reorder_button = CodedButton.make("並び替え", Vector2(220, 56))
-	_reorder_button.pressed.connect(_on_reorder_pressed)
-	_header.add_action(_reorder_button)
-	_intro_button = CodedButton.make("みんなのデッキ", Vector2(220, 56))
-	_intro_button.pressed.connect(func() -> void: _intro_screen.open())
-	_header.add_action(_intro_button)
-
-	# 札は囲うパネルを持たず、部屋へ直接並べる。
-	_room = VBoxContainer.new()
-	_room.position = LIST_RECT.position
-	_room.size = LIST_RECT.size
-	add_child(_room)
-	var column := _room
-	_empty_label = Label.new()
-	_empty_label.add_theme_font_size_override("font_size", GUIDE_FONT)
-	_empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_empty_label)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	TouchScroll.enable(scroll)
-	column.add_child(scroll)
-	_grid = GridContainer.new()
-	_grid.columns = 2
-	_grid.add_theme_constant_override("h_separation", GRID_GAP)
-	_grid.add_theme_constant_override("v_separation", GRID_GAP)
-	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_grid)
-
-	# 1つも保存していないときは、案内の1行だけだと広いパネルが空のまま残り、
-	# 画面が壊れているようにも見える。棚の位置へ印と1行を中央で出す。
-	_empty_state = EmptyState.new()
-	_empty_state.position = LIST_RECT.position + EMPTY_INSET
-	_empty_state.size = LIST_RECT.size - EMPTY_INSET * 2.0
-	_empty_state.visible = false
-	add_child(_empty_state)
-
-	# モーダルは最後に足す(後から足した子ほど手前に描かれるため)。
-	_peek = CardDeckPeek.new()
-	add_child(_peek)
-	_peek.primary_pressed.connect(_on_peek_primary)
-
-	_confirm = load(CONFIRM_SCENE).instantiate()
-	add_child(_confirm)
-	_confirm.confirmed.connect(_on_confirmed)
-	_confirm.cancelled.connect(_on_confirm_cancelled)
-
-	_intro_screen = CardDeckIntroScreen.new()
-	add_child(_intro_screen)
-	_intro_screen.closed.connect(_refresh)
-
-
-## 縦横が変わったときに `Main` から呼ばれる(Architecture.md 4.7節)。モードと並び替え中かどうかは保つ。
-func apply_orientation(portrait: bool) -> void:
-	_portrait = portrait
-	if _room == null:
-		return
-	_header.apply_orientation(portrait)
-	_intro_screen.apply_orientation(portrait)
-	_peek.apply_orientation(portrait)
-	_layout()
-	if is_visible_in_tree():
-		_refresh()
-
-
-func _layout() -> void:
-	var rect := LIST_RECT
-	if _portrait:
-		var top := _header.portrait_content_top()
-		rect = Rect2(
-			ScreenHeader.OUTER_MARGIN,
-			top,
-			ScreenOrientation.PORTRAIT_SIZE.x - ScreenHeader.OUTER_MARGIN * 2.0,
-			ScreenHeader.PORTRAIT_CONTENT_BOTTOM - top
-		)
-	_room.position = rect.position
-	_room.custom_minimum_size = rect.size
-	_room.size = rect.size
-	_empty_state.position = rect.position + EMPTY_INSET
-	_empty_state.size = rect.size - EMPTY_INSET * 2.0
-	_empty_label.add_theme_font_size_override(
-		"font_size", PORTRAIT_GUIDE_FONT if _portrait else GUIDE_FONT
-	)
-	# 折り返す行には幅を与える(幅が決まる前の1文字ずつの高さが残るため。Pitfalls.md)。
-	_empty_label.custom_minimum_size.x = rect.size.x if _portrait else 0.0
-	_grid.columns = PORTRAIT_COLUMNS if _portrait else 2
+	_reload(_index)
+	_news = news
+	_head.queue_redraw()
 
 
 # --- 表示 ---------------------------------------------------------------
 
 
-func _refresh() -> void:
-	var decks := CardDeckSave.list_decks()
-	var picking: bool = _mode == Mode.PICK
-	_header.set_title("使うデッキを選ぶ" if picking else "デッキ")
-	_reorder_button.visible = not picking and decks.size() > 1
-	_intro_button.visible = not picking
-	_reorder_button.text = "並び替えを終える" if _reordering else "並び替え"
-	_empty_label.text = _guide_text(decks.size(), picking)
-	_empty_label.visible = not _empty_label.text.is_empty()
-	# 縦では主アクションの行の有無で一覧の上端が変わる。
-	if _portrait:
-		_layout()
-	# 管理では新規作成の枠が残るため、空の案内は選ぶときだけ出す。
-	if decks.is_empty() and picking:
-		_empty_state.show_message("まだデッキがありません", "このままでもプリセットの「基本」で対局へ入れます")
+func apply_orientation(to_portrait: bool) -> void:
+	_intro_screen.apply_orientation(to_portrait)
+	_peek.apply_orientation(to_portrait)
+	super(to_portrait)
+
+
+func _compose() -> void:
+	if not is_node_ready():
+		return
+	if portrait:
+		_back.place(PORTRAIT_BACK_AT, PORTRAIT_BACK_PX)
 	else:
-		_empty_state.hide_message()
-	# 同じフレームで2度組み直しても(向きの切り替え)古い札が並びに残らないよう、すぐ外す。
-	for child in _grid.get_children():
-		_grid.remove_child(child)
-		child.queue_free()
-	var last_used := CardDeckSave.selected_index() if picking else -1
-	for i in decks.size():
-		_grid.add_child(_make_card(i, decks[i], decks.size(), i == last_used))
-	if not picking and not _reordering:
-		_grid.add_child(_make_new_slot())
-	ListRevealFx.stagger(_grid.get_children())
+		_back.place(BACK_AT, BACK_PX)
+	_dune.arrange(portrait)
+	_slots.arrange(portrait)
+	_dress()
 
 
-## 上の1行。**常時は出さない**(件数は並びを見れば分かる)。並び替え中と、空のときの次の一手だけ。
-func _guide_text(count: int, picking: bool) -> String:
-	if picking:
-		return ""
-	if count == 0:
-		return "「新しいデッキを作る」から%d枚のデッキを作れます" % MatchState.DECK_SIZE
-	if _reordering:
-		return "↑ ↓ で並び順を入れ替えます"
-	return ""
+## 保存を読み直して並べる。
+func _reload(index: int) -> void:
+	_decks = CardDeckSave.list_decks()
+	_index = clampi(index, 0, _decks.size() - 1) if not _decks.is_empty() else -1
+	var picking := _mode == Mode.PICK
+	_slots.show_decks(_decks, _index, picking, CardDeckSave.selected_index() if picking else -1)
+	_slots.sort_mode(_sorting)
+	_dune.show_deck(_cards(), false)
+	_dress()
 
 
-func _make_card(index: int, deck: Dictionary, total: int, last_used: bool) -> CardDeckCase:
-	var card := CardDeckCase.new()
-	card.portrait = _portrait
-	card.custom_minimum_size = PORTRAIT_CARD_SIZE if _portrait else CARD_SIZE
-	card.deck_name = str(deck.get("name", CardDeckSave.DEFAULT_NAME))
-	card.cards = deck.get("cards", [])
-	card.shortage = int(deck.get("shortage", 0))
-	card.unavailable = _mode == Mode.PICK and card.shortage > 0
-	card.last_used = last_used
-	card.set_actions(_mode == Mode.MANAGE, _reordering, index > 0, index < total - 1)
-	card.area_pressed.connect(_on_card_pressed.bind(index))
-	card.list_pressed.connect(_on_list_pressed.bind(index))
-	card.delete_pressed.connect(_on_delete_pressed.bind(index))
-	card.move_pressed.connect(func(offset: int) -> void: _on_move_pressed(index, offset))
-	return card
+func _deck() -> Dictionary:
+	return _decks[_index] if _index >= 0 and _index < _decks.size() else {}
 
 
-func _make_new_slot() -> CardDeckCase:
-	var slot := CardDeckCase.new()
-	slot.portrait = _portrait
-	slot.new_slot = true
-	slot.custom_minimum_size = PORTRAIT_CARD_SIZE if _portrait else CARD_SIZE
-	slot.area_pressed.connect(func() -> void: create_requested.emit())
-	return slot
+func _cards() -> Array:
+	return _deck().get("cards", [])
+
+
+func _shortage() -> int:
+	return int(_deck().get("shortage", 0))
+
+
+## いま選んでいるデッキに合わせて、字と板を替える。
+func _dress() -> void:
+	var picking := _mode == Mode.PICK
+	var none := _deck().is_empty()
+	_back.label = PICK_TITLE if picking else TITLE
+	_sort_word.visible = not picking and not _sorting and _decks.size() > 1
+	_intro_word.visible = not picking and not _sorting
+	var at := PORTRAIT_WORD_AT if portrait else WORD_AT
+	var px := PORTRAIT_WORD_PX if portrait else WORD_PX
+	var reach := PORTRAIT_REACH if portrait else SandWord.REACH
+	_intro_word.place(at, px, HORIZONTAL_ALIGNMENT_RIGHT, reach)
+	at.x = _intro_word.position.x - (PORTRAIT_WORD_GAP if portrait else WORD_GAP)
+	_sort_word.place(at, px, HORIZONTAL_ALIGNMENT_RIGHT, reach)
+	_plank.label = _action()
+	_peek_plank.label = PEEK % _cards().size()
+	_peek_plank.visible = not none and not _sorting
+	_delete_plank.visible = _peek_plank.visible and not picking
+	_place_planks()
+	_head.queue_redraw()
+
+
+## 板の文言。
+func _action() -> String:
+	if _sorting:
+		return SORT_DONE
+	if _deck().is_empty():
+		return CREATE
+	if _mode == Mode.PICK and _shortage() == 0:
+		return _use_label
+	return EDIT
+
+
+func _place_planks() -> void:
+	var main := PORTRAIT_PLANK if portrait else PLANK
+	var peek := PORTRAIT_PEEK_PLANK if portrait else PEEK_PLANK
+	var last := PORTRAIT_DELETE_PLANK if portrait else DELETE_PLANK
+	if not _peek_plank.visible:
+		main.end.x = PORTRAIT_PLANK_END if portrait else PLANK_END
+	elif not _delete_plank.visible:
+		# 「削除」が無いぶん、隣の板を右端へ寄せて大きい板を伸ばす。
+		var shift := last.end.x - peek.end.x
+		peek.position.x += shift
+		main.size.x += shift
+	_seat(_plank, main, PORTRAIT_PLANK_PX if portrait else PLANK_PX)
+	_seat(_peek_plank, peek, PORTRAIT_SIDE_PX if portrait else SIDE_PX)
+	_seat(_delete_plank, last, PORTRAIT_SIDE_PX if portrait else SIDE_PX)
+
+
+func _seat(plank: SandSlab, rect: Rect2, px: int) -> void:
+	plank.position = rect.position
+	plank.custom_minimum_size = rect.size
+	plank.size = rect.size
+	plank.font_size = px
+	plank.text_height = PORTRAIT_PLANK_TEXT if portrait else PLANK_TEXT
+	plank.queue_redraw()
+
+
+func _draw_head() -> void:
+	var palette := SandPalette.today()
+	var at := PORTRAIT_NAME_AT if portrait else NAME_AT
+	var px := PORTRAIT_NAME_PX if portrait else NAME_PX
+	var note_at := PORTRAIT_NOTE_AT if portrait else NOTE_AT
+	var note_px := PORTRAIT_NOTE_PX if portrait else NOTE_PX
+	var cards := _cards()
+	var title := EMPTY_NAME
+	var note := EMPTY_PICK_NOTE if _mode == Mode.PICK else EMPTY_NOTE % MatchState.DECK_SIZE
+	var color := palette.soft
+	if not cards.is_empty():
+		var spells := cards.filter(func(card: CardData) -> bool: return card.is_spell).size()
+		title = str(_deck()["name"])
+		note = SUMMARY % [DeckSlot.average(cards), cards.size() - spells, spells]
+		if _shortage() > 0:
+			note = SHORT % _shortage()
+			color = palette.accent
+	var room := ScreenOrientation.base_size().x - at.x * 2.0
+	SandText.line(_head, title, at, px, palette.text, HORIZONTAL_ALIGNMENT_LEFT, room)
+	SandText.line(_head, note, note_at, note_px, color, HORIZONTAL_ALIGNMENT_LEFT, room)
+	if not _news.is_empty():
+		note_at.y += note_px * NEWS_STEP
+		SandText.line(
+			_head, _news, note_at, note_px, palette.accent, HORIZONTAL_ALIGNMENT_LEFT, room
+		)
 
 
 # --- 操作 ---------------------------------------------------------------
 
 
-## 札そのもの: 管理では編集、選ぶときはそのデッキに決める。並び替え中は ↑ ↓ だけを押させる。
-func _on_card_pressed(index: int) -> void:
-	if _reordering:
-		return
-	_act_on(index)
-
-
-func _act_on(index: int) -> void:
-	if _mode == Mode.PICK:
-		var decks := CardDeckSave.list_decks()
-		if index < decks.size() and int(decks[index].get("shortage", 0)) > 0:
-			_ask_fix(index, decks[index])
-			return
-		deck_picked.emit(index)
+## 並び替えの途中なら、まず並び替えを終える。
+func _go_back() -> void:
+	if _sorting:
+		_sort(false)
 	else:
-		edit_requested.emit(index)
+		back_pressed.emit()
 
 
-func _on_list_pressed(index: int) -> void:
-	var decks := CardDeckSave.list_decks()
-	if index < 0 or index >= decks.size():
+func _on_chosen(index: int) -> void:
+	if index == _index:
 		return
-	_peek_index = index
-	_peek.open(
-		str(decks[index]["name"]),
-		decks[index]["cards"],
-		"このデッキで対局" if _mode == Mode.PICK else "編集する"
-	)
+	_index = index
+	_news = ""
+	_slots.choose(index)
+	_dune.show_deck(_cards(), true)
+	_dress()
 
 
-func _on_peek_primary() -> void:
-	if _peek_index >= 0:
-		_act_on(_peek_index)
+func _act() -> void:
+	if _sorting:
+		_sort(false)
+	elif _deck().is_empty():
+		_create()
+	elif _mode == Mode.PICK and _shortage() == 0:
+		deck_picked.emit(_index)
+	else:
+		edit_requested.emit(_index)
 
 
-func _on_reorder_pressed() -> void:
-	_reordering = not _reordering
-	_refresh()
+## 作り終えたら、作ったデッキ(`CardDeckSave.selected_index()`)を選んだ状態で戻る。
+func _create() -> void:
+	_index = -1
+	create_requested.emit()
+
+
+func _open_peek() -> void:
+	_peek.open(str(_deck()["name"]), _cards())
+
+
+func _sort(on: bool) -> void:
+	_sorting = on
+	_slots.sort_mode(on)
+	_dress()
 
 
 func _on_move_pressed(index: int, offset: int) -> void:
 	CardDeckSave.move_deck(index, offset)
-	_refresh()
+	_decks = CardDeckSave.list_decks()
+	if _index == index or _index == index + offset:
+		_index = index * 2 + offset - _index
+	_slots.swap(index, index + offset)
 
 
-func _on_delete_pressed(index: int) -> void:
-	var decks := CardDeckSave.list_decks()
-	if index < 0 or index >= decks.size():
-		return
-	_pending_delete = index
-	_confirm.open_confirm(
-		"デッキの削除", "「%s」を削除します。元に戻せません" % decks[index]["name"], "削除する", "やめる", true
-	)
+func _ask_delete() -> void:
+	_pending_delete = _index
+	_confirm.open_confirm(DELETE_TITLE, DELETE_NOTE % _deck()["name"], "削除する", KEEP, true)
 
 
-## 不足のあるデッキでは対局へ入れない(GameDesign.md 21章)。直しに行くかを選ばせる。
-func _ask_fix(index: int, deck: Dictionary) -> void:
-	_peek.close()
-	_pending_fix = index
-	_confirm.open_confirm(
-		"カードが足りません",
-		"「%s」には持っていないカードが%d枚入っています" % [deck["name"], int(deck["shortage"])],
-		"編集する",
-		"やめる"
-	)
-
-
-func _on_confirm_cancelled() -> void:
-	_pending_delete = -1
-	_pending_fix = -1
-
-
-func _on_confirmed() -> void:
-	if _pending_fix >= 0:
-		var fix := _pending_fix
-		_pending_fix = -1
-		edit_requested.emit(fix)
-		return
+func _delete() -> void:
 	var index := _pending_delete
 	_pending_delete = -1
-	if index < 0:
+	if index < 0 or index >= _decks.size():
 		return
-	var card: Control = (
-		_grid.get_child(index) as Control if index < _grid.get_child_count() else null
-	)
-	if card == null:
-		CardDeckSave.remove_deck(index)
-		_refresh()
-		return
-	# 消える前に縮めて見せる(GameDesign.md 9章「削除した札は縮んで消え、残りが詰まる」)。
-	# 実際の配列操作は演出の完了を待たずに行わず、Tween終了後にまとめて行う。
-	card.pivot_offset = card.size * 0.5
-	var tween := card.create_tween()
-	tween.tween_property(card, "scale", Vector2.ZERO, DELETE_SHRINK_DURATION)
-	tween.tween_callback(
-		func() -> void:
-			CardDeckSave.remove_deck(index)
-			_refresh()
-	)
+	CardDeckSave.remove_deck(index)
+	_decks = CardDeckSave.list_decks()
+	_index = mini(index, _decks.size() - 1)
+	_slots.vanish(index)
+	_slots.choose(_index)
+	_dune.show_deck(_cards(), true)
+	_dress()

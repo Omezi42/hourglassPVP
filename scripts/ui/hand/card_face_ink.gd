@@ -30,6 +30,9 @@ const NAME_PX := 14.0
 const OPEN_NAME_PX := 11.0
 const NAME_DROP := 16.5
 const NAME_ROOM := WIDTH - 10.0
+## 一言を載せない札の名前。砂地の中央に大きく置く。
+const LONE_NAME_PX := 19.0
+const LONE_NAME_DROP := 44.0
 ## 砂時計の名前は、両脇の数字の丸に掛からない幅へ収める。
 const UNIT_NAME_ROOM := WIDTH - 46.0
 const BRIEF_PX := 11.6
@@ -72,6 +75,8 @@ class Look:
 	var attack := 0
 	var health := 0
 	var brief := PackedStringArray()
+	## 一言を載せず、名前を大きくする(札が小さく並ぶ縦の一覧)。
+	var name_only := false
 	## 全文の段落(`CardWords`)。
 	var blocks := []
 	## いまの状態の1行。
@@ -88,7 +93,9 @@ class Look:
 		brief = CardWords.brief(card)
 
 	func parts() -> Array[Part]:
-		var found: Array[Part] = [Part.COST, Part.NAME, Part.BRIEF, Part.FULL]
+		var found: Array[Part] = [Part.COST, Part.NAME]
+		if not name_only:
+			found.append_array([Part.BRIEF, Part.FULL])
 		if not card.is_spell:
 			found.append_array([Part.ATTACK, Part.HEALTH])
 		if HourglassForms.form(card.art_key()) == null:
@@ -134,6 +141,8 @@ static func spot(part: Part, look: Look, open: float) -> Spot:
 		Part.HEALTH:
 			return Spot.new(Vector2(WIDTH - stat_x, stat_y), mark)
 		Part.NAME:
+			if look.name_only:
+				return Spot.new(Vector2(WIDTH * 0.5, line + LONE_NAME_DROP))
 			var rest := _name_px(look.card, NAME_PX)
 			var now := lerpf(rest, _name_px(look.card, OPEN_NAME_PX), open)
 			return Spot.new(Vector2(WIDTH * 0.5, line + NAME_DROP * _pitch()), now / rest)
@@ -153,15 +162,22 @@ static func paint(canvas: CanvasItem, part: Part, look: Look, at: Vector2, d: fl
 		Part.HEALTH:
 			_number(canvas, look, at, STAT_RADIUS * d, look.health, SandPalette.health)
 		Part.NAME:
-			var px := _name_px(look.card, NAME_PX) * d
-			var ink := look.palette.ink * look.tint
-			CardFaceType.line(
-				canvas, look.card.display_name, px, at, ink, _name_room(look.card) * d
-			)
+			_name(canvas, look, at, d)
 		Part.BRIEF:
 			_brief(canvas, look, at, d)
 		Part.FULL:
 			_full(canvas, look, at, d)
+
+
+static func _name(canvas: CanvasItem, look: Look, at: Vector2, d: float) -> void:
+	var ink := look.palette.ink * look.tint
+	var room := _name_room(look.card)
+	var px := _name_px(look.card, NAME_PX)
+	if look.name_only:
+		room = NAME_ROOM
+		var wide := CardFaceType.plain_width(look.card.display_name)
+		px = minf(LONE_NAME_PX * TextSize.factor(), room / wide)
+	CardFaceType.line(canvas, look.card.display_name, px * d, at, ink, room * d)
 
 
 ## コストだけは菱形。

@@ -9,7 +9,6 @@ extends RefCounted
 const SAVE_PATH := "user://ui_state.json"
 const KEY_HOME_SEEN := "home_seen"
 const KEY_TUTORIAL_DONE := "tutorial_done"
-const KEY_DECK_AS_LIST := "deck_as_list"
 const KEY_FIRST_PLAY_DATE := "first_play_date"
 const KEY_SPOTLIGHT := "spotlight"
 
@@ -58,20 +57,6 @@ static func mark_first_play_date(date: String) -> void:
 	if not str(_state.get(KEY_FIRST_PLAY_DATE, "")).is_empty():
 		return
 	_state[KEY_FIRST_PLAY_DATE] = date
-	_save()
-
-
-## デッキ編集で編成中のデッキをリストで見せるか(false なら棚。GameDesign.md 9章)。
-static func deck_as_list() -> bool:
-	_ensure_loaded()
-	return bool(_state.get(KEY_DECK_AS_LIST, false))
-
-
-static func set_deck_as_list(value: bool) -> void:
-	_ensure_loaded()
-	if bool(_state.get(KEY_DECK_AS_LIST, false)) == value:
-		return
-	_state[KEY_DECK_AS_LIST] = value
 	_save()
 
 

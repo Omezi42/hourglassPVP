@@ -36,6 +36,11 @@ static func picture(
 	return _picture(card, Face.FRONT, size, pixels, rank)
 
 
+## `picture()` の控えを手放す(どこにも出ていないときだけ)。
+static func release(card: CardData, size: Vector2, pixels: float) -> void:
+	StillBaker.release(_key(card, Face.FRONT, _face_size(size, pixels)))
+
+
 ## カードの裏。どのカードも同じ1枚。
 static func back_picture(size: Vector2, pixels: float) -> Texture2D:
 	return _picture(null, Face.BACK, size, pixels, StillBaker.Rank.NOW)
@@ -57,15 +62,22 @@ static func grain(pixels: float) -> float:
 	return FINENESS[0] if pixels <= FINENESS[0] * WIDTH else FINENESS[1]
 
 
+static func _face_size(size: Vector2, pixels: float) -> Vector2:
+	return Vector2(WIDTH, roundf(WIDTH * size.y / size.x)) * grain(pixels)
+
+
+static func _key(card: CardData, part: Face, face: Vector2) -> String:
+	var id := card.id if part == Face.FRONT else "back"
+	return "face|%s|%d|%d" % [id, part, int(face.y)]
+
+
 static func _picture(
 	card: CardData, part: Face, size: Vector2, pixels: float, rank: StillBaker.Rank
 ) -> Texture2D:
-	var face := Vector2(WIDTH, roundf(WIDTH * size.y / size.x)) * grain(pixels)
-	var id := card.id if part == Face.FRONT else "back"
-	var key := "face|%s|%d|%d" % [id, part, int(face.y)]
+	var face := _face_size(size, pixels)
 	var whole := picture_rect(Rect2(Vector2.ZERO, face))
 	return StillBaker.render(
-		key,
+		_key(card, part, face),
 		Vector2i(whole.size.ceil()),
 		func() -> Control:
 			var art := CardFaceArt.new()

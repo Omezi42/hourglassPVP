@@ -7,6 +7,8 @@ const RIM := 2.0
 ## 菱形(コスト)の半対角。円と同じ大きさに見えるよう少し大きくする。
 const DIAMOND := 1.14
 const NUMBER_FONT := 1.45
+const TAG_PAD := 0.95
+const TAG_TALL := 1.45
 const BASELINE := 0.36
 const SEAL_RIM := 1.14
 const SEAL_ICON := 1.65
@@ -105,6 +107,16 @@ static func seal(
 		return
 	var side := Vector2.ONE * radius * SEAL_ICON
 	canvas.draw_texture_rect(emblem, Rect2(at - side * 0.5, side), false, palette.accent * tint)
+
+
+## 枚数の札(「1/2」「×2」)。暗い丸い札に、今日の色の字。
+static func tag(canvas: CanvasItem, at: Vector2, text: String, px: int) -> void:
+	var palette := SandPalette.today()
+	var box := Vector2(SandText.width_of(text, px) + px * TAG_PAD, px * TAG_TALL)
+	var plate := Rect2(at - box * 0.5, box)
+	UiKit.fill(canvas.get_canvas_item(), UiKit.rr(plate, box.y * 0.5), palette.plate_low)
+	var foot := at + Vector2(0.0, px * BASELINE)
+	SandText.line(canvas, text, foot, px, palette.accent, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 ## 絵の入らない小さな表示に置く、そのカードの姿。器を `height` の高さで `foot`(足元の中央)に立てる。

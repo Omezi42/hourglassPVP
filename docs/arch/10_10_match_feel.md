@@ -113,8 +113,8 @@
 | ホームのタブの横滑り | `_select_tab()` のフェードへ、タブの並び順で符号を決めた横移動を足す |
 | 砂の画面の入口に触れる・押す / 状態の光り | `SandTap`(乗る・押すの進み 0〜1 を持つ土台。板・小物・字だけの入口・今日の砂時計が継ぐ)/ `HomeProp.show_note()` が前と違う文になったときだけ光らせる |
 | 砂金チップの着地 | `DailyMissionPanel` が `CardFlightFx` で飛ばしてから `CurrencyChip.bump()` |
-| デッキ編集の入らない札の返事 / 縦の飛翔の着地 / タブ・棚リストの切替 | `WorkshopStockItem.refuse()`(首振りは `RefuseShake` と同じ値)・`CardDeckEditorScreen._bump_count()`(縦はタブ・横は枚数表示の跳ね)/ `_tab_landing_rect()`(組立台が見えないとき着地先をタブのボタンにする)/ `_fade_in()` |
-| デッキ編集の「2/2」の跳ね / 30枚の光り / 絞り込みモーダルの膨らみ | `WorkshopStockItem.count_punch` / `CardDeckShelf.glow_amount`(`rebuild()` で30に達した回だけ)/ `CardDeckFilterModal` の開始スケールをボタン矩形に合わせる |
+| デッキ編集の出し入れ | `VesselFlight.fly()` が器を弧で飛ばし、着いたら `DeckBed.land()`。入らない札は `CardTile.refuse()`(首振りは `RefuseShake` と同じ値)と `DeckPlank.punch()` |
+| デッキ編集の枚数の跳ね / 30枚の光り / 絞り込みモーダルの膨らみ | `CardTile.punch()`・`DeckPiece.set_count()` / `DeckPlank.show_count()` が30に達した回だけ `SandGroove.flash` / `CardDeckFilter` の開始スケールを押した字の矩形に合わせる |
 | 図鑑のページめくり / ホバー傾き / 並び替えのスライド | `AlmanacPage.turn_to(card)` / `_gui_input()` 近くの tilt Tween / 左ページの一覧も「位置は Tween で滑らせる」方式 |
 | ショップ・アカウント | 購入は `CardFlightFx` で品→チップ → 残高更新 / 見本(`AccountTablePreview`)の `bump()` / 買えない品は `enabled=false` の間 `MOUSE_FILTER_IGNORE` |
 | 一覧の段差フェードイン / 削除の縮小 | `list_reveal_fx.gd` の `stagger(items, step=0.03, max_staggered=8)`(9件目以降は同時)/ 画面側が `scale` を0へ縮めてから配列から取り除く |

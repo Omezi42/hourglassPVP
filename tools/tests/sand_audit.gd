@@ -48,6 +48,28 @@ func check(tag: String, root: Control, portrait: bool) -> void:
 	checked += 1
 
 
+## 板・器の上の字が、手前の砂の尾根より下(砂の後ろ)に入っていないか。測った直後に呼ぶ。
+func check_buried(tag: String, pose: String) -> void:
+	var sand := SandLand.front_of(pose, SandLand.front_count(pose) - 1)
+	for text: Dictionary in texts():
+		if not _is_behind_sand(text["item"]):
+			continue
+		var rect: Rect2 = text["rect"]
+		for x: float in [rect.position.x, rect.get_center().x, rect.end.x]:
+			if rect.end.y > sand.crest_at(x):
+				problems.append("%s: 文字「%s」が砂に隠れる" % [tag, text["name"]])
+				break
+
+
+## 手前の砂より奥の層(`SandView`)に置いた字か。
+static func _is_behind_sand(item: Node) -> bool:
+	while item != null:
+		if item is SandView:
+			return true
+		item = item.get_parent()
+	return false
+
+
 ## 測ったばかりの文字(`{"name", "rect", "px", "item"}`)。画面ごとの追加の検査に使う。
 func texts() -> Array:
 	return _texts.values().filter(_is_seen)
@@ -74,6 +96,9 @@ func _redraw(node: Node) -> void:
 
 ## 巻物の外へ出ている行は見えないので測らない。
 func _is_seen(text: Dictionary) -> bool:
+	# 描いた後の1コマで片づいた物。
+	if not is_instance_valid(text["item"]):
+		return false
 	var node: Node = text["item"]
 	while node != null:
 		if node is ScrollContainer:

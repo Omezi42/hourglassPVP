@@ -109,6 +109,6 @@ func _shot_deck() -> void:
 	editor.anchor_right = 1.0
 	editor.anchor_bottom = 1.0
 	add_child(editor)
-	editor._on_preset_picked(DECK_PRESET_ID)
+	editor._set_deck(CardPresetDecks.deck_of(DECK_PRESET_ID))
 	await _wait(SETTLE_SECONDS)
 	await _save("05_deck.png")

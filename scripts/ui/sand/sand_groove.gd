@@ -35,6 +35,8 @@ var ratio := 1.0:
 		if ratio != value:
 			ratio = value
 			queue_redraw()
+## これ以下になると砂が赤くなる。0なら赤くしない(少ないことが危険を意味しない量)。
+var danger := DANGER_RATIO
 ## 縁に入っているひびの本数。
 var cracks := 0:
 	set(value):
@@ -96,7 +98,7 @@ func edge_global() -> Vector2:
 
 func sand_colors() -> Array:
 	var palette := SandPalette.today()
-	if ratio > DANGER_RATIO:
+	if ratio > danger:
 		return [palette.sand_hi, palette.sand_mid, palette.sand_low]
 	return [SandPalette.danger, SandPalette.health, SandPalette.health.darkened(0.2)]
 

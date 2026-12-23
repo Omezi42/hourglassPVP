@@ -17,6 +17,7 @@ static func draw(view: CardView) -> void:
 	var look := CardFaceInk.Look.new(view.card)
 	look.tint = view.tint()
 	var face := CardFaceArt.picture(view.card, view.size, view.shown_pixels(view.size.x))
+	view.face_picture = face
 	view.draw_texture_rect(face, CardFaceArt.picture_rect(rect), false, look.tint)
 	_ring(view, ci, rect, s)
 	for part: CardFaceInk.Part in look.parts():
