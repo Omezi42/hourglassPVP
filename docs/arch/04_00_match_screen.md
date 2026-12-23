@@ -189,7 +189,7 @@ v1.0(位相制)の画面・クラス・`data/hourglasses/*.tres` は削除済み
 
 - `ScreenHeader`(`scenes/screen_header.tscn`):外周余白24px・ヘッダー高88px・コンテンツ開始y=136をここで決める。タイトルの後ろに中央が濃く左右へ消える暗幕、下端に真鍮の細線
 - `PressTracker`:押下→離した位置が要素内かで確定/取消(`CardView` / `ClickArea` が共用)
-- `EmptyState`:空の一覧・待機の見せ方(印・見出し・1行)を1箇所へ
+- `EmptyState`:空の一覧の見せ方(印・見出し・1行)を1箇所へ
 - `CodedButton`:ボタン生成の集約(画面ごとに `theme_override` を並べない)
   - 真鍮の面(`filled`)のボタンは字の縁取りを外す(暗い字と暗い縁取りが重なって潰れるため)
 - `NumberPad`(`NumberPad.make(tiles, key_size, columns)`):数字の升(`CodeTiles`)へ添える数字パッド(GameDesign.md 9章)。押した数字は `CodeTiles.type()` でキーボード入力と同じ経路を通す。キーは `FOCUS_NONE`(欄のフォーカスを奪わない)

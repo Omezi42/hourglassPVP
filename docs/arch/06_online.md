@@ -280,7 +280,7 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
 
 **`RoomMatch` を持つのはこの画面**であり、選ぶ画面(`ChoiceScreen`)は入口だけを持つ
 (ランクマッチも6.6節の専用画面へ入る)。
-待機中の巡回ドット・キャンセル・失敗の文言は、6.6節の画面と同じ組み立てをこの画面が
+待機中の巡回ドット・キャンセル・失敗の文言は、6.6節の画面とは別にこの画面が
 自前で持つ。**共通化しない**のは、こちらは部屋の作成・相手待ち・参加と状態が
 3つあり、6.6節側(マッチング中の1状態しか持たない)に合わせると使わない分岐を抱えるため。
 
@@ -293,29 +293,24 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
 
 | クラス | 責務 |
 |---|---|
-| `CardRankedMatchScreen`(`scripts/ui/card_ranked_match_screen.gd`) | ランクマッチの待機。デッキ選択画面でデッキを確定した直後に開き、シーズンの確認・マッチングキューへの参加・巡回ドット・キャンセル・募集通知の印をここで完結させる |
+| `CardRankedMatchScreen`(`scripts/ui/card_ranked_match_screen.gd`) | ランクマッチの待機(`SandScreen`、姿は `wait`)。デッキを確定した直後に開き、シーズンの確認・マッチングキューへの参加・取りやめ・失敗・募集通知の印・相手が決まったところまでを持つ。段は `Step`(待っていない / 待機中 / 相手が決まった / 失敗で終わった)の1つだけで、押せるものと字は `_refresh()` がそこから出し直す |
+| `WaitingVessel`(`scripts/ui/waiting_vessel.gd`) | 砂が落ち続けて6秒ごとに返る砂時計。待機画面の日の前と、待機の帯の左端が使う。`meet(spot)` で対局の前の場面の場所へ滑る |
+| `MeetingSpot`(`scripts/ui/meeting_spot.gd`) | 相手が決まったところで自分の器が立つ場所(姿 `wait_found`・足元・高さ・砂の具合・見出し)。待機画面と `CardMatchOpening` が同じ値を見るので、画面が替わっても絵が動かない。対局の部品を起動時に読み込まないよう、`CardMatchOpening` とは別に持つ |
 
 見知らぬ人との対戦はランクマッチ1つ(GameDesign.md 11章)。**`RankedMatchmakingQueue` を持つのはこの画面**であり、
 バトルタブに残るのは「対戦する」の札が `ranked_match_deck_requested` を発行するところまで。
 `MatchmakingQueue` は待ち行列の仕組み(原子的な成立・古い待機者の掃除・募集通知)を持つ基底で、
 `RankedMatchmakingQueue` がコレクション(`ranked_queue`)を差し替えて使う。
 
-**待機の見せ方は「一覧に並べるものが無いとき」の形(`EmptyState`、GameDesign.md 9章)を
-そのまま使う。**専用の全画面を持てるようになったことで、以前バトルタブの狭い行へ
-詰め込んでいた文言・巡回ドットを、砂時計の印付きの標準形へ置き換えられる。
-`EmptyState` 自身は「押せるものを置かない」設計のため、キャンセルボタンと
-募集通知の印(`StatusBadge`)は `EmptyState` の外側に、コンテンツ領域の寸法から
-求めた固定位置として重ねる——**`EmptyState` の内部状態(ヒントの有無による
-中央寄せの結果)を、`EMBLEM_SIZE` 等の公開定数から再計算して合わせる**ことで、
-「待機中の文言の右へ丸い印を添える」(GameDesign.md 11章)という配置をここでも守る。
-
-**待機中の1行(`EmptyState` のヒント)は経過時間と待機人数**で、経過時間は `RankedWaitBanner` と同じ待機開始の時刻から、
-人数は `RankedMatchmakingQueue.count_waiting()`(自分を除く)を待機画面が見えている間だけ一定間隔で読む。
+**時計の下の1行は `RankedWaitLine.company()`**(待機人数 / 人が多い時間帯 / 空)。版の違う相手しかいないときは、そのわけに替わる。
+経過時間は `RankedWaitBanner` と同じ待機開始の時刻から、人数は `RankedMatchmakingQueue.count_waiting()`(自分を除く)を待機画面が見えている間だけ一定間隔で読む。
 ほかに待っている人がいないときは、`RankedBusyHours`(`scripts/net/ranked_busy_hours.gd`, static)が起動中に1度だけ読んだ
 `public_stats/ranked_hours`(10.21節)の時間帯を添える。読めない・`start_hour` が負なら何も添えない。
-砂が落ちる動きは `EmptyState` が巡回ドットと同じ条件で持ち、印が返る動きは待機画面だけが `EmptyState` へ指示する
-(返すのはこの画面だけの例外のため、`EmptyState` の既定にしない)。CPUボタンはヒントの直下、キャンセルはその下に置く。
-成立したら見出しを替えて1秒(帯の `FOUND_NOTICE_SECONDS` と同じ値)待ってから `matched` を発行する。
+時計の字は1秒ごとにだけ描き直す(毎コマの `queue_redraw()` はWebでGL番号を使い捨てるため)。
+
+**相手が決まったら、板を砂へ沈め、器を `MeetingSpot` へ寄せ、地形をその場で `wait_found` へ動かす**(`_show_found()`)。
+1秒(帯の `FOUND_NOTICE_SECONDS` と同じ値)待ってから `matched` を発行し、対局の画面では `CardMatchOpening` が同じ絵から始まる。
+`Main` はこのつなぎだけ、画面を横へずらさずに重ねる(`_cross_fade()`)。
 
 マッチが成立したら `matched(match_id, my_side, opponent_uid)` を発行し、`Main` は
 これを `_on_ranked_match_found()` へそのままつなぐ(`CardRoomScreen.matched` が
@@ -374,7 +369,6 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
 |---|---|
 | `MatchmakingQueue` | 待機中のCPU戦の印(キューの `cpu` フィールド)を持つ。`set_cpu_playing()` で書き換え、CPU戦中は掴まず `others_waiting(uids)` だけを出す |
 | `RankedMatchmakingQueue` | `MatchmakingQueue` の派生。コレクション(`ranked_queue`)とDiscordへの募集通知の有無だけを変える |
-| `WaitingCpuOffer`(`scripts/ui/waiting_cpu_offer.gd`) | 「待っている間CPUと対戦する」ボタン(`arm(delay)`。ランクマッチの待機画面は待機を始めたときも、CPU戦から戻ったときもすぐ出す。押すと `requested`)。自動では始めない。`hide()` で取り消す(相手が見つかった・キャンセルした)。ランクマッチの待機画面が持つ |
 | `WaitingCpuDeck`(`scripts/net/waiting_cpu_deck.gd`) | CPUに渡すデッキを `match_records` の直近の記録から1つ選ぶ。戻り値は `CardCpuDecks.pick()` と同じ `{"name", "cards"}` で、記録から選んだときは `name` を空にする(画面は「CPU」だけを出す)。使える記録が無ければ `CardCpuDecks.pick()` |
 | `WaitingCpuMatch`(`scripts/ui/waiting_cpu_match.gd`) | `Main` の子。いま待機中のCPU戦をしている画面、知らせ(`WaitingCpuPrompt`)と「続ける」を選んだ相手の記録を持つ |
 
@@ -383,6 +377,8 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
 「マッチングする」は `cpu` を偽へ戻して通常の待機へ戻すだけで、掴むのは次のポーリングの
 通常経路に任せる(掴む処理を2本持たない)。相手もCPU戦中なら、こちらが偽へ戻った時点で
 相手の `others_waiting` に現れ、相手の側に知らせが出る。
+
+**「CPUと対戦する」の板は待機画面が直に持つ**(`cpu_requested`)。キューへ入り終えるまでは押せず、押したら戻ってくるまで押せない(二度押しでCPU戦が2つ始まらないため)。
 
 **待機画面はCPU戦の間も生きたまま隠れている**(`Main._show_only()` は画面を解放しない)ため、
 キューのポーリング・生存確認はCPU戦の裏で続く。ただしCPU戦の最中は掴みに行かず知らせるだけなので、

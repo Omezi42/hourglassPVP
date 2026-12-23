@@ -40,6 +40,12 @@ func light(tint: Color) -> void:
 		pane.self_modulate = tint
 
 
+## 空と、日の前に立つ物を外して砂の面だけを残す(同じ空の上で、砂の面だけを入れ替えるとき)。
+func drop_sky() -> void:
+	middle.hide()
+	_panes[0].hide()
+
+
 func _follow() -> void:
 	var pictures := SandLand.scene().pictures()
 	while _panes.size() > pictures.size():

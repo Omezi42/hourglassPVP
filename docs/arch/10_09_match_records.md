@@ -96,8 +96,8 @@
 **ランクマッチの待機は `RankedWaitFunnel`(`scripts/ui/ranked_wait_funnel.gd`, RefCounted)が追う。**
 `CardRankedMatchScreen` が1つ持ち、キューへ参加した時点で `begin()` を呼ぶ。`ranked_wait` をまだ通っていない
 (=その端末の最初の待機)ときだけ追い始め、`RANKED_WAIT_SECONDS` の各秒数にタイマーで `ranked_wait_N` を立てる。
-成立(`ranked_matched`)・キャンセル(`ranked_cancel`)・通信失敗で `end()` し、以後のタイマーは番号で無効にする
-(`WaitingCpuOffer` の予約の取り消しと同じ流儀)。CPU戦のボタンは切り替えを覚えるだけで追跡は続け、
+成立(`ranked_matched`)・キャンセル(`ranked_cancel`)・通信失敗で `end()` し、以後のタイマーは番号で無効にする。
+CPU戦のボタンは切り替えを覚えるだけで追跡は続け、
 **`end()` で1つだけ数える**(成立なら `ranked_matched` と秒数の帯、成立せずCPU戦へ切り替えていたら `ranked_cpu`、それ以外のキャンセルは `ranked_cancel`)。
 
 **配信先ごとの人数は `portals` の下に `{"itch": {"d20260926": {"launch": 1, ...}}}` の形で、`days` と同じ書き込みで

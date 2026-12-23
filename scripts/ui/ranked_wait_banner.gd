@@ -1,24 +1,39 @@
 class_name RankedWaitBanner
 extends Control
-## ランクマッチを待機したまま他の画面にいる間、下端中央へ出す帯(GameDesign.md 11章)。
+## ランクマッチを待機したまま他の画面にいる間、下端中央へ出す板(GameDesign.md 11章)。小さな砂時計の砂が落ち続ける。
 ## どの画面で出すかは `Main` が決め、ここは中身と短い知らせだけを持つ。
 
 signal open_pressed
 signal cancel_pressed
 
-const BANNER_SIZE := Vector2(620, 64)
-const PORTRAIT_BANNER_SIZE := Vector2(680, 88)
-const BOTTOM_MARGIN := 16.0
-const PADDING := 10.0
-const BUTTON_GAP := 8.0
-const OPEN_BUTTON_WIDTH := 150.0
-const CANCEL_BUTTON_WIDTH := 100.0
-const PORTRAIT_OPEN_BUTTON_WIDTH := 190.0
-const PORTRAIT_CANCEL_BUTTON_WIDTH := 120.0
-const FONT_SIZE := 20
-const PORTRAIT_FONT_SIZE := 26
-const WAITING_TEXT := "ランクマッチ待機中  %s"
-const FOUND_TEXT := "相手が見つかりました"
+const SIZE := Vector2(548.0, 58.0)
+const PORTRAIT_SIZE := Vector2(680.0, 86.0)
+const BOTTOM := 14.0
+const PX := 19
+const PORTRAIT_PX := 25
+## 器の足元・文の左端・「待機画面へ」と「やめる」の右端(板の左上から)。
+const VESSEL_X := 32.0
+const TEXT_X := 58.0
+const OPEN_RIGHT := 440.0
+const CANCEL_RIGHT := 526.0
+const VESSEL_TALL := 46.0
+const PORTRAIT_VESSEL_X := 44.0
+const PORTRAIT_TEXT_X := 78.0
+const PORTRAIT_OPEN_RIGHT := 538.0
+const PORTRAIT_CANCEL_RIGHT := 654.0
+const PORTRAIT_VESSEL_TALL := 66.0
+const PORTRAIT_REACH := Vector2(12.0, 26.0)
+const VESSEL_BOTTOM := 6.0
+const CORNER := 4.0
+const SHADOW := Vector2(3.0, 5.0)
+const SHADOW_ALPHA := 0.4
+const EDGE := 1.5
+const EDGE_ALPHA := 0.75
+const WAITING := "ランクマッチ待機中"
+const CLOCK_GAP := 14.0
+const FOUND := "相手が見つかりました"
+const OPEN := "待機画面へ"
+const CANCEL := "やめる"
 const FLASH_SECONDS := 2.0
 ## 他の画面にいる間に相手が見つかったとき、帯で知らせてから対局へ移るまでの間。待機画面の「とどまる」もこの値。
 const FOUND_NOTICE_SECONDS := 1.0
@@ -27,15 +42,26 @@ const MSEC_PER_SECOND := 1000
 
 var _started_msec := 0
 ## 知らせを出している間は経過時間で上書きしない。
+var _note := ""
 var _note_until_msec := 0
-## 知らせを消したあと帯ごと隠す(待機が終わった)。
+var _found := false
+## 知らせを消したあと板ごと隠す(待機が終わった)。
 var _hide_after_note := false
-var _label: Label
-var _label_fade: Tween
-var _open_button: Button
-var _cancel_button: Button
-var _row: HBoxContainer
+var _shown_clock := ""
+var _board := PaintedShape.new(_paint_board)
+var _words := PaintedShape.new(_paint_words)
+var _vessel := WaitingVessel.new()
+var _open := SandWord.make(OPEN, SandWord.On.NIGHT)
+var _cancel := SandWord.make(CANCEL, SandWord.On.NIGHT)
+var _fade: Tween
 var _portrait := false
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	visible = false
+	for part: CanvasItem in [_board, _vessel, _words, _open, _cancel]:
+		add_child(part)
 
 
 func _ready() -> void:
@@ -43,64 +69,46 @@ func _ready() -> void:
 	anchor_right = 0.5
 	anchor_top = 1.0
 	anchor_bottom = 1.0
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(BarPanel.new())
-	_row = HBoxContainer.new()
-	_row.add_theme_constant_override("separation", int(BUTTON_GAP))
-	add_child(_row)
-	_label = Label.new()
-	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_label.add_theme_color_override("font_color", UiPalette.IVORY)
-	_row.add_child(_label)
-	_open_button = CodedButton.make("待機画面へ", Vector2.ZERO)
-	_open_button.pressed.connect(func() -> void: open_pressed.emit())
-	_row.add_child(_open_button)
-	_cancel_button = CodedButton.make("やめる", Vector2.ZERO)
-	_cancel_button.pressed.connect(func() -> void: cancel_pressed.emit())
-	_row.add_child(_cancel_button)
+	_open.pressed.connect(open_pressed.emit)
+	_cancel.pressed.connect(cancel_pressed.emit)
 	apply_orientation(_portrait)
-	visible = false
 	set_process(false)
 
 
 func apply_orientation(portrait: bool) -> void:
 	_portrait = portrait
-	if _row == null:
+	if not is_node_ready() and not is_inside_tree():
 		return
-	var banner_size := PORTRAIT_BANNER_SIZE if portrait else BANNER_SIZE
-	offset_left = -banner_size.x * 0.5
-	offset_right = banner_size.x * 0.5
-	offset_bottom = -BOTTOM_MARGIN
-	offset_top = offset_bottom - banner_size.y
-	var panel: Control = get_child(0)
-	panel.size = banner_size
-	_row.position = Vector2(PADDING * 2.0, PADDING)
-	_row.size = banner_size - Vector2(PADDING * 3.0, PADDING * 2.0)
-	var font_size := PORTRAIT_FONT_SIZE if portrait else FONT_SIZE
-	_label.add_theme_font_size_override("font_size", font_size)
-	var button_height := banner_size.y - PADDING * 2.0
-	_open_button.custom_minimum_size = Vector2(
-		PORTRAIT_OPEN_BUTTON_WIDTH if portrait else OPEN_BUTTON_WIDTH, button_height
+	var area := PORTRAIT_SIZE if portrait else SIZE
+	offset_left = -area.x * 0.5
+	offset_right = area.x * 0.5
+	offset_bottom = -BOTTOM
+	offset_top = offset_bottom - area.y
+	var px := PORTRAIT_PX if portrait else PX
+	var line := area.y * 0.5 + px * SandWord.BASELINE
+	var right := HORIZONTAL_ALIGNMENT_RIGHT
+	var reach := PORTRAIT_REACH if portrait else SandWord.REACH
+	_open.place(Vector2(PORTRAIT_OPEN_RIGHT if portrait else OPEN_RIGHT, line), px, right, reach)
+	_cancel.place(
+		Vector2(PORTRAIT_CANCEL_RIGHT if portrait else CANCEL_RIGHT, line), px, right, reach
 	)
-	_cancel_button.custom_minimum_size = Vector2(
-		PORTRAIT_CANCEL_BUTTON_WIDTH if portrait else CANCEL_BUTTON_WIDTH, button_height
-	)
-	for button in [_open_button, _cancel_button]:
-		(button as Button).add_theme_font_size_override("font_size", font_size)
+	var foot := Vector2(PORTRAIT_VESSEL_X if portrait else VESSEL_X, area.y - VESSEL_BOTTOM)
+	_vessel.stand(foot, PORTRAIT_VESSEL_TALL if portrait else VESSEL_TALL)
+	_board.repaint()
+	_words.repaint()
 
 
 ## 待機を始めた時刻(`Time.get_ticks_msec()`)から経過時間を数える。
 func begin(started_msec: int) -> void:
 	_started_msec = started_msec
-	_note_until_msec = 0
+	_note = ""
+	_found = false
 	_hide_after_note = false
-	_set_buttons_visible(true)
-	_apply_label_style(false)
-	_refresh_elapsed()
+	_set_running(true)
+	_board.repaint()
 
 
-## 帯を出す・隠す。知らせを出している間は隠さない(失敗の文言を読ませるため)。
+## 板を出す・隠す。知らせを出している間は隠さない(失敗の文言を読ませるため)。
 func set_shown(shown: bool) -> void:
 	if not shown and _hide_after_note and _note_active():
 		return
@@ -109,15 +117,20 @@ func set_shown(shown: bool) -> void:
 
 
 func flash(text: String) -> void:
-	_apply_label_style(false)
 	_show_note(text, FLASH_SECONDS)
 
 
-## 相手が見つかった知らせ。ボタンが消えて空いた帯の中央へ、琥珀の文字で出す。
+## 相手が見つかった知らせ。入口が消えて空いた板の中央へ、砂色の文字で出す。
 func show_found() -> void:
-	_set_buttons_visible(false)
-	_show_note(FOUND_TEXT, FLASH_SECONDS)
-	_apply_label_style(true)
+	_found = true
+	_set_running(false)
+	_show_note(FOUND, FLASH_SECONDS)
+	SoundBank.play(SoundBank.Sfx.MATCH_START)
+	if _fade != null:
+		_fade.kill()
+	_words.modulate.a = 0.0
+	_fade = create_tween()
+	_fade.tween_property(_words, "modulate:a", 1.0, UiPalette.DUR_SHOW)
 
 
 ## 待機が終わった。いま出ていれば文言を少し見せてから消える。
@@ -125,39 +138,32 @@ func show_ended(text: String) -> void:
 	if not visible or text.is_empty():
 		set_shown(false)
 		return
-	_set_buttons_visible(false)
 	_hide_after_note = true
-	_apply_label_style(false)
+	_set_running(false)
 	_show_note(text, ENDED_SECONDS)
 
 
-## 文言の揃えと色を1か所で決める。見つかった知らせだけ中央・琥珀で、0.24秒かけて現れる。
-func _apply_label_style(found: bool) -> void:
-	if _label_fade != null:
-		_label_fade.kill()
-	_label.horizontal_alignment = (
-		HORIZONTAL_ALIGNMENT_CENTER if found else HORIZONTAL_ALIGNMENT_LEFT
-	)
-	_label.add_theme_color_override("font_color", UiPalette.SAND_HI if found else UiPalette.IVORY)
-	_label.modulate.a = 1.0
-	if found:
-		_label.modulate.a = 0.0
-		_label_fade = create_tween()
-		_label_fade.tween_property(_label, "modulate:a", 1.0, UiPalette.DUR_SHOW)
-
-
 func _show_note(text: String, seconds: float) -> void:
-	_label.text = text
+	_note = text
 	_note_until_msec = Time.get_ticks_msec() + int(seconds * MSEC_PER_SECOND)
+	_open.visible = _running() and _note.is_empty()
+	_cancel.visible = _open.visible
+	_words.repaint()
 
 
 func _note_active() -> bool:
-	return Time.get_ticks_msec() < _note_until_msec
+	return not _note.is_empty() and Time.get_ticks_msec() < _note_until_msec
 
 
-func _set_buttons_visible(shown: bool) -> void:
-	_open_button.visible = shown
-	_cancel_button.visible = shown
+func _running() -> bool:
+	return not _found and not _hide_after_note
+
+
+func _set_running(on: bool) -> void:
+	_vessel.visible = not _found
+	_vessel.run(on)
+	_open.visible = on
+	_cancel.visible = on
 
 
 func _process(_delta: float) -> void:
@@ -167,11 +173,46 @@ func _process(_delta: float) -> void:
 		_hide_after_note = false
 		set_shown(false)
 		return
-	if _open_button.visible:
-		_refresh_elapsed()
+	if not _note.is_empty() and _running():
+		_note = ""
+		_set_running(true)
+	var clock := _clock()
+	if _running() and clock != _shown_clock:
+		_words.repaint()
 
 
-func _refresh_elapsed() -> void:
-	var text := WAITING_TEXT % RankedWaitLine.clock(RankedWaitLine.elapsed_seconds(_started_msec))
-	if _label.text != text:
-		_label.text = text
+func _clock() -> String:
+	return RankedWaitLine.clock(RankedWaitLine.elapsed_seconds(_started_msec))
+
+
+func _paint_board(shape: PaintedShape) -> void:
+	var palette := SandPalette.today()
+	var ci := shape.get_canvas_item()
+	var face := Rect2(Vector2.ZERO, PORTRAIT_SIZE if _portrait else SIZE)
+	var cast := Rect2(face.position + SHADOW, face.size)
+	UiKit.fill(ci, UiKit.rr(cast, CORNER), Color(palette.plate_low, SHADOW_ALPHA))
+	UiKit.vgrad(
+		ci, UiKit.rr(face, CORNER), [[0.0, palette.plate_top], [1.0, palette.plate_low]], true
+	)
+	shape.draw_rect(
+		Rect2(face.position, Vector2(face.size.x, EDGE)), Color(palette.accent, EDGE_ALPHA)
+	)
+
+
+func _paint_words(shape: PaintedShape) -> void:
+	var palette := SandPalette.today()
+	var area := PORTRAIT_SIZE if _portrait else SIZE
+	var px := PORTRAIT_PX if _portrait else PX
+	var line := area.y * 0.5 + px * SandWord.BASELINE
+	var at := Vector2(PORTRAIT_TEXT_X if _portrait else TEXT_X, line)
+	if not _note.is_empty():
+		var room := area.x - at.x - px
+		if _found:
+			at.x = area.x * 0.5
+			SandText.line(shape, _note, at, px, palette.accent, HORIZONTAL_ALIGNMENT_CENTER)
+		else:
+			SandText.line(shape, _note, at, px, palette.text, HORIZONTAL_ALIGNMENT_LEFT, room)
+		return
+	at.x += SandText.line(shape, WAITING, at, px, palette.text) + CLOCK_GAP
+	_shown_clock = _clock()
+	SandText.line(shape, _shown_clock, at, px, palette.accent)

@@ -214,8 +214,6 @@ func _ready() -> void:
 	]
 	# コードで組む画面の多くは、初めて触れたときに作る(下の各プロパティ。Architecture.md 4.0.6節)。
 	card_ranked_match_screen = CardRankedMatchScreen.new()
-	card_ranked_match_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
-	card_ranked_match_screen.visible = false
 	add_child(card_ranked_match_screen)
 	card_ranked_match_screen.back_pressed.connect(_show_hub_back)
 	card_ranked_match_screen.matched.connect(_on_ranked_match_found)
@@ -915,7 +913,9 @@ func _cross_fade(screen: Control, previous: Control, going_back: bool) -> void:
 	_fade_tween.tween_property(screen, "modulate:a", 1.0, SCREEN_FADE_DURATION)
 	if previous != null:
 		_fade_tween.tween_property(previous, "modulate:a", 0.0, SCREEN_FADE_DURATION)
-	ScreenTransitionFx.apply(_fade_tween, screen, previous, going_back, SCREEN_FADE_DURATION)
+	# 待機画面から対局の前の場面へは、同じ絵のまま替わるので横へ動かさない(GameDesign.md 11章)。
+	if screen != card_match_screen or SandLand.here() != MeetingSpot.POSE:
+		ScreenTransitionFx.apply(_fade_tween, screen, previous, going_back, SCREEN_FADE_DURATION)
 
 
 ## 画面はすべて木に残したまま出し入れするため、隠した画面は丸ごと止める。止めないと見えない画面の

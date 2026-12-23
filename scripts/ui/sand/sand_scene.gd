@@ -147,6 +147,11 @@ func travel(pose: SandPose, palette: SandPalette, area: Vector2, way: int, secon
 	_travel.finished.connect(_go_on)
 
 
+## 頼まれた絵をすべて描き終えた。
+func painted() -> bool:
+	return _waiting.is_empty()
+
+
 func traveling() -> bool:
 	return _travel != null and _travel.is_running()
 

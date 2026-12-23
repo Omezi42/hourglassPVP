@@ -103,13 +103,15 @@ done
 wait
 for part in $PARTS; do report "tests_$part" "tests passed"; done
 
-# 誘導対局の通し / 対局の操作(引く・押す・取り消す)の横と縦 / 初回起動の直行 / 起動シーン / 関門・デッキ・窓・図鑑・ショップの合格基準 / 起動スモーク。
+# 誘導対局の通し / 対局の操作(引く・押す・取り消す)の横と縦 / 初回起動の直行 / 起動シーン / 待機・関門・デッキ・窓・図鑑・ショップの合格基準 / 起動スモーク。
 echo "== screens"
 run_apart flow --script $TESTS/tutorial_flow_smoke.gd &
 # 監査は、待つ時間を実時間で測る。CPUのスレッドより多くを同時に走らせると遅れて落ちるので、2組に分ける。
 (
   run_apart gesture_landscape --script $TESTS/match_gesture_smoke.gd -- landscape &
   run_apart gesture_portrait --script $TESTS/match_gesture_smoke.gd -- portrait &
+  run_apart wait_landscape --script $TESTS/wait_ui_audit.gd -- landscape &
+  run_apart wait_portrait --script $TESTS/wait_ui_audit.gd -- portrait &
   run_apart first --script $TESTS/first_launch_smoke.gd &
   run_apart boot --script $TESTS/boot_smoke.gd &
   run_apart smoke --quit-after 60 &
@@ -127,6 +129,8 @@ wait
 report flow "tutorial flow passed"
 report gesture_landscape "match gesture passed"
 report gesture_portrait "match gesture passed"
+report wait_landscape "wait ui audit passed"
+report wait_portrait "wait ui audit passed"
 report first "first launch passed"
 report boot "boot smoke passed"
 report solo_ui "solo ui audit passed"
