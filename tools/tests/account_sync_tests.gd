@@ -82,26 +82,23 @@ func _test_unsent_decks_win(assert_true: Callable) -> void:
 func _test_solo_pull_and_push(assert_true: Callable) -> void:
 	SoloProgress.reset_for_test()
 	var client = _make_client()
-	var remote := {"run": null, "best_wins": 7, "clears": 2, "milestones": [], "unlocked_depth": 3}
+	var remote := {"gates": {"race": 2}, "milestones": [], "best_wins": 5}
 	await AccountSyncService.sync_after_sign_in(client, UID, {"solo_progress": remote})
 	assert_true.call(
-		SoloProgress.best_wins(UID) == 7 and SoloProgress.unlocked_depth(UID) == 3,
-		"the account's expedition record should replace the local one"
+		SoloProgress.level_of(UID, "race") == 2, "the account's gates should reach this device"
 	)
-	SoloProgress.set_last_depth(UID, 2)
-	assert_true.call(
-		bool(SoloProgress.sync_snapshot(UID)["dirty"]),
-		"a change that could not be sent (no NetSession client) should stay marked as unsent"
-	)
+	var swarm := SoloGateLibrary.find_by_id("swarm")
+	var challenge := SoloChallenge.at_gate(swarm, SoloChallenge.Level.BEGINNER, [])
+	SoloProgress.record_win(UID, challenge, 7, 12)
 	await AccountSyncService.sync_after_sign_in(client, UID, {"solo_progress": remote})
 	var fields: Dictionary = client.store[AccountService.path(UID)]["fields"]
 	var pushed: Dictionary = fields["solo_progress"]
 	assert_true.call(
-		int(pushed.get("last_depth", -1)) == 2 and not pushed.has(SoloProgress.SYNC_DIRTY),
-		"the unsent change should win on the next sign-in, without the bookkeeping fields"
+		pushed["gates"] == {"race": 2, "swarm": 1},
+		"a win that could not be sent should be sent on the next sign-in: %s" % [pushed["gates"]]
 	)
 	assert_true.call(
-		not bool(SoloProgress.sync_snapshot(UID)["dirty"]), "once sent, the mark should clear"
+		int(pushed["best_wins"]) == 5, "fields an older version reads should not be dropped"
 	)
 	client.queue_free()
 

@@ -6,15 +6,15 @@ signal rematch_pressed
 signal matchmaking_pressed
 signal home_pressed
 signal log_pressed
-## 誘導対局の結果の「遠征へ」(GameDesign.md 18章)。
-signal expedition_pressed
+## 誘導対局の結果の「最初の関門へ」(GameDesign.md 18章)。
+signal gate_pressed
 ## 初めてのCPU戦の敗北で出す「ルール」への導線(GameDesign.md 9章)。
 signal rules_pressed
 
 ## 板に置く、次にいちばん押されるもの。
-enum Next { HOME, REMATCH, MATCHMAKING, EXPEDITION }
+enum Next { HOME, REMATCH, MATCHMAKING, GATE }
 
-const EXPEDITION_LABEL := "遠征へ"
+const GATE_LABEL := "最初の関門へ"
 const REMATCH_LABEL := "もう一度"
 const HOME_LABEL := "ホームへ"
 ## 初めてのCPU戦の敗北で、内訳の下へ1行だけ出す導線。最適手や勝ち筋は書かない。
@@ -51,7 +51,7 @@ func show_for(outcome: Outcome) -> void:
 		sheet.gold = outcome.reward.gold
 		sheet.gold_note = outcome.reward.note
 		sheet.notes = outcome.reward.lines
-	if outcome.rules_hint and outcome.next != Next.EXPEDITION:
+	if outcome.rules_hint and outcome.next != Next.GATE:
 		sheet.link = RULES_LINK_TEXT
 		sheet.link_press = rules_pressed.emit
 	_choose_actions(sheet, outcome.next)
@@ -71,8 +71,8 @@ func _choose_actions(sheet: Sheet, next: Next) -> void:
 	var home := action(HOME_LABEL, home_pressed.emit)
 	var log_action := action("ログ", log_pressed.emit)
 	match next:
-		Next.EXPEDITION:
-			sheet.main = action(EXPEDITION_LABEL, expedition_pressed.emit)
+		Next.GATE:
+			sheet.main = action(GATE_LABEL, gate_pressed.emit)
 		Next.REMATCH:
 			sheet.main = action(REMATCH_LABEL, rematch_pressed.emit, "同じデッキでもう1局")
 			sheet.small = [log_action, home]

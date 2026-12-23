@@ -23,6 +23,15 @@ enum Tone {
 @export var crest: Array[Vector2] = []
 
 
+## 尾根の `x` の所の高さ(稜線に物を立てるため)。
+func crest_at(x: float) -> float:
+	for i in crest.size() - 1:
+		if x <= crest[i + 1].x:
+			var along := (x - crest[i].x) / (crest[i + 1].x - crest[i].x)
+			return lerpf(crest[i].y, crest[i + 1].y, smoothstep(0.0, 1.0, along))
+	return top if crest.is_empty() else crest.back().y
+
+
 func colors(palette: SandPalette) -> PackedColorArray:
 	match tone:
 		Tone.WARM:

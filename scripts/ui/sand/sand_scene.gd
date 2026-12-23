@@ -19,6 +19,8 @@ const RISE := 44.0
 const MAX_SHARPNESS := 1.5
 ## `light()` で空を指す番号。
 const SKY := -1
+## 面の数が違う姿へ動くとき、足りない面をいちばん手前の砂の下へ沈めておく深さ。
+const SUNK := 24.0
 const DRIFTS := 12
 const CRESTS := 12
 ## 前の姿を渡す uniform(次の姿の名前 → 前の姿の名前)。残りの値は、色も含めてそのまま間を取る。
@@ -41,6 +43,9 @@ var _palette: SandPalette
 var _layers: Array[Layer] = []
 var _waiting: Array[Layer] = []
 var _travel: Tween
+## 着く先の値(奥から順)と、着いたら外す奥の面の数。
+var _ahead: Array[Dictionary] = []
+var _leaving := 0
 ## 着いてから続けて動く先。
 var _then := Callable()
 
@@ -105,12 +110,7 @@ func show_pose(pose: SandPose, palette: SandPalette, area: Vector2) -> void:
 ## 今の姿から次の姿へ動く(GameDesign.md 9章「画面の移り変わり」)。`way` は 1 で進む(砂丘が左へ)、
 ## -1 で戻る(右へ)、0 でその場のまま形と色だけが変わる。
 func travel(pose: SandPose, palette: SandPalette, area: Vector2, way: int, seconds: float) -> void:
-	if (
-		not is_inside_tree()
-		or _pose == null
-		or size != area
-		or _pose.fronts.size() != pose.fronts.size()
-	):
+	if not is_inside_tree() or _pose == null or size != area:
 		show_pose(pose, palette, area)
 		return
 	if traveling():
@@ -121,24 +121,29 @@ func travel(pose: SandPose, palette: SandPalette, area: Vector2, way: int, secon
 	var before: Array[Dictionary] = []
 	for layer in _layers:
 		before.append(layer.values)
-	_adopt(pose, palette, area)
-	var sharpness := _sharpness()
-	for i in _pose.fronts.size():
-		var layer := _layers[i + 1]
-		var top := minf(layer.position.y, _front_area(_pose.fronts[i]).position.y)
-		var bottom := maxf(layer.position.y + layer.size.y, _front_area(_pose.fronts[i]).end.y)
-		layer.cover(Rect2(layer.position.x, top, layer.size.x, bottom - top), sharpness)
-	var after: Array[Dictionary] = [_sky_values()]
-	for front in _pose.fronts:
-		after.append(_front_values(front))
+	var old := _pose
+	var gap := pose.fronts.size() - old.fronts.size()
+	# 面の数が違うときは手前から揃え、足りない奥の面は、いちばん手前の砂の下に沈んだ形にする。
+	for i in maxi(gap, 0):
+		before.insert(i + 1, _sunk(pose.fronts[i], old))
+		_add_front(i + 1)
+	_pose = pose
+	_palette = palette
+	_ahead = [_sky_values()]
+	for front in pose.fronts:
+		_ahead.append(_front_values(front))
+	_leaving = maxi(-gap, 0)
+	for i in _leaving:
+		_ahead.insert(i + 1, _sunk(old.fronts[i], pose))
+	_cover_both(old, pose)
 	_waiting.clear()
 	reshaped.emit()
 	_wake()
 	# 絵の大きさが変わると中身が消えるので、動き出すコマのうちに描いておく(Tweenは次のコマから)。
-	_pass_between(0.0, before, after, way)
+	_pass_between(0.0, before, way)
 	_travel = create_tween()
 	_travel.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	_travel.tween_method(_pass_between.bind(before, after, way), 0.0, 1.0, seconds)
+	_travel.tween_method(_pass_between.bind(before, way), 0.0, 1.0, seconds)
 	_travel.finished.connect(_go_on)
 
 
@@ -146,7 +151,41 @@ func traveling() -> bool:
 	return _travel != null and _travel.is_running()
 
 
+## 動いているあいだに見える高さを、前と次の両方の姿で覆う。
+func _cover_both(old: SandPose, new: SandPose) -> void:
+	var sharpness := _sharpness()
+	var count := _layers.size() - 1
+	for i in count:
+		var area := Rect2()
+		for pose: SandPose in [old, new]:
+			var at := i - count + pose.fronts.size()
+			if at < 0:
+				continue
+			var mine := _front_area(pose.fronts[at])
+			area = mine if area.size == Vector2.ZERO else area.merge(mine)
+		if old.fronts.size() != new.fronts.size():
+			area.end.y = size.y + MARGIN
+		_layers[i + 1].cover(area, sharpness)
+
+
+## `front` を、`pose` のいちばん手前の砂の下へ沈めた形の値。
+func _sunk(front: SandFront, pose: SandPose) -> Dictionary:
+	var near: SandFront = pose.fronts.back()
+	var highest := front.top
+	for point in front.crest:
+		highest = minf(highest, point.y)
+	var drop := near.top + SUNK * pose.pattern_scale - highest
+	var values := _front_values(front)
+	var crest: PackedVector2Array = values["crest"]
+	for i in front.crest.size():
+		crest[i].y += drop
+	values["crest"] = crest
+	values["front_y"] = front.top + drop
+	return values
+
+
 func _go_on() -> void:
+	_drop_leaving()
 	var next := _then
 	_then = Callable()
 	if next.is_valid():
@@ -158,23 +197,38 @@ func _stop_travel() -> void:
 	if _travel != null and _travel.is_valid():
 		_travel.kill()
 	_travel = null
+	_drop_leaving()
 	for layer in _layers:
 		layer.paint.set_shader_parameter("away", 0.0)
 
 
-func _pass_between(
-	gone: float, before: Array[Dictionary], after: Array[Dictionary], way: int
-) -> void:
+## 沈みきった奥の面を外す。
+func _drop_leaving() -> void:
+	if _leaving == 0:
+		return
+	for i in _leaving:
+		_layers.pop_at(1).queue_free()
+	_leaving = 0
+	reshaped.emit()
+
+
+func _add_front(at: int) -> void:
+	var layer := Layer.new(FRONT_SHADER)
+	_layers.insert(at, layer)
+	add_child(layer)
+
+
+func _pass_between(gone: float, before: Array[Dictionary], way: int) -> void:
 	for i in _layers.size():
 		var layer := _layers[i]
 		var renamed: Dictionary = SKY_FROM if i == 0 else FRONT_FROM
 		var values := {}
-		for key: String in after[i]:
+		for key: String in _ahead[i]:
 			if renamed.has(key):
-				values[key] = after[i][key]
+				values[key] = _ahead[i][key]
 				layer.paint.set_shader_parameter(renamed[key], before[i][key])
 			else:
-				values[key] = lerp(before[i][key], after[i][key], gone)
+				values[key] = lerp(before[i][key], _ahead[i][key], gone)
 		layer.assign(values)
 		layer.paint.set_shader_parameter("away", 1.0 - gone)
 		layer.paint.set_shader_parameter("way", float(way))
@@ -199,9 +253,13 @@ func light(front: int, tint: Color) -> void:
 		_layers[front + 1].self_modulate = tint
 
 
-## 日を動かす(昇る・沈む)。動かしているあいだだけ、空を毎コマ描き直す。
+## 日を動かす(昇る・沈む・横へ移る)。動かしているあいだだけ、空を毎コマ描き直す。
 func move_disc(at: Vector2, glow: float) -> void:
+	if traveling():
+		_ahead[0]["disc_at"] = at
+		return
 	var sky := _layers[0]
+	sky.values["disc_at"] = at
 	sky.paint.set_shader_parameter("disc_at", at)
 	sky.paint.set_shader_parameter("sky_low", _palette.sky_low.lerp(_palette.haze, glow))
 	if sky not in _waiting:

@@ -1,9 +1,9 @@
 class_name HomeSolo
 extends SandTap
-## 空に書いた「ソロモード」(GameDesign.md 9章)。遠征の道の星図と、遠征・リーサルパズルの状態。全体が1つのボタン。
+## 空に書いた「ソロモード」(GameDesign.md 9章)。越えた関門の粒と、関門・リーサルパズルの状態。全体が1つのボタン。
 
 const TITLE := "ソロモード"
-const EXPEDITION := "遠征"
+const GATES := "関門"
 const PUZZLE := "リーサルパズル"
 const BASELINE := 0.36
 const TITLE_SHIFT := 0.10
@@ -12,7 +12,8 @@ const CHEVRON_GAP := 16.0
 const CHEVRON := 0.24
 const CHEVRON_SLIDE := 5.0
 const PRESS_SINK := 2.0
-const PORTRAIT_STARS := 1.15
+const LIGHT := 4.0
+const PORTRAIT_LIGHT := 4.6
 ## 状態の行を、見出しの中心からの高さで置く。
 const STATUS_TOP := 176.0
 const LINE_DROP := 27.0
@@ -58,22 +59,21 @@ func _draw() -> void:
 	var end := at.x + SandText.title(self, TITLE, at, head, palette.text, TITLE_TRACKING)
 	var tip := Vector2(end + CHEVRON_GAP + _hover * CHEVRON_SLIDE, top)
 	SandText.chevron(self, tip, head * CHEVRON, palette.soft.lerp(palette.text, _hover))
-	var stars := _layout.star_area
-	stars.position.y += top
-	RouteStars.draw(self, stars, _status.run, PORTRAIT_STARS if _layout.portrait else 1.0, palette)
+	var lights := _layout.light_area
+	lights.position.y += top
+	var radius := PORTRAIT_LIGHT if _layout.portrait else LIGHT
+	GateLights.draw_all(self, lights, SoloGateLibrary.all_gates().size(), radius, _status.uid)
 	if _layout.portrait:
 		_draw_stacked(top + PORTRAIT_STATUS_TOP, palette)
 	else:
 		_draw_columns(top + STATUS_TOP, palette)
 
 
-## 横: 遠征とリーサルパズルを左右に並べる。
+## 横: 関門とリーサルパズルを左右に並べる。
 func _draw_columns(y: float, palette: SandPalette) -> void:
 	var half := size.x * 0.5
 	var note := palette.accent if _status.puzzle_waiting() else palette.soft
-	_draw_column(
-		0.0, y, EXPEDITION, _status.expedition_line(), _status.expedition_note(), palette.soft
-	)
+	_draw_column(0.0, y, GATES, _status.gate_line(), _status.gate_note(), palette.soft)
 	_draw_column(half, y, PUZZLE, SoloStatus.PUZZLE, _status.puzzle_note(), note)
 
 
@@ -99,11 +99,9 @@ func _draw_stacked(y: float, palette: SandPalette) -> void:
 	var body := _layout.body_font
 	var small := _layout.note_font
 	var left := HORIZONTAL_ALIGNMENT_LEFT
-	var line := _status.expedition_line()
-	var used := SandText.line(self, line, Vector2(0.0, y), body, palette.text, left, size.x)
-	if _status.run != null:
-		var at := Vector2(used + PORTRAIT_NOTE_GAP, y)
-		SandText.line(self, _status.expedition_note(), at, small, palette.soft, left, size.x - at.x)
+	var used := SandText.line(self, _status.gate_line(), Vector2(0.0, y), body, palette.text)
+	var at := Vector2(used + PORTRAIT_NOTE_GAP, y)
+	SandText.line(self, _status.gate_note(true), at, small, palette.soft, left, size.x - at.x)
 	SandText.line(self, PUZZLE, Vector2(0.0, y + PORTRAIT_PUZZLE_DROP), body, palette.text)
 	var note := _status.puzzle_note()
 	if note.is_empty():

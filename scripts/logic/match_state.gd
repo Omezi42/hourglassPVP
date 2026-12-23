@@ -105,7 +105,7 @@ const MAX_TURNS := 200
 const TURN_FORFEIT_LIMIT := 3
 
 var hp: Dictionary = {}
-## 最大HP(回復の上限・HPの反転の基準)。既定は INITIAL_HP で、CPU戦の設定と遠征だけが変える。
+## 最大HP(回復の上限・HPの反転の基準)。既定は INITIAL_HP で、CPU戦の設定とソロモードだけが変える。
 ## 教材の盤面のように `start_match()` を通らない局面もあるため、読む側は `get(side, INITIAL_HP)` で読む。
 var hp_max: Dictionary = {}
 var mana: Dictionary = {}

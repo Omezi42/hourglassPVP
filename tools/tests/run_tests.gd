@@ -49,7 +49,7 @@ const UiPaintTests = preload("res://tools/tests/ui_paint_tests.gd")
 const CpuDifficultyTests = preload("res://tools/tests/cpu_difficulty_tests.gd")
 const CpuSpellSearchTests = preload("res://tools/tests/cpu_spell_search_tests.gd")
 const SoloModeTests = preload("res://tools/tests/solo_mode_tests.gd")
-const SoloStrategyTests = preload("res://tools/tests/solo_strategy_tests.gd")
+const WeeklyBossTests = preload("res://tools/tests/weekly_boss_tests.gd")
 const RankTests = preload("res://tools/tests/rank_tests.gd")
 const PvpDisplayTests = preload("res://tools/tests/pvp_display_tests.gd")
 const MatchStatsSyncTests = preload("res://tools/tests/match_stats_sync_tests.gd")
@@ -172,7 +172,7 @@ func _run_screens() -> void:
 	CpuDifficultyTests.new().run(_assert_true)
 	CpuSpellSearchTests.new().run(_assert_true)
 	SoloModeTests.new().run(_assert_true)
-	SoloStrategyTests.new().run(_assert_true)
+	WeeklyBossTests.new().run(_assert_true)
 
 
 func _run_online() -> void:

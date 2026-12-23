@@ -3,7 +3,7 @@ extends Control
 ## 結果の場面(GameDesign.md 9章「結果とログ」/ Architecture.md 10.24節)。
 ## 空に日、その前に器、砂から上がる板、手前の砂に受け取ったもの。画面いっぱいの1つの場面で、下の盤面は見せない。
 ##
-## 対局の結果(`CardMatchResult`)と、パズル・遠征の結果(`CardChallengeResult`)が中身(`Sheet`)だけを替えて使う。
+## 対局の結果(`CardMatchResult`)と、パズル・ソロモードの結果(`CardChallengeResult`)が中身(`Sheet`)だけを替えて使う。
 ## 順番は「日が動く・器が立つ → 勝敗 → 内訳 → 受け取ったもの → 板」。**板が上がりきるまで押せない**
 ## (読む前に板へ手が行かないため)。
 
@@ -79,7 +79,7 @@ class Sheet:
 	## 日が昇る(勝ち・クリア・引き分け)か、沈む(負け)か。
 	var risen := true
 	var card: CardData
-	## 大きな字の上の所属(パズル・遠征)。
+	## 大きな字の上の所属(パズル・ソロモード)。
 	var eyebrow := ""
 	var head := ""
 	## 勝敗の字の下の行。

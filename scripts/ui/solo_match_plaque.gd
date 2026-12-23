@@ -1,19 +1,17 @@
 class_name SoloMatchPlaque
 extends Control
-## 遠征の対局中に出す「遠征の札」(GameDesign.md 27章「画面」節「遠征の札」)。
+## ソロモードの対局中の札(GameDesign.md 27章「対局中の札」)。
 ## 直前の手の列(`CardMatchActionHistory`)と同じく、砂の上へ字を直に置く。横は手番の板の下、
 ## 縦は直前の手の3件目の場所。生成・更新・後始末は `CardMatchSolo` が持つ
-## (Architecture.md 10.15節)。遠征以外の対局では作らない。
+## (Architecture.md 10.15節)。
 ##
-## 「段目」の行き先の説明はホバーで出す(対局・最終戦は説明を持たないため出さない)。
-## `CardDetailPanel` はカードの絵・紋章・総量を前提に組まれており、関門のような
-## カードでないものの説明だけを出す用途には合わないため、同じ額縁の見た目
-## (`content_panel.tres`)で文字だけを出す小さいパネルをここに持つ。
+## 特殊ルールの全文は、触れている(乗せている)間だけ出す。`CardDetailPanel` はカードの絵・紋章・総量を
+## 前提に組まれており、文字だけの説明には合わないため、小さいパネルをここに持つ。
 
 ## 左端の砂色の線と、字までの間。
 const LINE_WIDTH := 4.0
 const TEXT_LEFT := 14.0
-## 行の下端(札の高さに対する比)。横は3行、縦は種別と目標(目標の無い対局は段目)の2行。
+## 行の下端(札の高さに対する比)。横は3行、縦は名前と目標(目標の無い対局は強さ)の2行。
 const ROWS: Array[float] = [0.22, 0.56, 0.90]
 const COMPACT_ROWS: Array[float] = [0.42, 0.86]
 
@@ -31,10 +29,8 @@ const HOVER_OFFSET := Vector2(10.0, 0.0)
 var _screen: Control
 var _solo: CardMatchSolo
 var _font: Font
-var _run: SoloRun
 var _gate: SoloGateData
-var _floor_text := ""
-var _kind_text := ""
+var _belong_text := ""
 var _goal_lead := ""
 var _goal_value := -1
 var _goal_tail := ""
@@ -72,21 +68,13 @@ func apply_layout(layout: CardMatchLayout) -> void:
 	queue_redraw()
 
 
-## 遠征の対局を始めたときに呼ぶ(GameDesign.md 27章)。
-func start(run: SoloRun, gate: SoloGateData) -> void:
-	_run = run
-	_gate = gate
-	var lead := "遠征" if run.weekly_id.is_empty() else SoloRun.WEEKLY_NAME
-	if run.depth > 0:
-		_floor_text = "%s ・ 深さ%d ・ %d段目" % [lead, run.depth, run.floor + 1]
-	else:
-		_floor_text = "%s ・ %d段目" % [lead, run.floor + 1]
-	if run.floor == SoloRun.FLOOR_COUNT - 1:
-		_kind_text = "主『%s』" % gate.display_name if gate != null else "最終戦"
-	elif gate != null:
-		_kind_text = "関門『%s』" % gate.display_name
-	else:
-		_kind_text = "対局"
+func start(challenge: SoloChallenge) -> void:
+	_gate = challenge.gate
+	_belong_text = "関門 ・ %s" % SoloChallenge.LEVEL_NAMES[challenge.level]
+	if challenge.is_weekly():
+		_belong_text = WeeklyBoss.NAME
+	elif _gate.is_boss():
+		_belong_text = "主"
 	_prev_goal_value = -1
 	_goal_punch = 0.0
 	visible = true
@@ -95,7 +83,6 @@ func start(run: SoloRun, gate: SoloGateData) -> void:
 
 
 func close() -> void:
-	_run = null
 	_gate = null
 	visible = false
 	_hover_panel.visible = false
@@ -103,7 +90,7 @@ func close() -> void:
 
 ## 手番開始・破壊のたびに呼ぶ(特殊勝利条件の関門だけ持つ残りの数の更新元)。
 func refresh() -> void:
-	if _run == null:
+	if _gate == null:
 		return
 	_sync_goal()
 	queue_redraw()
@@ -112,7 +99,7 @@ func refresh() -> void:
 func _sync_goal() -> void:
 	_goal_lead = ""
 	_goal_tail = ""
-	_goal_value = _solo.remaining_for(_gate)
+	_goal_value = _solo.remaining()
 	if _goal_value < 0:
 		return
 	match _gate.win_condition:
@@ -143,7 +130,7 @@ func _set_goal_punch(value: float) -> void:
 
 ## 横は手前の砂丘の明るい砂、縦は奥の砂丘の空の上に載るため、字の色を下地に合わせる。
 func _draw() -> void:
-	if _run == null:
+	if _gate == null:
 		return
 	var palette := SandPalette.today()
 	var strong := palette.text if _compact else palette.ink
@@ -151,14 +138,14 @@ func _draw() -> void:
 	draw_rect(Rect2(0.0, 0.0, LINE_WIDTH, size.y), palette.accent)
 	var room := size.x - TEXT_LEFT
 	if _compact:
-		_text(_row(COMPACT_ROWS[0]), _kind_text, _kind_px, strong, room)
+		_text(_row(COMPACT_ROWS[0]), _gate.display_name, _kind_px, strong, room)
 		if _goal_value >= 0:
 			_draw_goal(_row(COMPACT_ROWS[1]), room, soft)
 		else:
-			_text(_row(COMPACT_ROWS[1]), _floor_text, _sub_px, soft, room)
+			_text(_row(COMPACT_ROWS[1]), _belong_text, _sub_px, soft, room)
 		return
-	_text(_row(ROWS[0]), _floor_text, _sub_px, soft, room)
-	_text(_row(ROWS[1]), _kind_text, _kind_px, strong, room)
+	_text(_row(ROWS[0]), _belong_text, _sub_px, soft, room)
+	_text(_row(ROWS[1]), _gate.display_name, _kind_px, strong, room)
 	if _goal_value >= 0:
 		_draw_goal(_row(ROWS[2]), room, strong)
 
@@ -186,7 +173,7 @@ func _text(pos: Vector2, value: String, font_size: int, color: Color, max_width:
 	draw_string(_font, pos, shown, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
-## 関門の説明(GameDesign.md 27章「関門(特殊ルール)」)。対局・最終戦は説明を持たないため出さない。
+## 特殊ルールの全文。
 func _on_mouse_entered() -> void:
 	if _gate == null:
 		return

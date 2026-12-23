@@ -1,39 +1,21 @@
 extends SceneTree
-## 遠征の画面の合格基準(機械で測れるもの)を全状態・縦横で確かめる。見た目の良し悪しは人が判定する。
-##   1. 押せるボタンは指カーソル・押下音とホバー音・ホバーで変わる見た目を持つ(GameDesign.md 9章「操作の手触り」)
-##   2. 押せるボタンの高さ: 横は MIN_TAP_LANDSCAPE、縦は実寸で MIN_TAP_PORTRAIT 以上(9章「縦画面」)
-##   3. 文字の実寸: 横は MIN_FONT_LANDSCAPE、縦は MIN_FONT_PORTRAIT 以上
-##   4. 文字は画面の中に収まり、ほかの文字・ボタンと重ならない
+## 関門と今週の主の画面の合格基準(機械で測れるもの。`SandAudit`)を、進み具合ごとに縦横で確かめる。
+## あわせて、15の相手がどれも指で選べること、板の文が手前の砂に隠れないことを見る。
 ## `scripts/ui/` を読むため `run_tests.gd` とは別に `tools/check.sh` から起動する。
 ## 引数 `-- landscape` / `-- portrait` で向きを絞る(省略で両方)。
 
-const STATES: Array[String] = [
-	"departure",
-	"route",
-	"route_mid",
-	"route_deck",
-	"dest_battle",
-	"dest_gate",
-	"dest_spring",
-	"dest_workshop",
-	"bundle",
-	"boon",
-	"workshop",
-	"workshop_pick",
-	"summary_lost",
-	"summary_cleared",
-	"weekly_departure",
-	"weekly_done",
-]
-const MIN_TAP_LANDSCAPE := 40.0
-const MIN_TAP_PORTRAIT := 72.0
-const MIN_FONT_LANDSCAPE := 13.0
-const MIN_FONT_PORTRAIT := 20.0
-## 文字の矩形どうしの重なりをこれ以下なら見逃す(字形の余白ぶん)。
-const OVERLAP_TOLERANCE := 2.0
-const SETTLE_FRAMES := 3
+const CROSSED: Array[int] = [0, 5, 11]
+const WEEKS: Array[String] = ["2026-12-07", "2026-12-14", "2026-12-21"]
+const STANDINGS: Array[String] = ["empty", "ranked", "outside", "signed_out"]
+const UID := "audit"
+const ROWS := 12
+## 1つの器に割り当てる幅の下限(横 / 縦)。
+const MIN_SPAN := Vector2(40.0, 72.0)
 
-var _problems: Array[String] = []
+## `SandAudit` より先に部品を読む(`SandAudit` から読み始めると、終了のときに Godot が落ちる)。
+var _parts := SandWord
+var _audit: SandAudit
+var _stage: SubViewport
 
 
 func _initialize() -> void:
@@ -41,215 +23,146 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_check_spring_label()
+	_audit = SandAudit.new()
+	_stage = SubViewport.new()
+	root.add_child(_stage)
 	var args := OS.get_cmdline_user_args()
-	var orientations: Array[bool] = [false, true]
-	if args.has("landscape"):
-		orientations = [false]
-	elif args.has("portrait"):
-		orientations = [true]
-	for portrait in orientations:
-		for state in STATES:
-			await _audit(state, portrait)
+	var expected := 0
+	for portrait: bool in [false, true]:
+		if args.has("portrait" if not portrait else "landscape"):
+			continue
+		ScreenOrientation.force_portrait_for_test(portrait)
+		_stage.size = ScreenOrientation.base_size()
+		await _audit_gates(portrait)
+		await _audit_weekly(portrait)
+		var stands := SoloGateLibrary.all_gates().size() + SoloGateLibrary.all_bosses().size()
+		expected += CROSSED.size() * stands + WEEKS.size() * STANDINGS.size()
 	ScreenOrientation.force_portrait_for_test(false)
-	if _problems.is_empty():
+	_audit.finish()
+	if _audit.checked != expected:
+		_audit.problems.append("測った画面が %d/%d しかない" % [_audit.checked, expected])
+	for line in _audit.problems:
+		print(line)
+	if _audit.problems.is_empty():
 		print("solo ui audit passed")
 	else:
-		for line in _problems:
-			print(line)
-		print("solo ui audit FAILED: %d" % _problems.size())
+		print("solo ui audit FAILED: %d" % _audit.problems.size())
 	quit()
 
 
-## 道の泉のラベルは深さと恩恵「深い泉」を合わせた回復量を出す(固定の8ではない。GameDesign.md 27章)。
-func _check_spring_label() -> void:
-	var run := SoloRun.create(CardCpuDecks.deck_ids()[0], 2, RandomNumberGenerator.new())
-	run.boons.append("deep_spring")
-	var view := SoloRouteView.new()
-	root.add_child(view)
-	view.show_data(run.route, run.floor, run.chosen, run.expert_from_floor(), run.spring_amount())
-	var label := view._detail_label({"kind": SoloRun.Kind.SPRING})
-	if label != "HP +%d" % run.spring_amount():
-		_problems.append("泉のラベル「%s」が回復量 %d と合わない" % [label, run.spring_amount()])
-	view.queue_free()
-
-
-func _audit(state: String, portrait: bool) -> void:
-	ScreenOrientation.force_portrait_for_test(portrait)
-	var screen_size := Vector2(ScreenOrientation.base_size())
-	var screen := SoloCaptureFixture.new()
-	screen.size = screen_size
-	root.add_child(screen)
+func _open(screen: ChallengeScreen) -> void:
+	screen.visible = true
+	_stage.add_child(screen)
 	# `Main` は起動時に一度だけ全ボタンへ音をつなぐ。後から作る部品は自分でつなぐ必要がある。
 	SoundBank.wire_tree(screen)
-	screen.apply_orientation(portrait)
+	screen.settle()
 	screen.open()
-	screen.stage(state)
-	for i in SETTLE_FRAMES:
-		await process_frame
-	var tag := "%s/%s" % ["portrait" if portrait else "landscape", state]
-	var texts: Array[Dictionary] = []
-	var buttons: Array[Button] = []
-	for layer in _front_layers(screen):
-		_collect(layer, texts, buttons)
-	if _front_layers(screen) == [screen]:
-		texts = _without_hidden_route_labels(screen, texts)
-	for button in buttons:
-		_check_button(tag, button, portrait)
-	var screen_rect := Rect2(Vector2.ZERO, screen_size)
-	for t in texts:
-		_check_text(tag, t, portrait, screen_rect)
-	_check_overlaps(tag, texts)
+	screen.opened()
+
+
+func _close(screen: ChallengeScreen) -> void:
 	screen.queue_free()
 	await process_frame
 
 
-## 暗幕のオーバーレイ・縦の山札の板が出ていれば、その下は押せず読めないので測らない。
-func _front_layers(screen: SoloCaptureFixture) -> Array[Node]:
-	for overlay: Control in [screen._summary, screen._boon, screen._bundle, screen._workshop]:
-		if overlay.visible:
-			return [overlay]
-	if screen._sheet_shade.visible:
-		return [screen._status, screen._sheet_close]
-	return [screen]
+func _audit_gates(portrait: bool) -> void:
+	var everyone := SoloGateLibrary.all_gates() + SoloGateLibrary.all_bosses()
+	for crossed in CROSSED:
+		SoloProgress.reset_for_test()
+		var record: Dictionary = SoloProgress._entry(StageReward.current_uid())[SoloProgress.GATES]
+		for gate in SoloGateLibrary.all_gates().slice(0, crossed):
+			record[gate.id] = SoloChallenge.Level.NORMAL
+		var screen := GateScreen.new()
+		_open(screen)
+		for gate in everyone:
+			await _pick(screen, gate, portrait, crossed)
+		await _close(screen)
 
 
-## 道の文字のうち、切り抜きの外・縦の詳細の板の後ろにあるものは見えないので測らない。
-func _without_hidden_route_labels(
-	screen: SoloCaptureFixture, texts: Array[Dictionary]
-) -> Array[Dictionary]:
-	var seen := screen.route_visible_rect().grow(1.0)
-	var kept: Array[Dictionary] = []
-	for t in texts:
-		if t.has("node") or seen.encloses(t["rect"]):
-			kept.append(t)
-	return kept
-
-
-func _collect(node: Node, texts: Array[Dictionary], buttons: Array[Button]) -> void:
-	if node is CanvasItem and not (node as CanvasItem).is_visible_in_tree():
+func _pick(screen: GateScreen, gate: SoloGateData, portrait: bool, crossed: int) -> void:
+	var tag := "%s/越えた%d/%s" % [_side_name(portrait), crossed, gate.display_name]
+	var field := screen._field
+	var stand := field._stand_of(gate)
+	_check_span(tag, field, stand, portrait)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = stand.position - Vector2(0.0, stand.tall * 0.3) - field.position
+	field._gui_input(press)
+	if screen._gate != gate:
+		_audit.problems.append("%s: 器を押しても選ばれない(%s)" % [tag, screen._gate.display_name])
 		return
-	if node is CardView:
-		return
-	if node is Label:
-		var label := node as Label
-		if not label.text.is_empty():
-			texts.append(_label_entry(label))
-	elif node is Button:
-		var button := node as Button
-		if not button.disabled and button.mouse_filter != Control.MOUSE_FILTER_IGNORE:
-			buttons.append(button)
-		if not button.text.is_empty():
-			texts.append(_button_entry(button))
-	if node is SoloRouteView:
-		texts.append_array((node as SoloRouteView).label_boxes())
-	for child in node.get_children():
-		_collect(child, texts, buttons)
+	field.choose(gate, false)
+	await _audit.check(tag, screen, portrait)
+	_check_buried(tag, GateField.POSE)
 
 
-func _label_entry(label: Label) -> Dictionary:
-	var font := label.get_theme_font("font")
-	var font_size := label.get_theme_font_size("font_size")
-	var xf := label.get_global_transform()
-	var zoom := xf.get_scale().y
-	var line_h := font.get_height(font_size)
-	var rect: Rect2
-	if label.autowrap_mode != TextServer.AUTOWRAP_OFF:
-		var h := line_h * float(label.get_line_count())
-		var top := 0.0
-		if label.vertical_alignment == VERTICAL_ALIGNMENT_CENTER:
-			top = (label.size.y - h) * 0.5
-		rect = Rect2(0.0, top, label.size.x, h)
-	else:
-		var w := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		var left := 0.0
-		if label.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
-			left = (label.size.x - w) * 0.5
-		elif label.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
-			left = label.size.x - w
-		var top := 0.0
-		if label.vertical_alignment == VERTICAL_ALIGNMENT_CENTER:
-			top = (label.size.y - line_h) * 0.5
-		rect = Rect2(left, top, w, line_h)
-	return {
-		"name": label.text.left(16),
-		"rect": Rect2(xf * rect.position, rect.size * zoom),
-		"font_px": float(font_size) * zoom,
-		"node": label,
-	}
+func _check_span(tag: String, field: GateField, stand: GateStand, portrait: bool) -> void:
+	var band := field._bands[field._band_of(stand)]
+	var goal := {}
+	field._measure(band, goal)
+	var near := INF
+	for other in band.stands:
+		if other != stand:
+			near = minf(near, absf(goal[other].x - goal[stand].x))
+	var need := MIN_SPAN.y if portrait else MIN_SPAN.x
+	if near < need:
+		_audit.problems.append("%s: 隣の器との間 %.0fpx < %.0fpx" % [tag, near, need])
 
 
-func _button_entry(button: Button) -> Dictionary:
-	var xf := button.get_global_transform()
-	return {
-		"name": button.text,
-		"rect": Rect2(xf.origin, button.size * xf.get_scale().y),
-		"font_px": float(button.get_theme_font_size("font_size")) * xf.get_scale().y,
-		"node": button,
-	}
+## 板の文が、手前の砂の尾根より下(砂の後ろ)に入っていないか。
+func _check_buried(tag: String, pose: String) -> void:
+	var sand := SandLand.front_of(pose, SandLand.front_count(pose) - 1)
+	for text: Dictionary in _audit.texts():
+		if not _is_on_plank(text["item"]):
+			continue
+		var rect: Rect2 = text["rect"]
+		for x: float in [rect.position.x, rect.get_center().x, rect.end.x]:
+			if rect.end.y > sand.crest_at(x):
+				_audit.problems.append("%s: 板の文字「%s」が砂に隠れる" % [tag, text["name"]])
+				break
 
 
-func _check_button(tag: String, button: Button, portrait: bool) -> void:
-	var label := "%s: ボタン「%s」" % [tag, button.text if not button.text.is_empty() else button.name]
-	if button.mouse_default_cursor_shape != Control.CURSOR_POINTING_HAND:
-		_problems.append("%s が指カーソルにならない" % label)
-	if not _has_sound(button.pressed) or not _has_sound(button.mouse_entered):
-		_problems.append("%s に押下音・ホバー音がつながっていない" % label)
-	var hover := button.get_theme_stylebox("hover")
-	if hover is StyleBoxEmpty and not button.has_meta(SoloUiPaint.HOVER_VISUAL_META):
-		_problems.append("%s はホバーで見た目が変わらない" % label)
-	var height := button.size.y * button.get_global_transform().get_scale().y
-	var need := MIN_TAP_PORTRAIT if portrait else MIN_TAP_LANDSCAPE
-	if height + 0.5 < need:
-		_problems.append("%s の高さ %.0fpx < %.0fpx" % [label, height, need])
+static func _is_on_plank(item: CanvasItem) -> bool:
+	return item is ChallengePlank or item.get_parent() is ChallengePlank
 
 
-func _has_sound(sig: Signal) -> bool:
-	for c in sig.get_connections():
-		var callable: Callable = c["callable"]
-		if callable.get_method() in [&"play", &"_on_button_hovered"]:
-			return true
-	return false
+## 3体の主それぞれで、順位の出方4通り(誰も居ない・上位に入った・圏外・サインインしていない)。
+func _audit_weekly(portrait: bool) -> void:
+	SoloProgress.reset_for_test()
+	var screen := WeeklyBossScreen.new()
+	_open(screen)
+	for week in WEEKS:
+		var boss := WeeklyBoss.boss_of(week)
+		screen._week = week
+		screen._boss = boss
+		screen._stand()
+		for state in STANDINGS:
+			SoloProgress._entry(UID)[SoloProgress.WEEKLY] = {"week": week, "turns": 14, "hp": 3}
+			var rows: Array = []
+			if state != "empty":
+				rows = _rows()
+			if state == "ranked":
+				rows[3]["uid"] = UID
+			WeeklyBossBoard.set_cache_for_test(week, rows)
+			screen._uid = "" if state == "signed_out" else UID
+			screen._show_challenge()
+			screen._standings.open(week, screen._uid)
+			var tag := "%s/%s/%s" % [_side_name(portrait), boss.display_name, state]
+			await _audit.check(tag, screen, portrait)
+			_check_buried(tag, WeeklyBossScreen.POSE)
+	WeeklyBossBoard.clear_cache()
+	await _close(screen)
 
 
-func _check_text(tag: String, t: Dictionary, portrait: bool, screen_rect: Rect2) -> void:
-	var need := MIN_FONT_PORTRAIT if portrait else MIN_FONT_LANDSCAPE
-	if float(t["font_px"]) + 0.5 < need:
-		_problems.append("%s: 文字「%s」が %.0fpx < %.0fpx" % [tag, t["name"], t["font_px"], need])
-	var rect: Rect2 = t["rect"]
-	if not screen_rect.grow(1.0).encloses(rect):
-		_problems.append("%s: 文字「%s」が画面からはみ出す %s" % [tag, t["name"], rect])
-	var node: Variant = t.get("node")
-	# 収まらないぶんを「…」で切る文字は、幅を超えても読める形で出る。
-	if (
-		node is Label
-		and (node as Label).autowrap_mode == TextServer.AUTOWRAP_OFF
-		and (node as Label).text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING
-	):
-		var label := node as Label
-		var font := label.get_theme_font("font")
-		var w := (
-			font
-			. get_string_size(
-				label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")
-			)
-			. x
-		)
-		if w > label.size.x + 1.0:
-			_problems.append("%s: 文字「%s」が枠の幅を超える" % [tag, t["name"]])
+func _rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for i in ROWS:
+		var row := {"uid": "u%d" % i, "name": "いちばん長い名前の人", "icon": ""}
+		row.merge({"turns": 6 + i, "hp": 24 - i})
+		rows.append(row)
+	return rows
 
 
-func _check_overlaps(tag: String, texts: Array[Dictionary]) -> void:
-	for i in texts.size():
-		var a: Rect2 = (texts[i]["rect"] as Rect2).grow(-OVERLAP_TOLERANCE)
-		for j in range(i + 1, texts.size()):
-			var b: Rect2 = (texts[j]["rect"] as Rect2).grow(-OVERLAP_TOLERANCE)
-			if a.intersects(b) and not _nested(texts[i], texts[j]):
-				_problems.append(
-					"%s: 文字「%s」%s と「%s」%s が重なる" % [tag, texts[i]["name"], a, texts[j]["name"], b]
-				)
-
-
-## ボタンの文字とそのボタン自身は重なってよい。
-func _nested(a: Dictionary, b: Dictionary) -> bool:
-	return a.get("node") == b.get("node")
+static func _side_name(portrait: bool) -> String:
+	return "portrait" if portrait else "landscape"

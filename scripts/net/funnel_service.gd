@@ -22,27 +22,26 @@ const MATCH_END := "match_end"
 const ONLINE_TRY := "online_try"
 const ONLINE_END := "online_end"
 const DAILY_PUZZLE := "daily_puzzle"
-## ソロモードの遠征(GameDesign.md 27章)。
-const SOLO_START := "solo_start"
-const SOLO_WIN := "solo_win"
-## 遠征の3段目から先の段(`solo_floor()` で段の番号を付ける)。
-const SOLO_FLOOR_FORMAT := "solo_floor%d"
-const SOLO_CLEAR := "solo_clear"
-## 作戦ごとの踏破(`solo_clear_with()` で作戦のidを付ける)。
-const SOLO_CLEAR_FORMAT := "solo_clear_%s"
-const SOLO_AGAIN := "solo_again"
-## 出発した深さ(`solo_start_depth()` で深さを付ける)。
-const SOLO_START_DEPTH_FORMAT := "solo_start_depth%d"
-## 2回目以降の出発で、前回と同じ作戦を選んだか変えたか(その端末の最初の1回)。
-const SOLO_AGAIN_SAME := "solo_again_same"
-const SOLO_AGAIN_CHANGED := "solo_again_changed"
-## 中断した遠征を開き直した。
-const SOLO_RESUME := "solo_resume"
-## 最初の遠征の1段目(`reach_first_solo_battle()` で立てる)。
-const SOLO_B1_START := "solo_b1_start"
-const SOLO_B1_WIN := "solo_b1_win"
-const SOLO_B1_LOSE := "solo_b1_lose"
-const SOLO_B1_QUIT := "solo_b1_quit"
+## ソロモードの関門(GameDesign.md 27章)。
+const GATE_START := "gate_start"
+## 初めて挑んだ関門の強さ(`gate_start_level()` で `SoloChallenge.Level` を付ける)。
+const GATE_START_LEVEL_FORMAT := "gate_start_lv%d"
+## 最初の関門の対局の終わり方(`reach_first_gate()` で立てる)。
+const GATE_FIRST_WIN := "gate_first_win"
+const GATE_FIRST_LOSE := "gate_first_lose"
+const GATE_FIRST_QUIT := "gate_first_quit"
+## 越えた関門の数がここに届いた(`reach_gates_crossed()` で立てる)。
+const GATE_CROSSED_MARKS: Array[int] = [1, 3, 6, 10]
+const GATE_CROSSED_FORMAT := "gate_crossed_%d"
+## 関門ごとの、初めて越えた人数。
+const GATE_WON_FORMAT := "gate_won_%s"
+## 関門の画面の主 / 今週の主。
+const BOSS_START := "boss_start"
+const BOSS_WIN := "boss_win"
+const WEEKLY_BOSS_START := "weekly_boss_start"
+const WEEKLY_BOSS_WIN := "weekly_boss_win"
+## 初めて挑んだ日とは別の日に、また挑んだ。
+const GATE_RETURN := "gate_return"
 ## 誘導対局の手順(`tutorial_step()` で番号を付ける)。
 const TUTORIAL_STEP_FORMAT := "tutorial_%02d"
 ## 手順の中の通過(反転権のボタンを押した / 指示どおりに指して説明が出た)。手順の中のどこで抜けるかを見る。
@@ -71,7 +70,8 @@ const KEY_FIRST_DAY := "first_day"
 const KEY_SENT := "sent"
 const KEY_PENDING := "pending"
 const KEY_EXCLUDED := "excluded"
-const KEY_LAST_THEME := "last_solo_theme"
+const KEY_FIRST_GATE_DAY := "first_gate_day"
+const KEY_FIRST_GATE_DONE := "first_gate_done"
 
 const SAVE_PATH := "user://funnel.json"
 
@@ -115,32 +115,43 @@ static func reach(step: String) -> void:
 	flush()
 
 
-## 最初の遠征(`solo_again` を通る前)の1段目だけを数える(GameDesign.md 22章)。
-static func reach_first_solo_battle(step: String, floor_index: int) -> void:
-	if not _enabled or floor_index != 0 or has_reached(SOLO_AGAIN):
-		return
-	reach(step)
-
-
-## 遠征の出発。初めてなら `solo_start`、2回目以降なら `solo_again` と、前回との作戦の同異を数える。
-## 深さは出発のたびに数える(その端末で初めて出発した深さだけが立つ)。
-static func reach_solo_departure(theme_id: String, depth: int) -> void:
+## ソロモードの対局を始めた(GameDesign.md 22章)。関門の画面の最初の1局では、選んだ強さも数える。
+static func reach_solo_start(step: String, level: int) -> void:
 	if not _enabled:
 		return
 	_ensure_loaded()
 	if is_excluded():
 		return
-	var previous := str(_state.get(KEY_LAST_THEME, ""))
-	_state[KEY_LAST_THEME] = theme_id
+	var today := today_key()
+	var first_day := str(_state.get(KEY_FIRST_GATE_DAY, ""))
+	if first_day.is_empty():
+		_state[KEY_FIRST_GATE_DAY] = today
+		_save()
+	elif first_day != today:
+		_mark(GATE_RETURN, today)
+	if step == GATE_START and not has_reached(GATE_START):
+		_mark(gate_start_level(level), today)
+	_mark(step, today)
+	flush()
+
+
+## 最初の関門の対局の終わり方。1度きり。
+static func reach_first_gate(step: String) -> void:
+	if not _enabled:
+		return
+	_ensure_loaded()
+	if bool(_state.get(KEY_FIRST_GATE_DONE, false)):
+		return
+	_state[KEY_FIRST_GATE_DONE] = true
 	_save()
-	if has_reached(SOLO_START):
-		var first_repeat := not has_reached(SOLO_AGAIN)
-		reach(SOLO_AGAIN)
-		if first_repeat and not previous.is_empty():
-			reach(SOLO_AGAIN_SAME if previous == theme_id else SOLO_AGAIN_CHANGED)
-	else:
-		reach(SOLO_START)
-	reach(solo_start_depth(depth))
+	reach(step)
+
+
+static func reach_gates_crossed(gate_id: String, count: int) -> void:
+	reach(GATE_WON_FORMAT % gate_id)
+	for mark: int in GATE_CROSSED_MARKS:
+		if count >= mark:
+			reach(GATE_CROSSED_FORMAT % mark)
 
 
 ## CPU戦の思考レベルと自分のデッキの主な弾は、その端末で最初に終えた1局だけを数える(GameDesign.md 22章)。
@@ -240,24 +251,16 @@ static func tutorial_skip_at(index: int) -> String:
 	return TUTORIAL_SKIP_STEP_FORMAT % index
 
 
-static func solo_floor(number: int) -> String:
-	return SOLO_FLOOR_FORMAT % number
+static func gate_start_level(level: int) -> String:
+	return GATE_START_LEVEL_FORMAT % level
 
 
 static func launch_at(hour: int) -> String:
 	return LAUNCH_AT_FORMAT % hour
 
 
-static func solo_clear_with(theme_id: String) -> String:
-	return SOLO_CLEAR_FORMAT % theme_id
-
-
 static func ranked_wait_after(seconds: int) -> String:
 	return RANKED_WAIT_FORMAT % seconds
-
-
-static func solo_start_depth(depth: int) -> String:
-	return SOLO_START_DEPTH_FORMAT % depth
 
 
 static func cpu_end_level(level: int) -> String:

@@ -6,7 +6,11 @@
 script = ExtResource("1")
 id = "mirror_lord"
 display_name = "鏡の主"
-description = "相手はあなたの山札の写しを使う。相手のHPが8多い。"
+description = "相手はあなたのデッキの写しを使う。相手のHPが8多い。"
+order = 3
+vessel = "janus"
+opens_at = 8
+contest = 0
 own_board_units = Array[String]([])
 foe_board_units = Array[String]([])
 win_condition = 0

@@ -1,0 +1,58 @@
+class_name SoloFlow
+extends RefCounted
+## ソロモードの画面の行き来(GameDesign.md 27章、Architecture.md 10.15節)。`Main` の行数の上限のための切り出し。
+## 選ぶ画面 → 関門 / 今週の主 → 対局 → 元の画面、とデッキ選択の往復を持つ。
+
+var gate_screen: GateScreen:
+	get:
+		if gate_screen == null:
+			gate_screen = _made(GateScreen.new())
+		return gate_screen
+var weekly_screen: WeeklyBossScreen:
+	get:
+		if weekly_screen == null:
+			weekly_screen = _made(WeeklyBossScreen.new())
+		return weekly_screen
+
+var _main: Control
+
+
+func _init(main: Control) -> void:
+	_main = main
+
+
+func _made(screen: ChallengeScreen) -> ChallengeScreen:
+	_main._add_screen(screen)
+	screen.back_pressed.connect(_main._show_hub_back)
+	screen.battle_requested.connect(_battle.bind(screen))
+	screen.deck_change_requested.connect(_pick_deck.bind(screen))
+	return screen
+
+
+## `screen` を開く。
+func show(screen: ChallengeScreen, going_back := false) -> void:
+	screen.open()
+	_main._show_only(screen, going_back)
+
+
+func _battle(challenge: SoloChallenge, screen: ChallengeScreen) -> void:
+	var stage: Control = _main._match_screen()
+	stage.solo.start(challenge)
+	_main._match_return_screen = screen
+	_main._show_only(stage)
+
+
+## 対局から戻る先が関門か今週の主なら、開き直して true。「デッキを替える」で閉じたときは続けてデッキ選択を開く。
+func return_from_match(screen: Control) -> bool:
+	if not screen is ChallengeScreen:
+		return false
+	if _main.card_match_screen.solo.wants_deck_change:
+		screen.open()
+		_pick_deck(screen as ChallengeScreen)
+	else:
+		show(screen as ChallengeScreen, true)
+	return true
+
+
+func _pick_deck(screen: ChallengeScreen) -> void:
+	_main.pick_deck_for(screen, screen.open)

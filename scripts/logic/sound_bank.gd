@@ -252,7 +252,7 @@ static func wire_buttons(root: Node) -> void:
 
 
 ## 起動時のボタンに加え、後からツリーへ足したボタンにも音をつなぐ。表示のたびに作り直す
-## ボタン(遠征の札・深さの矢印など)が無音のまま残らないようにするため。
+## ボタンが無音のまま残らないようにするため。
 static func wire_tree(root: Node) -> void:
 	wire_buttons(root)
 	var tree := root.get_tree()

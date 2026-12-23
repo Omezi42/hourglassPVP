@@ -35,7 +35,7 @@ var head_font := 176
 var head_tracking := 14.0
 var head_room := 400.0
 var framed_head_room := 356.0
-## 所属のある結果(パズル・遠征)は、上へ1行入るぶん字を小さくする。
+## 所属のある結果(パズル・ソロモード)は、上へ1行入るぶん字を小さくする。
 var framed_head_at := Vector2(52, 218)
 var framed_head_font := 108
 var eyebrow_at := Vector2(56, 104)

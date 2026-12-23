@@ -1,24 +1,20 @@
 class_name SoloStatus
 extends RefCounted
-## ソロモードの入口に添える、遠征・今週の遠征・リーサルパズルの状態の言葉(GameDesign.md 9章・24章・27章)。
+## ソロモードの入口に添える、関門・今週の主・リーサルパズルの状態の言葉(GameDesign.md 9章・24章・27章)。
 ## ホームと、ソロモードを選ぶ画面で共用する。
 
-const EXPEDITION_NEW := "作戦を選んで出発"
-const EXPEDITION_MOST := "最多 %d勝"
-const EXPEDITION_CLEARS := "踏破 %d回"
-const EXPEDITION_RESUME := "続きから進める"
-const EXPEDITION_RUN := "%s  %d勝"
-const EXPEDITION_HP := "HP %d/%d"
+const GATES_NEW := "最初の関門に挑む"
+const GATES_CROSSED := "越えた関門 %d / %d"
+const BOSS_NEXT := "あと%dつで %s"
+const BOSS_SOON := "あと%dつで主"
+const BOSS_BEATEN := "倒した主 %d / %d"
 const PUZZLE := "1手番で仕留める"
-const WEEKLY_NEW := "未挑戦 ・ %s"
-const WEEKLY_RUNNING := "%d段目 ・ HP %d"
-const WEEKLY_DONE := "%d勝で終了"
-const WEEKLY_DONE_RANK := "%d勝で終了 ・ %d位"
-const WEEKLY_DONE_OUTSIDE := "%d勝で終了 ・ 圏外"
+const WEEKLY := "%s ・ %s"
+const WEEKLY_OPEN := "まだ倒していません"
+const WEEKLY_RANK := "%d位"
+const WEEKLY_OUTSIDE := "圏外"
 
 var uid := ""
-## 続いている遠征。無ければ null。
-var run: SoloRun
 var daily: PuzzleStageData
 var daily_cleared := false
 
@@ -26,32 +22,25 @@ var daily_cleared := false
 static func current() -> SoloStatus:
 	var made := SoloStatus.new()
 	made.uid = NetSession.uid()
-	made.run = SoloProgress.load_run(made.uid)
 	made.daily = DailyPuzzle.today()
 	made.daily_cleared = (made.daily != null and PuzzleProgress.is_cleared(made.uid, made.daily.id))
 	return made
 
 
-func expedition_line() -> String:
-	if run == null:
-		return EXPEDITION_NEW
-	return EXPEDITION_RUN % [CardCpuDecks.name_of(run.theme_id), run.wins]
+func gate_line() -> String:
+	var crossed := SoloProgress.crossed_count(uid)
+	if crossed == 0:
+		return GATES_NEW
+	return GATES_CROSSED % [crossed, SoloGateLibrary.all_gates().size()]
 
 
-func expedition_note() -> String:
-	if run == null:
-		return "  ".join(expedition_rows())
-	return EXPEDITION_HP % [run.hp, run.max_hp]
-
-
-## 選ぶ画面で星図の下に置く2行。続いている遠征は作戦と勝った数・HP、無ければこれまでの記録。
-func expedition_rows() -> PackedStringArray:
-	if run == null:
-		return [
-			EXPEDITION_MOST % SoloProgress.best_wins(uid),
-			EXPEDITION_CLEARS % SoloProgress.clears(uid),
-		]
-	return [expedition_line(), expedition_note()]
+## 次の主まで。全部現れていれば、倒した主の数。`short` は主の名前を省く(縦のホーム)。
+func gate_note(short := false) -> String:
+	var next := SoloProgress.next_boss(uid)
+	if next == null:
+		return BOSS_BEATEN % [SoloProgress.beaten_count(uid), SoloGateLibrary.all_bosses().size()]
+	var left := next.opens_at - SoloProgress.crossed_count(uid)
+	return BOSS_SOON % left if short else BOSS_NEXT % [left, next.display_name]
 
 
 ## 今日の1問の状態。無い日は空。
@@ -66,31 +55,26 @@ func puzzle_waiting() -> bool:
 	return daily != null and not daily_cleared
 
 
-## 未挑戦 / 遠征中の段とHP / 終えた勝った数と順位(順位は読み込めたときだけ)。
+## 今週の主の名前と、まだ倒していない / 自己最高 / 順位(順位は読み込めたときだけ)。
 func weekly_line() -> String:
-	var week := WeeklyExpedition.current_week()
-	var result := SoloProgress.weekly_result(uid, week)
-	if not result.is_empty():
-		return _weekly_done(week, int(result.get("wins", 0)))
-	var weekly := SoloProgress.weekly_run(uid, week)
-	if weekly == null:
-		return WEEKLY_NEW % WeeklyExpedition.DEADLINE_TEXT
-	return WEEKLY_RUNNING % [weekly.floor + 1, weekly.hp]
+	var week := GameWeek.current()
+	var boss := WeeklyBoss.boss_of(week)
+	var best := SoloProgress.weekly_best(uid, week)
+	if best.is_empty():
+		return WEEKLY % [boss.display_name, WEEKLY_OPEN]
+	if not WeeklyBossBoard.has_cache(week):
+		var mine := WeeklyBoss.main_text(boss, int(best["turns"]), int(best["hp"]))
+		return WEEKLY % [boss.display_name, mine]
+	var rank := WeeklyBossBoard.cached_rank(week, uid)
+	return WEEKLY % [boss.display_name, WEEKLY_OUTSIDE if rank <= 0 else WEEKLY_RANK % rank]
 
 
-## 終えた週の順位がまだ読めていなければ読む。読めたら true(1行を書き直す)。
+## 倒した週の順位がまだ読めていなければ読む。読めたら true(1行を書き直す)。
 func fetch_weekly_rank() -> bool:
-	var week := WeeklyExpedition.current_week()
-	if uid.is_empty() or WeeklyBoard.has_cache(week):
+	var week := GameWeek.current()
+	if uid.is_empty() or WeeklyBossBoard.has_cache(week):
 		return false
-	if SoloProgress.weekly_result(uid, week).is_empty():
+	if SoloProgress.weekly_best(uid, week).is_empty():
 		return false
-	await WeeklyBoard.load_top(week)
-	return WeeklyBoard.has_cache(week)
-
-
-func _weekly_done(week: String, wins: int) -> String:
-	if not WeeklyBoard.has_cache(week):
-		return WEEKLY_DONE % wins
-	var rank := WeeklyBoard.cached_rank(week, uid)
-	return WEEKLY_DONE_OUTSIDE % wins if rank <= 0 else WEEKLY_DONE_RANK % [wins, rank]
+	await WeeklyBossBoard.load_top(week)
+	return WeeklyBossBoard.has_cache(week)

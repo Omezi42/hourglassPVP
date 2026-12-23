@@ -1,6 +1,6 @@
 class_name SoloGateLibrary
 extends RefCounted
-## data/solo_gates/ の関門と data/solo_bosses/ の主(GameDesign.md 27章)を列挙する。
+## data/solo_gates/ の関門と data/solo_bosses/ の主(GameDesign.md 27章)を、画面に並ぶ順に返す。
 ## 主は関門と同じ`SoloGateData`で持つ。`PuzzleLibrary` と同じ「Autoloadを使わずstaticで持つ」流儀。
 
 const GATES_DIR := "res://data/solo_gates"
@@ -22,7 +22,7 @@ static func all_bosses() -> Array[SoloGateData]:
 	return _boss_cache
 
 
-## 関門・主のどちらのidでも引ける(道の行き先の`gate`には、最終戦なら主のidが入る)。
+## 関門・主のどちらのidでも引ける。
 static func find_by_id(id: String) -> SoloGateData:
 	if id.is_empty():
 		return null
@@ -32,11 +32,11 @@ static func find_by_id(id: String) -> SoloGateData:
 	return null
 
 
-static func boss_ids() -> Array[String]:
-	var ids: Array[String] = []
-	for boss in all_bosses():
-		ids.append(boss.id)
-	return ids
+## 今週の主に出る主。
+static func contested() -> Array[SoloGateData]:
+	return all_bosses().filter(
+		func(boss: SoloGateData) -> bool: return boss.contest != SoloGateData.Contest.NONE
+	)
 
 
 static func _load_dir(path: String) -> Array[SoloGateData]:
@@ -54,11 +54,5 @@ static func _load_dir(path: String) -> Array[SoloGateData]:
 		var gate: SoloGateData = load(path + "/" + base)
 		if gate != null:
 			found.append(gate)
+	found.sort_custom(func(a: SoloGateData, b: SoloGateData) -> bool: return a.order < b.order)
 	return found
-
-
-static func all_ids() -> Array[String]:
-	var ids: Array[String] = []
-	for gate in all_gates():
-		ids.append(gate.id)
-	return ids

@@ -58,7 +58,7 @@ var _tabs: Array[Button] = []
 var _show_board := false
 ## 右の面が今週のランク勝利数の順位表か(横はヘッダーのボタン、縦は3つ目の切り替え)。
 var _weekly := false
-var _weekly_board: SoloWeeklyBoard
+var _weekly_board: WeeklyWinsBoard
 var _mode_button: Button
 ## 中身として出すか(縦で隠している間も保つ)。
 var _pinned_shown := false
@@ -136,8 +136,7 @@ func _build() -> void:
 	_empty.visible = false
 	add_child(_empty)
 
-	_weekly_board = SoloWeeklyBoard.new()
-	_weekly_board.ranked_wins = true
+	_weekly_board = WeeklyWinsBoard.new()
 	_weekly_board.visible = false
 	add_child(_weekly_board)
 
@@ -173,7 +172,7 @@ func _on_mode_pressed() -> void:
 
 
 func _open_weekly_board() -> void:
-	_weekly_board.open(WeeklyExpedition.current_week(), {})
+	_weekly_board.open(GameWeek.current())
 
 
 ## 縦で自分の段位とランキングを切り替える。横では両方を出す。

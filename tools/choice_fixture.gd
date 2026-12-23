@@ -1,13 +1,12 @@
 class_name ChoiceFixture
 extends Control
 ## ソロモードを選ぶ画面を撮るための台(`tools/capture_screen_layout.gd` から使う)。
-## `SoloProgress.reset_for_test()` で保存を止め、今週の遠征の板の状態(new / running / done)を再現する。
+## `SoloProgress.reset_for_test()` で保存を止め、関門と今週の主の板の状態(new / some / done)を再現する。
 ##   godot --path . res://tools/capture_screen_layout.tscn -- <出力先> <portrait|landscape> \
-##     'ChoiceFixture|stage|"running"'
+##     'ChoiceFixture|stage|"some"'
 
-const RUNNING_FLOOR := 2
-const RUNNING_HP := 17
-const DONE_WINS := 3
+const SOME_GATES := 5
+const DONE_TURNS := 9
 const DONE_HP := 11
 
 var _screen := ChoiceScreen.new(ChoiceScreen.Kind.SOLO)
@@ -29,15 +28,16 @@ func open() -> void:
 
 
 func stage(state: String) -> void:
-	var week := WeeklyExpedition.current_week()
-	var run := WeeklyExpedition.create_run(week)
-	if state == "running":
-		run.floor = RUNNING_FLOOR
-		run.hp = RUNNING_HP
-		SoloProgress.save_run("", run)
+	var gates := SoloGateLibrary.all_gates()
+	var crossed := 0
+	if state == "some":
+		crossed = SOME_GATES
 	elif state == "done":
-		run.wins = DONE_WINS
-		run.hp = DONE_HP
-		run.over = true
-		SoloProgress.end_weekly_run("", run, "", false)
+		crossed = gates.size()
+	for gate in gates.slice(0, crossed):
+		var one := SoloChallenge.at_gate(gate, SoloChallenge.Level.NORMAL, [])
+		SoloProgress.record_win("", one, DONE_TURNS, DONE_HP)
+	if state == "done":
+		var weekly := SoloChallenge.of_week(GameWeek.current(), [])
+		SoloProgress.record_win("", weekly, DONE_TURNS, DONE_HP)
 	_screen.open()

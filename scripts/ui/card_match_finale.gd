@@ -44,7 +44,7 @@ func on_match_ended() -> void:
 		# パズルは勝敗ではなく正誤で締める(GameDesign.md 24章)。リプレイも砂金も戦績も出さない。
 		_close = Close.PUZZLE
 	elif _screen._solo != null and _screen._solo.active():
-		# ソロモードのステージ報酬は `CardMatchSolo` が持つ(GameDesign.md 27章)。
+		# ソロモードの報酬は `CardMatchSolo` が持つ(GameDesign.md 27章)。
 		_close = Close.SOLO
 	else:
 		_close = Close.RESULT
@@ -129,7 +129,7 @@ func _result_outcome() -> CardMatchResult.Outcome:
 	outcome.names = ["あなた", _screen.foe_bar.display_name]
 	outcome.rules_hint = _screen._outcome.rules_hint
 	if _screen._tutorial.ran_this_match:
-		outcome.next = CardMatchResult.Next.EXPEDITION
+		outcome.next = CardMatchResult.Next.GATE
 	elif _screen._match_kind == CurrencyRules.MatchKind.CPU:
 		outcome.next = CardMatchResult.Next.REMATCH
 	elif _screen._match_kind == CurrencyRules.MatchKind.RANKED:

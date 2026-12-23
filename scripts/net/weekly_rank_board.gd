@@ -2,7 +2,7 @@ class_name WeeklyRankBoard
 extends RefCounted
 ## 今週のランク勝利数の順位表(GameDesign.md 28章「今週の勝利数」、Architecture.md 10.16節)。
 ## `weekly_ranked/{week}/entries/{uid}` へ「今週のランクマッチの勝利数」を送り、上位を読む。
-## 週の区切りは週替わりの遠征(`WeeklyExpedition`)と同じ。並びは 勝った数 → 先に記録した順(Firestoreのクエリが決める)。
+## 週の区切りは今週の主と同じ(`GameWeek`)。並びは 勝った数 → 先に記録した順(Firestoreのクエリが決める)。
 
 const COLLECTION := "weekly_ranked"
 const ENTRIES := "entries"
@@ -24,7 +24,7 @@ static func entry_path(week: String, uid: String) -> String:
 static func record_win(client: FirestoreClient, uid: String) -> void:
 	if client == null or uid.is_empty():
 		return
-	var week := WeeklyExpedition.current_week()
+	var week := GameWeek.current()
 	var doc: Dictionary = await client.get_document_meta(entry_path(week, uid))
 	if not AccountService.read_succeeded(doc):
 		return
@@ -49,7 +49,7 @@ static func load_top(week: String) -> Variant:
 	var client := NetSession.client
 	if client == null:
 		return null
-	var docs: Variant = await client.query_weekly_wins_board(COLLECTION, week, LIMIT)
+	var docs: Variant = await client.query_weekly_entries(COLLECTION, week, "wins", LIMIT)
 	if not (docs is Array):
 		return null
 	var rows: Array[Dictionary] = []

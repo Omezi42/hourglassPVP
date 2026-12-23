@@ -54,7 +54,8 @@ static func _single(value: String) -> Array[String]:
 
 ## 砂金を渡す。通信できないときは手元へ控え、次に加算が通ったときにまとめて足す
 ## (対局の砂金と同じ扱い。Architecture.md 10.2節)。**通信は待たない。**
-func grant_gold(uid: String, amount: int) -> void:
+## `bonus` は1日3勝ボーナスの何勝目か(0なら無し)。
+func grant_gold(uid: String, amount: int, bonus := 0) -> void:
 	if amount <= 0:
 		return
 	gold = amount
@@ -62,7 +63,20 @@ func grant_gold(uid: String, amount: int) -> void:
 		AccountStore.add_pending_currency(amount)
 		gold_pending = true
 	else:
-		AccountService.grant(NetSession.client, uid, amount, false)
+		AccountService.grant(NetSession.client, uid, amount, false, bonus)
+
+
+## 節目の限定カードとアイコンを渡す(GameDesign.md 27章)。同時に複数届くことがある。
+func unlock(uid: String, milestones: Array[Dictionary]) -> void:
+	for milestone in milestones:
+		var set_id := str(milestone.get("card_set", ""))
+		if not set_id.is_empty():
+			AccountService.unlock_card_set(NetSession.client, uid, set_id)
+			card_set_ids.append(set_id)
+		var icon := str(milestone.get("icon", ""))
+		if not icon.is_empty():
+			AccountService.unlock_icon(NetSession.client, uid, icon)
+			icon_ids.append(icon)
 
 
 static func current_uid() -> String:

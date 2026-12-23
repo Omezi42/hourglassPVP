@@ -11,6 +11,8 @@ const TRAVEL_SECONDS := 0.3
 
 static var _scene: SandScene
 static var _here := ""
+## 日の場所を画面が決めた姿(「名前」または「名前_portrait」→ 姿の写し)。
+static var _moved: Dictionary = {}
 
 
 static func scene() -> SandScene:
@@ -35,6 +37,29 @@ static func travel(name: String, way: int) -> void:
 	scene().travel(_pose(name), SandPalette.today(), _area(), way, TRAVEL_SECONDS)
 
 
+## `name` の姿の日を `at` へ置く。いまの地形なら、その場で動く。
+static func move_disc(name: String, at: Vector2) -> void:
+	var key := _key(name)
+	if not _moved.has(key):
+		_moved[key] = _pose(name).duplicate()
+	var pose: SandPose = _moved[key]
+	pose.disc_at = at
+	if _here == name:
+		scene().move_disc(at, pose.glow)
+
+
+static func front_of(name: String, front: int) -> SandFront:
+	return _pose(name).fronts[front]
+
+
+static func disc_of(name: String) -> Vector2:
+	return _pose(name).disc_at
+
+
+static func front_count(name: String) -> int:
+	return _pose(name).fronts.size()
+
+
 ## いま地形を使っている画面。
 static func here() -> String:
 	return _here
@@ -48,7 +73,12 @@ static func ground_of(name: String) -> SandGround:
 
 
 static func _pose(name: String) -> SandPose:
-	return load(POSE_PATH % (name + (PORTRAIT if ScreenOrientation.is_portrait() else "")))
+	var key := _key(name)
+	return _moved[key] if _moved.has(key) else load(POSE_PATH % key)
+
+
+static func _key(name: String) -> String:
+	return name + (PORTRAIT if ScreenOrientation.is_portrait() else "")
 
 
 static func _area() -> Vector2:

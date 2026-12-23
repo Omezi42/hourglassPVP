@@ -2,7 +2,7 @@ extends RefCounted
 ## 初日・最初の負け・誘導対局のあとの導線(GameDesign.md 9章・18章・23章)を確かめる。
 ##
 ## **確かめたいのは3点。**初めて遊んだ日だけ明日のミッションを予告すること、誘導対局の結果の画面が
-## 「遠征へ」の1つに絞られること、初めてのCPU戦の敗北でだけ「ルール」への導線が出ること。
+## 「最初の関門へ」の1つに絞られること、初めてのCPU戦の敗北でだけ「ルール」への導線が出ること。
 
 const TEST_UI_SAVE := "user://first_day_notes_ui_state.json"
 const OLD_DATE := "2000-01-01"
@@ -67,11 +67,11 @@ func _test_result_panel_buttons() -> void:
 	state.hp[MatchState.Side.A] = 10
 	state.hp[MatchState.Side.B] = 0
 	var counts := [0, 0]
-	result.expedition_pressed.connect(func() -> void: counts[0] += 1)
+	result.gate_pressed.connect(func() -> void: counts[0] += 1)
 	result.rules_pressed.connect(func() -> void: counts[1] += 1)
 
-	result.show_for(_outcome(state, CardMatchResult.Next.EXPEDITION, true))
-	_assert.call(result.main.label == CardMatchResult.EXPEDITION_LABEL, "it leads to the solo mode")
+	result.show_for(_outcome(state, CardMatchResult.Next.GATE, true))
+	_assert.call(result.main.label == CardMatchResult.GATE_LABEL, "it leads to the solo mode")
 	_assert.call(result.small.is_empty(), "the tutorial result keeps its one plank")
 	_assert.call(result.link == null, "no rules link after the tutorial")
 	_assert.call(
@@ -79,7 +79,7 @@ func _test_result_panel_buttons() -> void:
 		"the planks cannot be pressed until they have risen"
 	)
 	result.main.pressed.emit()
-	_assert.call(counts[0] == 1 and counts[1] == 0, "the plank asks for the expedition")
+	_assert.call(counts[0] == 1 and counts[1] == 0, "the plank asks for the first gate")
 
 	state.winner = MatchState.Side.B
 	result.show_for(_outcome(state, CardMatchResult.Next.REMATCH, true))
@@ -91,7 +91,7 @@ func _test_result_panel_buttons() -> void:
 	result.link.pressed.emit()
 	_assert.call(counts[1] == 1, "the link asks for the rules screen")
 	result.main.pressed.emit()
-	_assert.call(counts[0] == 1, "a rematch is not the expedition")
+	_assert.call(counts[0] == 1, "a rematch is not the first gate")
 
 	result.show_for(_outcome(state, CardMatchResult.Next.HOME, false))
 	_assert.call(result.link == null, "later losses do not offer the rules")

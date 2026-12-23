@@ -7,7 +7,7 @@ extends SandScreen
 signal online_resume_requested(record: Dictionary)
 ## 板「対戦する」。対局の種類を選ぶ画面へ。
 signal battle_requested
-## 「ソロモード」。遠征・今週の遠征・リーサルパズル・CPU戦を選ぶ画面へ。
+## 「ソロモード」。関門・今週の主・リーサルパズル・CPU戦を選ぶ画面へ。
 signal solo_requested
 signal deck_list_requested
 signal hourglass_list_requested

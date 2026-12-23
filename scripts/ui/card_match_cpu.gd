@@ -66,7 +66,7 @@ func start(
 	begin_mulligan()
 
 
-## 遠征と同じく直に当てる(`hp_changed` は被弾と誤読されるため出さない)。
+## ソロモードと同じく直に当てる(`hp_changed` は被弾と誤読されるため出さない)。
 func _apply_hp(settings: CpuMatchSettings) -> void:
 	var s := _screen
 	var foe := MatchState.other_side(s.my_side)

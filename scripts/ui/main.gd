@@ -61,10 +61,8 @@ var solo_choice: ChoiceScreen:
 		if _solo_choice == null:
 			_solo_choice = _add_screen(ChoiceScreen.new(ChoiceScreen.Kind.SOLO))
 			_solo_choice.back_pressed.connect(_show_home_back)
-			_solo_choice.expedition_requested.connect(_unless_ranked_wait.bind(_on_solo_requested))
-			_solo_choice.weekly_requested.connect(
-				_unless_ranked_wait.bind(_on_weekly_solo_requested)
-			)
+			_solo_choice.gate_requested.connect(_unless_ranked_wait.bind(_on_gate_requested))
+			_solo_choice.weekly_requested.connect(_unless_ranked_wait.bind(_on_weekly_requested))
 			_solo_choice.puzzle_requested.connect(_unless_ranked_wait.bind(_on_puzzle_requested))
 			_solo_choice.cpu_requested.connect(
 				_unless_ranked_wait.bind(_on_cpu_match_deck_requested)
@@ -111,14 +109,8 @@ var puzzle_picker_screen: CardPuzzlePickerScreen:
 			_puzzle_picker_screen.stage_selected.connect(_on_puzzle_stage_selected)
 			_puzzle_picker_screen.endless_selected.connect(_on_puzzle_endless_selected)
 		return _puzzle_picker_screen
-## 遠征(GameDesign.md 27章)。
-var solo_map_screen: CardSoloMapScreen:
-	get:
-		if _solo_map_screen == null:
-			_solo_map_screen = _add_screen(CardSoloMapScreen.new())
-			_solo_map_screen.back_pressed.connect(_show_hub_back)
-			_solo_map_screen.battle_requested.connect(_on_solo_battle_requested)
-		return _solo_map_screen
+## 関門と今週の主(GameDesign.md 27章)。
+var solo_flow := SoloFlow.new(self)
 ## ショップ(GameDesign.md 21章)。買ったものはホームのヘッダー(残高・アイコン)へすぐ効かせる。
 var shop_screen: CardShopScreen:
 	get:
@@ -170,7 +162,6 @@ var _card_deck_list_screen: CardDeckListScreen
 var _card_list_screen: CardListScreen
 var _stats_screen: CardStatsScreen
 var _puzzle_picker_screen: CardPuzzlePickerScreen
-var _solo_map_screen: CardSoloMapScreen
 var _shop_screen: CardShopScreen
 var _card_room_screen: CardRoomScreen
 var _card_rank_screen: CardRankScreen
@@ -403,12 +394,11 @@ func _is_active(screen: Control) -> bool:
 
 
 func _on_match_back() -> void:
-	# パズル・ソロモードから戻ったときは、クリアの印を付け直すために一覧を組み直す。
+	# パズルから戻ったときは、クリアの印を付け直すために一覧を組み直す。
 	if _match_return_screen != null and _match_return_screen == _puzzle_picker_screen:
 		puzzle_picker_screen.open()
-	elif _match_return_screen != null and _match_return_screen == _solo_map_screen:
-		solo_map_screen.open()
-	_show_only(_match_return_screen, true)
+	if not solo_flow.return_from_match(_match_return_screen):
+		_show_only(_match_return_screen, true)
 	home_screen.refresh_account()
 	# 対局は待機状態(ボタンの無効化)を残したまま始まるため、戻った時点で解く。
 	home_screen.reset_entries()
@@ -431,15 +421,14 @@ func _on_matchmaking_requested() -> void:
 	card_ranked_match_screen.begin_match()
 
 
-## 誘導対局の結果パネルの「遠征へ」(GameDesign.md 18章)。ホームを経ずに遠征の出発へ進む。
+## 誘導対局の結果の「最初の関門へ」(GameDesign.md 18章)。ホームを経ずに関門の画面へ進む。
 ## ホームを開いた扱いにして、ここで閉じても次の起動で誘導対局へ戻さない。
-func _on_tutorial_expedition_requested() -> void:
+func _on_tutorial_gate_requested() -> void:
 	_match_screen().abandon_match()
 	UiState.mark_home_seen()
 	home_screen.reset_entries()
 	_match_return_screen = home_screen
-	solo_map_screen.open_in(false)
-	_show_only(solo_map_screen)
+	solo_flow.show(solo_flow.gate_screen)
 
 
 ## 初めてのCPU戦の敗北の結果パネルから、ルール画面へ(GameDesign.md 9章)。戻る先はホーム。
@@ -521,10 +510,14 @@ func _on_room_match_requested() -> void:
 
 ## ルームマッチ画面の「変更」。選び終わったらその画面へ戻す。
 func _on_room_deck_change_requested() -> void:
-	if CardDeckSave.list_decks().is_empty():
-		return
-	_pending_battle = func() -> void: card_room_screen.open()
-	_deck_pick_return = card_room_screen
+	if not CardDeckSave.list_decks().is_empty():
+		pick_deck_for(card_room_screen, func() -> void: card_room_screen.open())
+
+
+## `screen` で使うデッキを選び直す。選び終わったら `then` を呼び、選んでもやめても `screen` へ戻る。
+func pick_deck_for(screen: Control, then: Callable) -> void:
+	_pending_battle = then
+	_deck_pick_return = screen
 	card_deck_list_screen.open_pick()
 	_show_only(card_deck_list_screen)
 
@@ -724,22 +717,12 @@ func _on_puzzle_endless_selected() -> void:
 	_show_only(_match_screen())
 
 
-## ソロモード(GameDesign.md 27章)。一覧で選んだステージを種類ごとに振り分ける。
-func _on_solo_requested() -> void:
-	solo_map_screen.open_in(false)
-	_show_only(solo_map_screen)
+func _on_gate_requested() -> void:
+	solo_flow.show(solo_flow.gate_screen)
 
 
-## 週替わりの遠征(GameDesign.md 27章「週替わりの遠征」)。
-func _on_weekly_solo_requested() -> void:
-	solo_map_screen.open_in(true)
-	_show_only(solo_map_screen)
-
-
-func _on_solo_battle_requested(run: SoloRun) -> void:
-	_match_screen().solo.start(run)
-	_match_return_screen = solo_map_screen
-	_show_only(_match_screen())
+func _on_weekly_requested() -> void:
+	solo_flow.show(solo_flow.weekly_screen)
 
 
 func _on_stats_requested() -> void:
@@ -804,7 +787,7 @@ func _match_screen() -> Control:
 	card_match_screen = _add_screen((load(CARD_MATCH_SCREEN_SCRIPT) as GDScript).new())
 	card_match_screen.connect("back_pressed", _on_card_match_back)
 	card_match_screen.connect("matchmaking_pressed", _on_matchmaking_requested)
-	card_match_screen.connect("expedition_pressed", _on_tutorial_expedition_requested)
+	card_match_screen.connect("gate_pressed", _on_tutorial_gate_requested)
 	card_match_screen.connect("rules_pressed", _on_match_rules_requested)
 	return card_match_screen
 
@@ -831,7 +814,7 @@ func _show_home_back() -> void:
 	_show_only(home_screen, true)
 
 
-## 入ってきた入口の画面へ戻る。遠征の進み具合・今日の1問の結果も、ここで読み直して映す。
+## 入ってきた入口の画面へ戻る。ソロモードの進み具合・今日の1問の結果も、ここで読み直して映す。
 func _show_hub_back() -> void:
 	if _hub == home_screen:
 		_show_home_back()
@@ -916,8 +899,8 @@ func _show_only(screen: Control, going_back: bool = false) -> void:
 	# (Architecture.md 9章)。対局が終わって結果パネルが出ている間は対局画面が止める。
 	MusicPlayer.play(_track_for(screen))
 	_refresh_wait_banner()
-	if screen == home_screen:
-		home_screen.opened()
+	if screen == home_screen or screen is ChallengeScreen:
+		screen.opened()
 
 
 func _cross_fade(screen: Control, previous: Control, going_back: bool) -> void:

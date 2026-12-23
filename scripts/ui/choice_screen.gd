@@ -8,7 +8,7 @@ signal ranked_requested
 signal room_requested
 signal cpu_requested
 signal rank_requested
-signal expedition_requested
+signal gate_requested
 signal weekly_requested
 signal puzzle_requested
 
@@ -20,7 +20,10 @@ const ROOM := "ルームマッチ"
 const ROOM_NOTE := "合言葉で友達と"
 const CPU := "CPU戦"
 const CPU_NOTE := "好きなデッキで1局"
-const EXPEDITION := "遠征"
+const GATES := "関門"
+const GATES_NOTE := "特別なルールの相手に、自分のデッキで1局"
+## 日の前に立つ器。
+const GATE_KEYS: Array[String] = ["gate"]
 const PUZZLE := "リーサルパズル"
 const RANKING := "ランキングを見る"
 ## 板の上に立てる器。ルームマッチは2つ向かい合い、CPU戦は1つ、パズルは砂が残りわずか。
@@ -69,7 +72,7 @@ const PORTRAIT_VESSEL_X := 536.0
 const FLAG_FONT := 14
 const PORTRAIT_FLAG_FONT := 20
 
-## 空の左の日(段位の徽章。ソロモードでは遠征の板に立つ器の背)と、その右の字。
+## 空の左の日(段位の徽章。ソロモードでは関門の板に立つ器の背)と、その右の字。
 const DISC_AT := Vector2(228.0, 252.0)
 const PORTRAIT_DISC_AT := Vector2(200.0, 290.0)
 const MEDAL := 90.0
@@ -85,14 +88,17 @@ const STAR_DROP := 34.0
 const NOTE_DROP := 84.0
 const LINK_DROP := 118.0
 const PORTRAIT_LINK_DROP := 128.0
-## 遠征の道の星図と、その下の状態。
-const ROUTE := Rect2(404.0, 118.0, 420.0, 130.0)
-const ROUTE_ZOOM := 1.5
-const ROUTE_TEXT := Vector2(396.0, 326.0)
-const PORTRAIT_ROUTE := Rect2(376.0, 170.0, 300.0, 150.0)
-const PORTRAIT_ROUTE_TEXT := Vector2(372.0, 392.0)
-const ROUTE_NOTE_DROP := 26.0
-const PORTRAIT_ROUTE_NOTE_DROP := 32.0
+## 越えた強さの粒と、その下の進み具合。
+const LIGHTS := Rect2(398.0, 145.0, 374.0, 0.0)
+const LIGHTS_ACROSS := 11
+const LIGHT := 4.8
+const LIGHTS_TEXT := Vector2(396.0, 232.0)
+const PORTRAIT_LIGHTS := Rect2(384.0, 176.0, 272.0, 118.0)
+const PORTRAIT_LIGHTS_ACROSS := 6
+const PORTRAIT_LIGHT := 6.4
+const PORTRAIT_LIGHTS_TEXT := Vector2(372.0, 372.0)
+const LIGHTS_NOTE_DROP := 26.0
+const PORTRAIT_LIGHTS_NOTE_DROP := 32.0
 const GUIDE_HEIGHT := 292.0
 const PORTRAIT_GUIDE_HEIGHT := 300.0
 
@@ -136,8 +142,8 @@ func _make_battle() -> void:
 
 
 func _make_solo() -> void:
-	_add_plank(EXPEDITION, "", expedition_requested, [0.5])
-	_add_plank(SoloRun.WEEKLY_NAME, "", weekly_requested, [0.5])
+	_add_plank(GATES, GATES_NOTE, gate_requested, [0.5])
+	_add_plank(WeeklyBoss.NAME, "", weekly_requested, [0.5])
 	_add_plank(PUZZLE, SoloStatus.PUZZLE, puzzle_requested, [PUZZLE_SHARE])
 	_add_plank(CPU, CPU_NOTE, cpu_requested, [0.5])
 
@@ -157,7 +163,7 @@ func _ready() -> void:
 	apply_orientation(ScreenOrientation.is_portrait())
 
 
-## 出すたびに、段位・遠征・デッキの枚数を読み直す。
+## 出すたびに、段位・ソロモードの進み具合・デッキの枚数を読み直す。
 func open() -> void:
 	var ready_to_battle := CardDeckSave.selected_deck().size() == MatchState.DECK_SIZE
 	if kind == Kind.BATTLE:
@@ -190,9 +196,6 @@ func _write_waiting() -> void:
 
 
 func _write_solo() -> void:
-	_planks[0].note = (
-		SoloStatus.EXPEDITION_NEW if _status.run == null else SoloStatus.EXPEDITION_RESUME
-	)
 	_planks[1].note = _status.weekly_line()
 	var note := _status.puzzle_note()
 	_planks[2].note = SoloStatus.PUZZLE if note.is_empty() else note
@@ -245,30 +248,17 @@ func _stand_vessels() -> void:
 		return
 	if portrait:
 		height = PORTRAIT_SOLO_VESSEL
-	var week := WeeklyExpedition.theme_of(WeeklyExpedition.current_week())
-	_planks[1].stand([_face_of(week)], _vessel_x(_planks[1]), height)
+	var boss := WeeklyBoss.boss_of(GameWeek.current())
+	_planks[1].stand([boss.vessel], _vessel_x(_planks[1]), height)
 	_planks[2].stand(PUZZLE_KEYS, _vessel_x(_planks[2]), height)
 	_planks[3].stand(CPU_KEYS, _vessel_x(_planks[3]), height)
-	var run := _status.run if _status != null else null
-	var key := SandPalette.today_key() if run == null else _face_of(run.theme_id)
 	var disc := PORTRAIT_DISC_AT if portrait else DISC_AT
 	var tall := PORTRAIT_GUIDE_HEIGHT if portrait else GUIDE_HEIGHT
-	_planks[0].stand([key], disc.x - _planks[0].position.x, tall)
+	_planks[0].stand(GATE_KEYS, disc.x - _planks[0].position.x, tall)
 
 
 func _vessel_x(plank: ChoicePlank) -> float:
 	return PORTRAIT_VESSEL_X if portrait else plank.size.x * 0.5
-
-
-## 作戦の顔になる器(デッキの砂時計のうち、いちばん重い1枚)。
-static func _face_of(theme_id: String) -> String:
-	var best: CardData
-	for card: CardData in CardCpuDecks.deck_of(theme_id):
-		if card.is_spell or not HourglassForms.has_vessel(card.art_key()):
-			continue
-		if best == null or card.cost > best.cost:
-			best = card
-	return SandPalette.DEFAULT_KEY if best == null else best.art_key()
 
 
 func _point_next() -> void:
@@ -280,7 +270,7 @@ func _point_next() -> void:
 			on = step == NextStep.Entry.CPU and i == 2
 		else:
 			on = (
-				(step == NextStep.Entry.EXPEDITION and i == 0)
+				(step == NextStep.Entry.GATES and i == 0)
 				or (step == NextStep.Entry.PUZZLE and i == 2)
 			)
 		_planks[i].point_here(on and not _planks[i].disabled, px)
@@ -290,7 +280,7 @@ func _draw_sky() -> void:
 	if kind == Kind.BATTLE:
 		_draw_standing()
 	else:
-		_draw_route()
+		_draw_progress()
 
 
 ## 日の中に段位の徽章、右に段位名・★・次の段位まで。
@@ -312,18 +302,23 @@ func _draw_standing() -> void:
 	SandText.line(_sky, _standing.next_line(), foot, note, palette.soft)
 
 
-## 遠征の道の星図と、その下にいまの状態。
-func _draw_route() -> void:
+## 越えた強さの粒と、その下に進み具合。
+func _draw_progress() -> void:
 	if _status == null:
 		return
 	var palette := SandPalette.today()
-	var area := PORTRAIT_ROUTE if portrait else ROUTE
-	RouteStars.draw(_sky, area, _status.run, ROUTE_ZOOM, palette)
-	var at := PORTRAIT_ROUTE_TEXT if portrait else ROUTE_TEXT
+	if portrait:
+		GateLights.draw_all(
+			_sky, PORTRAIT_LIGHTS, PORTRAIT_LIGHTS_ACROSS, PORTRAIT_LIGHT, _status.uid
+		)
+	else:
+		GateLights.draw_all(_sky, LIGHTS, LIGHTS_ACROSS, LIGHT, _status.uid)
+	var at := PORTRAIT_LIGHTS_TEXT if portrait else LIGHTS_TEXT
 	var body := PORTRAIT_SKY_NOTE + 2 if portrait else SKY_NOTE + 4
 	var note := PORTRAIT_SKY_NOTE - 2 if portrait else SKY_NOTE
 	# 隣の板に立つ器へ届かないよう、状態は2行に分ける。
-	var rows := _status.expedition_rows()
+	var rows := GateScreen.progress_lines(_status.uid)
 	SandText.line(_sky, rows[0], at, body, palette.text)
-	at.y += PORTRAIT_ROUTE_NOTE_DROP if portrait else ROUTE_NOTE_DROP
-	SandText.line(_sky, rows[1], at, note, palette.soft)
+	if rows.size() > 1:
+		at.y += PORTRAIT_LIGHTS_NOTE_DROP if portrait else LIGHTS_NOTE_DROP
+		SandText.line(_sky, rows[1], at, note, palette.soft)

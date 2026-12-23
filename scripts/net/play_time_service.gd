@@ -1,6 +1,6 @@
 class_name PlayTimeService
 extends RefCounted
-## CPU戦・遠征の1局の時間(GameDesign.md 22章 / Architecture.md 10.9節)。
+## CPU戦・ソロモードの1局の時間(GameDesign.md 22章 / Architecture.md 10.9節)。
 ##
 ## 1局ごとに所要時間の帯・手数・勝敗だけを `stats/play_time` の日ごとの数へ足す。
 ## 棋譜もデッキも送らない。端末には控えず、送れなかった1局はそのまま捨てる。

@@ -52,7 +52,8 @@ var body_font := 18
 var note_font := 14
 var row_top := 62.0
 var row_step := 76.0
-var star_area := Rect2(8.0, 48.0, COLUMN - 24.0, 84.0)
+## 越えた関門の粒。
+var light_area := Rect2(4.0, 74.0, COLUMN - 40.0, 0.0)
 
 ## 砂の小物。
 var prop_size := Vector2(134.0, 104.0)
@@ -98,7 +99,7 @@ func _stand_up() -> void:
 	body_font = 24
 	note_font = 20
 	row_step = 78.0
-	star_area = Rect2(8.0, 34.0, 296.0, 66.0)
+	light_area = Rect2(4.0, 56.0, 290.0, 0.0)
 	prop_size = Vector2(164.0, 126.0)
 	prop_head = 38
 	prop_note = 24

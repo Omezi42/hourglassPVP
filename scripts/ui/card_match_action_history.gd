@@ -45,7 +45,7 @@ func _ready() -> void:
 
 
 ## 置き場所と並びの向き(`CardMatchArrange`)。
-## `spare` は列の末尾から空ける件数(縦の遠征で、遠征の札に1件ぶんを譲る)。
+## `spare` は列の末尾から空ける件数(縦のソロモードで、対局中の札に1件ぶんを譲る)。
 func set_layout(layout: CardMatchLayout, spare: int = 0) -> void:
 	_step = layout.history_step
 	_name_px = layout.history_font

@@ -4,15 +4,17 @@ extends ResultScene
 ##
 ## 場面は対局の結果(`CardMatchResult`)と同じ `ResultScene`。出すのは勝敗の内訳ではなく、
 ## 「解けたか」「何が手に入ったか」「次に何をするか」。
-## 砂には、クリアなら受け取った報酬、失敗ならヒント(遠征の結果)を置く。
+## 砂には、クリアなら受け取った報酬、失敗ならヒント(ソロモードは特殊ルール)を置く。
 
 signal next_pressed
 signal retry_pressed
 signal quit_pressed
 signal log_pressed
+signal deck_pressed
 
 const CLEARED_HEAD := "クリア!"
 const FAILED_HEAD := "とどかなかった"
+const PENDING_NOTE := "砂金は次に接続できたときに反映"
 
 var _outcome: Outcome
 
@@ -30,15 +32,18 @@ class Outcome:
 	var summary_lead := ""
 	var summary_value := -1
 	var summary_tail := ""
-	## 失敗したときに砂へ書くこと(ヒント / 遠征の結果)。
+	## 失敗したときに砂へ書くこと(ヒント / 特殊ルール)。
 	var tray_title := ""
 	var tray_text := ""
 	var reward: StageReward = null
 	## 「次の問題へ」。空なら次が無い。
 	var next_label := ""
-	## 空でなければ、板をこの1つだけにする(`quit_pressed`を出す)。
-	## ソロモード(GameDesign.md 27章)の「道へ戻る」「遠征を終える」で使う。
-	var single_action_label := ""
+	## 元の画面へ戻る板の字。
+	var quit_label := "一覧へ"
+	## 「デッキを替える」を小さい板に置く(ソロモード)。
+	var offers_deck := false
+	## 対局の砂金とその内訳(ソロモード)。負けても入るため、初回の報酬(`reward`)とは分ける。
+	var earned: MatchReward = null
 	var show_log := false
 	## 正解のときだけ砂へ小さく出す1行(今日の1問の「次の問題は明日0:00」)。
 	var cleared_note := ""
@@ -62,15 +67,20 @@ func show_for(outcome: Outcome) -> void:
 
 
 func _fill_sand(sheet: Sheet, outcome: Outcome) -> void:
+	if outcome.earned != null:
+		sheet.gold = outcome.earned.gold
+		sheet.gold_note = outcome.earned.note
+		sheet.notes = outcome.earned.lines
 	if not outcome.cleared:
 		if not outcome.tray_text.is_empty():
 			sheet.tray = ResultTray.words.bind(outcome.tray_title, outcome.tray_text)
 		return
 	var reward := outcome.reward
 	if reward != null:
-		sheet.gold = reward.gold
+		if reward.gold > 0:
+			sheet.gold = reward.gold
 		if reward.gold_pending:
-			sheet.notes.append("砂金は次に接続できたときに反映")
+			sheet.notes.append(PENDING_NOTE)
 		if reward.is_empty() and reward.already_cleared:
 			sheet.notes.append("クリア済み(報酬は初回のみ)")
 		if not reward.cards().is_empty() or not reward.icons().is_empty():
@@ -82,12 +92,10 @@ func _fill_sand(sheet: Sheet, outcome: Outcome) -> void:
 ## 次にいちばん押されるものを板に、残りを小さい板にする(GameDesign.md 24章の表)。
 func _choose_actions(sheet: Sheet, outcome: Outcome) -> void:
 	var again := action("もう一度", retry_pressed.emit)
-	var quit := action("一覧へ", quit_pressed.emit)
+	var quit := action(outcome.quit_label, quit_pressed.emit)
 	var next := action(outcome.next_label, next_pressed.emit)
 	var has_next := not outcome.next_label.is_empty()
-	if not outcome.single_action_label.is_empty():
-		sheet.main = action(outcome.single_action_label, quit_pressed.emit)
-	elif not outcome.cleared:
+	if not outcome.cleared:
 		sheet.main = again
 		sheet.small.append_array([next, quit] if has_next else [quit])
 	elif has_next:
@@ -95,6 +103,9 @@ func _choose_actions(sheet: Sheet, outcome: Outcome) -> void:
 		sheet.small.append_array([again, quit])
 	else:
 		sheet.main = quit
-		sheet.small.append(again)
+		if not outcome.offers_deck:
+			sheet.small.append(again)
+	if outcome.offers_deck:
+		sheet.small.append(action("デッキを替える", deck_pressed.emit))
 	if outcome.show_log:
 		sheet.small.append(action("ログ", log_pressed.emit))

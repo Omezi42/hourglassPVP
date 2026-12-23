@@ -11,7 +11,7 @@
     python tools/analyze_matches.py --days 7 --kind random
     python tools/analyze_matches.py --out out.md --post   # Discordへ投稿する
     python tools/analyze_matches.py --funnel --days 7     # 来た人がどの段階まで進んだか
-    python tools/analyze_matches.py --play-time --days 7  # CPU戦・遠征の1局の時間
+    python tools/analyze_matches.py --play-time --days 7  # CPU戦・ソロモードの1局の時間
     python tools/analyze_matches.py --surrenders --days 60  # 投了した局の局面
     python tools/analyze_matches.py --sets --days 14      # デッキのカードをセット(set_id)ごとの採用率で
 
@@ -66,9 +66,9 @@ END_REASON_LABELS = {
 }
 FUNNEL_PATH = "stats/funnel"
 MATCHES = "matches"
-# CPU戦・遠征の1局の時間(scripts/net/play_time_service.gd のキーと同じ)。
+# CPU戦・ソロモードの1局の時間(scripts/net/play_time_service.gd のキーと同じ)。
 PLAY_TIME_PATH = "stats/play_time"
-PLAY_TIME_KINDS = [("cpu", "CPU戦"), ("solo", "遠征")]
+PLAY_TIME_KINDS = [("cpu", "CPU戦"), ("solo", "ソロモード")]
 PLAY_TIME_BANDS = [("m5", "〜5分"), ("m10", "〜10分"), ("m15", "〜15分"), ("over", "15分より長い")]
 # 段階の並び(scripts/net/funnel_service.gd のキーと同じ)。誘導対局を飛ばしてCPU戦へ行く人も
 # いて順には通らないため、割合はすべて起動に対して出す。
@@ -82,22 +82,26 @@ FUNNEL_STEPS = [
     ("online_try", "オンラインの入口"),
     ("online_end", "オンライン対戦を終えた"),
     ("daily_puzzle", "今日の1問を始めた"),
-    ("solo_start", "遠征を始めた"),
-    ("solo_b1_start", "遠征の1戦目に挑んだ"),
-    ("solo_b1_win", "遠征の1戦目に勝った"),
-    ("solo_b1_lose", "遠征の1戦目に負けた"),
-    ("solo_b1_quit", "遠征の1戦目の途中で抜けた"),
-    ("solo_win", "遠征で1勝した"),
-    ("solo_floor3", "遠征の3段目に着いた"),
-    ("solo_floor4", "遠征の4段目に着いた"),
-    ("solo_floor5", "遠征の5段目に着いた"),
-    ("solo_floor6", "遠征の6段目(最終戦)に着いた"),
-    ("solo_clear", "遠征を踏破した"),
-    ("solo_again", "2回目の遠征を始めた"),
+    ("gate_start", "関門に挑んだ"),
+    ("gate_first_win", "最初の関門の対局に勝った"),
+    ("gate_first_lose", "最初の関門の対局に負けた"),
+    ("gate_first_quit", "最初の関門の対局を途中で抜けた"),
+    ("gate_crossed_1", "関門を1つ越えた"),
+    ("gate_crossed_3", "関門を3つ越えた"),
+    ("gate_crossed_6", "関門を6つ越えた"),
+    ("gate_crossed_10", "関門を10越えた"),
+    ("boss_start", "主に挑んだ"),
+    ("boss_win", "主を倒した"),
+    ("weekly_boss_start", "今週の主に挑んだ"),
+    ("weekly_boss_win", "今週の主を倒した"),
+    ("gate_return", "別の日にも関門に挑んだ"),
     ("return", "別の日に来た"),
 ]
-# 作戦ごとの踏破(funnel_service.gd の SOLO_CLEAR_FORMAT と同じ)。
-SOLO_CLEAR_PREFIX = "solo_clear_"
+# 越えた関門と、最初の関門の対局の強さ(funnel_service.gd の GATE_WON_FORMAT / GATE_START_LEVEL_FORMAT と同じ)。
+GATE_WON_PREFIX = "gate_won_"
+GATE_LEVEL_PREFIX = "gate_start_lv"
+GATE_LEVEL_LABELS = {"1": "初級", "2": "中級", "3": "上級"}
+GATES_DIR = ROOT / "data" / "solo_gates"
 TUTORIAL_SCRIPT = ROOT / "resources" / "tutorial" / "tutorial_script.tres"
 TUTORIAL_STEP_KEY = "tutorial_%02d"
 TUTORIAL_SKIP_KEY = "tutorial_skip_%02d"
@@ -119,13 +123,6 @@ RANKED_STEPS = (
     + [("ranked_matched_in_%d" % s, "成立まで%d秒未満" % s) for s in RANKED_WAIT_SECONDS]
     + [("ranked_matched_over", "成立まで%d秒以上" % RANKED_WAIT_SECONDS[-1])]
 )
-# 遠征の出発(funnel_service.gd のキーと同じ)。
-SOLO_DEPART_STEPS = [
-    ("solo_again_same", "2回目の遠征で前回と同じ作戦"),
-    ("solo_again_changed", "2回目の遠征で前回と別の作戦"),
-    ("solo_resume", "中断した遠征を再開した"),
-]
-SOLO_DEPTH_PREFIX = "solo_start_depth"
 # CPU戦を最初に終えたときの思考レベル(CardCpuStrategy.Difficulty の並び)と、デッキの主な弾。
 CPU_LEVEL_PREFIX = "match_end_cpu_lv"
 CPU_LEVEL_LABELS = {"0": "初級", "1": "中級", "2": "上級"}
@@ -273,17 +270,13 @@ def ratio_table(totals, steps, base_key, base_label):
     return lines
 
 
-def solo_clear_table(totals):
-    themes = sorted(
-        (key[len(SOLO_CLEAR_PREFIX):], count)
-        for key, count in totals.items()
-        if key.startswith(SOLO_CLEAR_PREFIX)
-    )
-    if not themes:
-        return ["(まだありません)"]
-    lines = ["| 作戦 | 踏破 |", "|---|---|"]
-    lines += ["| %s | %d |" % (theme, count) for theme, count in themes]
-    return lines
+def gate_names():
+    """関門のid → 名前。"""
+    names = {}
+    for path in GATES_DIR.glob("*.tres"):
+        text = path.read_text(encoding="utf-8")
+        names[path.stem] = re.search(r'display_name = "(.*)"', text).group(1)
+    return names
 
 
 def prefixed_table(totals, prefix, head, label_of):
@@ -363,11 +356,11 @@ def funnel_report(fields, within_days):
     lines += tutorial_table(totals)
     lines += ["", "## ランクマッチの最初の待機", ""]
     lines += ratio_table(totals, RANKED_STEPS, "ranked_wait", "待機を始めた人")
-    lines += ["", "## 作戦ごとの踏破(その作戦で初めて踏破した端末の数)", ""]
-    lines += solo_clear_table(totals)
-    lines += ["", "## 遠征の出発(深さ別・2回目以降・再開)", ""]
-    lines += prefixed_table(totals, SOLO_DEPTH_PREFIX, "出発した深さ", lambda n: "深さ%s" % n)
-    lines += [""] + ratio_table(totals, SOLO_DEPART_STEPS, "solo_again", "2回目の遠征を始めた人")
+    lines += ["", "## 最初の関門の対局の強さ", ""]
+    lines += prefixed_table(totals, GATE_LEVEL_PREFIX, "強さ", lambda n: GATE_LEVEL_LABELS.get(n, n))
+    lines += ["", "## 越えた関門(強さを問わず初めて越えた端末の数)", ""]
+    gates = gate_names()
+    lines += prefixed_table(totals, GATE_WON_PREFIX, "関門", lambda n: gates.get(n, n))
     lines += ["", "## CPU戦を最初に終えたときの思考レベル", ""]
     lines += prefixed_table(totals, CPU_LEVEL_PREFIX, "思考レベル", lambda n: CPU_LEVEL_LABELS.get(n, n))
     lines += ["", "## CPU戦を最初に終えたときのデッキの主な弾", ""]
@@ -389,11 +382,11 @@ def funnel_report(fields, within_days):
 
 
 def play_time_report(fields, within_days):
-    """CPU戦・遠征の1局の時間。CPUの手は人より速いため、人どうしの対局の長さそのものではない。"""
+    """CPU戦・ソロモードの1局の時間。CPUの手は人より速いため、人どうしの対局の長さそのものではない。"""
     totals, day_count = sum_days(fields.get("days", {}), within_days)
     span = "直近%d日" % within_days if within_days else "通算"
     lines = [
-        "## 1局の時間(CPU戦・遠征、%s・%d日分)" % (span, day_count),
+        "## 1局の時間(CPU戦・ソロモード、%s・%d日分)" % (span, day_count),
         "",
         "CPUの手は人より速いため、人どうしの対局の長さそのものではない(目標 10分以内)。",
         "",
@@ -744,7 +737,7 @@ def main():
         "--funnel", action="store_true", help="対局ではなく、来た人の段階ごとの人数を出す"
     )
     parser.add_argument(
-        "--play-time", action="store_true", help="CPU戦・遠征の1局の時間を出す"
+        "--play-time", action="store_true", help="CPU戦・ソロモードの1局の時間を出す"
     )
     parser.add_argument(
         "--sets", action="store_true", help="デッキのカードをセット(set_id)ごとの採用率で集計して足す"

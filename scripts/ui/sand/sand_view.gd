@@ -1,13 +1,18 @@
 class_name SandView
 extends Control
-## 全画面でひと続きの地形(`SandLand`)を、1つの画面の奥に貼る。空と手前の砂のあいだへ `middle` を挟む。
+## 全画面でひと続きの地形(`SandLand`)を、1つの画面の奥に貼る。空と手前の砂のあいだへ `middle` を、
+## 面と面のあいだへ `ledge()` を挟む。
 
 ## 日の前に立つ器・砂に埋まる板。
 var middle := Control.new()
+var _pose_name := ""
 var _panes: Array[TextureRect] = []
+## 面ごとの、その手前の層。使う面だけ作る。
+var _ledges: Array[Control] = []
 
 
-func _init() -> void:
+func _init(pose_name: String) -> void:
+	_pose_name = pose_name
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(middle)
@@ -16,6 +21,17 @@ func _init() -> void:
 func _ready() -> void:
 	SandLand.scene().reshaped.connect(_follow)
 	_follow()
+
+
+## `front` 番目の面(奥から)の手前で、次の面の奥になる層(稜線に立つ器)。
+func ledge(front: int) -> Control:
+	while _ledges.size() <= front:
+		var layer := Control.new()
+		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ledges.append(layer)
+		add_child(layer)
+		_line_up()
+	return _ledges[front]
 
 
 func _follow() -> void:
@@ -27,10 +43,21 @@ func _follow() -> void:
 		pane.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pane.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		add_child(pane)
-		if _panes.is_empty():
-			move_child(pane, 0)
 		_panes.append(pane)
 	for i in pictures.size():
 		_panes[i].texture = pictures[i].texture
 		_panes[i].position = pictures[i].position
 		_panes[i].size = pictures[i].size
+	_line_up()
+
+
+## 奥から順に並べる。ほかの画面から移ってくるあいだは、この画面に無い面が空のすぐ手前に加わる。
+func _line_up() -> void:
+	var stack: Array[Control] = []
+	stack.assign(_panes)
+	var own := mini(SandLand.front_count(_pose_name), maxi(_panes.size() - 1, 0))
+	for i in range(_ledges.size() - 1, -1, -1):
+		stack.insert(mini(_panes.size() - own + i + 1, stack.size()), _ledges[i])
+	stack.insert(_panes.size() - own, middle)
+	for i in stack.size():
+		move_child(stack[i], i)

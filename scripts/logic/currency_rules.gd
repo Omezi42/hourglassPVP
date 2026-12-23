@@ -23,7 +23,7 @@ const REWARDS := {
 ## これに満たない手数で終わった対局は報酬の対象外。開始直後に投了して
 ## 短時間で繰り返すことを防ぐ。
 const MIN_MOVES := 6
-## CPU戦で1日に報酬を得られる回数の上限。上限に達してもCPU戦自体は遊べる。
+## CPU戦とソロモードで、合わせて1日に報酬を得られる回数の上限。上限に達しても対局自体は遊べる。
 const CPU_DAILY_LIMIT := 10
 ## 1日3勝ボーナス(GameDesign.md 15章)。毎日最初のこの数の勝利に、固定額を足す。
 const BONUS_WIN_LIMIT := 3
@@ -70,7 +70,8 @@ static func evaluate(
 		return {"amount": 0, "reason": "%d手未満の対局では%sを獲得できません" % [MIN_MOVES, CURRENCY_NAME]}
 	if kind == MatchKind.CPU and cpu_today >= CPU_DAILY_LIMIT:
 		return {
-			"amount": 0, "reason": "CPU戦で%sを獲得できるのは1日%d戦までです" % [CURRENCY_NAME, CPU_DAILY_LIMIT]
+			"amount": 0,
+			"reason": "CPU戦とソロモードで%sを獲得できるのは、合わせて1日%d戦までです" % [CURRENCY_NAME, CPU_DAILY_LIMIT]
 		}
 	var pair: Array = REWARDS[kind]
 	var amount: int = int(pair[0] if won else pair[1])
@@ -87,6 +88,15 @@ static func evaluate(
 		bonus = bonus_wins_today + 1
 		amount += BONUS_WIN_AMOUNT
 	return {"amount": amount, "reason": "", "sunday": sunday, "bonus": bonus}
+
+
+## ソロモードの初めての報酬(GameDesign.md 27章)。1日の上限に数えず、1日3勝ボーナスだけを足す。
+static func first_clear(gold: int, move_count: int, bonus_wins_today: int) -> Dictionary:
+	var bonus := 0
+	if move_count >= MIN_MOVES and bonus_wins_today < BONUS_WIN_LIMIT:
+		bonus = bonus_wins_today + 1
+		gold += BONUS_WIN_AMOUNT
+	return {"amount": gold, "reason": "", "sunday": false, "bonus": bonus}
 
 
 ## 額に添える内訳(日曜イベント・3勝ボーナス)。無ければ空。

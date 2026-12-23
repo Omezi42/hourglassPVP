@@ -90,7 +90,7 @@ var history_step := Vector2.ZERO
 var history_font := 17
 var history_small_font := 13
 var history_tiles := 0
-## 遠征の札。
+## ソロモードの札。
 var plaque_rect := Rect2()
 ## 打点アシストの見出しの左下。
 var assist_position := Vector2.ZERO

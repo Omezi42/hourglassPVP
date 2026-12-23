@@ -1,19 +1,23 @@
 class_name CardMatchSolo
 extends RefCounted
-## 遠征(ソロモード)の対局(GameDesign.md 27章)。
+## ソロモードの対局(GameDesign.md 27章、Architecture.md 10.15節)。
 ##
-## 遠征の規則(道・山札・HP・候補)は `SoloRun` に切り出してあり、ここは対局そのものを
-## 既存のCPU戦の経路(`_begin_state()`)へ薄く重ねるだけを持つ(Architecture.md 10.15節)。
-## `card_match_screen.gd`が1000行の上限に近いため、`CardMatchPuzzle`と同じ`_screen`参照を
-## 持つ切り出しにしている(Architecture.md 4.0節)。
+## 特殊ルールは `SoloBattleRules`、進み具合は `SoloProgress` が持ち、ここは対局そのものを
+## 既存のCPU戦の経路(`_begin_state()`)へ薄く重ねるだけを持つ。`CardMatchPuzzle` と同じ
+## `_screen` 参照を持つ切り出し(Architecture.md 4.0節)。
 
+## 対局画面を閉じて元の画面へ戻る。
 signal finished
+
+## 結果の「デッキを替える」で閉じた。戻った画面がデッキ選択を続けて開く。
+var wants_deck_change := false
+## 直前の対局で受け取ったもの(戻った画面の演出用)。
+var last_won := false
 
 var _screen: Control
 var _panel: CardChallengeResult
 var _plaque: SoloMatchPlaque
-var _run: SoloRun = null
-var _gate: SoloGateData = null
+var _challenge: SoloChallenge = null
 var _rules: SoloBattleRules = null
 var _settled := false
 
@@ -21,10 +25,12 @@ var _settled := false
 func _init(screen: Control) -> void:
 	_screen = screen
 	_panel = CardChallengeResult.new()
-	_panel.quit_pressed.connect(func() -> void: finished.emit())
+	_panel.quit_pressed.connect(_leave.bind(false))
+	_panel.deck_pressed.connect(_leave.bind(true))
+	_panel.retry_pressed.connect(func() -> void: start(_challenge))
 	_panel.log_pressed.connect(func() -> void: _screen._log.set_open(true))
 	add_result_panel(screen, _panel)
-	# 遠征の札(GameDesign.md 27章)も結果の画面・ログより背面に置く(`add_result_panel`と同じ理由)。
+	# 対局中の札も結果の画面・ログより背面に置く(`add_result_panel`と同じ理由)。
 	_plaque = SoloMatchPlaque.new(screen, self)
 	screen.add_child(_plaque)
 	screen.move_child(_plaque, screen._result.get_index())
@@ -39,31 +45,31 @@ static func add_result_panel(screen: Control, panel: CardChallengeResult) -> voi
 
 ## いま挑戦中か。終局の受け口が結果の画面を出し分けるのに使う。
 func active() -> bool:
-	return _run != null
+	return _challenge != null
 
 
 func apply_layout(layout: CardMatchLayout) -> void:
 	_plaque.apply_layout(layout)
 
 
-## `run.choose()` で `in_battle` を立てた行き先を始める。
-func start(run: SoloRun) -> void:
-	if run == null or not run.in_battle:
-		return
-	_run = run
-	_gate = SoloGateLibrary.find_by_id(str(run.active_destination().get("gate", "")))
+func start(challenge: SoloChallenge) -> void:
 	_settled = false
+	wants_deck_change = false
+	last_won = false
 	_panel.visible = false
+	_count_start(challenge)
+	SoloProgress.mark_tried(StageReward.current_uid())
+	# **`_reset_for_new_match()` は画面の後始末として `close()` を呼び、挑戦を消す。**
+	# 済ませてから控える(`CardMatchPuzzle`と同じ穴。Architecture.md 10.12節)。
+	_screen._reset_for_new_match()
+	_challenge = challenge
 	_begin_battle()
-	_plaque.start(_run, _gate)
+	_plaque.start(_challenge)
 	CardMatchArrange.place_history(_screen, _screen.layout)
-	if _run.weekly_id.is_empty():
-		FunnelService.reach_first_solo_battle(FunnelService.SOLO_B1_START, _run.floor)
 
 
 func close() -> void:
-	_run = null
-	_gate = null
+	_challenge = null
 	_rules = null
 	_settled = false
 	_panel.visible = false
@@ -71,49 +77,50 @@ func close() -> void:
 	CardMatchArrange.place_history(_screen, _screen.layout)
 
 
-## 相手のHPが0になった等、`MatchState.match_ended` から呼ばれる。
+func _leave(for_deck: bool) -> void:
+	wants_deck_change = for_deck
+	finished.emit()
+
+
+## `MatchState.match_ended` のあと、手の演出が終わってから呼ばれる。
 func on_match_ended() -> void:
-	if _run == null or _settled:
+	if _challenge == null or _settled:
 		return
+	_settled = true
 	var state: MatchState = _screen.state
 	var won: bool = state != null and state.winner == _screen.my_side
-	_settle(won)
+	last_won = won
+	_settle(state, won)
 
 
-## 対局を1つ作る。中身はCPU戦と同じ経路(`_begin_state()`)で、HP・関門の特殊ルールを
-## `SoloBattleRules`で重ねる(GameDesign.md 27章)。
+## 対局を1つ作る。中身はCPU戦と同じ経路(`_begin_state()`)で、特殊ルールを `SoloBattleRules` で重ねる。
 func _begin_battle() -> void:
-	# **`_reset_for_new_match()` は画面の後始末として `close()` を呼び、`_run`/`_gate`
-	# を消す。**先に控えて、戻してから使う(`CardMatchPuzzle`と同じ穴。Architecture.md 10.12節)。
-	var run_kept := _run
-	var gate_kept := _gate
-	_screen._reset_for_new_match()
-	_run = run_kept
-	_gate = gate_kept
 	_screen._cpu = CardCpuStrategy.new()
-	_screen._cpu.difficulty = _run.difficulty()
+	_screen._cpu.difficulty = _challenge.difficulty()
 	_screen._interactive = true
 	_screen._match_kind = CurrencyRules.MatchKind.NONE
 	_screen.my_side = MatchState.Side.A
 	_screen.bar_for(MatchState.Side.A).display_name = AccountService.display_name()
 	_screen.bar_for(MatchState.Side.A).icon_id = AccountService.icon_id()
 	_screen.bar_for(MatchState.Side.A).title_id = AccountService.title_id()
-	var dest := _run.active_destination()
-	_screen.foe_bar.display_name = SoloRun.foe_name_of(dest)
+	_screen.foe_bar.display_name = _challenge.foe_name()
 	_screen.foe_bar.icon_id = UserProfileLibrary.CPU_ICON_ID
 	_screen.foe_bar.title_id = UserProfileLibrary.CPU_TITLE_ID
 	_screen._set_playmats(AccountService.playmat_id(), PlaymatLibrary.CPU_ID)
-	var rng := WeeklyExpedition.rng_for_run(_run, "match:%d" % _run.floor)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
 	_screen._begin_state(
-		SoloBattleRules.own_deck(_run),
-		SoloBattleRules.foe_deck(_run, dest, _gate),
+		SoloBattleRules.own_deck(_challenge),
+		SoloBattleRules.foe_deck(_challenge),
 		rng.randi_range(1, 1 << 30),
 		true
 	)
-	# HP・特殊ルール・恩恵は通し測定と同じ`SoloBattleRules`で当てる(Architecture.md 10.15節)。
 	_rules = SoloBattleRules.new()
 	_rules.progressed.connect(_plaque.refresh)
-	_rules.apply(_screen.state, _screen.my_side, _run, _gate)
+	_rules.apply(_screen.state, _screen.my_side, _challenge)
+	# 帯は `_begin_state()` で一度24を出している。戻してから出し直し、差を被弾の演出にしない。
+	_screen._own_bar.reset()
+	_screen._foe_bar.reset()
 	_screen._cpu_ctl.begin_mulligan()
 	# `_begin_state()` は自分の呼び出しの中で一度 `refresh()` しているが、その後の
 	# `apply()` がHP・盤面を上書きするため、これが無いと差し替え後の
@@ -121,141 +128,136 @@ func _begin_battle() -> void:
 	_screen.refresh()
 
 
-func _settle(won: bool) -> void:
-	_settled = true
-	var state: MatchState = _screen.state
-	var mine: int = _screen.my_side
-	var foe: int = MatchState.other_side(mine)
-	var hp_left := int(state.hp[mine])
-	var foe_hp_left := int(state.hp[foe])
-	var floor_played := _run.floor
-	var foe_name := SoloRun.foe_name_of(_run.active_destination())
-	var gate := _gate
+func _settle(state: MatchState, won: bool) -> void:
 	var uid := StageReward.current_uid()
-	var weekly := not _run.weekly_id.is_empty()
-	var rng := WeeklyExpedition.rng_for_run(_run, "offer:%d" % floor_played)
-	if not weekly:
-		FunnelService.reach_first_solo_battle(_first_battle_step(won, state), floor_played)
-	_run.finish_battle(won, hp_left, rng)
+	var turns := SoloBattleRules.own_turns(state)
+	var hp_left := int(state.hp[_screen.my_side])
+	var earned := SoloRewards.Earned.new()
+	if won:
+		earned = SoloProgress.record_win(uid, _challenge, turns, hp_left)
+		if _challenge.is_weekly() and earned.is_best:
+			WeeklyBossBoard.submit(uid, _challenge.week, turns, hp_left)
+	_count_end(state, won, uid)
 	PlayTimeService.record(
 		PlayTimeService.KIND_SOLO, _screen.elapsed_seconds(), state.turn_count, won
 	)
-	if won and not weekly:
-		FunnelService.reach(FunnelService.SOLO_WIN)
-	if _run.cleared and not weekly:
-		FunnelService.reach(FunnelService.SOLO_CLEAR)
-		FunnelService.reach(FunnelService.solo_clear_with(_run.theme_id))
-	var reached := SoloProgress.record(uid, _run)
-	if _run.over:
-		SoloProgress.end_run(uid, _run, "")
-	else:
-		SoloProgress.save_run(uid, _run)
-	if weekly:
-		SoloProgress.report_weekly(uid, _run)
-	var reward := _grant_rewards(uid, won, reached)
-	_panel.show_for(
-		_outcome(won, floor_played, gate, foe_name, hp_left, foe_hp_left, state, reward)
-	)
+	DailyMissionService.commit(uid, won, state.turn_count)
+	var gold := _grant_gold(uid, won, state.turn_count, earned)
+	var gifts := StageReward.new()
+	gifts.unlock(uid, earned.milestones)
+	_panel.show_for(_outcome(state, won, turns, earned, gold, gifts))
 
 
-## 砂金(対局・関門に勝つたびに20、踏破で100)と節目の限定カード・アイコンを渡す。
+## 初めての報酬があればその額、無ければCPU戦と同じ砂金(GameDesign.md 27章「受け取るもの」)。
 ## **通信は待たない**——結果の表示を通信で止めない扱いは、対局の砂金と同じ。
-## **複数の節目が同時に届いたときは、すべてを結果の画面の札として並べる**(4勝目の
-## 「ウォード」と踏破の「揺さぶりの一手」が同時に届く場合など。GameDesign.md 27章)。
-func _grant_rewards(uid: String, won: bool, reached: Array[Dictionary]) -> StageReward:
-	var reward := StageReward.new()
-	if won:
-		var amount := SoloRun.GOLD_PER_WIN + (_run.clear_gold() if _run.cleared else 0)
-		reward.grant_gold(uid, amount)
-	for milestone in reached:
-		var card_set_id := str(milestone.get("card_set", ""))
-		if not card_set_id.is_empty():
-			AccountService.unlock_card_set(NetSession.client, uid, card_set_id)
-			reward.card_set_ids.append(card_set_id)
-		var icon_id := str(milestone.get("icon", ""))
-		if not icon_id.is_empty():
-			AccountService.unlock_icon(NetSession.client, uid, icon_id)
-			reward.icon_ids.append(icon_id)
-	if not reward.card_set_ids.is_empty():
-		reward.card_set_id = reward.card_set_ids[0]
-	if not reward.icon_ids.is_empty():
-		reward.icon_id = reward.icon_ids[0]
+func _grant_gold(uid: String, won: bool, moves: int, earned: SoloRewards.Earned) -> MatchReward:
+	if earned.gold <= 0:
+		return _screen._outcome.grant(CurrencyRules.MatchKind.CPU, won, moves, uid)
+	var result := CurrencyRules.first_clear(
+		earned.gold, moves, AccountService.bonus_win_count_today()
+	)
+	var pending := StageReward.new()
+	pending.grant_gold(uid, int(result["amount"]), int(result["bonus"]))
+	var reward := MatchReward.of(result)
+	if pending.gold_pending:
+		reward.add(CardChallengeResult.PENDING_NOTE)
 	return reward
 
 
 ## 結果の画面の中身(GameDesign.md 27章「結果の画面」)。
 func _outcome(
-	won: bool,
-	floor_played: int,
-	gate: SoloGateData,
-	foe_name: String,
-	hp_left: int,
-	foe_hp_left: int,
 	state: MatchState,
-	reward: StageReward
+	won: bool,
+	turns: int,
+	earned: SoloRewards.Earned,
+	gold: MatchReward,
+	gifts: StageReward
 ) -> CardChallengeResult.Outcome:
+	var gate := _challenge.gate
 	var outcome := CardChallengeResult.Outcome.new()
 	outcome.cleared = won
-	outcome.reward = reward
-	outcome.card = _screen.decider.stands_for(_screen.state)
+	outcome.reward = gifts
+	outcome.earned = gold
+	outcome.card = _screen.decider.stands_for(state)
 	outcome.show_log = true
-	var kind_label := "対局"
-	if floor_played == SoloRun.FLOOR_COUNT - 1:
-		kind_label = "最終戦"
-	elif gate != null:
-		kind_label = "関門"
-	var depth_lead := "深さ%d ・ " % _run.depth if _run.depth > 0 else ""
-	var belong := "ソロモード" if _run.weekly_id.is_empty() else SoloRun.WEEKLY_NAME
-	outcome.eyebrow = "%s ・ %s%d段目 ・ %s" % [belong, depth_lead, floor_played + 1, kind_label]
-	outcome.stage_name = ("%s ・ " % gate.display_name) + foe_name if gate != null else foe_name
-	outcome.single_action_label = "遠征を終える" if _run.over else "道へ戻る"
+	outcome.offers_deck = true
+	outcome.quit_label = "今週の主へ" if _challenge.is_weekly() else "関門へ"
+	outcome.eyebrow = _challenge.belongs_to()
+	outcome.stage_name = "%s ・ %s" % [gate.display_name, _challenge.foe_name()]
 	if won:
-		_fill_win_summary(outcome, gate, hp_left)
+		_write_win(outcome, turns, int(state.hp[_screen.my_side]))
+		if earned.is_best:
+			outcome.cleared_note = "自己最高"
 		return outcome
-	var foe: int = MatchState.other_side(_screen.my_side)
-	if gate != null and gate.win_condition == SoloGateData.WinCondition.SURVIVE_TURNS:
-		outcome.summary_lead = "生き延びるまで あと"
-		outcome.summary_value = SoloBattleRules.own_turns_left(state, gate)
-		outcome.summary_tail = "手番"
-	elif gate != null and gate.win_condition == SoloGateData.WinCondition.DESTROY_ALL_ENEMY_UNITS:
-		outcome.summary_lead = "相手の場に あと"
-		outcome.summary_value = state.units(foe).size()
-		outcome.summary_tail = "体"
-	else:
-		outcome.summary_lead = "相手のHP あと"
-		outcome.summary_value = maxi(foe_hp_left, 0)
-	var lines: Array[String] = []
-	if gate != null:
-		lines.append(gate.description)
-	lines.append("%d段目まで進み、%d勝" % [floor_played + 1, _run.wins])
-	outcome.tray_title = "遠征の結果"
-	outcome.tray_text = "\n".join(lines)
+	_write_loss(outcome, state)
+	outcome.tray_title = "特殊ルール"
+	outcome.tray_text = gate.description
 	return outcome
 
 
-func _fill_win_summary(
-	outcome: CardChallengeResult.Outcome, gate: SoloGateData, hp_left: int
-) -> void:
-	if gate != null and gate.win_condition == SoloGateData.WinCondition.SURVIVE_TURNS:
+func _write_win(outcome: CardChallengeResult.Outcome, turns: int, hp_left: int) -> void:
+	var gate := _challenge.gate
+	if gate.win_condition == SoloGateData.WinCondition.SURVIVE_TURNS:
 		outcome.summary_lead = "最後まで生き延びた"
-	elif gate != null and gate.win_condition == SoloGateData.WinCondition.DESTROY_ALL_ENEMY_UNITS:
+	elif gate.win_condition == SoloGateData.WinCondition.DESTROY_ALL_ENEMY_UNITS:
 		outcome.summary_lead = "相手の場を空にした"
+	elif _challenge.is_weekly() and gate.contest == SoloGateData.Contest.FEW_TURNS:
+		outcome.summary_value = turns
+		outcome.summary_tail = "手番で勝利"
 	else:
 		outcome.summary_lead = "自分のHP"
 		outcome.summary_value = hp_left
 		outcome.summary_tail = "を残して勝利"
 
 
-## 特殊勝利条件の関門が持つ残りの数(GameDesign.md 27章「遠征の札」)。関門でない・
-## 特殊勝利条件を持たない関門のときは-1。対局中の遠征の札(`SoloMatchPlaque`)から呼ぶ。
-func remaining_for(gate: SoloGateData) -> int:
-	return SoloBattleRules.remaining_for(_screen.state, _screen.my_side, gate)
+func _write_loss(outcome: CardChallengeResult.Outcome, state: MatchState) -> void:
+	var foe := MatchState.other_side(_screen.my_side)
+	match _challenge.gate.win_condition:
+		SoloGateData.WinCondition.SURVIVE_TURNS:
+			outcome.summary_lead = "生き延びるまで あと"
+			outcome.summary_value = remaining()
+			outcome.summary_tail = "手番"
+		SoloGateData.WinCondition.DESTROY_ALL_ENEMY_UNITS:
+			outcome.summary_lead = "相手の場に あと"
+			outcome.summary_value = remaining()
+			outcome.summary_tail = "体"
+		_:
+			outcome.summary_lead = "相手のHP あと"
+			outcome.summary_value = maxi(int(state.hp[foe]), 0)
 
 
-## 通過数の1戦目の段階。プレイヤーの投了は負けではなく「途中で抜けた」に数える(GameDesign.md 22章)。
-func _first_battle_step(won: bool, state: MatchState) -> String:
+## 特殊な勝利条件の残りの数(GameDesign.md 27章「対局中の札」)。持たない関門は-1。
+func remaining() -> int:
+	return SoloBattleRules.remaining_for(_screen.state, _screen.my_side, _challenge.gate)
+
+
+func _count_start(challenge: SoloChallenge) -> void:
+	var step := FunnelService.GATE_START
+	if challenge.is_weekly():
+		step = FunnelService.WEEKLY_BOSS_START
+	elif challenge.gate.is_boss():
+		step = FunnelService.BOSS_START
+	FunnelService.reach_solo_start(step, challenge.level)
+
+
+func _count_end(state: MatchState, won: bool, uid: String) -> void:
+	if _challenge.is_weekly():
+		if won:
+			FunnelService.reach(FunnelService.WEEKLY_BOSS_WIN)
+		return
+	if _challenge.gate.is_boss():
+		if won:
+			FunnelService.reach(FunnelService.BOSS_WIN)
+		return
+	FunnelService.reach_first_gate(_first_end(state, won))
 	if won:
-		return FunnelService.SOLO_B1_WIN
+		FunnelService.reach_gates_crossed(_challenge.gate.id, SoloProgress.crossed_count(uid))
+
+
+## 最初の関門の終わり方。プレイヤーの投了は負けではなく「途中で抜けた」に数える(GameDesign.md 22章)。
+func _first_end(state: MatchState, won: bool) -> String:
+	if won:
+		return FunnelService.GATE_FIRST_WIN
 	if state.end_reason == MatchState.EndReason.SURRENDER and not _rules.decided:
-		return FunnelService.SOLO_B1_QUIT
-	return FunnelService.SOLO_B1_LOSE
+		return FunnelService.GATE_FIRST_QUIT
+	return FunnelService.GATE_FIRST_LOSE

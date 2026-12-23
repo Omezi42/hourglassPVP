@@ -1,6 +1,6 @@
 extends RefCounted
 ## 収集の表示(GameDesign.md 9章・24章・27章)の検証。
-## デッキ編集の絞り込みのテーマ / 図鑑のテーマ順の見出し / 今日の1問の連続日数 / 遠征の束の弾のテーマ。
+## デッキ編集の絞り込みのテーマ / 図鑑のテーマ順の見出し / 今日の1問の連続日数。
 
 var _assert: Callable
 
@@ -12,7 +12,6 @@ func run(assert_true: Callable) -> void:
 	_test_almanac_groups_put_base_first_and_count_owned()
 	_test_streak_counts_consecutive_days()
 	_test_streak_note_hides_short_runs()
-	_test_bundle_offer_ends_with_a_set_theme()
 
 
 func _test_theme_filter_matches_by_set_id() -> void:
@@ -86,32 +85,3 @@ func _test_streak_note_hides_short_runs() -> void:
 	DailyStreak.record(uid, "2026-12-02")
 	_assert.call(DailyStreak.note(uid, "2026-12-02") == "2日連続", "two days are shown")
 	DailyStreak.reset_for_test()
-
-
-func _test_bundle_offer_ends_with_a_set_theme() -> void:
-	for seed_value in 30:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = seed_value
-		var run := SoloRun.create(CardCpuDecks.deck_ids()[seed_value % 8], 0, rng)
-		var offer := run._build_bundle_offer(rng)
-		_assert.call(offer.size() == SoloRun.BUNDLE_COUNT, "offer keeps its size")
-		_assert.call(
-			SoloBundleThemes.is_set_theme(str(offer[offer.size() - 1]["theme"])),
-			"the last bundle is a set theme"
-		)
-		var strategy_cards := {}
-		for i in offer.size():
-			var theme := str(offer[i]["theme"])
-			_assert.call(
-				SoloBundleThemes.is_set_theme(theme) == (i == offer.size() - 1),
-				"only the last bundle is a set theme"
-			)
-			for id in offer[i]["cards"]:
-				var card := CardLibrary.find_by_id(str(id))
-				_assert.call(card.rarity != CardEnums.Rarity.LEGENDARY, "no legend in a bundle")
-				if SoloBundleThemes.is_set_theme(theme):
-					_assert.call(
-						not strategy_cards.has(id), "a set bundle repeats no card: " + str(id)
-					)
-				else:
-					strategy_cards[id] = true

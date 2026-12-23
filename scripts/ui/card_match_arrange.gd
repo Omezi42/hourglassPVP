@@ -39,8 +39,8 @@ static func apply(screen: Control) -> void:
 		screen.refresh()
 
 
-## 直前の手の列と遠征の札。縦の遠征では列の3件目の場所を札に譲る(GameDesign.md 9章「縦の対局画面」)。
-## 遠征の対局を始めた・終えたときにも呼ぶ。
+## 直前の手の列とソロモードの札。縦のソロモードでは列の3件目の場所を札に譲る(GameDesign.md 9章「縦の対局画面」)。
+## ソロモードの対局を始めた・終えたときにも呼ぶ。
 static func place_history(screen: Control, layout: CardMatchLayout) -> void:
 	var solo: bool = screen._solo != null and screen._solo.active()
 	screen._history.set_layout(layout, 1 if solo and layout.portrait else 0)

@@ -64,7 +64,7 @@ func finish(kind: int, deck: Array) -> MatchReward:
 	_submit_record(kind)
 	if kind == CurrencyRules.MatchKind.RANKED:
 		RankProgress.apply_result(_screen._client, _screen, uid, won, state.turn_count)
-	var reward := _grant(kind, won, state.turn_count, uid)
+	var reward := grant(kind, won, state.turn_count, uid)
 	if kind == CurrencyRules.MatchKind.CPU:
 		reward.add(WelcomeDays.tomorrow_line())
 		reward.add(tomorrow_mission_line())
@@ -110,7 +110,7 @@ func _submit_record(kind: int) -> void:
 
 ## 砂金の付与(GameDesign.md 15章)。**判定はキャッシュから即座に行い、実際の加算
 ## (通信)は待たない。**オフラインでも遊べるCPU戦で結果表示が止まらないようにするため。
-func _grant(kind: int, won: bool, moves: int, uid: String) -> MatchReward:
+func grant(kind: int, won: bool, moves: int, uid: String) -> MatchReward:
 	var result := CurrencyRules.evaluate(
 		kind,
 		won,

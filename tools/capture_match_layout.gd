@@ -7,7 +7,7 @@ extends "res://tools/record_pv.gd"
 ##   godot --path . res://tools/capture_match_layout.tscn -- <出力先フォルダ> [モード]
 ## モード: both(既定)/ landscape / portrait / overlays / panels / results / log / a11y
 ## a11y の後に large を付けると文字の大きさ「大」で撮る(`user://` の設定は変えない)。
-## overlays は縦で、重ね物(遠征の札・再生の操作)を1枚ずつ撮る。
+## overlays は縦で、重ね物(ソロモードの札・再生の操作)を1枚ずつ撮る。
 ## panels は縦で、マリガン(先手3枚・後手4枚)を1枚ずつ撮る。
 ## results は横と縦で、対局とパズルの結果の場面(勝ち・負け)を1枚ずつ撮る。
 ## log は横と縦で、7ターンぶんの対局ログを撮る。
@@ -232,17 +232,15 @@ func _save(file_name: String) -> void:
 func _shoot_overlays() -> void:
 	var solo := match_screen._solo
 	var plaque := solo._plaque
-	solo._run = SoloRun.new()
-	plaque._run = solo._run
-	plaque._floor_text = "遠征 ・ 深さ2 ・ 3段目"
-	plaque._kind_text = "関門『砂嵐の番人』"
+	var gate := SoloGateLibrary.find_by_id("empty_board")
+	solo._challenge = SoloChallenge.at_gate(gate, SoloChallenge.Level.EXPERT, [])
+	plaque.start(solo._challenge)
 	plaque._goal_lead = "相手の場に あと"
 	plaque._goal_value = 3
 	plaque._goal_tail = "体"
-	plaque.visible = true
 	await _shoot(true, "overlay_solo.png")
-	solo._run = null
-	plaque.visible = false
+	solo._challenge = null
+	plaque.close()
 	CardMatchArrange.place_history(match_screen, match_screen.layout)
 
 	match_screen._interactive = false

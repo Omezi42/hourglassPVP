@@ -194,8 +194,7 @@ var active := false:
 		queue_redraw()
 
 var _hp := MatchState.INITIAL_HP
-## HPの器の上限。ソロモード(遠征)の恩恵「丈夫な体」で`MatchState.INITIAL_HP`を超える
-## (GameDesign.md 27章「恩恵」、Architecture.md 10.15節)。
+## HPの器の上限。
 var _max_hp := MatchState.INITIAL_HP
 var _mana := 0
 var _max_mana := 0
@@ -274,8 +273,8 @@ func _sync_vessel() -> void:
 	_vessel.queue_redraw()
 
 
-## 対局の状態から自分の側の値をまとめて取り込む。`max_hp`はソロモードの遠征だけ
-## `MatchState.INITIAL_HP`と異なる(GameDesign.md 27章「恩恵」)。
+## 対局の状態から自分の側の値をまとめて取り込む。`max_hp`はソロモードとCPU戦の設定だけ
+## `MatchState.INITIAL_HP`と異なる。
 func show_state(state: MatchState, side: int, max_hp: int = MatchState.INITIAL_HP) -> void:
 	var before := _shown_values()
 	var previous := _hp

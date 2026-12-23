@@ -10,7 +10,7 @@ const ARRIVE_SECONDS := 0.18
 var middle: Control
 var face := Control.new()
 var portrait := false
-var _view := SandView.new()
+var _view: SandView
 var _pose_name := ""
 ## 組んだときの色。変わっていたら、出すときに組み直す。
 var _palette: SandPalette
@@ -21,6 +21,7 @@ func _init(pose_name: String) -> void:
 	_pose_name = pose_name
 	anchor_right = 1.0
 	anchor_bottom = 1.0
+	_view = SandView.new(pose_name)
 	middle = _view.middle
 	add_child(_view)
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE

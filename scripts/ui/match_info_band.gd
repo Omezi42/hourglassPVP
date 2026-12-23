@@ -99,7 +99,7 @@ func place(plan: MatchBandPlan, text: Color, soft: Color) -> void:
 	queue_redraw()
 
 
-## 対局の状態から自分の側の値をまとめて取り込む。`max_hp` は遠征だけ初期HPと異なる。
+## 対局の状態から自分の側の値をまとめて取り込む。`max_hp` はソロモードとCPU戦の設定だけ初期HPと異なる。
 func show_state(state: MatchState, side: int, max_hp: int = MatchState.INITIAL_HP) -> void:
 	_hp.show_hp(state.hp[side], max_hp)
 	show_mana(state, side)
