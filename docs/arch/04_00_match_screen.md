@@ -148,7 +148,7 @@ Main
 ├── CardMatchScreen          # 対局・再生(コードで組み立てる)
 ├── CardDeckListScreen / CardDeckEditorScreen / CardListScreen
 ├── RuleScreen / KeywordDictScreen / ScreenGuideScreen
-├── CardSoloMapScreen / CardRoomScreen / CardRankedMatchScreen
+├── GateScreen / WeeklyBossScreen / CardRoomScreen / CardRankedMatchScreen
 └── CardShopScreen / CardStatsScreen / CardRankScreen …
 ```
 
@@ -175,7 +175,7 @@ v1.0(位相制)の画面・クラス・`data/hourglasses/*.tres` は削除済み
 |---|---|
 | `HomeHeader` | 名札(`HomeNameplate`。縦は人の印)・残高(`SandMoney`)・お知らせ・ルールブック・メニュー(`HomeMark`) |
 | `TodayGlass` / `TodayName` | 今日の砂時計(`turn_over()` で半回転)/ 「今日のカード {名前}」。読めない間は名前を出さない |
-| `HomeMissions` / `HomeSolo` | 空の右の2列。`HomeSolo` の言葉は `SoloStatus`、星図は `RouteStars`(どちらも選ぶ画面と共用) |
+| `HomeMissions` / `HomeSolo` | 空の右の2列。`HomeSolo` の言葉は `SoloStatus`、関門の粒は `GateLights`(どちらも選ぶ画面と共用) |
 | `HomePlank` | 板「対戦する」。途中の対局があるときは見出しを「対局へ戻る」へ替えて押すと復帰する。右に段位(`RankStanding`)。待っている人の数は子の `WaitingWatch` が、画面が見えている間だけ一定の間隔で読む |
 | `HomeProp` | 砂に半分埋もれた小物(カード / 本 / 宝箱)と、見出し・状態の1行。触れたときの動きは `_hover`(開いたまま保つ)と `_play`(1度だけ流す)で描き分ける。状態の文が変わったら光らせる |
 | `NextMark` | 「つぎはここ」。どの入口に付けるかは `NextStep.current()`(`scripts/logic/next_step.gd`)が決める |

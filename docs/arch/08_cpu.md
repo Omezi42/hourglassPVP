@@ -135,11 +135,11 @@
   それ以外の値を `CpuMatchSettings` が持つ。どちらも `CardDeckSave` と同じ「Autoloadを使わずstaticで持つ」流儀
 - 相手のデッキは文字列のキーで持つ:空文字がランダム、CPUデッキのid、`own:N`(保存デッキの位置)。保存デッキが消えて位置が無くなったらランダムへ落とす
 - **設定は `CardMatchScreen.start_cpu_match()` の引数 `settings` で渡す。**省略(null)なら従来のCPU戦と同じ(待っている間のCPU戦・誘導対局が使う)。
-  `CardMatchCpu.start()` が先手・マリガン・コインを `_begin_state()` へ渡し、HPを `MatchState.hp_max` と `hp` へ直に当て(遠征と同じく `hp_changed` は出さない)、
+  `CardMatchCpu.start()` が先手・マリガン・コインを `_begin_state()` へ渡し、HPを `MatchState.hp_max` と `hp` へ直に当て(ソロモードと同じく `hp_changed` は出さない)、
   速さ・練習・手札の公開を画面の `_cpu_settings` に控える。「もう一度」(`rematch()`)も同じ `settings` を渡す
 - **最大HPは `MatchState.hp_max`(側ごと)が持つ。**`heal_player()` の上限と砂術「HPの反転」の基準はこれを読む。
-  遠征(`SoloBattleRules.apply()`)も最大HPをここへ入れ、情報帯の器の大きさも `hp_max` から取る
+  ソロモード(`SoloBattleRules.apply()`)も最大HPをここへ入れ、情報帯の器の大きさも `hp_max` から取る
 - 練習の対局は `CardMatchOutcome.finish()` が戦績・1局の時間・デイリー・砂金を飛ばし、結果パネルへ理由の1行だけを返す
 - 手札を見せる対局では、相手の情報帯の `gui_input` を `CardMatchBuild` で受け、手札の山(`PlayerInfoBar.hand_pile_rect()`)を押したら
   `CardPileViewer.open_pile()` で一覧を開く(帯に分岐を足さない。`player_info_bar.gd` が行数の上限に近いため)
-- 誘導対局・リプレイ再生・遠征・待っている間のCPU戦はこの画面を通らない
+- 誘導対局・リプレイ再生・ソロモード・待っている間のCPU戦はこの画面を通らない

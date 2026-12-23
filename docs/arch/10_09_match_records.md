@@ -79,22 +79,19 @@
 | `tutorial_skip_NN` | `tutorial_skip` と同時に `FunnelService.reach_tutorial_skip(index)` で立てる(NN は飛ばしたときの手順。端末で最初のスキップだけ数え、合計を `tutorial_skip` と揃える) |
 | `ranked_*` | `RankedWaitFunnel`(下記) |
 | `daily_puzzle` | `Main._on_puzzle_stage_selected()`(今日の1問を選んだとき) |
-| `solo_start` / `solo_again` | `CardSoloMapScreen._on_theme_chosen()` が `FunnelService.reach_solo_departure()` を呼ぶ。`solo_start` を既に通っていれば `solo_again` |
-| `solo_start_depth<N>` | 同上。出発した深さ N(その端末で初めて出発した深さごと) |
-| `solo_again_same` / `solo_again_changed` | 同上。前回の出発の作戦を端末の控え(`last_solo_theme`)へ持ち、2回目以降の出発で比べる(その端末で最初の1回だけ) |
-| `solo_resume` | `CardSoloMapScreen.open()`。`open_in()` から開いた最初の1回で、`SoloProgress.load_run()` が遠征を返したとき(対局から戻っての開き直しは数えない) |
 | `ranked_matched_in_<秒>` / `ranked_matched_over` | `RankedWaitFunnel.end()`。成立のとき、待機を始めてからの秒数を `FunnelService.ranked_matched_band()` で帯へ変える |
 | `season_reward` | `RankProgress.ensure_current_season()` が月末報酬を渡せたとき(額が0より大きい) |
 | `match_end_cpu_lv<N>` / `match_end_cpu_set_<弾>` | `CardMatchOutcome.finish()`。誘導対局・練習ルールを除くCPU戦で、`FunnelService.reach_first_cpu_end()` が最初の1局だけ立てる(N は `CardCpuStrategy.Difficulty` の値。弾は `main_set_of()` が最多枚数の `set_id`) |
-| `solo_floor3`〜`solo_floor6` | `CardSoloMapScreen._on_destination_chosen()`。選ぶ段が3段目以降のとき、その段の番号で `FunnelService.solo_floor(n)` を立てる |
-| `solo_win` / `solo_clear` | `CardMatchSolo._settle()`(勝ったとき / 踏破したとき) |
-| `solo_clear_<作戦id>` | `solo_clear` と同時に `FunnelService.solo_clear_with(theme_id)` で立てる(作戦idは `SoloRun.theme_id`) |
-| `solo_b1_start` | `CardMatchSolo.start()` |
-| `solo_b1_win` / `solo_b1_lose` / `solo_b1_quit` | `CardMatchSolo._settle()`。投了は `MatchState.end_reason` が `SURRENDER` で、`SoloBattleRules.decided`(特殊勝利条件で決めた)が false のとき `solo_b1_quit` |
-| `solo_b1_quit`(閉じた) | `SoloProgress.load_run()` が `in_battle` のまま残った遠征を負けにしたとき |
+| `gate_start` / `gate_start_lv<N>` | `CardMatchSolo.start()`。関門の画面から挑んだ最初の1局。N は選んだ強さ(1〜3) |
+| `gate_first_win` / `gate_first_lose` / `gate_first_quit` | `CardMatchSolo` の終局。最初の1局だけ。投了は `MatchState.end_reason` が `SURRENDER` で、`SoloBattleRules.decided`(特殊勝利条件で決めた)が false のとき `gate_first_quit` |
+| `gate_crossed_<N>` | 越えた関門の数が 1 / 3 / 6 / 10 に届いたとき |
+| `gate_won_<関門id>` | その関門を初めて越えたとき |
+| `boss_start` / `boss_win` | 関門の画面の主に挑んだ / 倒した |
+| `weekly_boss_start` / `weekly_boss_win` | 今週の主に挑んだ / 倒した |
+| `gate_return` | `CardMatchSolo.start()`。初めて挑んだ日を端末の控え(`first_gate_day`)へ持ち、別の日の対局で立てる |
 
-`solo_b1_*` は `FunnelService.reach_first_solo_battle(step, floor)` を通し、1段目(`floor == 0`)かつ
-`solo_again` をまだ通っていない(=最初の遠征)ときだけ立てる。
+`gate_first_*` は `FunnelService.reach_first_gate(step)` を通し、控え(`first_gate_done`)が立つ前だけ数える。
+ソロモードの段階の名前は、内容の違う以前の段階(`solo_*`)と混ざらないよう別にする。
 
 **ランクマッチの待機は `RankedWaitFunnel`(`scripts/ui/ranked_wait_funnel.gd`, RefCounted)が追う。**
 `CardRankedMatchScreen` が1つ持ち、キューへ参加した時点で `begin()` を呼ぶ。`ranked_wait` をまだ通っていない
@@ -113,11 +110,11 @@
 `tools/analyze_matches.py --funnel` が `stats/funnel` を読み、期間を指定して段階ごとの人数と
 起動に対する割合を出す(段階は順に通るとは限らないため)。
 
-## 1局の時間(GameDesign.md 22章「1局の時間(CPU戦・遠征)」)
+## 1局の時間(GameDesign.md 22章「1局の時間(CPU戦・ソロモード)」)
 
 | クラス | 責務 |
 |---|---|
-| `PlayTimeService`(`scripts/net/play_time_service.gd`, static) | CPU戦・遠征の1局ぶんの帯・手数・勝敗を `stats/play_time` の日ごとの数へ足す |
+| `PlayTimeService`(`scripts/net/play_time_service.gd`, static) | CPU戦・ソロモードの1局ぶんの帯・手数・勝敗を `stats/play_time` の日ごとの数へ足す |
 
 **送り先は `stats/funnel` と分けた `stats/play_time` の1件。**通過数は「端末ごとに初回の1回だけ」、こちらは
 「1局ごと」に数えるため、同じ文書に置くと取り違えて読みやすい。起動直後の通過数の書き込みと競合しないためでもある。
@@ -127,8 +124,8 @@
 `FunnelService` と同じく書き出した版でだけ送る(開発機の対局を混ぜないため)。
 
 **所要時間は `CardMatchScreen._begin_state()` で控えた `Time.get_ticks_msec()` からの経過**(`elapsed_seconds()`)。
-CPU戦・遠征はどちらも `CardMatchCpu` からこの経路で始まる。
+CPU戦・ソロモードはどちらも `CardMatchCpu` からこの経路で始まる。
 
 **呼ぶ場所**(いずれも `await` しない):CPU戦は `CardMatchOutcome.finish()`(種別がCPUで、誘導対局ではない局)、
-遠征は `CardMatchSolo._settle()`。今日の1問は `CardMatchFinale` がどちらも通さないため数えない。
+ソロモードは `CardMatchSolo._settle()`。今日の1問は `CardMatchFinale` がどちらも通さないため数えない。
 `tools/analyze_matches.py --play-time` が `stats/play_time` を読み、種別ごとに帯の局数と割合・平均手数・勝率を出す。

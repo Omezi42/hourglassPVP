@@ -38,8 +38,8 @@
 - ログ(`CardMatchLog.apply_layout()`)は縦で画面をほぼ覆い(`log_panel_size`)、中身を1.4倍(`log_scale`)にする。詳細パネルは横と同じ詰めた表示のまま
 - 再生の操作(`CardMatchReplay.apply_layout()`)は縦で `CardMatchLayout.replay_center` を中心に3列2段。拡大せず、板の見えている高さに収まる大きさと字へ持ち替える。
   遅れて作るため、作った直後にも `apply_layout()` を呼ぶ
-- 遠征の札: `CardMatchArrange.place_history()` が直前の手の列を置き、縦の遠征では `set_layout(layout, 1)` で末尾の1件を空け、
-  `SoloMatchPlaque.apply_layout()` がその場所へ同じ縮尺で置く(`_compact` で2行に詰め、説明は札の下へ出す)。遠征の対局の開始・終了でも呼ぶ
+- 関門の札: `CardMatchArrange.place_history()` が直前の手の列を置き、縦のソロモードでは `set_layout(layout, 1)` で末尾の1件を空け、
+  `SoloMatchPlaque.apply_layout()` がその場所へ同じ縮尺で置く(`_compact` で2行に詰め、説明は札の下へ出す)。ソロモードの対局の開始・終了でも呼ぶ
 - 誘導対局が光らせる駒・手札の輪郭は `CardMatchGeometry.view_rect()`(縮尺を通した見た目の矩形)で取る
 - メニューのボタンは直前の手の列の直後へ並べ替え、マリガン・結果パネル・ログの暗幕より背面に置く(パネルと幕は最前面)
 - 横と縦の見た目は `tools/capture_match_layout`(非ヘッドレス)で撮る
@@ -81,15 +81,6 @@
 - `AccountScreen`: 2つのパネルを `PortraitModal.SCALE` 倍で上下に置く(上は中身の高さ)。`AccountLooksTabs.set_portrait()` で列数を変える
 - `CardRoomArrange`(static): ルームマッチ画面の縦横の置き場所(1000行の上限のための切り出し)
 - `LabProposalCard.set_portrait()`: 拡大の層を押し込みの層(`_face`)の親に分けて置く。`LabThemeBand.set_portrait()` は締切・票の段をお題の下へ移す
-- `SoloRouteView.vertical` と `relayout()`(段を下から上へ)、`SoloDepartureView.stacked`(作戦の札を上下に)。縦の地図は
-  `CardSoloMapScreen` が道を画面の縦いっぱいに置き、下端に `SoloStatusStrip`(状態の帯)を置く。状態のパネル(山札の一覧)と行き先の詳細は
-  `PORTRAIT_SHEET_ZOOM` 倍の下から引き出す板として置き、道は `_route_clip`(切り抜き)の中で、いまの段が詳細の板の上に見える位置までずらす。
-  詳細の板の高さは `SoloDestinationPanel.content_height()`。山札の板の後ろの暗幕は押すと板をしまう(押せる部品としては数えない)
-- 遠征の重ね画面(`SoloBundleOverlay` / `SoloBoonOverlay` / `SoloWorkshopOverlay` / `SoloRunSummary`)は `set_portrait()` を持ち、
-  `CardSoloMapScreen.apply_orientation()` が大きさと一緒に渡す。束・恩恵・工房は暗幕以外を `_body` にまとめ、縦では `size / PORTRAIT_ZOOM` で組んで
-  `PORTRAIT_ZOOM` 倍にする。工房の格子は縦では高さにも収まる縮尺を選ぶ(スクロールしないため)。
-  記録は道(`SoloRouteView.vertical`)を描き直す大きさが要るため拡大せず、文字・ボタンを縦の大きさにして山札の一覧だけを1.4倍にする。
-  道は大きさが変わっても自分では置き直さないため、記録の `_layout()` が `relayout()` を呼ぶ
 - `CardMatchFastForward`: 向きが変わったとき、有限の Tween を終わりまで進めてから並べ直す(終わりの無い Tween には触らない)。タイマーで待つ演出は打ち切らない
 
 ## モーダル
