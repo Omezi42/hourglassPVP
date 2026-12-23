@@ -1,6 +1,6 @@
 class_name SandMoney
 extends Control
-## 空に直に書いた砂金の残高(GameDesign.md 9章・15章)。右端をそろえ、数字の左に小さく「砂金」。
+## 空に直に書いた砂金・砂粒の残高(GameDesign.md 9章・15章)。右端をそろえ、数字の左に小さく単位を添える。
 ## 増えたときだけ脈打って数え上げる。
 
 const COUNT_SECONDS := 0.5
@@ -10,6 +10,7 @@ const BASELINE := 0.36
 const GLOW := Vector2(0.75, 1.5)
 const GLOW_ALPHA := 0.5
 
+var unit := CurrencyRules.CURRENCY_NAME
 var _px := UiPalette.T_LEAD
 var _unit_px := UiPalette.T_SMALL
 var _right := Vector2.ZERO
@@ -75,9 +76,10 @@ func _number() -> String:
 
 func _fit() -> void:
 	var width := SandText.width_of(_number(), _px) + UNIT_GAP
-	width += SandText.width_of(CurrencyRules.CURRENCY_NAME, _unit_px)
-	size = Vector2(width, _px)
+	width += SandText.width_of(unit, _unit_px)
+	# 隣を置き直す側は `resized` で追うので、位置を先に決める。
 	position = _right - Vector2(width, _px * 0.5)
+	size = Vector2(width, _px)
 	queue_redraw()
 
 
@@ -88,5 +90,5 @@ func _draw() -> void:
 		UiKit.glow(get_canvas_item(), size * 0.5, size * GLOW, glow)
 	var line := size.y * (0.5 + BASELINE)
 	var color := palette.text.lerp(palette.accent, _pulse)
-	SandText.line(self, CurrencyRules.CURRENCY_NAME, Vector2(0.0, line), _unit_px, palette.soft)
+	SandText.line(self, unit, Vector2(0.0, line), _unit_px, palette.soft)
 	SandText.line(self, _number(), Vector2(size.x, line), _px, color, HORIZONTAL_ALIGNMENT_RIGHT)

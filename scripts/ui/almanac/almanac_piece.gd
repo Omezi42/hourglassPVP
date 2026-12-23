@@ -44,6 +44,8 @@ var card: CardData
 var number := 0
 var buried := false
 var goal := Vector2.ZERO
+## 名前と数字を添えない(ショップの「収録カード」の並び)。
+var bare := false
 var _tall := 90.0
 var _name_px := 14
 var _name_drop := 20.0
@@ -90,7 +92,7 @@ func show_card(p_card: CardData, p_number: int, p_buried: bool) -> void:
 	mouse_default_cursor_shape = CURSOR_ARROW if buried else CURSOR_POINTING_HAND
 	_hole.clip_contents = buried
 	_body.modulate = _tone()
-	_marks.visible = not buried
+	_marks.visible = not buried and not bare
 	_ring = 0.0
 	_stir = 0.0
 	_body.repaint()
@@ -220,6 +222,8 @@ func _draw() -> void:
 		var tone := Color(SandPalette.select, _ring)
 		var radius := RING * _tall * lerpf(RING_START, 1.0, _ring)
 		UiPaint.draw_ellipse_ring(ci, foot(), radius, tone, RING_WIDTH * _tall, RING_SEGMENTS)
+	if bare:
+		return
 	var at := Vector2(size.x * 0.5, size.y - _name_px * 0.5)
 	var middle := HORIZONTAL_ALIGNMENT_CENTER
 	var room := size.x - NAME_GAP

@@ -103,19 +103,26 @@ done
 wait
 for part in $PARTS; do report "tests_$part" "tests passed"; done
 
-# 誘導対局の通し / 対局の操作(引く・押す・取り消す)の横と縦 / 初回起動の直行 / 起動シーン / 関門・デッキ・窓・図鑑の合格基準 / 起動スモーク。
+# 誘導対局の通し / 対局の操作(引く・押す・取り消す)の横と縦 / 初回起動の直行 / 起動シーン / 関門・デッキ・窓・図鑑・ショップの合格基準 / 起動スモーク。
 echo "== screens"
 run_apart flow --script $TESTS/tutorial_flow_smoke.gd &
-run_apart gesture_landscape --script $TESTS/match_gesture_smoke.gd -- landscape &
-run_apart gesture_portrait --script $TESTS/match_gesture_smoke.gd -- portrait &
-run_apart first --script $TESTS/first_launch_smoke.gd &
-run_apart boot --script $TESTS/boot_smoke.gd &
-run_apart solo_ui --script $TESTS/solo_ui_audit.gd &
-run_apart deck_ui --script $TESTS/deck_ui_audit.gd &
-run_apart window_ui --script $TESTS/window_ui_audit.gd &
-run_apart almanac_landscape --script $TESTS/almanac_ui_audit.gd -- landscape &
-run_apart almanac_portrait --script $TESTS/almanac_ui_audit.gd -- portrait &
-run_apart smoke --quit-after 60 &
+# 監査は、待つ時間を実時間で測る。CPUのスレッドより多くを同時に走らせると遅れて落ちるので、2組に分ける。
+(
+  run_apart gesture_landscape --script $TESTS/match_gesture_smoke.gd -- landscape &
+  run_apart gesture_portrait --script $TESTS/match_gesture_smoke.gd -- portrait &
+  run_apart first --script $TESTS/first_launch_smoke.gd &
+  run_apart boot --script $TESTS/boot_smoke.gd &
+  run_apart smoke --quit-after 60 &
+  wait
+  run_apart solo_ui --script $TESTS/solo_ui_audit.gd &
+  run_apart deck_ui --script $TESTS/deck_ui_audit.gd &
+  run_apart window_ui --script $TESTS/window_ui_audit.gd &
+  run_apart almanac_landscape --script $TESTS/almanac_ui_audit.gd -- landscape &
+  run_apart almanac_portrait --script $TESTS/almanac_ui_audit.gd -- portrait &
+  run_apart shop_landscape --script $TESTS/shop_ui_audit.gd -- landscape &
+  run_apart shop_portrait --script $TESTS/shop_ui_audit.gd -- portrait &
+  wait
+) &
 wait
 report flow "tutorial flow passed"
 report gesture_landscape "match gesture passed"
@@ -127,6 +134,8 @@ report deck_ui "deck ui audit passed"
 report window_ui "window ui audit passed"
 report almanac_landscape "almanac ui audit passed"
 report almanac_portrait "almanac ui audit passed"
+report shop_landscape "shop ui audit passed"
+report shop_portrait "shop ui audit passed"
 grep -hE "^(landscape|portrait)[/:]" logs/check_solo_ui.log logs/check_deck_ui.log logs/check_window_ui.log | head -20
 if grep -E "SCRIPT ERROR|Parse Error|Failed to load" logs/check_smoke.log | head -10 | grep .; then
   status=1

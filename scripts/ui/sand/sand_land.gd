@@ -56,6 +56,10 @@ static func disc_of(name: String) -> Vector2:
 	return _pose(name).disc_at
 
 
+static func disc_radius_of(name: String) -> float:
+	return _pose(name).disc_radius
+
+
 static func front_count(name: String) -> int:
 	return _pose(name).fronts.size()
 
@@ -66,10 +70,9 @@ static func here() -> String:
 
 
 ## `name` の姿の、いちばん手前の砂(足元へ砂を寄せる物が使う)。
-static func ground_of(name: String) -> SandGround:
+static func ground_of(name: String, front := -1) -> SandGround:
 	var pose := _pose(name)
-	var front: SandFront = pose.fronts.back()
-	return SandGround.of(front, SandPalette.today(), _area().y, pose.pattern_scale)
+	return SandGround.of(pose.fronts[front], SandPalette.today(), _area().y, pose.pattern_scale)
 
 
 static func _pose(name: String) -> SandPose:

@@ -34,6 +34,12 @@ func ledge(front: int) -> Control:
 	return _ledges[front]
 
 
+## この画面に貼った地形だけを、色を掛けて暗くする(時が止まる見せ場)。
+func light(tint: Color) -> void:
+	for pane in _panes:
+		pane.self_modulate = tint
+
+
 func _follow() -> void:
 	var pictures := SandLand.scene().pictures()
 	while _panes.size() > pictures.size():

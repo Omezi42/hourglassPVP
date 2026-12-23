@@ -692,6 +692,41 @@ def result_lose():
     return layer(x, drift(1.3, lambda t: ease(t, 0, .4) * (1 - ease(t, .5, 1.3)), .1, 1500, 9000), -16, .3)
 
 
+# PackDig の LOOSEN_SECONDS と同じ。
+SEAL_SECONDS = 0.26
+
+
+def pack_open():
+    """封蝋が割れて紐が解け、器の底が抜けて、砂が一度にあふれる。"""
+    x = np.zeros(n_of(1.6))
+    crack = strike(.2, material(760, STONE, [1, .5, .3, .12], .025, .9, .004), .0002, 1.0, (1800, 8000))
+    put(x, crack, 0, .42)
+    put(x, .8 * shards(.4, 10, 1200, 4200, .07), .02, .22)
+    put(x, layer(boom(.6, 150, 62, .09, .002), strike(.3, glass(1250, .10), .0005), -9), SEAL_SECONDS, .8)
+    pour = drift(1.2, lambda t: ease(t, 0, .05) * (1 - ease(t, .25, 1.15)), 1.0)
+    return put(x, pour, SEAL_SECONDS + .02, .7)
+
+
+# DigLegend の GATHER_SECONDS と同じ。
+LEGEND_GATHER = 0.85
+
+
+def legend_rise():
+    """山の砂が逆さに空へ昇る。粒がだんだん細かく速くなり、集まりきったところで途切れる。"""
+    d = LEGEND_GATHER
+    low = drift(d, lambda t: ease(t, 0, .25) * (1 - ease(t, d * .5, d)), .9, 200, 4000)
+    high = drift(d, lambda t: ease(t, .1, d * .95) ** 1.6, .3, 1800, 12000)
+    x = layer(low, high, 0)
+    return layer(x, bowl(55, d + .2, .8, .06), -12, .05)
+
+
+def legend():
+    """砂が一度に落ち、日の和音が高く開く。勝利の音より短く、明るい。"""
+    x = np.zeros(n_of(3.0))
+    put(x, layer(boom(1.0, 110, 42, .18, .002), splash(.8, .14, 1.0), -2), 0, .7)
+    return put(x, bowls([67, 74, 78, 81, 86, 90], .045, 2.5, .9, .002), .04, .85)
+
+
 def coins():
     """砂金が数えられる。"""
     count = 8
@@ -1433,6 +1468,9 @@ SOUNDS = [
     ("result_win", result_win, -16, 0.20),
     ("result_lose", result_lose, -20, 0.20),
     ("gold", coins, -25, 0.08),
+    ("pack_open", pack_open, -18.5, 0.16),
+    ("legend_rise", legend_rise, -22, 0.18),
+    ("legend", legend, -16.5, 0.22),
 ]
 SOUNDS += [("mana_%d" % (i + 1), mana(i), -29, 0.10) for i in range(len(MANA_STEPS))]
 # 両方の丘で起きる音。

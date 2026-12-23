@@ -1,6 +1,6 @@
 class_name SandFoot
 extends ColorRect
-## 砂に立つ物の足元(Architecture.md 10.24節)。日と反対の側へ落ちる影か、裾に吹き寄せた砂の1枚。
+## 砂に立つ物の足元(Architecture.md 10.24節)。日と反対の側へ落ちる影・裾に吹き寄せた砂・盛り上がった山の、どれか1枚。
 ##
 ## 地形の側へは描かず、器ごとの小さな矩形で描く。駒が動くたびに全画面を描き直さないため。
 
@@ -9,6 +9,8 @@ enum Part {
 	SHADOW,
 	## 器の手前に重ねる。
 	DRIFT,
+	## 物を埋めた砂の山(パックの開封)。
+	PILE,
 }
 
 const SHADER := preload("res://resources/shaders/sand/foot.gdshader")
@@ -16,6 +18,7 @@ const SHADER := preload("res://resources/shaders/sand/foot.gdshader")
 const SHIFT := 0.04
 const HALF_WIDTH := 0.44
 const RISE := 0.075
+const PILE_RISE := 0.40
 ## 半幅と盛り上がりから、描く矩形を決める余白。
 const LEFT := 1.1
 const WIDTH := 2.7
@@ -31,6 +34,7 @@ var grow := 1.0:
 			_shape()
 
 var _paint := ShaderMaterial.new()
+var _rise := RISE
 var _at := Vector2.ZERO
 var _height := 0.0
 
@@ -39,6 +43,7 @@ func _init(part: Part) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_paint.shader = SHADER
 	_paint.set_shader_parameter("part", part)
+	_rise = PILE_RISE if part == Part.PILE else RISE
 	material = _paint
 
 
@@ -69,7 +74,7 @@ func slide(on_screen: Vector2) -> void:
 
 func _area() -> Rect2:
 	var half := _height * HALF_WIDTH
-	var rise := _height * RISE
+	var rise := _height * _rise
 	var center := _at + Vector2(_height * SHIFT, 0.0)
 	return Rect2(
 		center - Vector2(half * LEFT, rise * ABOVE + PAD),
@@ -78,5 +83,5 @@ func _area() -> Rect2:
 
 
 func _shape() -> void:
-	var one := Vector4(_at.x + _height * SHIFT, _at.y, _height * HALF_WIDTH, _height * RISE * grow)
+	var one := Vector4(_at.x + _height * SHIFT, _at.y, _height * HALF_WIDTH, _height * _rise * grow)
 	_paint.set_shader_parameter("one", one)

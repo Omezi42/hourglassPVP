@@ -47,5 +47,6 @@
 | 10.25節 | 札の文と、対局の操作(GameDesign.md 6章・9章) | [`arch/10_25_match_controls.md`](arch/10_25_match_controls.md) |
 | 10.26節 | 窓(GameDesign.md 9章) | [`arch/10_26_windows.md`](arch/10_26_windows.md) |
 | 10.27節 | 砂時計図鑑(GameDesign.md 9章) | [`arch/10_27_almanac.md`](arch/10_27_almanac.md) |
+| 10.28節 | ショップの画面と開封(GameDesign.md 21章) | [`arch/10_28_shop_screen.md`](arch/10_28_shop_screen.md) |
 | 11章 | 開発時の落とし穴 | [`Pitfalls.md`](Pitfalls.md)(コードやシーンを触る前に読む。新しく踏んだ穴もそちらへ足す) |
 | — | 未検討事項 | [`arch/99_open_issues.md`](arch/99_open_issues.md) |
