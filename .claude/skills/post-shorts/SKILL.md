@@ -16,6 +16,7 @@ APIを使わないのは、X API が従量課金で予約の機能を持たず�
 
 ## 前提
 
+- **2027-01-16までの割り振り(いまの型)は、YouTube へ予約しない。**ショートのフィードに出ておらず再生されないため(`docs/TODO.md` 2章)
 - 素材は `tools/shorts/schedule.py` が作る(`docs/arch/10_20_promo_capture.md`)。動画が無い日は先に撮る
 - **作業するタブが画面に見えている必要がある。**`document.visibilityState` が `hidden` だと、X は添付した動画を読み込まず、
   URLのリンクカードが出たまま「予約設定」が押せない。`hidden` になるのは次の2つ

@@ -35,7 +35,7 @@ POST_TIME = {"puzzle": "12:00", "card": "19:00"}
 CARD_ORDER_SEED = 42
 
 GAME_URL = "https://unityroom.com/games/sunadokei_arena"
-FOOTER = f"砂時計で戦うカードバトル「砂時計アリーナ」\nブラウザで無料で遊べます▶ {GAME_URL}"
+FOOTER = f"ひっくり返して戦うカードゲーム「砂時計アリーナ」\nブラウザで無料で遊べます▶ {GAME_URL}"
 HASHTAGS = "#砂時計アリーナ #ブラウザゲーム #インディーゲーム"
 YOUTUBE_TITLE_HASHTAGS = "#Shorts #インディーゲーム #カードゲーム #ブラウザゲーム #unityroom #ずんだもん"
 YOUTUBE_TAGS = "砂時計アリーナ,カードゲーム,ブラウザゲーム,インディーゲーム,ずんだもん,Shorts"
@@ -74,22 +74,30 @@ def dump(value) -> str:
 
 def card_post(card: dict) -> tuple[str, str]:
     stats = f"コスト{card['cost']}の砂術" if card["is_spell"] else f"コスト{card['cost']} / 総量{card['total_sand']}"
-    body = f"【カード紹介】{card['display_name']}\n{stats}\n{card['describe']}\n\n{FOOTER}\n{HASHTAGS}"
-    return body, f"【カード紹介】{card['display_name']}｜砂時計アリーナ {YOUTUBE_TITLE_HASHTAGS}"
+    body = f"【カード紹介】{card['display_name']}\n{stats}\n{card['describe']}\n\n{FOOTER}\n"
+    return with_hashtags(body), f"【カード紹介】{card['display_name']}｜砂時計アリーナ {YOUTUBE_TITLE_HASHTAGS}"
 
 
 def puzzle_post(number: int, stage: dict) -> tuple[str, str]:
     body = (
         f"【とどめ問題 #{number}】\n相手の体力はあと{stage['foe_hp']}。このターンで勝ちきれる？\n"
-        f"答えは動画の後半で！{DAILY_NOTE}\n\n{FOOTER}\n{HASHTAGS}"
+        f"答えは動画の後半で！{DAILY_NOTE}\n\n{FOOTER}\n"
     )
-    return body, f"【とどめ問題 #{number}】このターンで勝ちきれる？｜砂時計アリーナ {YOUTUBE_TITLE_HASHTAGS}"
+    return with_hashtags(body), f"【とどめ問題 #{number}】このターンで勝ちきれる？｜砂時計アリーナ {YOUTUBE_TITLE_HASHTAGS}"
 
 
 # Xは全角を2、URLを一律23と数える。改行も2と数える(Windowsでコピーすると CRLF になり、Xはそれを2文字と数える)。
 def x_weight(text: str) -> int:
     text = text.replace(GAME_URL, "").replace("\n", "\r\n")
     return X_URL_WEIGHT + sum(1 if ord(ch) < 0x1100 else 2 for ch in text)
+
+
+# 効果文の長いカードでも収まるよう、入りきらないハッシュタグは後ろから落とす。
+def with_hashtags(body: str) -> str:
+    tags = HASHTAGS.split()
+    while len(tags) > 1 and x_weight(body + " ".join(tags)) > X_LIMIT:
+        tags.pop()
+    return body + " ".join(tags)
 
 
 def queues(ledger: list) -> dict:
