@@ -12,7 +12,7 @@
 1. 台本(ナレーション + 見出し)を tools/shorts/card_lines.json / puzzle_lines.json から組む
 2. VOICEVOXエンジンで読み上げる(tools/pv_voice.py)。エンジンが応答しなければ VOICEVOX_ENGINE の run.exe を
    起動して待つ(手で起動するならそのファイルを実行する。黒い窓が開いている間が起動中)
-3. Godotで撮る(非ヘッドレス。1080x1920のPNG連番 + 音声用のAVI)。class_name の登録が古ければ先に --import で直し、
+3. Godotで撮る(非ヘッドレス。1080x1920のJPEG連番 + 音声用のAVI)。class_name の登録が古ければ先に --import で直し、
    撮影のログに SCRIPT ERROR が出たら結合せずに止まる(演出が抜けたまま書き出されるため)
 4. ffmpegで結合して tools/shorts/out/<種類>_<id>.mp4 へ出す
 
@@ -38,7 +38,12 @@ ENGINE_BOOT_SECONDS = 120
 FFMPEG = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft/WinGet/Links/ffmpeg.exe"
 OUT_DIR = ROOT / "tools/shorts/out"
 WORK_DIR = OUT_DIR / "work"
-FPS = 30
+# 撮影は対局を最後まで進めるため、保存先(user://)を実際の遊びのデータから分ける。
+USER_DIR = OUT_DIR / "user"
+FPS = 60
+# 予約投稿で添付できるのは1本10MB未満(post-shorts Skill)。長い動画ほど1秒あたりを絞って収める。
+MAX_MEGABYTES = 9
+AUDIO_KBPS = 192
 SCENES = {
     "card": "res://tools/shorts/record_card_short.tscn",
     "puzzle": "res://tools/shorts/record_puzzle_short.tscn",
@@ -50,22 +55,84 @@ def load_json(name: str) -> dict:
     return json.loads((ROOT / "tools/shorts" / name).read_text(encoding="utf-8"))
 
 
-def card_narration(card_id: str) -> dict:
-    table = load_json("card_lines.json")
-    entry = table["cards"].get(card_id)
+def card_entry(card_id: str) -> dict:
+    """1枚の台本。{cost} と {total} には、カードのデータ(data/cards)のいまの数字を入れる。"""
+    entry = load_json("card_lines.json")["cards"].get(card_id)
     if entry is None:
         sys.exit(f"card_lines.json に台本がありません: {card_id}")
-    return {**SPEAKER, "card": card_id, "heads": entry["heads"], "lines": entry["lines"] + [table["cta"]]}
+    data = (ROOT / "data/cards" / f"{card_id}.tres").read_text(encoding="utf-8")
+    text = json.dumps(entry, ensure_ascii=False)
+    for mark, key in (("{cost}", "cost"), ("{total}", "total_sand")):
+        found = re.search(rf"^{key} = (\d+)$", data, re.MULTILINE)
+        text = text.replace(mark, found.group(1) if found else "0")
+    return json.loads(text)
+
+
+def card_narration(card_id: str) -> dict:
+    entry = card_entry(card_id)
+    # 見せ場(2行目の効果の説明)から始め、名前は後から言う。最後の行のあと、盤面が最初へ戻る。
+    beats = entry.get("beats") or [
+        {"title": entry["heads"][1], "line": entry["lines"][1], "show": "play"},
+        {"title": "", "line": entry["lines"][0], "show": "subject"},
+        {"title": entry["heads"][1], "line": entry["lines"][2], "show": "again"},
+    ]
+    extras = {key: entry[key] for key in ("scene", "count") if key in entry}
+    return {**SPEAKER, "card": card_id, "beats": beats, "lines": [beat["line"] for beat in beats], **extras}
 
 
 # 台本は問題によらず同じ。問題そのもの(局面と正解手順)を台本に同梱して撮影側へ渡す。
+PICK_LETTERS = "ABC"
+
+
+def puzzle_choices(number: str) -> dict:
+    """最初の1手の3択を、総当たりのソルバーで作る(puzzle_choices.gd)。"""
+    out = WORK_DIR / f"choices_{number}.json"
+    WORK_DIR.mkdir(parents=True, exist_ok=True)
+    out.unlink(missing_ok=True)
+    command = [GODOT, "--headless", "--path", ".", "--script", "res://tools/shorts/puzzle_choices.gd", "--",
+               f"--numbers={number}", f"--out={out}"]
+    subprocess.run([str(part) for part in command], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not out.exists():
+        sys.exit(f"問題{number}の3択を作れませんでした")
+    return json.loads(out.read_text(encoding="utf-8"))[number]
+
+
+def move_words(move: dict, form: str, table: dict) -> str:
+    """手の言い方。form は puzzle_lines.json の moves の列(label / try / answer / step)。"""
+    kind = move["kind"] + ("_at" if move["aim"] else "")
+    return table["moves"][kind][form].format(name=move["name"], aim=move["aim"])
+
+
 def puzzle_narration(number: str) -> dict:
     book = load_json(PUZZLE_BOOK)
     if not number.isdigit() or not 1 <= int(number) <= len(book):
         sys.exit(f"問題集の番号は 1〜{len(book)} で指定してください: {number}")
-    entry = load_json("puzzle_lines.json")
-    cta = load_json("card_lines.json")["cta"]
-    return {**SPEAKER, "puzzle": book[int(number) - 1], "heads": entry["heads"], "lines": entry["lines"] + [cta]}
+    puzzle = book[int(number) - 1]
+    table = load_json("puzzle_lines.json")
+    made = puzzle_choices(number)
+    if made["shown"] < 0:
+        sys.exit(f"問題{number}は、外れと言い切れる最初の1手が無いため3択にできません")
+    choices, wrong, answer = made["choices"], made["choices"][made["shown"]], made["choices"][made["answer"]]
+    words = {
+        "hp": puzzle["stage"]["foe_hp"], "guards": made["guards"], "left": wrong["left"],
+        "wrong": PICK_LETTERS[made["shown"]], "right": PICK_LETTERS[made["answer"]],
+        "try": move_words(wrong, "try", table), "answer": move_words(answer, "answer", table),
+    }
+    lines = dict(table["lines"], **table["special"].get(number, {}))
+    ask = "ask" if len(choices) > 2 else "ask_two"
+    heads = [card_entry(card_id)["heads"] for card_id in made["cards"]]
+    notes = [f"[{name}]　" + effect.replace("\n", "").rstrip("!") for name, effect in heads]
+    return {
+        **SPEAKER,
+        "puzzle": puzzle,
+        "head": table["heads"]["guard" if made["guards"] else "plain"].format(**words),
+        "choices": [dict(choice, label=move_words(choice, "label", table)) for choice in choices],
+        "answer": made["answer"],
+        "shown": made["shown"],
+        "notes": ["|".join(notes[i:i + 2]) for i in range(0, len(notes), 2)],
+        "steps": [f"{i + 1}手目　{move_words(step, 'step', table)}" for i, step in enumerate(made["steps"])],
+        "lines": [lines[key].format(**words) for key in (ask, "try", "miss", "answer", "finish")],
+    }
 
 
 def targets(kind: str) -> list:
@@ -149,8 +216,10 @@ def ensure_class_cache() -> None:
 # Godotはスクリプトのエラーがあっても終了コード0で終わるため、ログを見て SCRIPT ERROR があれば失敗にする。
 def run_godot(command: list) -> None:
     print("$", " ".join(str(part) for part in command), flush=True)
+    USER_DIR.mkdir(parents=True, exist_ok=True)
     proc = subprocess.Popen([str(part) for part in command], cwd=ROOT, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+                            stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+                            env={**os.environ, "APPDATA": str(USER_DIR)})
     lines = []
     for line in proc.stdout:
         print(line, end="", flush=True)
@@ -233,13 +302,16 @@ def make(kind: str, target: str) -> None:
         f"--narration={narration_path}", f"--voice={work / 'voice'}", f"--frames={frames}",
     ])
     start = int((frames / "start.txt").read_text().strip())
+    seconds = len(list(frames.glob("*.jpg"))) / FPS
+    video_kbps = int(MAX_MEGABYTES * 8000 / seconds) - AUDIO_KBPS
     out = OUT_DIR / f"{kind}_{target}.mp4"
     run([
         FFMPEG, "-y", "-loglevel", "error",
-        "-framerate", FPS, "-start_number", start, "-i", frames / "%05d.png",
+        "-framerate", FPS, "-start_number", start, "-i", frames / "%05d.jpg",
         "-ss", f"{start / FPS:.4f}", "-i", audio,
         "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
-        "-c:a", "aac", "-b:a", "192k", "-shortest", out,
+        "-maxrate", f"{video_kbps}k", "-bufsize", f"{video_kbps}k",
+        "-c:a", "aac", "-b:a", f"{AUDIO_KBPS}k", "-shortest", out,
     ])
     shutil.rmtree(work, ignore_errors=True)
     print(f"書き出し: {out}")
