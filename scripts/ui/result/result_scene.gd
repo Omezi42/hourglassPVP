@@ -62,6 +62,7 @@ var _shade: PaintedShape
 var _texts: Control
 var _grains: SandGrains
 var _gold: SandLine
+var _rank: RankStars
 var _tween: Tween
 
 
@@ -90,6 +91,8 @@ class Sheet:
 	var value_tail := ""
 	## 両者の名前とHP。
 	var scores: Array[Array] = []
+	## ランクマッチで動いた段位。
+	var rank: RankChange
 	var gold := 0
 	var gold_note := ""
 	## 砂の上の小さな行。
@@ -154,6 +157,7 @@ func _clear() -> void:
 	link = null
 	_vessel = null
 	_gold = null
+	_rank = null
 
 
 # --- 組み立て ----------------------------------------------------------
@@ -295,6 +299,11 @@ func _write_texts() -> void:
 		_make_link(at)
 	for i in _sheet.scores.size():
 		_write_score(i)
+	if _sheet.rank != null:
+		_rank = RankStars.new(_sheet.rank, l.rank_font)
+		_rank.position = l.rank_at
+		_rank.in_row = l.portrait
+		_texts.add_child(_rank)
 	_write_sand()
 
 
@@ -406,6 +415,8 @@ func _play() -> void:
 		_reveal(node, at)
 		if node == _gold:
 			_play_gold(at)
+		if node == _rank:
+			_rank.play(_tween, at + TEXT_SECONDS)
 		at += TEXT_STAGGER
 	_play_planks(at + TEXT_SECONDS)
 

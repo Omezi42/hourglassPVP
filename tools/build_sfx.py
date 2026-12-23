@@ -692,6 +692,36 @@ def result_lose():
     return layer(x, drift(1.3, lambda t: ease(t, 0, .4) * (1 - ease(t, .5, 1.3)), .1, 1500, 9000), -16, .3)
 
 
+# RankPromotion の FILL_SECONDS と同じ。
+RANK_FILL_SECONDS = 0.70
+
+
+def star():
+    """★が1つ灯る。小さな硝子と、ひとつかみの砂。"""
+    x = strike(.7, glass(1760, .16), .0004)
+    return layer(x, grains(.3, 6, 2600, 5200, .01, .03), -16)
+
+
+def rank_fill():
+    """日の中へ砂が溜まっていく。溜まるほど高く、速くなる。"""
+    dur = RANK_FILL_SECONDS
+    x = np.zeros(n_of(dur + .2))
+    env = lambda t: (.3 + .7 * ease(t, 0, dur * .9)) * (1 - ease(t, dur - .06, dur + .05))
+    put(x, drift(dur + .1, env, .5, 400, 9000), 0, .5)
+    for i, midi in enumerate((62, 67, 69, 74)):
+        put(x, bowl(midi, .8, 1.0, .010), dur * i / 4, .16 + .05 * i)
+    return x
+
+
+def rank_up():
+    """徽章が替わる。金属を1つ打ち、日の和音が開く。"""
+    x = np.zeros(n_of(3.0))
+    hit = layer(strike(1.0, brass(990, .40), .0004, .3), boom(.8, 96, 46, .18, .002), -5)
+    put(x, hit, 0, .55)
+    put(x, bowls([67, 71, 74, 79], .05, 2.4), .02, .8)
+    return x
+
+
 # PackDig の LOOSEN_SECONDS と同じ。
 SEAL_SECONDS = 0.26
 
@@ -1469,6 +1499,9 @@ SOUNDS = [
     ("result_lose", result_lose, -20, 0.20),
     ("gold", coins, -25, 0.08),
     ("pack_open", pack_open, -18.5, 0.16),
+    ("star", star, -25.0, 0.14),
+    ("rank_fill", rank_fill, -24.0, 0.14),
+    ("rank_up", rank_up, -18.5, 0.18),
     ("legend_rise", legend_rise, -22, 0.18),
     ("legend", legend, -16.5, 0.22),
 ]

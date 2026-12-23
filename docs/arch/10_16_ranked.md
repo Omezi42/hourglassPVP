@@ -6,16 +6,20 @@
 
 | クラス | 責務 |
 |---|---|
-| `RankRules`(`scripts/logic/rank_rules.gd`, static) | 段位表・星の必要数・レートの増減表(GameDesign.md 28章の表そのもの)を1箇所に持つ |
+| `RankRules`(`scripts/logic/rank_rules.gd`, static) | 段位表・星の必要数・レートの増減表(GameDesign.md 28章の表そのもの)を1箇所に持つ。下から順の全段位は `ladder()` |
 | `RankedMatchmakingQueue`(`scripts/net/ranked_matchmaking_queue.gd`) | `MatchmakingQueue`のコレクションを`ranked_queue`へ差し替える(6.1節の原子的マッチ成立・募集通知をそのまま使う)。ホームへ出す待機人数も `count_waiting()` で数える(自分を除く・古い待機者を除く・同じビルドだけ) |
 | `CardRankedMatchScreen`(`scripts/ui/card_ranked_match_screen.gd`) | 待機画面(6.6節) |
-| `RankProgress`(`scripts/logic/rank_progress.gd`, static) | `players/{uid}`の段位フィールドを読み書きする。シーズン切り替えの判定もここに集約する |
-| `CardRankScreen`(`scripts/ui/card_rank_screen.gd`) | ランク画面(GameDesign.md 28章)。取得と組み立てだけを持つ |
-| `RankOwnPanel`(`scripts/ui/rank_own_panel.gd`) | 左の自分の段位と月末報酬の段 |
-| `RankBoardRow`(`scripts/ui/rank_board_row.gd`) | ランキングの1行(一覧と最下段の自分の行で共用) |
-| `WeeklyRankBoard`(`scripts/net/weekly_rank_board.gd`, static) | 今週のランク勝利数(GameDesign.md 28章「今週の勝利数」)。`weekly_ranked/{week}/entries/{uid}` へ `{wins, name, icon, updated_at}` を送り(`record_win()`。`RankProgress.apply_result()` が勝ちで段位を書けたあとに続けて呼ぶ(`apply_result()` を呼ぶ `CardMatchOutcome` は待たない)。読めなかったときは足さない)、上位20人を読む(`load_top()`)。週のidは `GameWeek.current()`。並びは `wins` 降順 → `updated_at` 昇順(複合インデックスを `firestore.indexes.json` へ)。表示は週替わりの遠征の順位表 `SoloWeeklyBoard`(`ranked_wins = true`)と `RankBoardRow` の週替わりの行(`hp_left` が負のとき残りHPの列を出さない)を使い、`CardRankScreen` の右の面で今シーズンのランキングと切り替える |
+| `RankProgress`(`scripts/logic/rank_progress.gd`, static) | `players/{uid}`の段位フィールドを読み書きする。シーズン切り替えの判定もここに集約する。対局1つぶんの進み方は `after(standing, won)`(通信しない。書き込みと結果の画面が同じ計算を使う) |
+| `CardRankScreen`(`scripts/ui/card_rank_screen.gd`) | ランク画面(GameDesign.md 28章)。`SandScreen`(10.24節)。取得と組み立てだけを持つ。順位表を読むあいだに切り替えられたら `_generation` で古い結果を捨てる |
+| `RankHead`(`scripts/ui/rank/rank_head.gd`) | 日の中の徽章と、段位名・★・次の段位まで・連勝・シーズンの残り。昇格の場面では `fill()`(日が砂で満ちる。`disc_fill.gdshader`)→ `swap()`(徽章と字が替わる) |
+| `RankSlope`(`scripts/ui/rank/rank_slope.gd`) | 坂の徽章13個・帯の名と月末報酬・自分の器(`figure`)。徽章の高さは手前の砂の線(`SandFront.crest_at()`)から決めるので、坂の形は姿 `rank` / `rank_rise`(と `_portrait`)だけで変わる。器は砂の後ろに立つため、置く層は使う側が決める |
+| `RankLedger`(`scripts/ui/rank/rank_ledger.gd`) | 砂に書く順位表。行は `RankLedger.Row`。今シーズンのランキングと今週のランク勝利数が同じ表を使う |
+| `RankChange`(`scripts/ui/rank/rank_change.gd`) | 1局で動いた段位(前と後)。`CardMatchOutcome` が書き込みの前に作る |
+| `RankStars`(`scripts/ui/rank/rank_stars.gd`) | 結果の画面の段位と★。`ResultScene` が `ResultLayout.rank_at` へ置く |
+| `RankPromotion`(`scripts/ui/rank/rank_promotion.gd`) | 昇格の場面。自前の `SandScene` を持ち、終わると `finished` |
+| `WeeklyRankBoard`(`scripts/net/weekly_rank_board.gd`, static) | 今週のランク勝利数(GameDesign.md 28章「今週の勝利数」)。`weekly_ranked/{week}/entries/{uid}` へ `{wins, name, icon, updated_at}` を送り(`record_win()`。`RankProgress.apply_result()` が勝ちで段位を書けたあとに続けて呼ぶ(`apply_result()` を呼ぶ `CardMatchOutcome` は待たない)。読めなかったときは足さない)、上位20人を読む(`load_top()`)。週のidは `GameWeek.current()`。並びは `wins` 降順 → `updated_at` 昇順(複合インデックスを `firestore.indexes.json` へ)。表示は `RankLedger` の、`wins` を持つ行 |
 | `RankMedal`(`scripts/ui/rank_medal.gd`, static) | 帯の金属のメダルと★の描画。ホームの板・選ぶ画面・ランク画面が共用する |
-| `RankStanding`(`scripts/ui/rank_standing.gd`) | いまの段位・次の段位まで・シーズンの残りの言葉。ホームの板と選ぶ画面が共用する |
+| `RankStanding`(`scripts/ui/rank_standing.gd`) | いまの段位・次の段位まで・シーズンの残りの言葉と★の描画。ホームの板・選ぶ画面・ランクの部品が共用する |
 
 ## `players/{uid}` へ足すフィールド
 
@@ -66,7 +70,7 @@
   (無ければ次の帯)へ進める。ゴールド5から必要数を満たしたら
   `rank_tier = "platinum"` / `rank_rating = 1000`にする
 - `rank_tier == "platinum"`:`RankRules.rating_delta(rating, won)`(28章の表)を見て
-  加減する。**下限は設けない**(GameDesign.md 28章「レートが1000を下回っても降格しない」)。
+  加減する(まだレートの無い0だけを1000とみなす)。**下限は設けない**(GameDesign.md 28章「レートが1000を下回っても降格しない」)。
   **連勝ボーナスはここでは効かない**(GameDesign.md 28章「プラチナには適用しない」)
 - **連勝は`players/{uid}.rank_win_streak`(int)で持つ。**勝てば+1、負ければ0へ戻す。
   `RankRules.star_gain(streak_after_win)`は、この勝利を含めた連勝数が
@@ -93,8 +97,8 @@
 
 ## ランキング画面
 
-`CardRankScreen`は、左に自分の段位(`RankOwnPanel`)、右に現在シーズンの
-参加者一覧(`RankBoardRow`を縦に並べた`ScrollContainer`と、最下段に固定した自分の行)を出す。**ブロンズ〜プラチナまで全員を1本のランキングへ並べる**(GameDesign.md 28章)。
+`CardRankScreen`は、空に自分の段位(`RankHead`)、坂に段位の道(`RankSlope`)、砂に現在シーズンの
+参加者一覧(`RankLedger`。最下段に自分の行を固定する)を出す。**ブロンズ〜プラチナまで全員を1本のランキングへ並べる**(GameDesign.md 28章)。
 
 **帯・階級・★・レートを1つの合成スコアへ束ねる。**星取り制の段位はレートのような
 一意の順序を持たないため、そのままでは"参加者一覧"に混ぜても意味を持つ順序にならない。
@@ -119,6 +123,16 @@
 (`rank_season`昇順, `rank_progress_score`降順)を置き、`firebase deploy --only firestore:indexes`で反映する。行の表示名・アイコン・称号は同じドキュメントの
 `display_name` / `icon_id` / `title_id` をそのまま使う(追加の読み込みはしない)。
 自分の順位は取得した一覧の中の自分のuidの位置で決め、無ければ「圏外」とする。
+読めなかったときは null が返り(`query_ranked_leaderboard()`)、空の表と分けて出す。
+
+## 結果の画面と昇格の場面
+
+**結果の画面は通信を待たない。**`CardMatchOutcome.finish()` が、段位を書く前に `RankChange.of(won, 総手数)` を手元の値から作り、
+`CardMatchFinale` が `CardMatchResult.Outcome.rank` へ渡す(砂金の表示と同じ考え方)。書き込みが済むと手元の値は替わるので、前の値は `RankChange` が控える。
+
+昇格していたら `CardMatchResult._leave()` が、「再度マッチング」「ホームへ」の知らせを出す前に `RankPromotion` を子として1度だけ見せる。
+秒は `RankPromotion.FILL_SECONDS` と音 `Sfx.RANK_FILL`(`tools/build_sfx.py` の `RANK_FILL_SECONDS`)で揃える。
+`tools/tests/rank_ui_audit.gd` が、縦横の表の面・段位ごとの器の位置・結果の★・昇格の場面をはさむ順番を見る。
 
 ## unityroomランキング連携
 

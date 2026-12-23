@@ -57,6 +57,10 @@ var score_font := 72
 var score_drop := 68.0
 var score_room := 140.0
 
+## ランクマッチの段位と★。横は器の横(段位名の左端)、縦は勝敗の下の1行(中央)。
+var rank_at := Vector2(940, 330)
+var rank_font := 20
+
 ## 手前の砂の上。
 var gold_at := Vector2(56, 668)
 var gold_font := 72
@@ -133,6 +137,8 @@ static func _make_portrait() -> ResultLayout:
 	l.score_name_font = 26
 	l.score_font = 26
 	l.score_room = 260.0
+	l.rank_at = Vector2(360, 314)
+	l.rank_font = 24
 	l.gold_at = Vector2(40, 1184)
 	l.gold_font = 84
 	l.gold_unit_font = 28

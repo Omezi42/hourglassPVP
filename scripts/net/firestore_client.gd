@@ -165,8 +165,8 @@ func query_field_equals(collection: String, field: String, value: Variant, limit
 ## (ランキング画面用。GameDesign.md 28章「進行度でもランクに残る」)。
 ## 等価フィルタと別フィールドの orderBy の組み合わせは複合インデックスを要求するため、
 ## `firestore.indexes.json` の (rank_season, rank_progress_score 降順) を使う。
-func query_ranked_leaderboard(collection: String, season: String, limit: int) -> Array:
-	return await _run_structured_query(
+func query_ranked_leaderboard(collection: String, season: String, limit: int) -> Variant:
+	return await _run_structured_query_or_null(
 		{
 			"from": [{"collectionId": collection}],
 			"where":

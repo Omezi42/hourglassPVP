@@ -20,6 +20,8 @@ const REST_ALPHA := 0.92
 const CHOSEN_LINE := 3.5
 const CHOSEN_DROP := 6.0
 const QUIET_ALPHA := 0.72
+## 押せないとき。下線も引かない。
+const DISABLED_ALPHA := 0.4
 const BACK_HALF := 0.32
 const BACK_GAP := 0.65
 const BASELINE := 0.36
@@ -94,6 +96,8 @@ func _draw() -> void:
 	color.a = lerpf(REST_ALPHA, 1.0, _hover)
 	if quiet and not chosen:
 		color.a = lerpf(QUIET_ALPHA, 1.0, _hover)
+	if disabled:
+		color.a = DISABLED_ALPHA
 	var at := Vector2(_text_left(), px * (0.5 + BASELINE) + _press * PRESS_SINK)
 	if back:
 		var mark := Vector2(px * BACK_HALF * 0.5 - _hover * PRESS_SINK, at.y - px * BASELINE)
@@ -106,6 +110,8 @@ func _draw() -> void:
 		draw_rect(Rect2(at.x, at.y + CHOSEN_DROP, _text_width(), tall), palette.accent)
 		return
 	var drawn := 1.0 if underlined else _hover
+	if disabled:
+		drawn = 0.0
 	if drawn > 0.0:
 		var alpha := lerpf(LINE_ALPHA, 1.0, _hover)
 		var bar := Rect2(at.x, at.y + LINE_DROP, _text_width() * drawn, LINE_WIDTH)

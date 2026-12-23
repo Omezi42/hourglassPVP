@@ -63,8 +63,7 @@
 
 ## その他の画面
 
-- `PortraitTabs`(static): 縦で2つの面を切り替えるボタン。ヘッダーの主アクションの行に置く(ランク)
-- `RankOwnPanel.zoom`・`RankBoardRow.set_portrait()`: 段位は中身ごと拡大、ランキングの行は2段に積んで拡大して描く
+- `CardRankScreen`: 砂の画面なので、部品ごとの `compose(portrait)` が縦の座標の組(`Plan`)へ替える(10.16節)
 - `CardStatsScreen`: 縦では2つの欄を1本のスクロールへ移して積む
 - `AccountScreen`: 2つのパネルを `PortraitModal.SCALE` 倍で上下に置く(上は中身の高さ)。`AccountLooksTabs.set_portrait()` で列数を変える
 - `LabProposalCard.set_portrait()`: 拡大の層を押し込みの層(`_face`)の親に分けて置く。`LabThemeBand.set_portrait()` は締切・票の段をお題の下へ移す

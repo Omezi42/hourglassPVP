@@ -15,6 +15,8 @@ const TOMORROW_MISSION_FORMAT := "明日のミッション ・ %s(%s %d)"
 
 ## 直近の `finish()` が、結果の画面へ「ルール」への導線を出すべき局か(初めてのCPU戦の敗北。GameDesign.md 9章)。
 var rules_hint := false
+## 直近の `finish()` で動いた段位(ランクマッチだけ)。
+var rank: RankChange
 
 var _screen: Control
 
@@ -26,6 +28,7 @@ func _init(screen: Control) -> void:
 ## 受け取ったもの(砂金。CPU戦ははじめの7日の明日のぶんを続ける)を返し、リプレイと戦績を残す。
 func finish(kind: int, deck: Array) -> MatchReward:
 	rules_hint = false
+	rank = null
 	var state: MatchState = _screen.state
 	if state.winner < 0:
 		return MatchReward.new()
@@ -62,7 +65,8 @@ func finish(kind: int, deck: Array) -> MatchReward:
 	DailyMissionService.commit(uid, won, state.turn_count)
 	save_replay()
 	_submit_record(kind)
-	if kind == CurrencyRules.MatchKind.RANKED:
+	if kind == CurrencyRules.MatchKind.RANKED and not uid.is_empty():
+		rank = RankChange.of(won, state.turn_count)
 		RankProgress.apply_result(_screen._client, _screen, uid, won, state.turn_count)
 	var reward := grant(kind, won, state.turn_count, uid)
 	if kind == CurrencyRules.MatchKind.CPU:

@@ -19,6 +19,9 @@ func run(assert_true: Callable) -> void:
 	_test_resume_remembers_ranked(assert_true)
 	_test_progress_score(assert_true)
 	_test_win_streak_bonus(assert_true)
+	_test_ladder(assert_true)
+	_test_after_one_match(assert_true)
+	_test_change_for_the_result(assert_true)
 	await _test_apply_result_star_progress(assert_true)
 	await _test_apply_result_win_streak_bonus(assert_true)
 	await _test_apply_result_reaches_platinum(assert_true)
@@ -203,6 +206,57 @@ func _test_progress_score(assert_true: Callable) -> void:
 		),
 		"a higher platinum rating should score higher"
 	)
+
+
+func _test_ladder(assert_true: Callable) -> void:
+	var ladder := RankRules.ladder()
+	var rising := true
+	for i in range(1, ladder.size()):
+		rising = rising and RankRules.compare_tier(ladder[i], ladder[i - 1]) > 0
+	assert_true.call(
+		ladder.size() == 13 and ladder[0] == RankRules.INITIAL_TIER and rising, "坂の徽章は下から順に13個であること"
+	)
+
+
+func _standing(tier: String, stars: int, rating := 0, streak := 0) -> Dictionary:
+	return {"tier": tier, "stars": stars, "rating": rating, "streak": streak, "peak": tier}
+
+
+## 対局1つぶんの進み方(GameDesign.md 28章)。結果の画面と書き込みが同じ計算を使う。
+func _test_after_one_match(assert_true: Callable) -> void:
+	var from := _standing("silver2", 1, 0, 1)
+	var won := RankProgress.after(from, true)
+	assert_true.call(won["tier"] == "silver2" and won["stars"] == 2, "1勝で★が1つ増えること")
+	assert_true.call(from["stars"] == 1 and from["streak"] == 1, "渡した値は書き換えないこと")
+	assert_true.call(RankProgress.after(won, true)["tier"] == "silver3", "★がそろうと昇格すること")
+	assert_true.call(RankProgress.after(won, false)["streak"] == 0, "負けると連勝が0に戻ること")
+	var fell := RankProgress.after(_standing(RankRules.PLATINUM_KEY, 0, 1004), false)
+	assert_true.call(fell["rating"] == 996, "プラチナの負けは1000を下回ること")
+	fell = RankProgress.after(fell, false)
+	assert_true.call(fell["rating"] == 988, "1000を下回っても、そこから下がり続けること")
+	assert_true.call(RankProgress.after(fell, true)["rating"] == 1004, "1000未満の勝ちは、いまのレートから増えること")
+	assert_true.call(fell["tier"] == RankRules.PLATINUM_KEY, "レートが下がってもプラチナに残ること")
+
+
+## 結果の画面へ渡す、動いた段位。
+func _test_change_for_the_result(assert_true: Callable) -> void:
+	AccountService.reset()
+	AccountService.apply_local_fields(
+		{"rank_season": RankProgress.current_season_key(), "rank_tier": "silver4", "rank_stars": 2}
+	)
+	assert_true.call(
+		RankChange.of(true, RankProgress.MIN_MOVES - 1) == null, "段位の動かない短い対局では何も出さないこと"
+	)
+	var rose := RankChange.of(true, RankProgress.MIN_MOVES)
+	AccountService.apply_local_fields({"rank_tier": "gold1", "rank_stars": 0})
+	assert_true.call(rose.promoted() and rose.after.tier == "gold1", "昇格が分かること")
+	assert_true.call(
+		rose.full().tier == "silver4" and rose.full().stars == 3,
+		"書き込みのあとでも、昇格の直前の姿は前の段位の★が全部灯っていること"
+	)
+	var lost := RankChange.of(false, RankProgress.MIN_MOVES)
+	assert_true.call(not lost.promoted() and lost.stars_after() == 0, "★0の負けでは段位が動かないこと")
+	AccountService.reset()
 
 
 func _make_client() -> Dictionary:
