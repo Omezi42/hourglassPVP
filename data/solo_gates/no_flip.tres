@@ -16,4 +16,4 @@ survive_turns = 0
 sand_drop_count = 1
 flip_disabled = true
 clash_damage_multiplier = 1
-cpu_deck = "control"
+cpu_deck = "five"

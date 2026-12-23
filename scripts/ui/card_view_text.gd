@@ -11,10 +11,6 @@ const NOTE_LINE_PITCH := 1.12
 const NAME_FONT_SIZE := 15
 const NAME_GAP := 13.0
 const NOTE_PITCH := 1.12
-## 名前の左の紋章。字の大きさに対する半径と、名前とのあき。
-const SEAL_RADIUS := 0.60
-const SEAL_GAP := 0.30
-const NAME_LEAD := SEAL_RADIUS * 2.0 + SEAL_GAP
 
 
 ## 場の駒の下の名前と場の一言。立っている砂の面に合わせた色で書く。
@@ -41,38 +37,28 @@ static func name_row_bottom(view: CardView) -> float:
 	return name_baseline(view) + view._font.get_descent(roundi(NAME_FONT_SIZE * view.label_scale))
 
 
-## 名前の行の半分の幅(紋章を含む)と字の大きさ。
+## 名前の行の半分の幅と字の大きさ。
 static func name_row_half(view: CardView) -> float:
 	var px := name_font(view)
-	return (_width(view, view.card.display_name, px) + px * NAME_LEAD) * 0.5
+	return _width(view, view.card.display_name, px) * 0.5
 
 
 static func name_font(view: CardView) -> int:
 	var px := roundi(NAME_FONT_SIZE * view.label_scale)
-	while _width(view, view.card.display_name, px) + px * NAME_LEAD > view.label_room:
+	while _width(view, view.card.display_name, px) > view.label_room:
 		if px <= MIN_FONT_SIZE:
 			break
 		px -= 1
 	return px
 
 
-## 紋章と名前。**どのカードかは、この印と名前で見分ける**(GameDesign.md 9章)。
-## 幅に収まらない長い名前は、紋章ごと縮める。
 static func _name(view: CardView, color: Color) -> void:
 	var text := view.card.display_name
 	var px := name_font(view)
 	var left := view.size.x * 0.5 - name_row_half(view)
 	var baseline := name_baseline(view)
-	var seal_at := Vector2(left + px * SEAL_RADIUS, baseline - px * 0.36)
-	SandMarks.seal(view, seal_at, px * SEAL_RADIUS, view.card)
 	view.draw_string(
-		view._font,
-		Vector2(left + px * NAME_LEAD, baseline),
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		px,
-		color
+		view._font, Vector2(left, baseline), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color
 	)
 
 

@@ -34,6 +34,11 @@ func _test_first_gate_is_gentle() -> void:
 	screen.open()
 	var second := screen._challenge()
 	_assert.call(second.foe_hp_delta() == 0, "crossing one gate ends the gentle cut")
+	for pair: Array in [[-11, -11], [-8, -10], [0, -10], [8, -2]]:
+		var other := SoloChallenge.at_gate(first.gate.duplicate(), first.level, [])
+		other.gate.foe_hp_bonus = pair[0]
+		other.gentle = true
+		_assert.call(other.foe_hp_delta() == pair[1], "the gentle cut adds up to ten: %s" % [pair])
 	screen.free()
 	SoloProgress.reset_for_test()
 

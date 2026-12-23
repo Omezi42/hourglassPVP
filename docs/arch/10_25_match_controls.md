@@ -21,7 +21,7 @@
 | クラス | 責務 |
 |---|---|
 | `CardFaceType`(`scripts/ui/hand/card_face_type.gd`) | 文の組み方。文節での折り返し(行を増やさず、いちばん長い行が最も短くなる折り方)と、数字だけ大きい行 |
-| `CardFaceInk`(`scripts/ui/hand/card_face_ink.gd`) | 面の絵の上へ描くもの全部(コスト・紋章・名前・攻撃力と体力・一言・全文・出せない理由)。`Look` に値を入れて渡す。`open` が0なら手札の大きさ、1なら読む大きさ |
+| `CardFaceInk`(`scripts/ui/hand/card_face_ink.gd`) | 面の絵の上へ描くもの全部(コスト・名前・攻撃力と体力・一言・全文・出せない理由)。`Look` に値を入れて渡す。`open` が0なら手札の大きさ、1なら読む大きさ |
 | `HandCard`(`scripts/ui/hand/hand_card.gd`) | 動く札1枚。`open`(読む大きさへ育つ)と `melt`(ほどけて器になる)を持つ。**止まっている間は `CardFaceArt.picture()` の1枚絵**で、育つ・ほどける間だけ生のシェーダーと器に替える |
 | `HandCardPaint` | 動かない札(一覧・図鑑・デッキ・マリガン)。同じ `CardFaceInk` を `open = 0` で使う |
 

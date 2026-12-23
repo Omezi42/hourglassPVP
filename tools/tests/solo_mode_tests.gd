@@ -185,8 +185,11 @@ func _test_foe_hp_follows_the_gate_and_the_gentle_cut() -> void:
 			var challenge := _challenge(gate.id)
 			challenge.gentle = gentle
 			var state: MatchState = _match_at(challenge)[0]
-			var cut := SoloChallenge.GENTLE_HP_CUT if gentle else 0
-			var expected := MatchState.INITIAL_HP + gate.foe_hp_bonus - cut
+			var expected := MatchState.INITIAL_HP + gate.foe_hp_bonus
+			if gentle:
+				# もともと少ない関門では、合わせて10まで(27章)。
+				var already := clampi(-gate.foe_hp_bonus, 0, SoloChallenge.GENTLE_HP_CUT)
+				expected -= SoloChallenge.GENTLE_HP_CUT - already
 			_assert.call(state.hp[SIDE_B] == expected, "foe hp at %s: %d" % [gate.id, expected])
 			_assert.call(
 				state.hp[SIDE_A] == MatchState.INITIAL_HP, "your hp never changes: " + gate.id

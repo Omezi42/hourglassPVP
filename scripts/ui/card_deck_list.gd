@@ -178,7 +178,7 @@ func _draw_row(index: int) -> void:
 	var x := row.position.x + h * 0.12
 	CardStatBadge.cost_diamond(self, _font, Vector2(x + r, row.get_center().y), card.cost, r)
 	x += r * 2.0 + h * 0.14
-	EmblemSeal.brass(self, Vector2(x + r, row.get_center().y), card.emblem, r * 0.9)
+	SandMarks.likeness(self, Vector2(x + r, row.end.y - h * 0.08), h * 0.84, card)
 	x += r * 2.0 + h * 0.18
 
 	var count_text := "×%d" % count

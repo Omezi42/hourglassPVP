@@ -71,9 +71,10 @@ static func aim_of(p_gate: SoloGateData, p_cpu_deck: String) -> String:
 	return CardCpuDecks.summary_of(p_cpu_deck)
 
 
-## 対局の始めに相手のHPへ足す量。
+## 対局の始めに相手のHPへ足す量。手加減は、もともと少ない関門では合わせて `GENTLE_HP_CUT` まで。
 func foe_hp_delta() -> int:
-	return gate.foe_hp_bonus - (GENTLE_HP_CUT if gentle else 0)
+	var bonus := gate.foe_hp_bonus
+	return mini(bonus, maxi(bonus, 0) - GENTLE_HP_CUT) if gentle else bonus
 
 
 ## 所属(「ソロモード ・ 関門 ・ 上級」)。
