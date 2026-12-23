@@ -13,7 +13,7 @@ const MEDAL_RANKS = 3;
 let profilePromise = null;
 
 function loadProfile() {
-  if (!profilePromise) profilePromise = fetch("data/profile.json").then((response) => response.json()).catch(() => ({titles: {}}));
+  if (!profilePromise) profilePromise = fetch("/data/profile.json").then((response) => response.json()).catch(() => ({titles: {}}));
   return profilePromise;
 }
 
@@ -45,7 +45,7 @@ function rowNode(row, index, titles) {
   return el("tr", {}, [
     rankCell(index + 1),
     el("td", {}, [el("span", {class: "ranking__player"}, [
-      el("img", {src: `icons/${encodeURIComponent(row.icon)}.webp`, alt: "", loading: "lazy"}),
+      el("img", {src: `/icons/${encodeURIComponent(row.icon)}.webp`, alt: "", loading: "lazy"}),
       el("span", {}, [
         title ? el("span", {class: "ranking__title", text: title}) : "",
         el("span", {class: "ranking__name", text: row.name}),

@@ -75,11 +75,9 @@
 ### 攻略サイトの作り直し(GameDesign.md 32章・Architecture.md 10.21節)
 
 ゲームの新しい見た目と同じ日に公開する。それまで公開中のサイトは main の `wiki/` のまま、カードを足したビルドで `tools/deploy_wiki.sh` だけを回す。
-動く見本のコードは `tools/tmp_wiki_mock/`(gitignore。移植が終わるまで消さない)。
+新しいサイトは `python tools/build_wiki.py --allow-missing` で組み立て、`python tools/serve_wiki.py 8076` で見られる。
+公開用の組み立ては、全カードの器の形と、新しい見た目で書き出し直したカードの詳細の絵(`tools/export_discord_card_art.gd`)がそろうまで止まる(Architecture.md 10.21節「公開できる条件」)。
 
-- [ ] データの書き出し(`export_wiki_data.gd`・`build_wiki.py`・カードごとの入口のHTML)
-- [ ] 器と砂丘の描画(`engine.js`)、トップ・図鑑・カードのページ
-- [ ] 影あて(割り振りの表・結果のコピー)と今日の1問(3択の書き出し)
 - [ ] 残すページ(みんなの統計・ランキング・マイページ・リプレイ・デッキ・紹介・ログイン)を同じ見た目へ。見本が無いので、作る前に絵を見せて判定を受ける
 - [ ] 回線とCPUを絞った手元のChromeで、最初の砂時計に触れるまでの時間を測って縮める
 - [ ] サイトの文をまとめて添削する(`tools/discord/proofread.py`)

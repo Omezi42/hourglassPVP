@@ -50,11 +50,8 @@
       "name": "wiki-build",
       "runtimeExecutable": "python",
       "runtimeArgs": [
-        "-m",
-        "http.server",
-        "8076",
-        "--directory",
-        "build/wiki"
+        "tools/serve_wiki.py",
+        "8076"
       ],
       "port": 8076
     }

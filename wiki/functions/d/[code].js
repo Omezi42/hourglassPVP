@@ -1,10 +1,9 @@
 // 共有リンク /d/{code}(GameDesign.md 32章 / Architecture.md 10.21節)。
 // クローラーは JS を動かさないため、ページの head へデッキごとの OGP を差し込んで返す。
-import {escapeHtml, fetchCached} from "../_shared.js";
+import {SITE_NAME, escapeHtml, fetchCached} from "../_shared.js";
 
 const DECK_SHARE = "https://us-central1-hourglasspvp.cloudfunctions.net/deckShare";
 const PARAM = /^(\d{8})(?:\.(png|json))?$/;
-const SITE_NAME = "砂時計アリーナ 攻略データベース";
 
 export async function onRequestGet(context) {
   const match = PARAM.exec(context.params.code);
@@ -32,7 +31,7 @@ async function deckPage(context, code) {
 
   const page = await context.env.ASSETS.fetch(new URL("/", context.request.url));
   const rewritten = new HTMLRewriter()
-    .on("head", {element: (head) => head.prepend('<base href="/">', {html: true})})
+    .on('meta[property^="og:"], meta[name^="twitter:"]', {element: (node) => node.remove()})
     .on("head", {element: (head) => head.append(tags, {html: true})})
     .on("title", {element: (node) => node.setInnerContent(`${title} | ${SITE_NAME}`)})
     .transform(page);

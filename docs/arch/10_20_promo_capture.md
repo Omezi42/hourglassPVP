@@ -12,7 +12,7 @@ X・YouTube Shorts へ毎日1本出す縦長の動画を、ゲームの実物の
 | `tools/shorts/short_overlay.gd` / `short_pose.tres` / `fonts/` | 対局画面の上へ重ねる字(見出し・字幕の板・題字・3択の印)、ショート用の砂丘の形、見出しの明朝(字を削っていない元の書体。`.gdignore` でゲームには入らない) |
 | `tools/shorts/record_card_short.gd` | カード紹介ショート。台本は `card_lines.json` |
 | `tools/shorts/record_puzzle_short.gd` | とどめ問題ショート。問題集 `puzzles.json` の1問を盤面へ出し、外れの1手と正解手順を `_perform()` で指す。言い回しは `puzzle_lines.json` |
-| `tools/shorts/puzzle_choices.gd` | とどめ問題の3択を総当たりで作る(ヘッドレス)。下記 |
+| `tools/shorts/puzzle_choices.gd` / `first_moves.gd` | とどめ問題の3択を総当たりで作る(ヘッドレス)。作り方は `first_moves.gd` にあり、攻略サイトの今日の1問(10.21節)も同じものを使う。下記 |
 | `tools/shorts/puzzle_forge.gd` / `puzzle_solver.gd` | とどめ問題の問題集を作る。下記 |
 | `tools/shorts/schedule.py` | 書き出した動画を投稿日へ割り振り、投稿文を添えて日付つきのフォルダへ並べる。下記 |
 | `tools/shorts/reserve.py` | 予約投稿へまだ入れていないものの一覧と、入れた印(`schedule.json` の `reserved`)。下記 |

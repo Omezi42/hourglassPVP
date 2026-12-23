@@ -1,11 +1,10 @@
 // 共有リンク /r/{id}(GameDesign.md 32章 / Architecture.md 10.21節)。
 // クローラーは JS を動かさないため、ページの head へ1局ごとの OGP を差し込んで返す。
 // 共有は取り消せるため、中身は毎回 Cloud Functions に確かめる(画像だけはその後にキャッシュから返す)。
-import {escapeHtml, fetchCached} from "../_shared.js";
+import {SITE_NAME, escapeHtml, fetchCached} from "../_shared.js";
 
 const REPLAY_SHARE = "https://us-central1-hourglasspvp.cloudfunctions.net/replayShare";
 const PARAM = /^([A-Za-z0-9]{10})(?:\.(png|json))?$/;
-const SITE_NAME = "砂時計アリーナ 攻略データベース";
 const RESULT_LABELS = {win: "勝ち", lose: "負け", draw: "引き分け"};
 
 export async function onRequestGet(context) {
@@ -53,7 +52,7 @@ async function replayPage(context, id, replay) {
 
   const page = await context.env.ASSETS.fetch(new URL("/", context.request.url));
   const rewritten = new HTMLRewriter()
-    .on("head", {element: (head) => head.prepend('<base href="/">', {html: true})})
+    .on('meta[property^="og:"], meta[name^="twitter:"]', {element: (node) => node.remove()})
     .on("head", {element: (head) => head.append(tags, {html: true})})
     .on("title", {element: (node) => node.setInnerContent(`${title} | ${SITE_NAME}`)})
     .transform(page);
