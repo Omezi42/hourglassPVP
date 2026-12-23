@@ -53,10 +53,17 @@ func settle(
 	size = area.size / zoom
 	for key: String in ground.values:
 		_paint.set_shader_parameter(key, ground.values[key])
+	_paint.set_shader_parameter("seed", fposmod(on_screen.x * 0.37, 11.0))
+	slide(on_screen)
+
+
+## 足元の画面の上の位置だけを変える(送られている一覧)。
+func slide(on_screen: Vector2) -> void:
+	_at = on_screen
+	var area := _area()
 	_paint.set_shader_parameter(
 		"box", Vector4(area.position.x, area.position.y, area.size.x, area.size.y)
 	)
-	_paint.set_shader_parameter("seed", fposmod(on_screen.x * 0.37, 11.0))
 	_shape()
 
 

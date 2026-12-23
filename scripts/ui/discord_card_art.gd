@@ -2,7 +2,7 @@ class_name DiscordCardArt
 extends Control
 ## Discordの `/card` コマンド用に最適化した、カード1枚の静止画(GameDesign.md 26章)。
 ##
-## 砂時計図鑑の右のページ(`AlmanacPage`)を元にするが、個人の戦績・裏返し操作・
+## 砂時計図鑑の1枚(`AlmanacCard`)と同じことを載せるが、裏返し操作・
 ## キーワードの押せるボタンは持たない。**カードを見せるためだけの1枚絵**として描く。
 ## 実演は別途GIFとして添えるため、ここには含めない(Architecture.md 10.14節)。
 

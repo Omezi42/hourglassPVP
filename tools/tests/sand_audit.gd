@@ -131,6 +131,9 @@ func _check_overlaps(tag: String, seen: Array[Dictionary]) -> void:
 
 
 func _check_taps(tag: String, node: Node) -> void:
+	# 実演の枠の中で動いている対局画面は、絵として見せるだけで押させない。
+	if node is SubViewport:
+		return
 	if node is CanvasItem and not (node as CanvasItem).is_visible_in_tree():
 		return
 	if node is SandTap and not (node as SandTap).disabled:

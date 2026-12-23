@@ -3,7 +3,7 @@ extends Control
 ## 時計工房の在庫棚の1件(GameDesign.md 9章)。棚に立てた砂時計として描く。
 ##
 ## **`CardView` は使わない。**あちらは手札と場のための暗いカードで、
-## 木の棚へ並べるとそこだけ別のUIから来たように浮く(図鑑の `AlmanacEntry` と同じ理由)。
+## 木の棚へ並べるとそこだけ別のUIから来たように浮く。
 
 signal pressed(card: CardData)
 

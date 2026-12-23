@@ -98,7 +98,7 @@ UIに依存しない、対局ルールそのものを扱う層。
   砂術のために `_beam()` を変える必要がない
 - **トリガーは `ON_PLAY` を流用し、新しい値を足さない。**砂術は1つしかトリガーを持たず、
   `ON_PLAY` は既に「カードを使ったとき」を意味している。表示だけは前置き(「場に出したとき」)を
-  省く(`CardEffectPreview` / `CardDetailPanel`)
+  省く(`CardEffectPreview` / `DiscordCardArt`)
 - **`EffectTarget.SELF` は砂術では使わない。**`_targets()` が `_slot_of()` の -1 を見て
   空を返すため何も起こらない。`.tres` を作るときに指定しないこと
 - 撃った砂術は `graveyard` へ積む。**盤面を経由しないため `unit_played` は出さず**、

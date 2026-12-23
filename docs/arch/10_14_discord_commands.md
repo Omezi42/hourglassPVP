@@ -3,7 +3,7 @@
 | クラス/ファイル | 責務 |
 |---|---|
 | `tools/export_card_data_json.gd` | ヘッドレスで `CardLibrary` を読み、`functions/data/cards.json` へ書き出す |
-| `DiscordCardArt`(`scripts/ui/discord_card_art.gd`) | `/card` 用の詳細画像の描画。図鑑の右のページ(`AlmanacPage`)を元にするが、個人の戦績・裏返し操作・キーワードのボタンは持たない静的な1枚絵 |
+| `DiscordCardArt`(`scripts/ui/discord_card_art.gd`) | `/card` 用の詳細画像の描画。図鑑の1枚(`AlmanacCard`)と同じことを載せる静的な1枚絵(裏返し操作と押せる語は持たない) |
 | `tools/export_discord_card_art.gd` | `DiscordCardArt` を全カードぶん順に表示し、レンダリングされたフレームをキャプチャして `functions/data/card_art/{id}.png` へ書き出す |
 | `tools/record_effect_video.gd` / `.tscn` | 図鑑と同じ実演(`CardEffectPreview`。本物の対局画面の切り抜き)を幅960pxで画面中央に置き、`cycle_finished` までの1周をPNG連番として書き出す。切り抜く矩形と録り始めのコマ番号(枠へ最初の絵が映った後)をファイルへ書く。**ゲーム内の実演をそのまま録り、動画専用の描画を持たない** |
 | `tools/discord/build_effect_video.sh` | 上記で録った連番を `ffmpeg`(H.264・30fps・CRF 23)でMP4へエンコードし `functions/data/effect_videos/{id}.mp4` へ書き出す(1本およそ100〜200KB)。引数にidを並べればそのカードだけ、無ければ全カード。**Discordの紹介投稿に添える動画も同じファイルを使い、出力先を1か所にする** |

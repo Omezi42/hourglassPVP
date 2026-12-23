@@ -15,9 +15,22 @@ static func fly(
 	root: Control, card: CardData, from: Rect2, to: Rect2, landed := Callable(), fades := false
 ) -> void:
 	var tall := maxf(from.size.y, to.size.y)
-	var shape := PaintedShape.new(
-		func(canvas: PaintedShape) -> void: SandMarks.likeness(canvas, Vector2.ZERO, tall, card)
+	fly_shape(
+		root,
+		func(canvas: PaintedShape) -> void: SandMarks.likeness(canvas, Vector2.ZERO, tall, card),
+		from,
+		to,
+		landed,
+		fades
 	)
+
+
+## 器のほかの姿で飛ぶ。`painter` は、`from` と `to` の高いほうの高さで、足元を原点に描く。
+static func fly_shape(
+	root: Control, painter: Callable, from: Rect2, to: Rect2, landed := Callable(), fades := false
+) -> void:
+	var tall := maxf(from.size.y, to.size.y)
+	var shape := PaintedShape.new(painter)
 	root.add_child(shape)
 	var home := root.get_global_transform().affine_inverse()
 	var start := home * _foot(from)

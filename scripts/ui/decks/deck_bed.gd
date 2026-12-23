@@ -184,13 +184,19 @@ static func _widths(
 	pieces: Array[DeckPiece], pitch: float, tall: float, name_px: int
 ) -> PackedFloat32Array:
 	var needs := PackedFloat32Array()
-	var lacking := 0.0
-	var spare := 0.0
 	for piece in pieces:
 		var wide := SandText.width_of(piece.card.display_name, name_px) + NAME_GAP
 		needs.append(maxf(wide, tall * BODY_ROOM))
-		lacking += maxf(needs[-1] - pitch, 0.0)
-		spare += maxf(pitch - needs[-1], 0.0)
+	return share(needs, pitch)
+
+
+## 1つ `pitch` ずつの幅を、足りないものへ余っているものから回す。合計は変わらない。
+static func share(needs: PackedFloat32Array, pitch: float) -> PackedFloat32Array:
+	var lacking := 0.0
+	var spare := 0.0
+	for need in needs:
+		lacking += maxf(need - pitch, 0.0)
+		spare += maxf(pitch - need, 0.0)
 	var moved := minf(lacking, spare)
 	var widths := PackedFloat32Array()
 	for need in needs:

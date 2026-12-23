@@ -14,10 +14,6 @@ const SINK := 0.05
 const SHADOW_AT := Vector2(0.06, 0.0)
 const SHADOW := Vector2(0.42, 0.06)
 const SHADOW_ALPHA := 0.4
-const COST_AT := Vector2(-0.33, -0.90)
-const STAT_AT := Vector2(0.32, -0.15)
-const MARK_RADIUS := 0.125
-const MARK_MIN := 9.0
 const PAIR := "×%d"
 const PAIR_AT := Vector2(0.38, -0.90)
 const PUNCH := 0.45
@@ -202,15 +198,4 @@ func _paint_pair(shape: PaintedShape) -> void:
 
 func _paint_body(shape: PaintedShape) -> void:
 	SandMarks.likeness(shape, Vector2.ZERO, _tall, card)
-	var font := TextGlyphs.ui_font()
-	var plate := SandPalette.today().plate_low
-	var radius := maxf(_tall * MARK_RADIUS, MARK_MIN)
-	var cost_at := COST_AT * _tall
-	SandMarks.number(shape, font, cost_at, radius, card.cost, SandPalette.cost, plate, true)
-	if card.is_spell:
-		return
-	var at := STAT_AT * _tall
-	var health := card.initial_health()
-	SandMarks.number(shape, font, at, radius, health, SandPalette.health, plate)
-	at.x = -at.x
-	SandMarks.number(shape, font, at, radius, card.initial_attack, SandPalette.attack, plate)
+	SandMarks.numbers(shape, _tall, card)

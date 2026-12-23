@@ -6,7 +6,7 @@ extends Control
 ## 実行(実際の描画結果を読むため --headless は付けない):
 ##   godot --path . res://tools/capture_screen_layout.tscn -- <出力先フォルダ> <portrait|landscape> <画面>...
 ## 画面は `class_name` か `.tscn` のパス。`|` で区切って開いた後に呼ぶ関数と引数を足せる
-## (例: `CardListScreen|_select_tab|false`)。引数は `str_to_var()` で読む。
+## (例: `CardListScreen|_on_order_picked|2`)。引数は `str_to_var()` で読む。
 
 const SETTLE_SECONDS := 0.8
 const SETTLE_FRAMES := 4

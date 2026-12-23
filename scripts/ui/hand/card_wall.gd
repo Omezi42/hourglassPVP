@@ -50,6 +50,12 @@ func arrange(area: Rect2, columns: int, gap: Vector2, name_only := false) -> voi
 	_rebuild()
 
 
+## `count` 枚を `wide` の幅へ並べたときの高さ。
+static func tall_of(count: int, wide: float, columns: int, gap: Vector2) -> float:
+	var one := (wide - BAR_ROOM - gap.x * (columns - 1)) / columns / CardFaceInk.WIDTH
+	return ceili(count / float(columns)) * (CardFaceInk.REST_HEIGHT * one + gap.y) + gap.y
+
+
 func show_cards(cards: Array[CardData]) -> void:
 	_cards = cards
 	_scroll.scroll_vertical = 0

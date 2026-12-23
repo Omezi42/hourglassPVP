@@ -13,6 +13,7 @@ const OPEN_LEAD := 1.2
 const MARGIN := 8.0
 ## 駒の器から離す量と、出始めの高さ(触れる範囲の上端からの割合)。
 const PIECE_GAP := 6.0
+const POINTER_GAP := Vector2(22.0, 18.0)
 const START_HEIGHT := 0.45
 ## 名前から外れてから消すまで。隣の名前へ移る途中で点滅させないため。
 const HIDE_DELAY := 0.15
@@ -93,7 +94,17 @@ func show_card(card: CardData, off_board := false) -> void:
 	var at: Vector2 = _screen._gesture.pointer
 	var half := _half()
 	var bounds := Rect2(Vector2.ZERO, _screen.size).grow(-MARGIN)
-	_stand(at, CardDetailPanel.place_near(at, half * 2.0, bounds) + half)
+	_stand(at, _beside(at, half * 2.0, bounds) + half)
+
+
+## 指の右下。画面の外へ出るときは反対側へ回す。
+static func _beside(pointer: Vector2, card: Vector2, bounds: Rect2) -> Vector2:
+	var at := pointer + POINTER_GAP
+	if at.x + card.x > bounds.end.x:
+		at.x = pointer.x - POINTER_GAP.x - card.x
+	if at.y + card.y > bounds.end.y:
+		at.y = pointer.y - POINTER_GAP.y - card.y
+	return at.max(bounds.position)
 
 
 func _stand(from: Vector2, to: Vector2) -> void:

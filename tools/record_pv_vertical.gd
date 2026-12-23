@@ -520,15 +520,14 @@ func _v6_clash() -> void:
 
 ## 7. 図鑑を次々にめくり、種類の多さを数え上げる。
 func _v7_almanac() -> void:
-	for view in list_screen._views:
-		view.locked = false
-		view.queue_redraw()
-	list_screen._order_button.visible = false
-	for node in get_tree().get_nodes_in_group(CardListScreen.BACK_GROUP):
-		node.visible = false
+	list_screen._dune.owned = func(_card: CardData) -> bool: return true
+	list_screen._dune.refresh()
+	list_screen._choice.visible = false
+	list_screen._back.visible = false
 	await _swap_screen(list_screen)
 	var length := _say(6)
-	var scroll := list_screen._stack.get_parent() as ScrollContainer
+	var scroll := list_screen._dune._scroll
+	var cards := CardLibrary.sorted_by_cost()
 	_cam_cut(_center_of(scroll), ZOOM_UNIT * 0.6)
 	_cam_to(_center_of(scroll), ZOOM_PAIR * 0.75, length)
 	var max_scroll := scroll.get_v_scroll_bar().max_value - scroll.size.y
@@ -537,7 +536,7 @@ func _v7_almanac() -> void:
 	var spent := 0.0
 	var index := 0
 	while spent < length:
-		list_screen._select(list_screen._views[index % list_screen._views.size()].card)
+		list_screen._pick(cards[index % cards.size()])
 		index += 7
 		await _wait(ALMANAC_FLIP_GAP)
 		spent += ALMANAC_FLIP_GAP

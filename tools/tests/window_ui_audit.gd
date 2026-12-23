@@ -7,6 +7,8 @@ const SAVE := "user://audit_decks.json"
 const FACE := 1
 const MANY := 14
 const FEW := 3
+## 窓が閉じ終わるのを待つ上限。
+const CLOSE_LIMIT_MSEC := 3000
 
 ## `SandAudit` より先に部品を読む(`SandAudit` から読み始めると、終了のときに Godot が落ちる)。
 var _parts := SandWord
@@ -97,7 +99,10 @@ func _audit_window(name: String, window: SandWindow, open: Callable) -> void:
 	window.close()
 	if window.mouse_behavior_recursive != Control.MOUSE_BEHAVIOR_DISABLED:
 		_audit.problems.append("%s: 閉じ始めても下の画面を押せない" % tag)
-	await create_timer(SandWindow.SINK_SECONDS + 0.1).timeout
+	# 決まった秒数で見ると、ほかの検査と同時に回して重いときに、閉じる途中を「残る」と読む。
+	var limit := Time.get_ticks_msec() + CLOSE_LIMIT_MSEC
+	while window.visible and Time.get_ticks_msec() < limit:
+		await process_frame
 	if window.visible:
 		_audit.problems.append("%s: 閉じても残る" % tag)
 	window.queue_free()

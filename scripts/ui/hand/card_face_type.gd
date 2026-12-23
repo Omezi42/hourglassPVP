@@ -54,17 +54,18 @@ static func _pack(parts: PackedStringArray, goal: float) -> PackedStringArray:
 static func _wrap_letters(text: String, room: float) -> PackedStringArray:
 	var whole := width(text)
 	var goal := minf(whole / maxi(ceili(whole / room), 1) + 0.9, room)
-	var lines := PackedStringArray()
-	var line := ""
+	return _pack(_clumps(text), goal)
+
+
+## 離して折らない組に分ける。行の頭に置かない字は前の組へ、数字の後の1字(「1体」「3枚」)は数字の組へ付ける。
+static func _clumps(text: String) -> PackedStringArray:
+	var made := PackedStringArray()
 	for letter in text:
-		var over := not line.is_empty() and width(line + letter) > goal
-		if over and not letter in NO_HEAD and not (_digit(letter) and _digit(line[-1])):
-			lines.append(line)
-			line = ""
-		line += letter
-	if not line.is_empty():
-		lines.append(line)
-	return lines
+		if not made.is_empty() and (letter in NO_HEAD or _digit(made[-1][-1])):
+			made[-1] += letter
+		else:
+			made.append(letter)
+	return made
 
 
 ## 1行を中央ぞろえで描く。数字は一回り大きい。`at` は行の中央の足元。
