@@ -4,9 +4,6 @@ extends RefCounted
 ## 同じ絵を大きさ違いで描くため、描き方をここへ集める。名前だけでは何を買うのか分からない品ほど、
 ## 実物に近いものをそのまま見せる。
 
-## 砂時計の絵に対する紋章の位置(絵の左下。手札の紋章の印と同じ置き場)と大きさ。
-const SEAL_ANCHOR := Vector2(0.2, 0.83)
-const SEAL_RADIUS_RATIO := 0.15
 const NAME_FONT_SIZE := UiPalette.T_MICRO
 const NAME_HEIGHT := 18.0
 const CELL_PAD := 4.0
@@ -104,7 +101,7 @@ static func _hidden(ci: CanvasItem, cell: Rect2, shape_card_id: String, font: Fo
 	)
 
 
-## 砂時計1つを枠に収め、紋章を押す。**色だけでは見分けられない**ため紋章を必ず添える(9章)。
+## 砂時計1つを枠に収める。
 static func _hourglass(ci: CanvasItem, cell: Rect2, card_id: String) -> void:
 	var card := CardLibrary.find_by_id(card_id)
 	if card == null:
@@ -117,7 +114,6 @@ static func _hourglass(ci: CanvasItem, cell: Rect2, card_id: String) -> void:
 	var art_size := texture.get_size() * scale
 	var at := room.position + (room.size - art_size) * 0.5
 	ci.draw_texture_rect(texture, Rect2(at, art_size), false)
-	EmblemSeal.brass(ci, at + art_size * SEAL_ANCHOR, card.emblem, art_size.y * SEAL_RADIUS_RATIO)
 
 
 ## エモートの文言を、面(タイル・詳細)の中へ沈めた区画に収める。

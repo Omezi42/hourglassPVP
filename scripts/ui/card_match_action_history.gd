@@ -1,7 +1,7 @@
 class_name CardMatchActionHistory
 extends Control
 ## 直前の手の列(GameDesign.md 9章)。相手の砂丘の端へ、直近の手を新しい順に直に書く。
-## 左端の線の色が誰の手か、紋章と名前がどのカードかを示す。
+## 左端の線の色が誰の手か、小さな器と名前がどのカードかを示す。
 ## カーソルを乗せるとそのカードの詳細を出す(駒と同じパネル)。
 ##
 ## **手は `MatchState` の信号から拾う**。自分の操作・CPU・オンラインの相手のどの経路で
@@ -13,8 +13,11 @@ const ITEM_WIDTH := 9.4
 const LINE_WIDTH := 4.0
 const LINE_SHIFT := -14.0
 const NAME_DROP := 1.18
-const SEAL_RADIUS := 0.62
-const SEAL_ROOM := 1.55
+## 器の高さ(1件の高さに対する比)と、器に空ける幅(器の高さに対する比)。
+const ART_HEIGHT := 0.94
+const ART_ROOM := 0.86
+## 器と字の間(名前の字の大きさに対する比)。
+const ART_GAP := 0.4
 ## 新しい1件が左から滑り込む量と時間。古い件は1段ぶん送られる。
 const APPEAR_SHIFT := 24.0
 const APPEAR_DURATION := 0.22
@@ -164,22 +167,16 @@ func _draw_item(at: Vector2, item: Dictionary, alpha: float) -> void:
 	var tone := palette.accent if own else SandPalette.foe
 	var tall := _item_size().y
 	draw_rect(Rect2(at + Vector2(0.0, 1.0), Vector2(LINE_WIDTH, tall - 4.0)), Color(tone, alpha))
-	var left := at.x - LINE_SHIFT
+	var art := tall * ART_HEIGHT
+	var foot := Vector2(at.x - LINE_SHIFT + art * ART_ROOM * 0.5, at.y + art)
+	SandMarks.likeness(self, foot, art, item["card"], Color(1.0, 1.0, 1.0, alpha))
+	var left := at.x - LINE_SHIFT + art * ART_ROOM + _name_px * ART_GAP
 	var room := at.x + _item_size().x - left
 	var verb := "%s %s" % ["自分" if own else "相手", item["verb"]]
 	_text(Vector2(left, at.y + _verb_px), verb, _verb_px, Color(palette.soft, alpha), room)
 	var card: CardData = item["card"]
 	var base := at.y + _verb_px + _name_px * NAME_DROP
-	var seal_at := Vector2(left + _name_px * SEAL_RADIUS, base - _name_px * 0.36)
-	SandMarks.seal(self, seal_at, _name_px * SEAL_RADIUS, card, Color(1.0, 1.0, 1.0, alpha))
-	var lead := _name_px * SEAL_ROOM
-	_text(
-		Vector2(left + lead, base),
-		card.display_name,
-		_name_px,
-		Color(palette.text, alpha),
-		room - lead
-	)
+	_text(Vector2(left, base), card.display_name, _name_px, Color(palette.text, alpha), room)
 
 
 ## 幅を超える文字は `…` で切る(`draw_string` の幅指定は切らずに縮めないため)。

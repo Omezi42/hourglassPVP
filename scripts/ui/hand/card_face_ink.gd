@@ -6,7 +6,7 @@ extends RefCounted
 ## 長さは「札の幅 = 118」を1単位にし、位置は札の左上から測る。`paint()` は部品を1つ、
 ## `at` を中心に、1単位 = `d` 画素で描く。置く場所は `spot()` が返す。
 
-enum Part { STAND_IN, RARITY, COST, SEAL, ATTACK, HEALTH, NAME, BRIEF, FULL }
+enum Part { STAND_IN, RARITY, COST, ATTACK, HEALTH, NAME, BRIEF, FULL }
 
 const WIDTH := CardFaceArt.WIDTH
 const REST_HEIGHT := 158.0
@@ -18,7 +18,6 @@ const SPELL_OPEN_GROUND := 100.0
 
 const EDGE := 13.0
 const COST_RADIUS := 12.0
-const SEAL_RADIUS := 9.5
 const STAT_INSET := 14.0
 const STAT_RADIUS := 12.0
 const RARITY_HALF := 4.2
@@ -91,7 +90,7 @@ class Look:
 	func parts() -> Array[Part]:
 		var found: Array[Part] = [Part.COST, Part.NAME, Part.BRIEF, Part.FULL]
 		if not card.is_spell:
-			found.append_array([Part.SEAL, Part.ATTACK, Part.HEALTH])
+			found.append_array([Part.ATTACK, Part.HEALTH])
 		if HourglassForms.form(card.art_key()) == null:
 			found.push_front(Part.STAND_IN)
 		if RarityPaint.marked(card):
@@ -130,8 +129,6 @@ static func spot(part: Part, look: Look, open: float) -> Spot:
 			return Spot.new(Vector2(WIDTH * 0.5, line), mark)
 		Part.COST:
 			return Spot.new(Vector2.ONE * EDGE * mark, mark)
-		Part.SEAL:
-			return Spot.new(Vector2(WIDTH - EDGE * mark, EDGE * mark), mark)
 		Part.ATTACK:
 			return Spot.new(Vector2(stat_x, stat_y), mark)
 		Part.HEALTH:
@@ -151,8 +148,6 @@ static func paint(canvas: CanvasItem, part: Part, look: Look, at: Vector2, d: fl
 			SandMarks.rarity(canvas, at, RARITY_HALF * d, look.card, look.tint)
 		Part.COST:
 			_number(canvas, look, at, COST_RADIUS * d, look.cost, cost_color(look))
-		Part.SEAL:
-			SandMarks.seal(canvas, at, SEAL_RADIUS * d, look.card, look.tint)
 		Part.ATTACK:
 			_number(canvas, look, at, STAT_RADIUS * d, look.attack, SandPalette.attack)
 		Part.HEALTH:

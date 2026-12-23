@@ -10,6 +10,8 @@ const NUMBER_FONT := 1.45
 const BASELINE := 0.36
 const SEAL_RIM := 1.14
 const SEAL_ICON := 1.65
+## 器の代わりに紋章を置くときの半径(器の高さに対する比)。
+const LIKENESS_SEAL := 0.38
 ## 砂の山(進み)。罫の太さ・濃さと、高さに対する いちばん短い山・左の低さ・右の裾。
 const HEAP_LINE := 2.0
 const HEAP_LINE_ALPHA := 0.26
@@ -103,6 +105,19 @@ static func seal(
 		return
 	var side := Vector2.ONE * radius * SEAL_ICON
 	canvas.draw_texture_rect(emblem, Rect2(at - side * 0.5, side), false, palette.accent * tint)
+
+
+## 絵の入らない小さな表示に置く、そのカードの姿。器を `height` の高さで `foot`(足元の中央)に立てる。
+## 砂術と、形がまだ無いカードは紋章。
+static func likeness(
+	canvas: CanvasItem, foot: Vector2, height: float, card: CardData, tint := Color.WHITE
+) -> void:
+	if not HourglassForms.has_vessel(card.art_key()):
+		seal(canvas, foot - Vector2(0.0, height * 0.5), height * LIKENESS_SEAL, card, tint)
+		return
+	var picture := HourglassArt.texture(card.art_key(), HourglassArt.State.FALLING)
+	var box := HourglassForms.BOX * (height / HourglassForms.FOOT_Y)
+	canvas.draw_texture_rect(picture, Rect2(foot - Vector2(box.x * 0.5, height), box), false, tint)
 
 
 ## レアリティの菱形。左上の面だけを明るくして、金属の塊に見せる。

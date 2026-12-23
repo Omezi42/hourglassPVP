@@ -6,13 +6,13 @@
 script = ExtResource("1")
 id = "survive"
 display_name = "生き延びる"
-description = "相手が2体を展開済みの盤から、5回目の自分の手番まで生き延びれば勝ち。"
+description = "相手が2体を展開済みの盤から、4回目の自分の手番まで生き延びれば勝ち。"
 order = 7
 vessel = "wick"
 own_board_units = Array[String]([])
-foe_board_units = Array[String](["sand:4:2", "glass:5:1"])
+foe_board_units = Array[String](["sand:4:3", "glass:5:2"])
 win_condition = 1
-survive_turns = 8
+survive_turns = 6
 sand_drop_count = 1
 flip_disabled = false
 clash_damage_multiplier = 1

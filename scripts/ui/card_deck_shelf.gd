@@ -257,7 +257,6 @@ func _draw_slot(index: int, cell: Vector2, art: Vector2) -> void:
 	var badge_r: float = clampf(art.x * 0.20, 8.0, BADGE_MAX * text_scale)
 	# 枠の中の丸どうしと、隣の枠の丸とのすき間が残らない細い枠では、丸と中の数字を縮める。
 	badge_r = minf(badge_r, (hit.size.x - BADGE_CELL_GAP - BADGE_MIN_GAP) / 4.0)
-	var emblem_r := badge_r * 0.86
 	# 四隅は手札の札と同じ(GameDesign.md 9章)。**丸は枠の左右へ半分のすき間を残して収める**
 	# (隣の枠の丸と接して「20」「30」のように読めてしまうため)。広い枠では今の寄せを保つ。
 	var edge := BADGE_CELL_GAP * 0.5
@@ -272,7 +271,6 @@ func _draw_slot(index: int, cell: Vector2, art: Vector2) -> void:
 	var top := art_rect.position.y + badge_r
 	var bottom := art_rect.end.y - badge_r
 	CardStatBadge.cost_diamond(self, _font, Vector2(left, top), card.cost, badge_r)
-	EmblemSeal.brass(self, Vector2(right, top), card.emblem, emblem_r)
 	CardStatBadge.pair(self, _font, Vector2(left, bottom), Vector2(right, bottom), card, badge_r)
 	_draw_name(card.display_name, hit)
 

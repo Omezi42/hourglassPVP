@@ -289,10 +289,8 @@ func _draw() -> void:
 		NAME_FONT,
 		UiPalette.IVORY if _is_lit() else UiPalette.FAINT
 	)
-	# 四隅は手札の札と同じ(GameDesign.md 9章)。紋章は色相だけでは見分けられないため必ず添える。
+	# 四隅は手札の札と同じ(GameDesign.md 9章)。
 	CardStatBadge.cost_diamond(self, _font, Vector2(16, 18), card.cost, 14.0, tint)
-	if not card.is_spell:
-		EmblemSeal.brass(self, Vector2(base.x - 16, 18), card.emblem, 14.0)
 	var bottom := art.end.y - 12.0
 	CardStatBadge.pair(self, _font, Vector2(16, bottom), Vector2(base.x - 16, bottom), card, 13.0)
 	if RarityPaint.marked(card):
