@@ -160,7 +160,7 @@ func _audit_opening() -> void:
 	await _measure("相手が来ない", opening)
 	_expect(not opening._headline.visible, "相手が来ないのに「見つかりました」が残る")
 	var done := [false]
-	var foe := CardMatchOpening.Player.new()
+	var foe := MeetingPlate.Player.new()
 	foe.name = "いちばん長い名前の人"
 	foe.title = "駆け出し決闘者"
 	foe.standing = "ゴールド1"

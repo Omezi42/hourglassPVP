@@ -67,7 +67,6 @@
 - `RankOwnPanel.zoom`・`RankBoardRow.set_portrait()`: 段位は中身ごと拡大、ランキングの行は2段に積んで拡大して描く
 - `CardStatsScreen`: 縦では2つの欄を1本のスクロールへ移して積む
 - `AccountScreen`: 2つのパネルを `PortraitModal.SCALE` 倍で上下に置く(上は中身の高さ)。`AccountLooksTabs.set_portrait()` で列数を変える
-- `CardRoomArrange`(static): ルームマッチ画面の縦横の置き場所(1000行の上限のための切り出し)
 - `LabProposalCard.set_portrait()`: 拡大の層を押し込みの層(`_face`)の親に分けて置く。`LabThemeBand.set_portrait()` は締切・票の段をお題の下へ移す
 - `CardMatchFastForward`: 向きが変わったとき、有限の Tween を終わりまで進めてから並べ直す(終わりの無い Tween には触らない)。タイマーで待つ演出は打ち切らない
 

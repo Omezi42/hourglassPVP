@@ -273,10 +273,16 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
 
 | クラス | 責務 |
 |---|---|
-| `CardRoomScreen`(`scripts/ui/card_room_screen.gd`) | ルームマッチの状態(入口 / 部屋の中)と `RoomMatch` の操作・待機・失敗の文言。入口と部屋の中の2つの段を組み立て、表示を切り替える。入口の通信待ちは押したボタンの文字を巡回ドット付きの「作成中」「参加中」へ替える(`_begin_pending()`)。「参加する」は `_refresh_entrance_buttons()` が処理中・4桁未満で押せなくする。入口の下の1行(`_set_message()`)は、文言が無く処理中でもないとき `RankedWaitLine.room_entrance_line()` でランクマッチの待機人数を出す(`RankedMatchmakingQueue.count_waiting()` を画面を開いたときと `WAITING_POLL_SECONDS` ごとに、入口が見えている間だけ読む) |
-| `CodeTiles`(`scripts/ui/code_tiles.gd`) | 数字だけのコード(桁数は `digits`)を1桁ずつの升に描く。`editable` のときは透明な `LineEdit` を重ねて入力を受け、数字以外を落とす(モバイルの `MobileTextInput` もこの `LineEdit` へ掛ける)。入口では `CardRoomScreen` がこの `input` を対象に `NumberPad` を升の右へ置く。コードが変わるたびに `code_changed(code)` を出し、入口はこれで「参加する」の押せる・押せないを決める |
-| `RoomSeat`(`scripts/ui/room_seat.gd`) | 部屋の中の1席。アイコン・称号・表示名・(自分の席なら)使用デッキを描く。空席は点線の枠・砂時計の印・巡回ドット付きの文言で描き、印の砂は子の `FallingSand` が毎コマ描く |
-| `FallingSand`(`scripts/ui/falling_sand.gd`) | 与えられた印の矩形へ砂の粒だけを毎コマ描く子ノード(描き方は `EmptyState.draw_falling_sand()` と共有)。席の枠を毎コマ描き直さないために分ける |
+| `CardRoomScreen`(`scripts/ui/card_room_screen.gd`) | ルームマッチの段(`Step`)と `RoomMatch` の操作・待機・失敗の文言。段ごとの姿(`room` / 部屋を作った側 `room_seats` / 参加した側 `MeetingSpot.POSE`)へ地形を動かし、自分の器(`WaitingVessel`)を入口 → 席 → 対局の前の場所へ滑らせる(`_change_stage()`)。ランクマッチの待機人数は `RankedMatchmakingQueue.count_waiting()` を画面を開いたときと `WAITING_POLL_SECONDS` ごとに、入口が見えている間だけ読む |
+| `RoomPart`(`scripts/ui/room_part.gd`) | 段1つの土台。字は手前(`face`)、板は手前の砂の後ろ(`planks`)に分けて持ち、`appear()` / `leave()` で板を砂から上げ・沈める |
+| `RoomEntrance`(`scripts/ui/room_entrance.gd`) | 入口。`CodeTiles` と `NumberPad`・持ち時間・使用デッキ。値を書いて `refresh()` で描き直す。通信待ちは `pending`、失敗のわけは `create_trouble` / `join_trouble`。「参加する」は処理中・4桁未満で押せない |
+| `RoomLobby`(`scripts/ui/room_lobby.gd`) | 部屋の中。席の札・コード・「対局を開始」・待ちの1行。相手の器(`foe_vessel`)を `seat_foe()` で席へ降ろす |
+| `MeetingPlate`(`scripts/ui/meeting_plate.gd`) | 器の上に出す1人ぶんの札(アイコン・称号・表示名・段位・テーマ・使用デッキ)。部屋の中と `CardMatchOpening` が同じ位置に出すので、対局の前の場面へ移っても字が動かない |
+| `CodeTiles`(`scripts/ui/code_tiles.gd`) | 数字だけのコード(桁数は `digits`)を1桁ずつの升に描く。`editable` のときは透明な `LineEdit` を重ねて入力を受け、数字以外を落とす(モバイルの `MobileTextInput` もこの `LineEdit` へ掛ける)。コードが変わるたびに `code_changed(code)` を出し、入口はこれで「参加する」の押せる・押せないを決める |
+
+**参加した側が立つ場所は `MeetingSpot` そのもの**(部屋を作った側は板の上)。開始したら `_gather()` が板を沈めて両方の器を `meet()` で寄せ、
+着いてから `matched` を発行する。画面が見えていないときは待たない。`CardMatchOpening.wait()` は、ルームマッチで地形が `MeetingSpot.POSE` なら
+器2つが立ったまま始め、相手のプロフィールが届いたら `greet()` が名前だけを先に出す。
 
 **`RoomMatch` を持つのはこの画面**であり、選ぶ画面(`ChoiceScreen`)は入口だけを持つ
 (ランクマッチも6.6節の専用画面へ入る)。
@@ -294,8 +300,8 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
 | クラス | 責務 |
 |---|---|
 | `CardRankedMatchScreen`(`scripts/ui/card_ranked_match_screen.gd`) | ランクマッチの待機(`SandScreen`、姿は `wait`)。デッキを確定した直後に開き、シーズンの確認・マッチングキューへの参加・取りやめ・失敗・募集通知の印・相手が決まったところまでを持つ。段は `Step`(待っていない / 待機中 / 相手が決まった / 失敗で終わった)の1つだけで、押せるものと字は `_refresh()` がそこから出し直す |
-| `WaitingVessel`(`scripts/ui/waiting_vessel.gd`) | 砂が落ち続けて6秒ごとに返る砂時計。待機画面の日の前と、待機の帯の左端が使う。`meet(spot)` で対局の前の場面の場所へ滑る |
-| `MeetingSpot`(`scripts/ui/meeting_spot.gd`) | 相手が決まったところで自分の器が立つ場所(姿 `wait_found`・足元・高さ・砂の具合・見出し)。待機画面と `CardMatchOpening` が同じ値を見るので、画面が替わっても絵が動かない。対局の部品を起動時に読み込まないよう、`CardMatchOpening` とは別に持つ |
+| `WaitingVessel`(`scripts/ui/waiting_vessel.gd`) | 砂が落ち続けて6秒ごとに返る砂時計。待機画面の日の前と、待機の帯の左端が使う。ルームマッチでは砂を止めて(`hold()`)席に立つ。`slide()` で別の場所へ、`meet(spot)` で対局の前の場面の場所へ滑る |
+| `MeetingSpot`(`scripts/ui/meeting_spot.gd`) | 相手が決まったところで2つの器が立つ場所(姿 `wait_found`・足元・高さ・砂の具合・見出し)。待機画面・ルームマッチの部屋・`CardMatchOpening` が同じ値を見るので、画面が替わっても絵が動かない。対局の部品を起動時に読み込まないよう、`CardMatchOpening` とは別に持つ |
 
 見知らぬ人との対戦はランクマッチ1つ(GameDesign.md 11章)。**`RankedMatchmakingQueue` を持つのはこの画面**であり、
 バトルタブに残るのは「対戦する」の札が `ranked_match_deck_requested` を発行するところまで。

@@ -42,8 +42,6 @@ const PLANK_OUTSIDE := 14.0
 const STAND_GRAINS := 70
 const RISE_GRAINS := 120
 const GRAIN_SIZE := 4.0
-const ICON_RIM := 2.0
-const EMBLEM_RATIO := 1.5
 
 var _plan: Plan
 var _pose: SandPose
@@ -60,8 +58,10 @@ var _rest: Array[Vector2] = []
 ## 0 = 名前を見せているあいだ、1 = 対局の盤面。
 var _risen := 0.0
 var _then := Callable()
-var _own: Player
+var _own: MeetingPlate.Player
 var _waiting := false
+## 初めから立っている器の数。0 = 何も無い所から / 1 = 待機画面から / 2 = ルームマッチの部屋から。
+var _standing := 0
 var _headline: PaintedShape
 ## 「対戦相手を待っています」と「戻る」。
 var _patience: Control
@@ -71,36 +71,12 @@ var _tweens: Array[Tween] = []
 var _painted := false
 
 
-## 片方のプレイヤーについて出すこと。空の欄は出さない。
-class Player:
-	extends RefCounted
-	var icon_id := ""
-	var title := ""
-	var name := ""
-	## 段位(ランクマッチだけ)。
-	var standing := ""
-	var theme := ""
-	var emblem: Texture2D
-
-
-## 横と縦の座標の組。字の位置は足元の線。[0] が自分、[1] が相手。
+## 横と縦の座標の組。字の位置は足元の線。名前の位置は `MeetingPlate` が持つ。
 class Plan:
 	extends RefCounted
 	var pose_path := LANDSCAPE_POSE
 	var spot := MeetingSpot.of(false)
-	var foe_x := 840.0
-	var align: Array[HorizontalAlignment] = [HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_RIGHT]
-	var icon_at: Array[Vector2] = [Vector2(84, 166), Vector2(1196, 166)]
-	var icon_radius := 36.0
-	var text_x: Array[float] = [138.0, 1142.0]
-	var title_y := 142.0
-	var title_font := 17
-	var name_y := 188.0
-	var name_font := 42
-	var note_y := 222.0
-	var note_font := 20
-	var note_pitch := 34.0
-	var room := 380.0
+	var seats := MeetingPlate.plan(false)
 	var message_font := 20
 	var leave_at := Vector2(56, 60)
 	var leave_font := 26
@@ -111,19 +87,7 @@ static func _portrait_plan() -> Plan:
 	var p := Plan.new()
 	p.pose_path = PORTRAIT_POSE
 	p.spot = MeetingSpot.of(true)
-	p.foe_x = 530.0
-	p.align = [HORIZONTAL_ALIGNMENT_CENTER, HORIZONTAL_ALIGNMENT_CENTER]
-	p.icon_at = [Vector2(190, 216), Vector2(530, 216)]
-	p.icon_radius = 46.0
-	p.text_x = [190.0, 530.0]
-	p.title_y = 302.0
-	p.title_font = 22
-	p.name_y = 350.0
-	p.name_font = 40
-	p.note_y = 390.0
-	p.note_font = 25
-	p.note_pitch = 40.0
-	p.room = 316.0
+	p.seats = MeetingPlate.plan(true)
 	p.message_font = 23
 	p.leave_at = Vector2(30, 80)
 	p.leave_font = 34
@@ -155,10 +119,20 @@ static func enter(screen: Control, then: Callable) -> void:
 
 ## 自分の器と名前だけを立てて、相手のデッキが届くのを待つ。続きは `enter()`。
 static func wait(screen: Control) -> void:
-	screen._opening.wait_for_foe(_own_of(screen), SandLand.here() == MeetingSpot.POSE)
+	var standing := 0
+	if SandLand.here() == MeetingSpot.POSE:
+		standing = 2 if screen._match_kind == CurrencyRules.MatchKind.ROOM else 1
+	screen._opening.wait_for_foe(_own_of(screen), standing)
 
 
-static func _own_of(screen: Control) -> Player:
+## 相手の名前が届いた。もう器が立っている(部屋から来た)なら、待たずに出す。
+static func greet(screen: Control) -> void:
+	var opening: CardMatchOpening = screen._opening
+	if opening.waiting() and opening._standing > 1 and opening._texts.size() == 1:
+		opening._name_foe(_player_of(screen.foe_bar))
+
+
+static func _own_of(screen: Control) -> MeetingPlate.Player:
 	var own := _player_of(screen.bar_for(screen.my_side))
 	if screen._match_kind == CurrencyRules.MatchKind.RANKED:
 		own.standing = FoeStanding.standing_text(
@@ -167,8 +141,8 @@ static func _own_of(screen: Control) -> Player:
 	return own
 
 
-static func _player_of(band: MatchInfoBand) -> Player:
-	var player := Player.new()
+static func _player_of(band: MatchInfoBand) -> MeetingPlate.Player:
+	var player := MeetingPlate.Player.new()
 	player.icon_id = band.icon_id
 	player.title = UserProfileLibrary.get_title_display(band.title_id)
 	player.name = band.shown_name()
@@ -183,12 +157,12 @@ func waiting() -> bool:
 	return _waiting
 
 
-func play(own: Player, foe: Player, then: Callable) -> void:
+func play(own: MeetingPlate.Player, foe: MeetingPlate.Player, then: Callable) -> void:
 	var at := 0.0
 	if not _waiting:
 		stop()
 		_own = own
-		_open(false)
+		_open(0)
 		SoundBank.play(SoundBank.Sfx.MATCH_START)
 		at = STAND_DELAY
 	_waiting = false
@@ -196,13 +170,13 @@ func play(own: Player, foe: Player, then: Callable) -> void:
 	_welcome(foe, at + FOE_STAND_DELAY)
 
 
-## `standing` なら、待機画面から器が立ったままつながっている。
-func wait_for_foe(own: Player, standing: bool) -> void:
+## `standing` は、前の画面から立ったままつながっている器の数。
+func wait_for_foe(own: MeetingPlate.Player, standing: int) -> void:
 	stop()
 	_own = own
 	_waiting = true
 	_open(standing)
-	if not standing:
+	if standing == 0:
 		SoundBank.play(SoundBank.Sfx.MATCH_START)
 
 
@@ -222,30 +196,32 @@ func turn() -> void:
 		return
 	var own := _own
 	var message := _message
-	wait_for_foe(own, true)
+	wait_for_foe(own, maxi(_standing, 1))
 	if message != WAITING:
 		say(message)
 
 
-func _open(standing: bool) -> void:
+func _open(standing: int) -> void:
+	_standing = standing
 	_message = WAITING
 	_painted = false
 	_build()
 	visible = true
 	set_process(true)
-	_make_cover(standing and SandLand.here() == MeetingSpot.POSE)
+	_make_cover(standing > 0 and SandLand.here() == MeetingSpot.POSE)
 	var tween := _new_tween()
 	tween.tween_property(_cover, "modulate:a", 0.0, APPEAR_SECONDS)
 	tween.tween_callback(_cover.hide).set_delay(APPEAR_SECONDS)
-	if standing:
-		_figures[0].position = _plan.spot.foot()
+	for i in standing:
+		_figures[i].position = _plan.spot.foot(i)
+	if standing > 0:
 		if _cover is SandView:
 			# 空と器は下に同じ絵がある。重ねたまま薄れさせると、器が透けて見える。
 			tween.tween_callback((_cover as SandView).drop_sky)
 		_show_text(tween, 0, 0.0)
 	else:
 		_stand(tween, 0, STAND_DELAY)
-	_headline.visible = standing
+	_headline.visible = standing == 1
 	if _waiting:
 		_make_patience()
 		tween.tween_property(_patience, "modulate:a", 1.0, TEXT_SECONDS).set_delay(WAIT_SECONDS)
@@ -300,10 +276,10 @@ func _build() -> void:
 	_middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_middle.size = size
 	_sand.slip_behind_front(_middle, OWN_FRONT)
-	for x: float in [_plan.spot.foot_x, _plan.foe_x]:
+	for x in _plan.spot.foot_x:
 		_figures.append(_make_vessel(x, _middle))
 	_make_plank(layout.rail_rect)
-	_texts.append(_write(_own, 0))
+	_texts.append(_write(_own, MeetingPlate.Seat.OWN))
 	_headline = PaintedShape.new(_plan.spot.write_headline)
 	add_child(_headline)
 	_grains = SandGrains.new()
@@ -315,7 +291,8 @@ func _make_cover(land: bool) -> void:
 	if land:
 		SandLand.settle(MeetingSpot.POSE)
 		var view := SandView.new(MeetingSpot.POSE)
-		_make_vessel(_plan.spot.foot_x, view.middle).position = _plan.spot.foot()
+		for i in _standing:
+			_make_vessel(_plan.spot.foot_x[i], view.middle).position = _plan.spot.foot(i)
 		_cover = view
 	else:
 		var sheet := ColorRect.new()
@@ -346,7 +323,7 @@ func _make_plank(rail: Rect2) -> void:
 	_middle.add_child(_plank)
 
 
-## 相手の名前が出る場所へ1行と、左上へ「戻る」。
+## 相手の名前が出る場所(もう相手が立っているときは上の中央)へ1行と、左上へ「戻る」。
 func _make_patience() -> void:
 	if _patience != null:
 		_patience.queue_free()
@@ -356,112 +333,60 @@ func _make_patience() -> void:
 	add_child(_patience)
 	var px := _plan.message_font
 	var pitch := px * MESSAGE_LEADING
-	var rows := SandText.paragraph(_message, px, _plan.room)
-	var y := _plan.name_y - pitch * (rows.size() - 1) * 0.5
+	var seats := _plan.seats
+	var at := Vector2(seats.text_x[1], seats.name_y)
+	var align := seats.align[1]
+	var room := seats.room
+	if _standing > 1:
+		at = _plan.spot.headline_at
+		align = HORIZONTAL_ALIGNMENT_CENTER
+		room = size.x
+	var rows := SandText.paragraph(_message, px, room)
+	at.y -= pitch * (rows.size() - 1) * 0.5
 	var palette := SandPalette.today()
 	var color := palette.soft if _message == WAITING else palette.text
 	for row in rows:
-		_line(_patience, [SandLine.piece(row, px, color)], _plan.text_x[1], y, 1)
-		y += pitch
+		var line := SandLine.new()
+		line.align = align
+		line.room = room
+		line.position = at
+		line.write([SandLine.piece(row, px, color)])
+		_patience.add_child(line)
+		at.y += pitch
 	var back := SandWord.make_back(LEAVE)
 	back.place(_plan.leave_at, _plan.leave_font, HORIZONTAL_ALIGNMENT_LEFT, _plan.leave_reach)
 	back.pressed.connect(left.emit)
 	_patience.add_child(back)
 
 
-func _write(player: Player, index: int) -> Control:
-	var p := _plan
-	var palette := SandPalette.today()
-	var block := Control.new()
-	block.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	block.modulate.a = 0.0
-	add_child(block)
-	block.add_child(_make_icon(player.icon_id, p.icon_at[index]))
-	var x := p.text_x[index]
-	_line(block, [SandLine.piece(player.title, p.title_font, palette.soft)], x, p.title_y, index)
-	_line(block, [SandLine.piece(player.name, p.name_font, palette.text)], x, p.name_y, index)
-	var y := p.note_y
-	if not player.standing.is_empty():
-		_line(block, [SandLine.piece(player.standing, p.note_font, palette.accent)], x, y, index)
-		y += p.note_pitch
-	if not player.theme.is_empty():
-		_write_theme(block, player, x, y, index)
-	return block
-
-
-func _line(
-	parent: Control, pieces: Array[SandLine.Piece], x: float, y: float, index: int
-) -> SandLine:
-	var line := SandLine.new()
-	line.align = _plan.align[index]
-	line.room = _plan.room
-	line.position = Vector2(x, y)
-	line.write(pieces)
-	parent.add_child(line)
-	return line
-
-
-## テーマの紋章と名前。紋章は名前の左へ、2つで1つの並びとして揃える。
-func _write_theme(parent: Control, player: Player, x: float, y: float, index: int) -> void:
-	var px := _plan.note_font
-	var palette := SandPalette.today()
-	var side := px * EMBLEM_RATIO if player.emblem != null else 0.0
-	var room := side + px * 0.4 if side > 0.0 else 0.0
-	var line := _line(parent, [SandLine.piece(player.theme, px, palette.soft)], x, y, index)
-	var left := x
-	match _plan.align[index]:
-		HORIZONTAL_ALIGNMENT_LEFT:
-			line.position.x += room
-		HORIZONTAL_ALIGNMENT_CENTER:
-			line.position.x += room * 0.5
-			left = x - (line.width() + room) * 0.5
-		HORIZONTAL_ALIGNMENT_RIGHT:
-			left = x - line.width() - room
-	if side <= 0.0:
-		return
-	var mark := TextureRect.new()
-	mark.texture = player.emblem
-	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mark.modulate = palette.accent
-	mark.size = Vector2.ONE * side
-	mark.position = Vector2(left, y - px * 0.36 - side * 0.5)
-	parent.add_child(mark)
-
-
-func _make_icon(icon_id: String, at: Vector2) -> PaintedShape:
-	var radius := _plan.icon_radius
-	var texture := UserProfileLibrary.get_icon_texture(icon_id)
-	var icon := PaintedShape.new(
-		func(shape: PaintedShape) -> void:
-			var palette := SandPalette.today()
-			var ci := shape.get_canvas_item()
-			UiKit.fill(
-				ci, UiKit.ellipse(Vector2.ZERO, Vector2.ONE * (radius + ICON_RIM)), palette.soft
-			)
-			UiKit.fill(ci, UiKit.ellipse(Vector2.ZERO, Vector2.ONE * radius), palette.plate_low)
-			if texture != null:
-				var half := Vector2.ONE * (radius - 1.0)
-				shape.draw_texture_rect(texture, Rect2(-half, half * 2.0), false)
-	)
-	icon.position = at
-	return icon
+func _write(player: MeetingPlate.Player, seat: MeetingPlate.Seat) -> Control:
+	var plate := MeetingPlate.make(player, seat, _plan.pose_path == PORTRAIT_POSE)
+	plate.modulate.a = 0.0
+	add_child(plate)
+	return plate
 
 
 # --- 動き --------------------------------------------------------------
 
 
 ## 相手の器が砂から立ち、名前を読めるだけ置いてから、盤面になる。
-func _welcome(foe: Player, at: float) -> void:
-	_texts.append(_write(foe, 1))
+func _welcome(foe: MeetingPlate.Player, at: float) -> void:
+	var named := _texts.size() > 1
+	if named:
+		_texts.pop_back().queue_free()
+	_texts.append(_write(foe, MeetingPlate.Seat.FOE))
 	var tween := _new_tween()
 	if _patience != null:
 		tween.tween_property(_patience, "modulate:a", 0.0, LEAVE_SECONDS)
 		_patience.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	tween.tween_property(_headline, "modulate:a", 0.0, LEAVE_SECONDS)
-	_stand(tween, 1, at)
-	tween.tween_callback(SoundBank.play.bind(SoundBank.Sfx.PLACE_HEAVY)).set_delay(at)
+	if named:
+		_texts[1].modulate.a = 1.0
+	elif _standing > 1:
+		_show_text(tween, 1, 0.0)
+	else:
+		_stand(tween, 1, at)
+		tween.tween_callback(SoundBank.play.bind(SoundBank.Sfx.PLACE_HEAVY)).set_delay(at)
 	var read_until := at + STAND_SECONDS + TEXT_SECONDS + READ_SECONDS
 	for i in _figures.size():
 		_sink(tween, i, read_until)
@@ -479,6 +404,11 @@ func _welcome(foe: Player, at: float) -> void:
 	tween.tween_callback(_hand_over).set_delay(done)
 	tween.tween_property(self, "modulate:a", 0.0, LEAVE_SECONDS).set_delay(done)
 	tween.chain().tween_callback(stop)
+
+
+func _name_foe(foe: MeetingPlate.Player) -> void:
+	_texts.append(_write(foe, MeetingPlate.Seat.FOE))
+	_show_text(_new_tween(), 1, 0.0)
 
 
 func _stand(tween: Tween, index: int, at: float) -> void:

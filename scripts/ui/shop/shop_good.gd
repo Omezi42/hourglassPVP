@@ -1,9 +1,9 @@
 class_name ShopGood
 extends SandTap
-## 砂に並ぶ品1つ(GameDesign.md 21章)。品の絵・名前・価格(持っていれば「✓ 所持」)。
+## 砂に並ぶ品1つ(GameDesign.md 21章)。品の絵・名前・価格(持っていれば「所持済み」)。
 ## 買えない品だけを暗くする。押すと、日の前の見本がその品に替わる。
 
-const OWNED := "✓ 所持"
+const OWNED := "所持済み"
 const PRICE := "%s%s"
 const DIM := 0.5
 const RISE := 4.0

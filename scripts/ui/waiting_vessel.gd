@@ -1,12 +1,11 @@
 class_name WaitingVessel
 extends Control
-## ランクマッチの待機画面で日の前に立つ砂時計(GameDesign.md 11章)。砂が落ち続け、落ちきると返る。原点は足元の中央。
-## 相手が決まると、砂の具合を対局の前の場面(`MeetingSpot.SAND`)へ寄せながらそこへ滑る。
+## 相手を待つあいだ画面に立つ砂時計(GameDesign.md 11章)。ランクマッチの待機画面・待機の帯では砂が落ち続け、落ちきると返る。
+## ルームマッチでは止まったまま席に着く。相手が決まると、対局の前の場面(`MeetingSpot`)へ滑る。原点は足元の中央。
 
 ## 返してから次に返すまで。返る動きを含む。
 const CYCLE_SECONDS := 6.0
 const TURN_SECONDS := 0.24
-const FULL := 1.0
 const SHADOW := Vector2(0.42, 0.035)
 const SHADOW_ALPHA := 0.6
 const SLIDE_SECONDS := 0.46
@@ -15,6 +14,8 @@ var _vessel := HourglassVessel.new()
 var _shade := PaintedShape.new(_paint_shade)
 var _tall := 0.0
 var _clock := 0.0
+## 上と下の部屋の砂。
+var _sand := Vector2.RIGHT
 var _tween: Tween
 
 
@@ -25,13 +26,14 @@ func _init() -> void:
 	set_process(false)
 
 
-## `foot` に高さ `tall` で立つ。
-func stand(foot: Vector2, tall: float) -> void:
+## `foot` に高さ `tall` で立つ。あとで `grows_to` まで大きくなるときは、ぼけないようその細かさで描いておく。
+func stand(foot: Vector2, tall: float, grows_to := 0.0) -> void:
 	_stop()
 	position = foot
 	scale = Vector2.ONE
 	_tall = tall
-	_vessel.show_form(MeetingSpot.VESSEL, tall, tall * ScreenOrientation.pixel_scale())
+	var pixels := maxf(tall, grows_to) * ScreenOrientation.pixel_scale()
+	_vessel.show_form(MeetingSpot.VESSEL, tall, pixels)
 	_shade.modulate.a = 1.0
 	_shade.repaint()
 	_pour()
@@ -41,34 +43,44 @@ func stand(foot: Vector2, tall: float) -> void:
 func run(on: bool) -> void:
 	if on and not is_processing():
 		_clock = 0.0
+		_sand = Vector2.RIGHT
 	set_process(on)
 	_pour()
 
 
-## 相手が決まった場所へ滑る。`at_once` なら動かさずにそこへ置く。
-func meet(spot: MeetingSpot, at_once: bool) -> void:
+## 砂を `sand` で止めておく。
+func hold(sand: Vector2) -> void:
 	set_process(false)
-	_stop()
-	var goal := Vector2.ONE * spot.height / _tall
+	_sand = sand
+	_pour()
+
+
+## 対局の前の場面の、`seat` の場所へ滑る。`at_once` なら動かさずにそこへ置く。
+func meet(spot: MeetingSpot, at_once: bool, seat := 0) -> void:
+	set_process(false)
+	slide(spot.foot(seat), spot.height, at_once, 0.0)
 	if at_once:
-		position = spot.foot()
-		scale = goal
-		_shade.modulate.a = 0.0
-		_vessel.pour(MeetingSpot.SAND.x, MeetingSpot.SAND.y)
+		hold(MeetingSpot.SAND)
 		return
-	var from := _shares()
-	_tween = create_tween().set_parallel().set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
-	_tween.tween_property(self, "position", spot.foot(), SLIDE_SECONDS)
-	_tween.tween_property(self, "scale", goal, SLIDE_SECONDS)
-	_tween.tween_property(_shade, "modulate:a", 0.0, SLIDE_SECONDS)
+	var from := _sand
 	_tween.tween_method(
-		func(gone: float) -> void:
-			var now := from.lerp(MeetingSpot.SAND, gone)
-			_vessel.pour(now.x, now.y),
-		0.0,
-		1.0,
-		SLIDE_SECONDS
+		func(gone: float) -> void: hold(from.lerp(MeetingSpot.SAND, gone)), 0.0, 1.0, SLIDE_SECONDS
 	)
+
+
+## 別の場所へ滑る。`shade` は着いた先の影の濃さ(砂に埋まる場所では 0)。
+func slide(foot: Vector2, tall: float, at_once: bool, shade := 1.0) -> void:
+	_stop()
+	var goal := Vector2.ONE * tall / _tall
+	if at_once:
+		position = foot
+		scale = goal
+		_shade.modulate.a = shade
+		return
+	_tween = create_tween().set_parallel().set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
+	_tween.tween_property(self, "position", foot, SLIDE_SECONDS)
+	_tween.tween_property(self, "scale", goal, SLIDE_SECONDS)
+	_tween.tween_property(_shade, "modulate:a", shade, SLIDE_SECONDS)
 
 
 func _stop() -> void:
@@ -78,22 +90,17 @@ func _stop() -> void:
 
 func _process(delta: float) -> void:
 	_clock = fmod(_clock + delta, CYCLE_SECONDS)
+	var gone := clampf(_clock / (CYCLE_SECONDS - TURN_SECONDS), 0.0, 1.0)
+	_sand = Vector2(1.0 - gone, gone)
 	_pour()
 
 
-## 上と下の部屋の砂。
-func _shares() -> Vector2:
-	var gone := clampf(_clock / (CYCLE_SECONDS - TURN_SECONDS), 0.0, 1.0)
-	return Vector2(FULL * (1.0 - gone), FULL * gone)
-
-
 func _pour() -> void:
-	var shares := _shares()
 	var turned := (_clock - (CYCLE_SECONDS - TURN_SECONDS)) / TURN_SECONDS
-	if turned > 0.0:
-		_vessel.pour(shares.x, shares.y, PI * smoothstep(0.0, 1.0, turned))
+	if is_processing() and turned > 0.0:
+		_vessel.pour(_sand.x, _sand.y, PI * smoothstep(0.0, 1.0, turned))
 	else:
-		_vessel.pour(shares.x, shares.y, 0.0, 1.0 if is_processing() else 0.0)
+		_vessel.pour(_sand.x, _sand.y, 0.0, 1.0 if is_processing() else 0.0)
 
 
 func _paint_shade(shape: PaintedShape) -> void:

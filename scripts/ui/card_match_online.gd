@@ -101,6 +101,7 @@ func _apply_player_names(client: FirestoreClient, opponent_uid: String) -> void:
 		AccountService.playmat_id(), str(profile.get("playmat_id", PlaymatLibrary.DEFAULT_ID))
 	)
 	_screen.refresh()
+	CardMatchOpening.greet(_screen)
 
 
 ## 切断した対局へ戻る(GameDesign.md 11章)。局面は保存しておらず、
