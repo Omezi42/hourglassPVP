@@ -89,7 +89,7 @@ static func flip_damage(state: MatchState, side: int, effect: CardEffectData) ->
 ## (数えながら遊ばせないため。GameDesign.md 6章)。写し詠みには、いま撃ち直す砂術を添える。
 static func live_rules_text(state: MatchState, side: int, card: CardData) -> String:
 	var text := card.rules_text
-	if _recasts(card):
+	if recasts(card):
 		var source := recast_source(state, side)
 		if source != null:
 			text += RECAST_NOTE % source.display_name
@@ -108,12 +108,12 @@ static func recast_source(state: MatchState, side: int) -> CardData:
 	var pile: Array = state.graveyard[side]
 	for index in range(pile.size() - 1, -1, -1):
 		var card: CardData = pile[index]
-		if card.is_spell and not _recasts(card):
+		if card.is_spell and not recasts(card):
 			return card
 	return null
 
 
-static func _recasts(card: CardData) -> bool:
+static func recasts(card: CardData) -> bool:
 	return card.effects_for(CardEnums.Trigger.ON_PLAY).any(
 		func(effect: CardEffectData) -> bool:
 			return effect.effect_type == CardEnums.EffectType.RECAST_SPELL
@@ -123,7 +123,7 @@ static func _recasts(card: CardData) -> bool:
 ## 撃ったときに実際に効果を起こす札。写し詠みなら撃ち直す砂術、それ以外はその札自身。
 ## 対象の選び方・墓地からの選び方は、この札の効果で決める。
 static func acting_card(state: MatchState, side: int, card: CardData) -> CardData:
-	if card == null or not _recasts(card):
+	if card == null or not recasts(card):
 		return card
 	var source := recast_source(state, side)
 	return source if source != null else card

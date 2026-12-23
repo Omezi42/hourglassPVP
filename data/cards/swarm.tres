@@ -21,5 +21,7 @@ pool_index = 14
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_swarm_0")])
 rules_text = "設置:相手の砂時計1体につき、相手プレイヤーに1ダメージ"
+brief_text = "相手の数だけ\n相手にダメージ"
+full_text = "出したとき:相手の砂時計|1体につき、|相手に1ダメージ"
 flavor_text = "敵が増えるほど群れは騒がしくなる。"
 emblem = ExtResource("emblem")

@@ -227,6 +227,7 @@ func _copy_traits(
 			var granted: CardEffectData = copied.duplicate()
 			if granted.shown_text.is_empty() and not noted:
 				granted.shown_text = COPIED_NOTE % source_card(foe).rules_text
+				granted.shown_board = source_card(foe).board_text
 				noted = true
 			unit.grant_effect(granted)
 	_state.board_changed.emit(side)

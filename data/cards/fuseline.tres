@@ -11,6 +11,7 @@ target = 2
 effect_type = 1
 value = 1
 shown_text = "余砂:相手の砂時計すべてに1ダメージ"
+shown_board = "砕けたら 全体に1"
 
 [sub_resource type="Resource" id="Effect_fuseline_0"]
 script = ExtResource("script_effect")

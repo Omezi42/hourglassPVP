@@ -10,8 +10,8 @@ enum Face { FRONT, BACK }
 const SHADER := preload("res://resources/shaders/card_face.gdshader")
 const SPELL_DIR := "res://assets/spells"
 const WIDTH := 118.0
-## 砂地が始まる高さ(札の高さに対する比)。
-const GROUND_RATIO := 0.70
+## 砂地が始まる高さ(札の高さに対する比)。下に名前と2段の一言が入る。
+const GROUND_RATIO := 0.652
 ## 絵が札の外へはみ出す量。上はレジェンドの器、ほかは影のぶん。
 const BLEED_SIDE := 10.0
 const BLEED_TOP := 20.0
@@ -87,16 +87,27 @@ func compose(card: CardData, part: Face) -> void:
 	var u := size.x / WIDTH
 	var ground := size.y / u * GROUND_RATIO
 	var palette := SandPalette.of(_sand_of(card, part))
-	add_child(_scene(card, part, palette, u, ground))
+	add_child(_scene(card, part, palette, size, ground))
 	if part == Face.BACK or not HourglassForms.has_vessel(card.art_key()):
 		return
-	var legend := RarityPaint.marked(card) and card.rarity == CardEnums.Rarity.LEGENDARY
-	var height := ground * u * (LEGEND_VESSEL_RATIO if legend else VESSEL_RATIO)
+	var height := vessel_height(card, ground * u)
 	var vessel := HourglassVessel.new()
 	vessel.show_form(card.art_key(), height, height)
 	vessel.pour_stats(card.initial_health(), card.initial_attack, card.total_sand)
 	vessel.position = Vector2(size.x * 0.5, (ground + VESSEL_SINK) * u)
 	add_child(vessel)
+
+
+## 砂地までの高さが `ground` 画素の札に立つ、器の高さ。
+static func vessel_height(card: CardData, ground: float) -> float:
+	var legend := RarityPaint.marked(card) and card.rarity == CardEnums.Rarity.LEGENDARY
+	return ground * (LEGEND_VESSEL_RATIO if legend else VESSEL_RATIO)
+
+
+## 器を除いた札の面だけ(`HandCard` が育つ間の生の面に使う)。
+static func scene(card: CardData, box: Vector2) -> ColorRect:
+	var palette := SandPalette.of(_sand_of(card, Face.FRONT))
+	return _scene(card, Face.FRONT, palette, box, box.y / box.x * WIDTH * GROUND_RATIO)
 
 
 func _draw() -> void:
@@ -110,12 +121,15 @@ func _draw() -> void:
 	)
 
 
-func _scene(card: CardData, part: Face, palette: SandPalette, u: float, ground: float) -> ColorRect:
-	var scene := ColorRect.new()
-	scene.size = size
+static func _scene(
+	card: CardData, part: Face, palette: SandPalette, box: Vector2, ground: float
+) -> ColorRect:
+	var u := box.x / WIDTH
+	var face := ColorRect.new()
+	face.size = box
 	var look := ShaderMaterial.new()
 	look.shader = SHADER
-	scene.material = look
+	face.material = look
 	for key in [
 		"sky_top",
 		"sky_low",
@@ -129,12 +143,12 @@ func _scene(card: CardData, part: Face, palette: SandPalette, u: float, ground: 
 	]:
 		look.set_shader_parameter(key, palette.get(key))
 	look.set_shader_parameter("plate", palette.plate_low)
-	look.set_shader_parameter("px", size / u)
+	look.set_shader_parameter("px", box / u)
 	look.set_shader_parameter("unit", u)
 	look.set_shader_parameter("ground", ground)
 	if part == Face.BACK:
 		look.set_shader_parameter("mode", 2)
-		return scene
+		return face
 	look.set_shader_parameter("mode", 1 if card.is_spell else 0)
 	look.set_shader_parameter("seed", float(card.id.hash() % SEED_RANGE))
 	if RarityPaint.marked(card):
@@ -145,7 +159,7 @@ func _scene(card: CardData, part: Face, palette: SandPalette, u: float, ground: 
 		var path := "%s/%s.png" % [SPELL_DIR, card.art_key()]
 		if ResourceLoader.exists(path):
 			look.set_shader_parameter("sdf", load(path))
-	return scene
+	return face
 
 
 static func _sand_of(card: CardData, part: Face) -> Color:

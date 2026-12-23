@@ -24,8 +24,14 @@ extends Resource
 @export var keywords: Array[CardEnums.Keyword] = []
 ## キーワードで表せない固有効果。0個でよい。
 @export var effects: Array[CardEffectData] = []
-## 効果欄に出す一文。キーワードだけのカードは空でよい(キーワード名から自動生成する)。
+## 効果の一文(分類の名前つき)。キーワードだけのカードは空でよい。札の面は下の3つを読む。
 @export var rules_text: String = ""
+## 手札の一言。改行で2段まで(GameDesign.md 6章「札での書き方」)。空なら `CardWords` が代わりの文を作る。
+@export_multiline var brief_text: String = ""
+## 場の駒の名前の下に出す一言。これから起こることだけを書く。空白は縦で2段に折ってよい所。
+@export var board_text: String = ""
+## 全文。1行が1段落の「いつ:何が起こる」で、`|` は折り返してよい文節の切れ目。
+@export_multiline var full_text: String = ""
 ## フレーバーテキスト(GameDesign.md 1章)。対局の処理は読まない。出すのは図鑑だけ。
 @export_multiline var flavor_text: String = ""
 ## コンボ系カード(GameDesign.md 6章)。自分のいまの総量(体力+攻撃力)が

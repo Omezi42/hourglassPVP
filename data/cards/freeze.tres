@@ -15,6 +15,7 @@ rarity = 0
 keywords = Array[int]([0, 8])
 effects = Array[Resource]([])
 rules_text = ""
+brief_text = "守護\n砂が落ちない"
 flavor_text = "霜のおりた硝子の中で砂粒が宙に浮いている。"
 cannot_attack = false
 is_token = false
