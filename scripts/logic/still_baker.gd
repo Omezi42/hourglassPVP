@@ -53,6 +53,13 @@ static func later(work: Callable) -> void:
 	_queue(job, Rank.LATER)
 
 
+## 前の画面が頼んだまま残っている絵を後回しにする。画面が替わる所で、新しい画面が絵を頼む前に呼ぶ。
+## 後回しにした絵も、もう一度画面に出れば `_hurry()` が前へ戻す。
+static func make_way() -> void:
+	_jobs[Rank.LATER].append_array(_jobs[Rank.NOW])
+	_jobs[Rank.NOW].clear()
+
+
 ## まだ作り終えていない仕事の数。
 static func pending() -> int:
 	return _jobs[Rank.NOW].size() + _jobs[Rank.LATER].size()

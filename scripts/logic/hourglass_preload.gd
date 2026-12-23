@@ -6,6 +6,7 @@ extends RefCounted
 
 ## 先に渡したカードから作る(自分のデッキを先に渡す)。
 static func request(cards: Array) -> void:
+	StillBaker.make_way()
 	var seen := {}
 	for card: CardData in cards:
 		seen[card.id] = card
