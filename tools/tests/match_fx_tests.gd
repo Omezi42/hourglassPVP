@@ -10,6 +10,9 @@ func run(assert_true: Callable) -> void:
 	_test_shake_does_nothing_without_targets(assert_true)
 	_test_every_sound_has_its_own_file(assert_true)
 	_test_hover_sound_is_throttled(assert_true)
+	_test_every_vessel_can_ring(assert_true)
+	_test_same_sound_plays_once_per_frame(assert_true)
+	_test_match_sound_follows_the_pieces(assert_true)
 
 
 ## 揺れは必ず元の位置へ戻る。**基準を控えずに position へ足すと戻らなくなる**ため、
@@ -76,3 +79,61 @@ func _test_hover_sound_is_throttled(assert_true: Callable) -> void:
 	var hovers := SoundBank.play_log.count(SoundBank.Sfx.HOVER)
 	assert_true.call(SoundBank.get_sfx_volume() <= 0.0 or hovers == 1, "続けて乗ってもホバー音は1回")
 	SoundBank.play_log.clear()
+
+
+## 器の素材・砂の段・手前と奥のすべてに音があり、器のデータがその素材だけを指すこと。
+func _test_every_vessel_can_ring(assert_true: Callable) -> void:
+	for kind in SoundBank.VESSELS:
+		for step in SoundBank.VESSEL_STEPS.size() + 1:
+			for far: bool in [false, true]:
+				var path := SoundBank._path_of(SoundBank.VESSEL_PATH % [kind, step], far)
+				assert_true.call(ResourceLoader.exists(path), "器の鳴りがある: %s" % path)
+	for sfx in SoundBank.FAR_SOUNDS:
+		var path := SoundBank._path_of(SoundBank.SFX_PATHS[sfx], true)
+		assert_true.call(ResourceLoader.exists(path), "奥の丘の版がある: %s" % path)
+	for file in ResourceLoader.list_directory(HourglassForms.FORM_DIR):
+		var form: HourglassFormData = HourglassForms.form(file.get_basename())
+		assert_true.call(form.rings_as in SoundBank.VESSELS, "鳴る素材が決まっている: %s" % file)
+
+
+## 全体への効果で駒の数だけ同じ音が重ならないこと。
+func _test_same_sound_plays_once_per_frame(assert_true: Callable) -> void:
+	if SoundBank.get_sfx_volume() <= 0.0:
+		return
+	SoundBank._last_frame.clear()
+	SoundBank.play_log.clear()
+	SoundBank.play(SoundBank.Sfx.UNIT_BREAK)
+	SoundBank.play(SoundBank.Sfx.UNIT_BREAK)
+	SoundBank.play(SoundBank.Sfx.UNIT_BREAK, true)
+	assert_true.call(SoundBank.play_log.size() == 2, "同じフレームの同じ音は1度。手前と奥は別の音")
+	SoundBank.play_log.clear()
+
+
+## 対局の音が、駒の動きの節目に付いてくること(GameDesign.md 9章)。
+func _test_match_sound_follows_the_pieces(assert_true: Callable) -> void:
+	if SoundBank.get_sfx_volume() <= 0.0:
+		return
+	var screen := CardMatchScreen.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	var state := MatchState.new()
+	state.hp = {MatchState.Side.A: 1, MatchState.Side.B: 1}
+	screen.state = state
+	screen.sound.watch(state)
+	var view: CardView = screen._own_slots[0]
+	view.card = CardLibrary.find_by_id("hammer")
+	var beat := func(kind: CardUnitFx.Beat, amount: int) -> Array:
+		SoundBank._last_frame.clear()
+		SoundBank.play_log.clear()
+		view.motion.beat.emit(kind, amount)
+		return SoundBank.play_log.duplicate()
+	var land := CardUnitFx.Beat.LAND
+	assert_true.call(
+		beat.call(land, 2) == [SoundBank.Sfx.PLACE_HEAVY, SoundBank.Sfx.VESSEL], "据わる音に器の鳴りが重なる"
+	)
+	screen.sound.leave_landing(view, true)
+	assert_true.call(beat.call(land, 2).is_empty(), "専用の音を持つ登場では据わる音を鳴らさない")
+	assert_true.call(beat.call(land, 0).size() == 2, "黙るのは次の1回だけ")
+	screen.sound.strike_hit(view, screen._foe_slots[0])
+	assert_true.call(beat.call(CardUnitFx.Beat.HURT, 3).is_empty(), "攻撃が当たった直後の被ダメージは鳴らさない")
+	SoundBank.play_log.clear()
+	screen.free()

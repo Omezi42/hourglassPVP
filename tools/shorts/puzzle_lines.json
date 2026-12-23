@@ -1,4 +1,21 @@
 {
-	"heads": ["とどめ問題!", "相手の体力\nあと{hp}", "正解は…", "ぴったり\nとどめ!"],
-	"lines": ["とどめ問題なのだ!|このターンで[勝ちきれる]かな?", "[5秒]で考えてみるのだ!", "正解は…|こうなのだ!", "[ぴったり]削りきって|勝利なのだ!"]
+	"heads": {"guard": "守り{guards}体、残り{hp}", "plain": "相手の体力、残り{hp}"},
+	"lines": {
+		"ask": "相手の体力は残り[{hp}]。|[最初の1手]は、どれなのだ?",
+		"ask_two": "相手の体力は残り[{hp}]。|[最初の1手]は、どっちなのだ?",
+		"try": "[{wrong}]の、{try}だと…",
+		"miss": "このあとどう続けても、|あと[{left}]、[残っちゃう]のだ",
+		"answer": "正解は[{right}]!|{answer}のだ",
+		"finish": "これで、ぴったり|[とどめ]なのだ!"
+	},
+	"special": {},
+	"moves": {
+		"flip": {"label": "反転", "try": "{name}を反転", "answer": "{name}を[ひっくり返す]", "step": "{name}を反転"},
+		"attack": {"label": "本体を攻撃", "try": "{name}で攻撃", "answer": "{name}で、[本体を攻撃]する", "step": "{name}で本体を攻撃"},
+		"attack_at": {"label": "{aim}を攻撃", "try": "{name}で攻撃", "answer": "{name}で、[{aim}を攻撃]する", "step": "{name}で{aim}を攻撃"},
+		"cast": {"label": "", "try": "{name}から", "answer": "[{name}]を使う", "step": "{name}を使う"},
+		"cast_at": {"label": "{aim}に使う", "try": "{name}から", "answer": "[{name}]を、{aim}に使う", "step": "{name}を{aim}に使う"},
+		"play": {"label": "", "try": "{name}から", "answer": "[{name}]を出す", "step": "{name}を出す"},
+		"play_at": {"label": "{aim}へ出す", "try": "{name}から", "answer": "[{name}]を、{aim}へ出す", "step": "{name}を出す"}
+	}
 }

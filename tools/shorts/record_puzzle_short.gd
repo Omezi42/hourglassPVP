@@ -1,209 +1,189 @@
-extends "res://tools/record_pv_vertical.gd"
-## とどめ問題ショート(縦長・約25秒)。問題集(tools/shorts/puzzles.json。puzzle_forge.gd が
-## 総当たりで選んだ難しい問題)から1問出し、考える時間を数えてから、正解手順を対局画面でそのまま再生する。
-## 台本は tools/shorts/make_short.py が puzzle_lines.json から組み、問題ごと --narration= で渡す。
+extends "res://tools/shorts/short_film.gd"
+## とどめ問題ショート(縦長・約20秒)。最初の1手を3択で問い、外れを1つ実際に指して見せてから、
+## 盤面を巻き戻して正解の手順でとどめまで指す。3択は `puzzle_choices.gd` が総当たりで選んだもの。
 ##
 ##   python tools/shorts/make_short.py puzzle 3
 
-const TITLE_TEXT := "砂時計アリーナ とどめ問題"
-const PLAYER_NAME := "あなた"
-const FOE_NAME := "相手"
-const THINK_SECONDS := 5
-const ZOOM_PROBLEM := 1.05
-const ZOOM_STEP := 1.5
-const ZOOM_RESULT := 1.6
-## 1手ごとに、寄って札を貼ってから指すまでの間と、指した後に見せる間。
-const STEP_LEAD := 0.35
-const STEP_HOLD := 0.85
-const STEP_STICKER_OFFSET := Vector2(250, -300)
-## 考える時間に字幕の欄へ出す、効果を持つカードの一覧。
-const LEGEND_FONT_SIZE := 38
-const NO_EFFECT_TEXT := "効果なし"
-## 考える時間の数字(映像の右上に大きく出す)。
-const COUNT_CENTER := Vector2(930, 520)
-const COUNT_FONT_SIZE := 200
-const COUNT_OUTLINE := 34
-const COUNT_POP_FROM := 1.6
-const COUNT_POP_DURATION := 0.2
+enum Line { ASK, TRY, MISS, ANSWER, FINISH }
 
-var _solution: Array = []
-var _stage_data: PuzzleStageData
-var _count: Label
+const PuzzleSolver := preload("res://tools/shorts/puzzle_solver.gd")
+const MINE := MatchState.Side.A
+const FOE := MatchState.Side.B
+const LETTERS := "ABC"
+
+## 考える間。日が沈みきるまで、出ているカードの効果を字幕で順に送る。
+const DISC_AT := Vector2(624, 312)
+const SUNSET := 135.0
+const NOTE_SECONDS := 2.2
+const THINK_MIN := 3.4
+const BEFORE_MOVE := 0.35
+const BETWEEN_MOVES := 0.20
+const MISS_HOLD := 0.35
+const REWIND_SECONDS := 0.65
+const FINISH_HOLD := 1.2
+const TITLE_SMALL := 60
+const TITLE_ASK := 84
+const TITLE_CALL := 96
+const TITLE_END := 128
+## 印を置く所。駒は右の脇、札は左上。
+const PIECE_MARK := Vector2(44.0, 76.0)
+const CARD_MARK := Vector2(30.0, -38.0)
+
+var _data: PuzzleStageData
+var _choices: Array = []
+var _used := {}
 
 
-func _run() -> void:
-	var entry: Dictionary = _narration["puzzle"]
-	_stage_data = PuzzleStageData.from_dict(entry["stage"], "forge")
-	for action in entry["solution"]:
-		_solution.append(_whole_numbers(action))
-	_title.text = TITLE_TEXT
-	_start_puzzle()
-	_build_count()
-	match_screen.visible = true
-	await get_tree().process_frame
-	_begin_capture()
-	await _p1_problem()
-	await _p2_think()
-	await _p3_answer()
-	# 問題集の手順が画面の局面で通らなかったら、崩れた動画を書き出さずに失敗で終える。
-	var solved := int(match_screen.state.hp[MatchState.other_side(match_screen.my_side)]) <= 0
-	if not solved:
-		push_error("正解手順で相手のHPが0になりませんでした")
+func _film() -> void:
+	_data = PuzzleStageData.from_dict(script_data["puzzle"]["stage"], "forge")
+	_choices = script_data["choices"]
+	_used = _rehearse()
+	_set_board()
+	_mark_choices()
+	overlay.set_head([[script_data["head"], TITLE_SMALL, false], ["最初の1手は?", TITLE_ASK, true]])
+	overlay.set_caption(script_data["lines"][Line.ASK])
+	await _warm_up()
+	begin_capture()
+	await _ask()
+	await _miss()
+	await _answer()
+
+
+func _ask() -> void:
+	say(Line.ASK)
+	var notes: Array = script_data["notes"]
+	var think := maxf(THINK_MIN, NOTE_SECONDS * notes.size())
+	var seconds := _voice_ends - _clock + think
+	create_tween().tween_method(_sink, 0.0, 1.0, seconds)
+	await said()
+	for note: String in notes:
+		overlay.set_caption(note)
+		await wait(think / notes.size())
+	if notes.is_empty():
+		await wait(think)
+
+
+func _sink(k: float) -> void:
+	var down := SUNSET * smoothstep(0.2, 1.0, k)
+	match_screen._stage.scene.move_disc(DISC_AT + Vector2(0.0, down), 0.0)
+
+
+func _miss() -> void:
+	var shown: int = script_data["shown"]
+	overlay.picked = shown
+	var call := ["%sだと…" % LETTERS[shown], TITLE_CALL, false]
+	overlay.set_head([call])
+	say(Line.TRY)
+	await wait(BEFORE_MOVE)
+	perform(_choices[shown]["action"])
+	await settle()
+	await said()
+	say(Line.MISS)
+	overlay.set_head([call, ["あと%d、残る" % _choices[shown]["left"], TITLE_ASK, true]])
+	overlay.mark_wrong()
+	SoundBank.play(SoundBank.Sfx.DAMAGE_HEAVY)
+	await said(MISS_HOLD)
+
+
+func _answer() -> void:
+	var before := standing()
+	_set_board()
+	rise_changed(before)
+	_sink(0.0)
+	overlay.cross = 0.0
+	overlay.picked = script_data["answer"]
+	overlay.set_head([["正解は%s" % LETTERS[overlay.picked], TITLE_CALL, true]])
+	await wait(REWIND_SECONDS)
+	say(Line.ANSWER)
+	await wait(BEFORE_MOVE)
+	var moves: Array = script_data["puzzle"]["solution"]
+	for i in moves.size():
+		if i == 1:
+			await said()
+			overlay.picks = []
+			overlay.stock = []
+		if i == moves.size() - 1:
+			say(Line.FINISH)
+		elif i > 0:
+			overlay.set_caption(script_data["steps"][i])
+		perform(moves[i])
+		await settle()
+		await wait(BETWEEN_MOVES)
+	# 手順が画面の局面で通らなかったら、崩れた動画を残さずに失敗で終える。
+	if int(match_screen.state.hp[FOE]) > 0:
+		push_error("正解手順で相手の体力が0になりませんでした")
+		_capturing = false
 		get_tree().quit(1)
 		return
-	await _p4_result()
-	await _v9_outro()
-	_capturing = false
-	get_tree().quit()
+	overlay.set_head([["決着", TITLE_END, true]])
+	await said()
+	await wait(FINISH_HOLD)
 
 
-## エンドレスと同じ入口で局面を作る。エンドレスは進捗も砂金も書かない(Architecture.md 10.12.1節)。
-func _start_puzzle() -> void:
-	match_screen.puzzle.start(_stage_data, true)
-	match_screen.bar_for(match_screen.my_side).display_name = PLAYER_NAME
-	match_screen.foe_bar.display_name = FOE_NAME
-	match_screen.refresh()
+# --- 局面 -------------------------------------------------------------------
 
 
-func _build_count() -> void:
-	_count = _make_label(Rect2(), COUNT_FONT_SIZE, COUNT_OUTLINE, COLOR_GOLD)
-	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_count.visible = false
-	_frame.get_child(0).add_child(_count)
-	_count.get_parent().move_child(_count, _flash.get_index())
+func _set_board() -> void:
+	new_state()
+	_fill(match_screen.state)
+	arrange(_used["foe"], _used["own"], _data.hand_ids.size())
+	show_state()
 
 
-## JSONを通ると整数が小数になるため、手の番号を整数へ戻す。
-func _whole_numbers(value: Variant) -> Variant:
-	if value is float:
-		return int(value)
-	if value is Dictionary:
-		var copy := {}
-		for key in value:
-			copy[key] = _whole_numbers(value[key])
-		return copy
-	return value
+## 問題の局面(`PuzzleSolver.build()`・`CardMatchPuzzle` と同じ形)。
+func _fill(state: MatchState) -> void:
+	state.hp[MINE] = _data.own_hp
+	state.hp[FOE] = _data.foe_hp
+	state.max_mana[MINE] = _data.mana
+	state.mana[MINE] = _data.mana
+	state.coin_available[MINE] = false
+	state.hand[MINE] = Array(_data.hand_ids).map(CardLibrary.find_by_id)
+	state.hand[FOE] = []
+	PuzzleSolver._place(state, MINE, _data.own_units)
+	PuzzleSolver._place(state, FOE, _data.foe_units)
 
 
-## 盤面と手札のうち効果を持つカードを「名前:効果」の行にする(盤面を見ただけでは効果が分からないため)。
-func _legend() -> String:
-	var cards := {}
-	for row in _stage_data.own_units + _stage_data.foe_units:
-		var parsed := PuzzleStageData.parse_unit(row)
-		if not parsed.is_empty():
-			cards[(parsed["card"] as CardData).id] = parsed["card"]
-	for id in _stage_data.hand_ids:
-		cards[id] = _card(id)
-	var lines: PackedStringArray = []
-	for card in cards.values():
-		var text := (card as CardData).describe()
-		if text != NO_EFFECT_TEXT:
-			lines.append("[color=#ffcf4a]%s[/color] %s" % [card.display_name, text])
-	return "\n".join(lines)
+## 正解と外れを裏で指し、駒が立つ枠を調べる。
+func _rehearse() -> Dictionary:
+	var used := {"own": {}, "foe": {}}
+	var lines: Array = [script_data["puzzle"]["solution"]]
+	lines.append([_choices[script_data["shown"]]["action"]])
+	for line: Array in lines:
+		var state := PuzzleSolver.build(_data)
+		_note(state, used)
+		for action: Dictionary in line:
+			MatchAction.apply(state, action)
+			_note(state, used)
+		state.free()
+	return {"own": used["own"].keys(), "foe": used["foe"].keys()}
 
 
-func _heads() -> Array:
-	return _narration["heads"]
+static func _note(state: MatchState, used: Dictionary) -> void:
+	for slot in MatchState.BOARD_SIZE:
+		if state.board[MINE][slot] != null:
+			used["own"][slot] = true
+		if state.board[FOE][slot] != null:
+			used["foe"][slot] = true
 
 
-func _problem_center() -> Vector2:
-	return Vector2(STAGE_SIZE) * 0.5
+# --- 3択の印 ----------------------------------------------------------------
 
 
-## 1. 問題の盤面を見せる。
-func _p1_problem() -> void:
-	var length := _say(0)
-	_headline(_heads()[0])
-	_flash_now()
-	_cam_cut(_problem_center(), ZOOM_PROBLEM * 1.3)
-	_cam_to(_problem_center(), ZOOM_PROBLEM, length)
-	await _until(length, 0.0)
+func _mark_choices() -> void:
+	var picks := []
+	for choice: Dictionary in _choices:
+		picks.append({"at": _mark_at(choice["action"]), "label": choice["label"]})
+	overlay.picks = picks
+	var state := match_screen.state
+	var flips := int(state.flip_right_remaining[MINE])
+	overlay.stock = ["マナ%d" % int(state.mana[MINE]), "反転権%d" % flips]
 
 
-## 2. 残りの体力を見出しに出し、考える時間を数える。字幕はカードの効果の一覧に替える。
-func _p2_think() -> void:
-	var length := _say(1)
-	_headline(String(_heads()[1]).replace("{hp}", str(_stage_data.foe_hp)))
-	_punch()
-	await _until(length, 0.0)
-	_sub.text = "[center][font_size=%d]%s[/font_size][/center]" % [LEGEND_FONT_SIZE, _legend()]
-	_count.visible = true
-	for remaining in range(THINK_SECONDS, 0, -1):
-		_count.text = str(remaining)
-		_count.size = _count.get_minimum_size()
-		_count.position = COUNT_CENTER - _count.size * 0.5
-		_count.pivot_offset = _count.size * 0.5
-		_count.scale = Vector2.ONE * COUNT_POP_FROM
-		var tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tween.tween_property(_count, "scale", Vector2.ONE, COUNT_POP_DURATION)
-		await _wait(1.0)
-	_count.visible = false
-
-
-## 3. 解答手順を1手ずつ再生する。
-func _p3_answer() -> void:
-	var length := _say(2)
-	_headline(_heads()[2])
-	_flash_now()
-	await _until(length, 0.0)
-	for step in _solution:
-		await _play_step(step)
-
-
-func _play_step(action: Dictionary) -> void:
-	var from: Control = match_screen.foe_bar
-	var to: Control
-	var label: String
-	match String(action["type"]):
-		"flip":
-			from = match_screen.own_slot_view(action["slot"])
-			to = from
-			label = "反転!"
-		"flip_right":
-			from = _slot_view(action["target_side"], action["slot"])
-			to = from
-			label = "反転権!"
-		"attack":
-			from = match_screen.own_slot_view(action["slot"])
-			if int(action["target_slot"]) < 0:
-				to = match_screen.foe_bar
-				label = "本体を攻撃!"
-			else:
-				to = match_screen.foe_slot_view(action["target_slot"])
-				label = "駒を攻撃!"
-		"play", "cast":
-			to = _target_view(action.get("target", {}))
-			label = "出す!" if action["type"] == "play" else "砂術!"
-	var start := _center_of(from)
-	if action.has("hand_index"):
-		start = match_screen.hand_card_center(action["hand_index"])
-	_cam_to(start.lerp(_center_of(to), 0.5), ZOOM_STEP)
-	_sticker(label, VIEW_RECT.get_center() + STEP_STICKER_OFFSET, STEP_LEAD + STEP_HOLD * 0.6)
-	await _wait(STEP_LEAD)
-	match_screen._perform(action)
-	_punch()
-	if action["type"] == "attack":
-		_shake()
-	await _wait(STEP_HOLD)
-
-
-func _slot_view(side: int, slot: int) -> Control:
-	if side == match_screen.my_side:
-		return match_screen.own_slot_view(slot)
-	return match_screen.foe_slot_view(slot)
-
-
-## 対象を取る手はその駒へ、取らない手は相手の情報帯へ寄る。
-func _target_view(target: Dictionary) -> Control:
-	if target.has("side"):
-		return _slot_view(target["side"], target["slot"])
-	return match_screen.foe_bar
-
-
-## 4. 実際のエンドレスの結果パネル(「正解!」)へ寄る。
-func _p4_result() -> void:
-	var length := _say(3)
-	_headline(_heads()[3])
-	_flash_now()
-	_cam_to(_problem_center(), ZOOM_RESULT, CAM_SNAP)
-	await _until(length, 0.0)
+func _mark_at(action: Dictionary) -> Vector2:
+	if action["type"] in ["play", "cast"]:
+		var card: HandCard = match_screen._hand.cards[action["hand_index"]]
+		return card.rect().position + CARD_MARK
+	var side: int = action.get("target_side", MINE)
+	var view := view_at(side, action["slot"])
+	var middle := Vector2(CardView.BOARD_SIZE_PX.x * 0.5, 0.0)
+	return view.get_transform() * (middle + PIECE_MARK)

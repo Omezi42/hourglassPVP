@@ -21,8 +21,6 @@ var _t := 0.0
 var _reached: Array[bool] = []
 var _impacted := false
 var _tween: Tween
-## 短縮版で着弾の瞬間に鳴らす音。-1 なら鳴らさない。
-var _impact_sfx := -1
 
 
 func _ready() -> void:
@@ -41,9 +39,13 @@ func is_playing() -> bool:
 	return _move != null
 
 
-## 短縮版は専用の音を鳴らさず、着弾の瞬間に `short_sfx`(登場なら置く音)だけを鳴らす
+## 専用の音を鳴らす演出か。短縮版と「演出を短く」では鳴らさない
 ## (GameDesign.md 9章。専用の音は通常の尺の打点で作られていて、速めた絵とずれるため)。
-func play(move: SignatureMove, short := false, short_sfx := -1) -> void:
+static func voices(move: SignatureMove, short: bool) -> bool:
+	return move.sound() >= 0 and not short and not ShortFx.is_on()
+
+
+func play(move: SignatureMove, short := false) -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_drop_sand()
@@ -54,10 +56,7 @@ func play(move: SignatureMove, short := false, short_sfx := -1) -> void:
 	_reached.resize(move.targets.size())
 	_reached.fill(false)
 	# 対局画面の `silent`(能力の実演)。型は書かない(対局画面の輪を作らないため。Architecture.md 4.0.6節)。
-	var audible := not bool(get_parent().get("silent"))
-	var sped_up := short or ShortFx.is_on()
-	_impact_sfx = short_sfx if sped_up and audible else -1
-	if not sped_up and move.sound() >= 0 and audible:
+	if voices(move, short) and not bool(get_parent().get("silent")):
 		SoundBank.play(move.sound())
 	var sand := move as SandMove
 	if sand != null:
@@ -90,8 +89,6 @@ func _on_impact() -> void:
 		if not _reached[i]:
 			_reached[i] = true
 			hit.emit(i)
-	if _impact_sfx >= 0:
-		SoundBank.play(_impact_sfx)
 	impact.emit()
 
 

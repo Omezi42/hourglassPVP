@@ -5,6 +5,11 @@ extends RefCounted
 ## 描くのは器(`CardArtLayer`)と、砂粒・砂に残る跡(`SandStage`)だけ。体力などの値は `CardView` が持ち、
 ## ここは段取りと「いま見せている砂の量」だけを持つ。`stage` の無い置き場所(教材の盤面)では器だけが動く。
 
+## 動きの節目。音(`CardMatchSound`)が、見えている動きに合わせて鳴らすために受ける。
+## `amount` は、立つ・据わるなら重さの段、滑るなら詰めた尺か、被ダメージならその量。
+signal beat(kind: Beat, amount: int)
+
+enum Beat { RISE, LAND, RUN, SETTLE, HURT, CRUMBLE, MELT, FILM, RECALL, FLIP, FLIPPED }
 ## 着地の重さ(GameDesign.md 9章「着地の重さはコストで3段」)。
 enum Weight { LIGHT, MID, HEAVY }
 
@@ -201,6 +206,7 @@ func play_land(weight: int, time_rate := 1.0, wait := 0.0) -> void:
 
 
 func _stand(weight: int, seconds: float) -> void:
+	beat.emit(Beat.RISE, weight)
 	ripple(RISE_RIPPLE, 0.45)
 	var how := dust(RISE_GRAINS, Vector2(_tall() * HALF_BODY, 4.0), Vector2(0.0, 30.0))
 	if how != null:
@@ -263,6 +269,7 @@ func _squash(k: float, depth: float) -> void:
 
 
 func _splash(weight: int) -> void:
+	beat.emit(Beat.LAND, weight)
 	ripple(LAND_RIPPLES[weight], 0.5)
 	var how := dust(LAND_GRAINS[weight], Vector2(50.0, 4.0), Vector2(0.0, -60.0))
 	if how != null:
@@ -278,6 +285,7 @@ func _splash(weight: int) -> void:
 
 ## ダメージ: 上の砂が、当たった向きへガラスの外に噴き出して消える。`dir` は力の向き。
 func play_shatter(amount: int, dir := Vector2.UP) -> void:
+	beat.emit(Beat.HURT, amount)
 	var push := dir.normalized() if dir != Vector2.ZERO else Vector2.UP
 	var count := mini(HURT_GRAINS + HURT_GRAINS_PER_POINT * amount, HURT_GRAINS_MAX)
 	var how := sand(count, Vector2(16.0, 14.0), push * HURT_THROW + Vector2(0.0, HURT_LIFT))
@@ -356,6 +364,7 @@ func _set_levels(value: Vector2) -> void:
 
 ## 破壊: 器が上から砂に崩れ、その場に小山を作ってから、墓地の字へ流れていく。
 func play_break(card: CardData) -> void:
+	beat.emit(Beat.CRUMBLE, 0)
 	var ghost := _take()
 	var stage := _view.stage
 	if stage != null:
@@ -437,6 +446,7 @@ func _heap_up(card: CardData) -> void:
 
 ## 毒砂で倒れた: 崩れずに上から紫に染まり、そのまま砂の中へ沈む。染みがしばらく残る。
 func play_melt(_card: CardData) -> void:
+	beat.emit(Beat.MELT, 0)
 	_stain()
 	var ghost := _take()
 	if ghost == null:
@@ -504,6 +514,7 @@ func _stain() -> void:
 
 ## 硝子が最初のダメージを吸った: 膜だけが割れて散る。
 func play_glass_break() -> void:
+	beat.emit(Beat.FILM, 0)
 	flash()
 	if _view.stage == null:
 		return
@@ -523,6 +534,7 @@ func play_glass_break() -> void:
 
 ## 砂へ還す: 器が縮みながら浮き、砂の筋になって手札へ戻る。`toward` は画面の上の位置。
 func play_recall(card: CardData, toward: Vector2) -> void:
+	beat.emit(Beat.RECALL, 0)
 	var ghost := _take()
 	if _view.stage != null:
 		var how := SandGrains.spray(
@@ -575,6 +587,7 @@ func _empty_feet(left: float) -> void:
 ## 反転: 器は立ったまま、ガラスだけが半回転する。2つの数字は足元で入れ替わる。
 func play_flip() -> void:
 	_kill(_flip)
+	beat.emit(Beat.FLIP, 0)
 	ripple(FLIP_RIPPLES.x, 0.7)
 	_flip = _view.create_tween()
 	_flip.tween_method(_set_turn, 0.0, 1.0, FLIP_SECONDS)
@@ -595,6 +608,7 @@ func finish_flip() -> void:
 	_view.art_layer.lift = 0.0
 	_view.stats.carry(0.0, FLIP_ARCS)
 	_view.stats.release()
+	beat.emit(Beat.FLIPPED, 0)
 	ripple(FLIP_RIPPLES.y, 0.35)
 	var how := dust(FLIP_GRAINS, Vector2(40.0, 3.0), Vector2(0.0, -30.0))
 	if how == null:

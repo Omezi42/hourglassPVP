@@ -16,6 +16,9 @@ extends RefCounted
 ##
 ## `card_match_screen.gd` が1000行の上限に近いため、ここへ切り出している。
 
+## `card` の効果の砂が動き出した。`quick` は、尺を詰めた2回目以降の演出。
+signal launched(card: CardData, quick: bool)
+
 var _screen: Control
 var _fx: EmblemStrikeFx
 ## カードの演出(GameDesign.md 9章)。紋章の代わりに再生する。
@@ -118,6 +121,11 @@ func note_spell_origin(side: int, at: Vector2) -> void:
 	_noted_origin[side] = at
 
 
+## 相手の砂術を開いて見せる演出(音が節目を受ける)。
+func reveal_fx() -> CardSpellReveal:
+	return _reveal
+
+
 ## 砂粒と跡の道具を受け取る(`CardMatchArrange`)。
 func use_stage(stage: SandStage) -> void:
 	_fx.stage = stage
@@ -194,6 +202,7 @@ func on_effect_struck_many(
 
 ## 影を対象の数だけ送り出す。駒から出る影は、溜めで起き上がった高さから飛び始める。
 func _send_shadows(card: CardData, from: Vector2, targets: Array, style: int, origin: int) -> void:
+	launched.emit(card, false)
 	var start := from
 	if origin == CardEnums.EffectOrigin.UNIT and _origin_slot >= 0:
 		start = UnitWindupFx.top_of(_screen.view_at(_origin_side, _origin_slot), from)
@@ -257,6 +266,7 @@ func _play_signature(card: CardData, from: Vector2, targets: Array) -> bool:
 		"style": _style,
 		"gen": _issued,
 		"card": card.id,
+		"data": card,
 		"frame": Engine.get_process_frames(),
 		"source": _origin_view(),
 	}
@@ -317,6 +327,8 @@ func _start_signature(job: Dictionary) -> void:
 			return
 	_signature_job = job
 	_signature_targets = job["entries"]
+	if not SignatureFxPlayer.voices(job["move"], job["short"]):
+		launched.emit(job["data"], job["short"])
 	_signature.play(job["move"], job["short"])
 
 

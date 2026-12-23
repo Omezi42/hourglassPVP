@@ -5,14 +5,36 @@ X・YouTube Shorts へ毎日1本出す縦長の動画を、ゲームの実物の
 
 | ファイル | 責務 |
 |---|---|
-| `tools/record_pv.gd` / `record_pv_vertical.gd` | 紹介PV。縦長版は横長の画面を SubViewport の中で動かし、縦の枠の中でカメラのように寄せる。ショートはすべてこれを継いで台本だけを差し替える |
+| `tools/record_pv.gd` / `record_pv_vertical.gd` | 紹介PV。縦長版は横長の画面を SubViewport の中で動かし、縦の枠の中でカメラのように寄せる |
 | `tools/pv_voice.py` | 台本の各行をVOICEVOXエンジンで読み上げてWAVにする。エンジンは `Documents/voicevox-engine/run.exe`(リポジトリの外)に置き、`make_short.py` が応答しなければ起動する |
 | `tools/shorts/make_short.py` | ショート1本を「台本 → 読み上げ → 撮影 → ffmpegで結合」まで通しで作る入口。とどめ問題の問題探し(`forge`)の並列実行も持つ。撮影前に `check.sh` と同じ判定で class_name の登録が古ければ `--import` し、撮影のログに `SCRIPT ERROR` があれば結合せずに止まる(Godotはエラーでも終了コード0で終わり、演出の抜けた動画が書き出されるため) |
+| `tools/shorts/short_film.gd` | ショート2種の土台。対局画面(`CardMatchScreen`)を縦長の SubViewport の中で動かし、画像を書き出す。下記「ショートの画面」 |
+| `tools/shorts/short_overlay.gd` / `short_pose.tres` / `fonts/` | 対局画面の上へ重ねる字(見出し・字幕の板・題字・3択の印)、ショート用の砂丘の形、見出しの明朝(字を削っていない元の書体。`.gdignore` でゲームには入らない) |
 | `tools/shorts/record_card_short.gd` | カード紹介ショート。台本は `card_lines.json` |
-| `tools/shorts/record_puzzle_short.gd` | とどめ問題ショート。問題集 `puzzles.json` の1問をエンドレスと同じ入口(`CardMatchPuzzle.start()`)で盤面へ出し、正解手順を `_perform()` で指す |
+| `tools/shorts/record_puzzle_short.gd` | とどめ問題ショート。問題集 `puzzles.json` の1問を盤面へ出し、外れの1手と正解手順を `_perform()` で指す。言い回しは `puzzle_lines.json` |
+| `tools/shorts/puzzle_choices.gd` | とどめ問題の3択を総当たりで作る(ヘッドレス)。下記 |
 | `tools/shorts/puzzle_forge.gd` / `puzzle_solver.gd` | とどめ問題の問題集を作る。下記 |
 | `tools/shorts/schedule.py` | 書き出した動画を投稿日へ割り振り、投稿文を添えて日付つきのフォルダへ並べる。下記 |
 | `tools/shorts/reserve.py` | 予約投稿へまだ入れていないものの一覧と、入れた印(`schedule.json` の `reserved`)。下記 |
+
+## ショートの画面
+
+本物の対局画面を、**配置だけ `ShortLayout`(`CardMatchLayout` を継ぐ)に替えて**動かす。駒の動き・カード固有の演出・音・ルールはゲームのものがそのまま出る。
+
+- 使う枠だけを間を空けずに並べ、駒が収まる限り大きくする(枠の番号は変えないため、ルールには影響しない)。使う枠は同じ手順を裏で先に指して調べる
+- 空に見出し、奥と手前の砂丘に駒、その下の板に字幕。**画面の下の2割には何も読ませない**(YouTubeとXの部品に隠れるため)
+- 相手の帯は体力だけを残し、手番の板・自分の帯・履歴・ボタンは画面の外へ置くか消す
+- 戦績・砂金・リプレイは書かない(`QuietOutcome`)。保存先(`user://`)も `tools/shorts/out/user/` へ分け、遊んでいる人のデータに触れない
+
+**カード紹介は、見せ場の途中から始めて最後のコマを最初の盤面へ戻す**(繰り返し再生でつながり、冒頭で離脱されにくい)。
+台本は「効果 → 名前 → 一言」の順に読み、見せ場は `CardEffectPlan`(カード詳細の実演)の局面と手を使う。
+専用の局面を使うカードは `card_lines.json` の項目に `scene`(局面と手)と `beats`(1行ごとの見せ方)を書く。
+台本のコストと総量は `{cost}` / `{total}` と書き、`make_short.py` がカードのデータから入れる(数値調整で台本が古くならないように)。
+
+**とどめ問題は最初の1手の3択で問い、外れを1つ指して見せてから、巻き戻して正解を最後まで指す。**
+3択は `puzzle_choices.gd` が作る。外れは「そのあとをどう続けても相手の体力が残る」と総当たりで確かめた手だけを使い、
+残りが小さい(惜しい)ものから2つ選ぶ。印を置く場所(駒・札)が重なる手と、勝てる手が1つでもある場所は外す。
+外れが1つしか無い問題は2択になる。外れの理由を専用の言葉で言いたい問題は、`puzzle_lines.json` の `special` に番号ごとの行を書く。
 
 ## とどめ問題の問題集(総当たりで選ぶ)
 

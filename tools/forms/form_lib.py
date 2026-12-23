@@ -25,6 +25,7 @@ WIDTH_STEPS = 48
 CIRCLE = 0.5523
 SEGMENT = re.compile(r"([MLCQZ])([^MLCQZ]*)")
 NUMBER = re.compile(r"-?\d*\.?\d+")
+EXPONENT = re.compile(r"-?\d+(?:\.\d+)?e-\d+")
 PAIR = re.compile(r"(-?\d*\.?\d+)[ ,]+(-?\d*\.?\d+)")
 
 # --- 色 -------------------------------------------------------------------
@@ -96,6 +97,27 @@ MATERIALS = dict(
     soot=(0.29, 0.02, 290),
 )
 
+## 器が鳴る素材。ここに無い材質(布・羽・塗りの色)は硬い音を持たない。
+RINGS_AS = dict(
+    wood="wood",
+    oak="wood",
+    dark="wood",
+    stone="stone",
+    slate="stone",
+    clay="stone",
+    bone="stone",
+    iron="iron",
+    steel="iron",
+    soot="iron",
+    brass="brass",
+    gold="brass",
+    copper="brass",
+    ice="glass",
+)
+SOFT = "cloth"
+## 硬い材質が、部品の面積のこの割合を占めれば鳴る(布を着た鉄も、当たれば鉄の音がするため)。
+RING_SHARE = 0.20
+
 # --- 形 -------------------------------------------------------------------
 
 
@@ -116,6 +138,27 @@ def _segments(d):
                 out.append((kind, [current] + points[i : i + step]))
                 current = points[i + step - 1]
     return out
+
+
+def path_area(d):
+    """面の広さ。曲線は折れ線で近似する。"""
+    total = 0.0
+    loop = []
+    for kind, points in _segments(EXPONENT.sub("0", d)) + [("M", [(0, 0)])]:
+        if kind == "M":
+            total += sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(loop, loop[1:] + loop[:1])) / 2
+            loop = [points[0]]
+            continue
+        steps = 1 if kind == "L" else 8
+        for i in range(1, steps + 1):
+            row = points
+            while len(row) > 1:
+                row = [
+                    (a[0] + (b[0] - a[0]) * i / steps, a[1] + (b[1] - a[1]) * i / steps)
+                    for a, b in zip(row, row[1:])
+                ]
+            loop.append(row[0])
+    return abs(total)
 
 
 def S(d, cx=0):
@@ -280,7 +323,7 @@ class Form:
     どれも自分を返すので、つないで書ける。`two('p', ...)` は左右に1つずつ置く。
     """
 
-    def __init__(self, sand, bulb="round", gy=CENTER_Y, H=150, gx=0):
+    def __init__(self, sand, bulb="round", gy=CENTER_Y, H=150, gx=0, rings=None):
         self.sand = sand
         self.bulb = bulb
         self.gx = gx
@@ -291,6 +334,9 @@ class Form:
         self._mark = []
         self._layer = self._back
         self._count = 0
+        ## 当たったときに鳴る素材。塗りの色だけで描いた石像のように、材質から決まらない器だけが渡す。
+        self._rings = rings
+        self._areas = {}
 
     def front(self):
         self._layer = self._front
@@ -320,6 +366,7 @@ class Form:
         """面。k = 明の面のずれ(残りが陰になる)、rim = 縁の光の太さ、mark = 紋章の影に入れるか。"""
         hi, lit, shade = self.tone(m, dl)
         self._count += 1
+        self._areas[m] = self._areas.get(m, 0.0) + path_area(d)
         clip = "c%d" % self._count
         opacity = f' opacity="{a}"' if a < 1 else ""
         inner = rim if rim else 0
@@ -382,6 +429,20 @@ class Form:
         self.front()
         self.p(R(-w, t - h * 0.7, 2 * w, h, h / 2), m, k=(-6, -4))
         return self.p(R(-w * 1.05, b - h * 0.3, 2.1 * w, h, h / 2), m, k=(-6, -4))
+
+    def rings_as(self):
+        """この器が当たったときに鳴る素材。"""
+        if self._rings:
+            return self._rings
+        shares = {}
+        for material, area in self._areas.items():
+            sound = RINGS_AS.get(material, SOFT)
+            shares[sound] = shares.get(sound, 0.0) + area
+        total = sum(shares.values())
+        hard = [(area, sound) for sound, area in shares.items() if sound != SOFT]
+        if not hard or max(hard)[0] < total * RING_SHARE:
+            return SOFT
+        return max(hard)[1]
 
     @staticmethod
     def _svg(shapes, width=WIDTH):

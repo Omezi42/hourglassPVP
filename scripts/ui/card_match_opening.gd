@@ -332,6 +332,7 @@ func _run() -> void:
 		. set_trans(Tween.TRANS_SINE)
 	)
 	_tween.tween_callback(_puff.bind(size.x * 0.5, size.x * 0.5, RISE_GRAINS)).set_delay(rise_at)
+	_tween.tween_callback(SoundBank.play.bind(SoundBank.Sfx.BOARD_OPEN)).set_delay(rise_at)
 	var done := rise_at + RISE_SECONDS
 	_tween.tween_callback(_hand_over).set_delay(done)
 	_tween.tween_property(self, "modulate:a", 0.0, LEAVE_SECONDS).set_delay(done)

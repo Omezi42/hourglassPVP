@@ -4,6 +4,9 @@ extends Control
 ##
 ## 粒は左から満ち、払ったぶんは出した札のほうへ砂になって流れる。
 
+## 粒が1つ満ちた(`value` 粒目)。
+signal pip_lit(value: int)
+
 ## 粒の大きさ(数字の大きさに対する比)と間隔。
 const PIP := 0.26
 const PIP_STEP := 2.5
@@ -159,6 +162,7 @@ func _set_mana(value: int) -> void:
 
 func _light_pip(value: int) -> void:
 	_set_mana(value)
+	pip_lit.emit(value)
 	if grains == null or not is_visible_in_tree():
 		return
 	var spray := SandGrains.spray(FILL_GRAINS, _colors(), Vector2(3.0, 3.0), Vector2(0.0, -80.0))

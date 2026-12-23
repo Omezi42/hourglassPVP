@@ -768,12 +768,16 @@ func _on_turn_started(side: int) -> void:
 	_put_all_down()
 	refresh()
 	_match_start_pending = false
-	# 自分の番が回ってきたことを2音の鐘で知らせる。**誘導対局では鳴らさない**(GameDesign.md 9章)。
-	# 手番の流れはすなえるの帯が案内するため。
-	var is_tutorial := _tutorial != null and _tutorial.visible
-	if side == my_side and _interactive and not state.is_match_over() and not is_tutorial:
+	if hears_own_turn(side):
 		SoundBank.play(SoundBank.Sfx.TURN_START)
 	_cpu_ctl.on_turn_started(side)
+
+
+## 自分の番が回ってきたことを、2音の鉢で知らせる手番か。**誘導対局では鳴らさない**(GameDesign.md 9章)。
+## 手番の流れはすなえるの帯が案内するため。
+func hears_own_turn(side: int) -> bool:
+	var is_tutorial := _tutorial != null and _tutorial.visible
+	return side == my_side and _interactive and not state.is_match_over() and not is_tutorial
 
 
 ## 対局を始めてからの秒数(マリガンを含む)。

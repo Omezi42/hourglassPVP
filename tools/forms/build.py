@@ -171,6 +171,7 @@ def write_form(card_id, form, is_vessel):
         fields["glass_widths"] = "PackedFloat32Array(%s)" % widths
         fields["neck"] = "Vector2(%s, %s)" % (form.gx, form.gy)
         fields["room_height"] = str(float(form.H))
+        fields["rings_as"] = '"%s"' % form.rings_as()
         fields["levels"] = _bytes(level_table(form, liquid))
     fields["source_hash"] = '"%s"' % source_hash(card_id)
     lines = [

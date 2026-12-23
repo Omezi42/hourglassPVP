@@ -1,24 +1,51 @@
 class_name CardMatchSound
 extends RefCounted
-## 対局中の効果音(GameDesign.md 9章)。出す・反転・相打ち・被弾・破壊・膜割れ・
-## ターン終了・決着を、`MatchState` のシグナルだけを見て鳴らす。
+## 対局中の効果音(GameDesign.md 9章)。鳴らすきっかけは2つ。
 ##
-## **画面側の操作ではなく盤面の変化を起点にする。**自分の操作・CPUの手・オンラインで
-## 届いた手・リプレイの再生はいずれも `MatchAction.apply()` を通って同じシグナルを出すため、
+## - 駒の動きの節目(`CardUnitFx.beat`)。立つ・据わる・返る・崩れるなど、見えている動きに合わせる音。
+## - 盤面の値(`MatchState` のシグナル)。体力の減りと手番の移り変わり。
+##
+## どちらも自分の操作・CPUの手・オンラインで届いた手・リプレイの再生が同じ所を通るため、
 ## ここ1箇所に置けば経路ごとに鳴らし忘れる余地が消える。
 ##
-## **攻撃の演出中は、当たる瞬間まで音を持ち越す**(`CardMatchStrike` が砂の飛散を
-## 持ち越すのと同じ理由)。解決と同時に鳴らすと、駒がまだ渡っている最中に
-## 衝突音だけが先に鳴り、因果が逆に聞こえる。
+## **攻撃と効果の演出中は、体力の減る音を当たる瞬間まで預かる**(`CardMatchStrike` が砂の飛散を
+## 持ち越すのと同じ理由)。解決と同時に鳴らすと、因果が逆に聞こえる。
+
+const RISES: Array[SoundBank.Sfx] = [
+	SoundBank.Sfx.RISE_LIGHT, SoundBank.Sfx.RISE_MID, SoundBank.Sfx.RISE_HEAVY
+]
+const LANDS: Array[SoundBank.Sfx] = [
+	SoundBank.Sfx.PLACE_LIGHT, SoundBank.Sfx.PLACE, SoundBank.Sfx.PLACE_HEAVY
+]
+const MANAS: Array[SoundBank.Sfx] = [
+	SoundBank.Sfx.MANA_1,
+	SoundBank.Sfx.MANA_2,
+	SoundBank.Sfx.MANA_3,
+	SoundBank.Sfx.MANA_4,
+	SoundBank.Sfx.MANA_5,
+	SoundBank.Sfx.MANA_6,
+	SoundBank.Sfx.MANA_7,
+]
+## 本体への一撃を大きい音にする量と、駒への効果のダメージの段の境目(中・大)。
+const HEAVY_BLOW := 5
+const MID_HURT := 3
+const LARGE_HURT := 5
+## 嵐の音を大きくする砂術のコスト。
+const GRAND_SPELL_COST := 3
+## 器の形を持たないカードの素材。
+const PLAIN_VESSEL := "glass"
 
 var _screen: Control
-## 攻撃の演出中に預かった音。当たった瞬間にまとめて鳴らす。
+## 演出中に預かった音。当たった瞬間にまとめて鳴らす。
 var _held: Array[SoundBank.Sfx] = []
 ## 直前のHP。`hp_changed` は新しい値しか渡さないため、減ったかどうかをここで見る。
 var _hp: Dictionary = {}
 var _state: MatchState
-## 毒砂で体力が0になった枠(`"側:枠"`)。続く破壊を溶ける音で鳴らす(GameDesign.md 9章)。
-var _poisoned: Dictionary = {}
+var _listening := false
+## 専用の音が着地まで鳴らすため、次の立ち上がりと着地を黙らせる駒。
+var _voiced: Dictionary = {}
+## 攻撃が当たったフレーム。直後に来る被ダメージは、当たった音と同じ出来事なので鳴らさない。
+var _strike_frame := -1
 
 
 func _init(screen: Control) -> void:
@@ -28,104 +55,152 @@ func _init(screen: Control) -> void:
 ## `start_match()` の**後**に張る。配り始めの初期化までは鳴らさない。
 func watch(state: MatchState) -> void:
 	_state = state
+	_held.clear()
+	_voiced.clear()
 	_hp = {
 		MatchState.Side.A: int(state.hp[MatchState.Side.A]),
 		MatchState.Side.B: int(state.hp[MatchState.Side.B]),
 	}
-	state.unit_played.connect(_on_unit_played)
 	state.spell_cast.connect(_on_spell_cast)
-	state.unit_flipped.connect(_on_unit_flipped)
-	state.flip_right_used.connect(_on_flip_right_used)
-	state.attack_performed.connect(_on_attack_performed)
 	state.hp_changed.connect(_on_hp_changed)
-	state.unit_destroyed.connect(_on_unit_destroyed)
-	state.unit_poisoned.connect(_on_unit_poisoned)
-	state.unit_shielded.connect(_on_unit_shielded)
 	state.turn_started.connect(_on_turn_started)
+	_listen()
 
 
-## 攻撃が当たった瞬間。`CardMatchStrike` から呼ぶ。
+## 駒と札の動きは対局をまたいで同じ部品が受け持つため、1度だけ張る。
+func _listen() -> void:
+	if _listening:
+		return
+	_listening = true
+	for view: CardView in _screen._own_slots + _screen._foe_slots:
+		view.motion.beat.connect(_on_beat.bind(view))
+	var strike: CardMatchEffectStrike = _screen.effect_strike
+	strike.launched.connect(_on_effect_launched)
+	for paper: Control in [_screen.effects.place_fx(), strike.reveal_fx()]:
+		paper.connect("opened", SoundBank.play.bind(SoundBank.Sfx.CARD_REVEAL))
+		paper.connect("unraveled", SoundBank.play.bind(SoundBank.Sfx.CARD_MELT))
+	var own_bar: MatchInfoBand = _screen.bar_for(_screen.my_side)
+	own_bar.pip_lit.connect(_on_pip_lit)
+
+
+## 攻撃が当たった瞬間。`target` は狙った駒で、相手プレイヤーなら null。
+func strike_hit(attacker: CardView, target: CardView) -> void:
+	_strike_frame = Engine.get_process_frames()
+	if _listening:
+		if target != null:
+			SoundBank.play(SoundBank.Sfx.CLASH)
+			_ring(target)
+		_ring(attacker)
+	flush()
+
+
+## 預かっていた音を鳴らす。効果の演出が当たった瞬間に `CardMatchEffectStrike` からも呼ぶ。
 func flush() -> void:
 	for sfx in _held:
 		SoundBank.play(sfx)
 	_held.clear()
 
 
-func _play(sfx: SoundBank.Sfx) -> void:
-	if _screen.strike_busy():
-		if not _held.has(sfx):
-			_held.append(sfx)
+## `view` の駒は、これから立ち上がって据わるまでの音を、登場の演出が自分で鳴らすか。
+func leave_landing(view: CardView, voiced: bool) -> void:
+	if voiced:
+		_voiced[view] = true
+	else:
+		_voiced.erase(view)
+
+
+func _on_beat(kind: CardUnitFx.Beat, amount: int, view: CardView) -> void:
+	var far := _is_far(view)
+	match kind:
+		CardUnitFx.Beat.RISE:
+			if not _voiced.has(view):
+				SoundBank.play(RISES[amount], far)
+		CardUnitFx.Beat.LAND:
+			if not _voiced.erase(view):
+				SoundBank.play(LANDS[amount], far)
+				_ring(view)
+		CardUnitFx.Beat.RUN:
+			SoundBank.play(SoundBank.Sfx.RUN_QUICK if amount > 0 else SoundBank.Sfx.RUN)
+		CardUnitFx.Beat.SETTLE:
+			SoundBank.play(SoundBank.Sfx.SETTLE)
+		CardUnitFx.Beat.HURT:
+			if _strike_frame != Engine.get_process_frames():
+				SoundBank.play(_hurt_sound(amount))
+		CardUnitFx.Beat.CRUMBLE:
+			SoundBank.play(SoundBank.Sfx.UNIT_BREAK, far)
+		CardUnitFx.Beat.MELT:
+			SoundBank.play(SoundBank.Sfx.POISON_MELT)
+		CardUnitFx.Beat.FILM:
+			SoundBank.play(SoundBank.Sfx.GLASS_BREAK)
+		CardUnitFx.Beat.RECALL:
+			SoundBank.play(SoundBank.Sfx.RECALL)
+		CardUnitFx.Beat.FLIP:
+			SoundBank.play(SoundBank.Sfx.FLIP, far)
+		CardUnitFx.Beat.FLIPPED:
+			_ring(view)
+
+
+## 器の鳴り。素材と、いま上に残っている砂で決まる。
+func _ring(view: CardView) -> void:
+	if view.card == null:
 		return
-	SoundBank.play(sfx)
+	var form := HourglassForms.form(view.card.art_key())
+	var kind := form.rings_as if form != null else PLAIN_VESSEL
+	var upper := maxf(view.stats.health, 0.0)
+	var share := upper / maxf(upper + maxf(view.stats.attack, 0.0), 1.0)
+	SoundBank.play_vessel(kind, share, _is_far(view))
 
 
-## 専用の音を持つ登場の演出は、その音が置く音の代わりになる(GameDesign.md 9章)。
-## 短縮版の置く音は、着地に合わせて `SignatureFxPlayer` が鳴らす。
-func _on_unit_played(side: int, slot: int) -> void:
-	var entrance := SignatureLibrary.entrance(_state.board[side][slot].data)
-	if entrance != null and entrance.sound() >= 0:
-		return
-	_play(SoundBank.Sfx.PLACE)
+func _is_far(view: CardView) -> bool:
+	return _screen._foe_slots.has(view)
 
 
-## 砂術も「カードを使った」音を鳴らす。盤面へ置く音と分けるほどの違いが無く、
-## 効果そのものの音(被弾・破壊)は効果の側から鳴るため。
-func _on_spell_cast(_side: int, _card: CardData) -> void:
-	_play(SoundBank.Sfx.PLACE)
+static func _hurt_sound(amount: int) -> SoundBank.Sfx:
+	if amount >= LARGE_HURT:
+		return SoundBank.Sfx.HURT_LARGE
+	return SoundBank.Sfx.HURT_MID if amount >= MID_HURT else SoundBank.Sfx.HURT_SMALL
 
 
-func _on_unit_flipped(_side: int, _slot: int) -> void:
-	_play(SoundBank.Sfx.FLIP)
+## 効果の砂が動き出した。砂術は、刻まれて嵐になるまでを1つの音で鳴らす。尺を詰めた演出では、
+## 嵐の山が着弾に遅れるため砂が飛ぶ音にする。
+func _on_effect_launched(card: CardData, quick: bool) -> void:
+	if not card.is_spell or quick or ShortFx.is_on():
+		SoundBank.play(SoundBank.Sfx.THROW)
+	elif card.cost >= GRAND_SPELL_COST:
+		SoundBank.play(SoundBank.Sfx.SPELL)
+	else:
+		SoundBank.play(SoundBank.Sfx.SPELL_LIGHT)
 
 
-## 反転権(GameDesign.md 2章)も同じ反転の音を鳴らす。
-func _on_flip_right_used(_actor_side: int, _target_side: int, _slot: int) -> void:
-	_play(SoundBank.Sfx.FLIP)
+func _on_pip_lit(value: int) -> void:
+	SoundBank.play(MANAS[clampi(value, 1, MANAS.size()) - 1])
 
 
-## 砂時計どうしの攻撃だけを「相打ち」の音にする。本体を殴った場合は
-## 被弾(HPの減り)の側で鳴るため、ここでは鳴らさない。
-func _on_attack_performed(_side: int, _slot: int, target_slot: int) -> void:
-	if target_slot >= 0:
-		_play(SoundBank.Sfx.CLASH)
+## 手元から撃った砂術の札がほどける。中央で開いて見せる札は `unraveled` の側で鳴る。
+func _on_spell_cast(side: int, _card: CardData) -> void:
+	if side == _screen.my_side and _screen.is_interactive():
+		SoundBank.play(SoundBank.Sfx.CARD_MELT)
 
 
 func _on_hp_changed(side: int, new_hp: int) -> void:
-	var previous: int = int(_hp.get(side, new_hp))
+	var lost := int(_hp.get(side, new_hp)) - new_hp
 	_hp[side] = new_hp
-	if new_hp < previous:
-		_play(SoundBank.Sfx.DAMAGE)
-
-
-## **壊れた音は被弾とは別に鳴らす**(GameDesign.md 9章)。壊れることは盤面から1体
-## 減ることであり、削られただけの被弾とは意味が違う。
-func _on_unit_destroyed(side: int, slot: int, _card: CardData) -> void:
-	var key := "%d:%d" % [side, slot]
-	if _poisoned.has(key):
-		_poisoned.erase(key)
-		_play(SoundBank.Sfx.POISON_MELT)
+	if lost <= 0:
 		return
-	_play(SoundBank.Sfx.UNIT_BREAK)
+	var sfx := SoundBank.Sfx.DAMAGE_HEAVY if lost >= HEAVY_BLOW else SoundBank.Sfx.DAMAGE
+	if not _screen.strike_busy():
+		SoundBank.play(sfx)
+	elif not _held.has(sfx):
+		_held.append(sfx)
 
 
-func _on_unit_poisoned(side: int, slot: int) -> void:
-	_poisoned["%d:%d" % [side, slot]] = true
+## 手番が移った。**前の手番が終わった音**なので、対局の最初の手番と、自分の番の鉢が鳴る手番では鳴らさない。
+func _on_turn_started(side: int) -> void:
+	if _state.turn_count > 1 and not _screen.hears_own_turn(side):
+		SoundBank.play(SoundBank.Sfx.TURN_END)
 
 
-## 硝子の膜が割れた。壊れた音とは逆に高く軽い音にし、
-## 「防がれた」と「壊れた」を音だけで取り違えないようにする。
-func _on_unit_shielded(_side: int, _slot: int) -> void:
-	_play(SoundBank.Sfx.GLASS_BREAK)
-
-
-## 手番が替わった。**前の手番が終わった音**なので、対局の最初の手番では鳴らさない。
-func _on_turn_started(_side: int) -> void:
-	if _state.turn_count > 1:
-		_play(SoundBank.Sfx.TURN_END)
-
-
-## 結果パネルを出す瞬間に、**BGMを止めて短いジングルへ切り替える**(GameDesign.md 9章)。
-## 結果パネルは数秒しか出ないため、数分あるクラシックを流し続けても冒頭しか聞かれない。
+## 結果の画面へ移る瞬間に、**BGMを止めて短いジングルへ切り替える**(GameDesign.md 9章)。
 ## `CardMatchFinale` から呼ぶ(操作する対局だけ。再生は曲も止めない)。
 func play_result() -> void:
 	MusicPlayer.stop()

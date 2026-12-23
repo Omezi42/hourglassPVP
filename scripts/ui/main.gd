@@ -890,6 +890,7 @@ func _show_only(screen: Control, going_back: bool = false) -> void:
 		_take_new_day()
 	if land != null and previous is SandScreen:
 		_transition_blocker.visible = false
+		SoundBank.play(SoundBank.Sfx.SHIFT)
 		(previous as SandScreen).hand_over(land, -1 if going_back else 1, _fade_tween)
 	else:
 		_cross_fade(screen, previous, going_back)

@@ -488,6 +488,7 @@ func _play_gold(at: float) -> void:
 	var palette := SandPalette.today()
 	_count_gold(0.0)
 	_tween.tween_method(_count_gold, 0.0, float(_sheet.gold), COUNT_SECONDS).set_delay(at)
+	_tween.tween_callback(SoundBank.play.bind(SoundBank.Sfx.GOLD)).set_delay(at)
 	var colors := [palette.accent, palette.sand_hi, palette.text]
 	var spray := SandGrains.spray(GOLD_GRAINS, colors, Vector2(40.0, 8.0), Vector2.ZERO)
 	spray.life = 0.5

@@ -1,105 +1,219 @@
-extends "res://tools/record_pv_vertical.gd"
-## カード紹介ショート(縦長・約12秒)。1枚を「盤面へ置く → 詳細パネルの実演 → 締め」の3拍で見せる。
-## 台本は tools/shorts/make_short.py が card_lines.json から組み、--narration= で渡す。
-## 台本の lines は 先頭=つかみ / 最後=締め / その間=効果の説明、heads は つかみ・効果の見出し。
+extends "res://tools/shorts/short_film.gd"
+## カード紹介ショート(縦長・約10秒)。**効果の見せ場の途中から始まり、最後のコマが最初の盤面へ戻る。**
+## 見せ場は、台本に `scene` があればその局面、無ければカード詳細の実演と同じ局面(`CardEffectPlan`)。
+##
+## 台本の `beats` は `lines` の1行ごとの見せ方。`title` は見出し(空なら名前とコスト)、`show` は次のどれか。
+##   play    見せ場の手を(前の行から続けて)指しながら話す
+##   subject 見せ場が終わるのを待って、そのカードへ寄る
+##   again   盤面を作り直し、別の能力(無ければ同じ見せ場)をもう一度見せて、最初の盤面へ戻す
+##   reset   話しながら最初の盤面へ戻す
 ##
 ##   python tools/shorts/make_short.py card eye
 
-const TITLE_TEXT := "砂時計アリーナ カード紹介"
-const HOOK_SLOT := 2
-## 砂術は盤面へ出ないため、手札の中ほどに置いて寄る。
-const SPELL_HAND_INDEX := 2
-const SPELL_HAND_FILLER := ["hammer", "tempest", "glass", "shield"]
-## カードの大きさが伝わるよう、相手側にも駒を置く。[枠, id, 体力, 攻撃力]
-const FOE_EXTRAS := [[1, "lance", 3, 4], [3, "shield", 4, 2]]
-const ZOOM_DETAIL := 1.9
-const ZOOM_PREVIEW := 2.6
-## 詳細パネルを映す間、盤面を沈める暗さ。
-const BACKDROP_COLOR := Color(0.02, 0.02, 0.04, 0.72)
-const STICKER_OFFSET := Vector2(250, -330)
+const PuzzleSolver := preload("res://tools/shorts/puzzle_solver.gd")
+const MINE := MatchState.Side.A
+const FOE := MatchState.Side.B
+const PLAY := "play"
+const SUBJECT := "subject"
+const AGAIN := "again"
+const RESET := "reset"
+## 最初の手を指してから撮り始めるまで。動いている途中から始める。
+const HEAD_START := 0.10
+const BETWEEN_ACTIONS := 0.12
+const BEFORE_AGAIN := 0.35
+## 最後に盤面を戻してから、輪がつながるまで。
+const LOOP_HOLD := 0.75
+const SUBJECT_ZOOM := 1.2
+const NAME_PX := 84
+const COST_PX := 46
+const CARD_CENTER := Vector2(360, 640)
+const CARD_UNIT := 2.75
+const CARD_SECONDS := 0.24
 
-var _card_data: CardData
-var _backdrop: ColorRect
-var _detail: CardDetailPanel
-
-
-func _run() -> void:
-	_card_data = _card(_narration["card"])
-	_title.text = TITLE_TEXT
-	_setup_match()
-	_build_detail()
-	match_screen.visible = true
-	await get_tree().process_frame
-	_begin_capture()
-	await _c1_hook()
-	await _c2_effect()
-	_backdrop.visible = false
-	_detail.visible = false
-	await _v9_outro()
-	_capturing = false
-	get_tree().quit()
+var _card: CardData
+var _kinds: Array[int] = []
+var _acting := false
+var _big_card: HandCard
+## 何回目の攻撃か(台本が `count` なら数字を出す)。
+var _strikes := 0
 
 
-func _build_detail() -> void:
-	_backdrop = ColorRect.new()
-	_backdrop.color = BACKDROP_COLOR
-	_backdrop.size = Vector2(STAGE_SIZE)
-	_backdrop.visible = false
-	_stage.add_child(_backdrop)
-	_detail = CardDetailPanel.new()
-	_detail.visible = false
-	_stage.add_child(_detail)
+func _film() -> void:
+	_card = CardLibrary.find_by_id(script_data["card"])
+	_kinds = CardEffectPlan.kinds(_card)
+	var actions := _set_scene(0)
+	var beats: Array = script_data["beats"]
+	_head(beats[0]["title"])
+	overlay.set_caption(script_data["lines"][0])
+	await _warm_up()
+	_act(actions[0])
+	await wait(HEAD_START)
+	begin_capture()
+	_act_on(actions.slice(1))
+	for i in beats.size():
+		var show: String = beats[i]["show"]
+		if show != PLAY:
+			while _acting:
+				await get_tree().process_frame
+		_head(beats[i]["title"])
+		say(i)
+		match show:
+			SUBJECT:
+				await _show_subject()
+			AGAIN:
+				await _show_again()
+				await _close_loop()
+			RESET:
+				await _close_loop()
+			_:
+				await said()
 
 
-func _heads() -> Array:
-	return _narration.get("heads", [_card_data.display_name, ""])
+func _head(title: String) -> void:
+	if title != "":
+		headline(title)
+		return
+	var cost := "コスト%d　総量%d" % [_card.cost, _card.total_sand]
+	if _card.is_spell:
+		cost = "コスト%d　砂術" % _card.cost
+	overlay.set_head([[_card.display_name, NAME_PX, false], [cost, COST_PX, true]])
 
 
-## 1. 盤面(砂術なら手札)へ置いた瞬間に寄る。
-func _c1_hook() -> void:
-	_clear_board()
-	var my := match_screen.my_side
-	var foe := MatchState.other_side(my)
-	for extra in FOE_EXTRAS:
-		_unit(foe, extra[0], extra[1], extra[2], extra[3])
-	var focus: Vector2
-	if _card_data.is_spell:
-		var hand: Array = SPELL_HAND_FILLER.duplicate()
-		hand.insert(SPELL_HAND_INDEX, _card_data.id)
-		_dress_hand(hand)
-		match_screen.refresh()
-		await get_tree().process_frame
-		focus = match_screen.hand_card_center(SPELL_HAND_INDEX)
-	else:
-		_unit(my, HOOK_SLOT, _card_data.id, _card_data.total_sand, 0)
-		match_screen.refresh()
-		await get_tree().process_frame
-		focus = _center_of(match_screen.own_slot_view(HOOK_SLOT))
-	var length := _say(0)
-	_headline(_heads()[0])
-	_flash_now()
-	_cam_cut(focus, ZOOM_OPEN)
-	_cam_to(focus, ZOOM_UNIT, length)
-	_punch()
-	_sticker("コスト %d" % _card_data.cost, VIEW_RECT.get_center() + STICKER_OFFSET, length * 0.7)
-	await _until(length, 0.0)
+func _act(action: Dictionary) -> void:
+	if script_data.get("count", false) and action["type"] == "attack":
+		_strikes += 1
+		var last: bool = action["target_slot"] < 0
+		view_at(action["side"], action["slot"]).strike_impact.connect(
+			overlay.count.bind(str(_strikes), last), CONNECT_ONE_SHOT
+		)
+	perform(action)
 
 
-## 2. 詳細パネルを大きく映し、能力の実演へ寄りながら効果を読む。
-func _c2_effect() -> void:
-	_detail.show_card(_card_data)
-	_backdrop.visible = true
-	_detail.visible = true
-	await get_tree().process_frame
-	_detail.position = ((Vector2(STAGE_SIZE) - _detail.size) * 0.5).floor()
-	_flash_now()
-	_headline(_heads()[1])
-	var panel_center := _center_of(_detail)
-	var preview_center := _center_of(_detail._preview)
-	_cam_cut(panel_center, ZOOM_DETAIL)
-	for index in range(1, _lines.size() - 1):
-		var length := _say(index)
-		if index == 1:
-			_cam_to(preview_center, ZOOM_PREVIEW, length)
-		_punch()
-		await _until(length, 0.0)
+## 残りの手を続けて指す。話すのと並んで進む。
+func _act_on(actions: Array) -> void:
+	_acting = true
+	await settle()
+	for action: Dictionary in actions:
+		await wait(BETWEEN_ACTIONS)
+		_act(action)
+		await settle()
+	_acting = false
+
+
+func _show_subject() -> void:
+	var view := _subject_view()
+	if view != null:
+		look_at_piece(view, SUBJECT_ZOOM)
+		await said()
+		look_back()
+		return
+	_big_card = HandCard.new(_card)
+	_big_card.open = 1.0
+	_big_card.open_unit = CARD_UNIT
+	_big_card.position = CARD_CENTER
+	_big_card.set_words(CardWords.paragraphs(_card))
+	_stage.add_child(_big_card)
+	_stage.move_child(_big_card, overlay.get_index())
+	create_tween().tween_method(_grow_card, 0.0, 1.0, CARD_SECONDS)
+	await said()
+	var tween := create_tween()
+	tween.tween_method(_grow_card, 1.0, 0.0, CARD_SECONDS)
+	tween.tween_callback(_big_card.queue_free)
+
+
+func _grow_card(k: float) -> void:
+	_big_card.unit = CARD_UNIT * lerpf(0.6, 1.0, ease(k, 0.4))
+	_big_card.modulate.a = k
+	_big_card.lay()
+
+
+## 場に残っている、そのカードの駒。
+func _subject_view() -> CardView:
+	for slot in MatchState.BOARD_SIZE:
+		var unit: CardInstance = match_screen.state.board[MINE][slot]
+		if unit != null and unit.data == _card:
+			return view_at(MINE, slot)
+	return null
+
+
+func _show_again() -> void:
+	var before := standing()
+	var actions := _set_scene(1 if _kinds.size() > 1 and not script_data.has("scene") else 0)
+	rise_changed(before)
+	await wait(BEFORE_AGAIN)
+	await _act_on(actions)
+	await said()
+	_head(script_data["beats"][0]["title"])
+
+
+## 最初の盤面へ戻す。次に再生されたとき、最初の手がそのまま続きに見える。
+func _close_loop() -> void:
+	var before := standing()
+	_set_scene(0)
+	rise_changed(before)
+	await wait(LOOP_HOLD)
+	await said()
+
+
+## 見せ場の局面を作って置き、指す手を返す。
+func _set_scene(index: int) -> Array:
+	new_state()
+	var state := match_screen.state
+	var actions := _stage_on(state, index)
+	var used := _rehearse(index)
+	var hand: Array = state.hand[MINE]
+	if not used["hand"]:
+		hand.clear()
+	arrange(used["foe"], used["own"], hand.size() if used["hand"] else 0)
+	show_state()
+	return actions
+
+
+func _stage_on(state: MatchState, index: int) -> Array:
+	if not script_data.has("scene"):
+		var actions := CardEffectPlan.stage(state, MINE, _card, _kinds[index])
+		_trim_hand(state)
+		return actions
+	var scene: Dictionary = script_data["scene"]
+	for side in [MINE, FOE]:
+		var rows: Array[String] = []
+		rows.assign(scene["own" if side == MINE else "foe"])
+		PuzzleSolver._place(state, side, rows)
+		state.mana[side] = MatchState.MAX_MANA
+		state.max_mana[side] = MatchState.MAX_MANA
+	state.hp[FOE] = scene["foe_hp"]
+	state.hand[MINE] = scene.get("hand", []).map(CardLibrary.find_by_id)
+	return scene["actions"]
+
+
+## 実演の手札の埋め草は出さない(見せるのはそのカードだけにする)。
+func _trim_hand(state: MatchState) -> void:
+	var hand: Array = state.hand[MINE]
+	while hand.size() > 1 and hand.back().id in CardEffectPlan.HAND_FILLER:
+		hand.pop_back()
+
+
+## 同じ局面を裏で最後まで指し、使う枠と、手札を見せる要るかを調べる。
+func _rehearse(index: int) -> Dictionary:
+	var state := MatchState.new()
+	var deck := CardPresetDecks.basic()
+	state.start_match(deck, deck, MINE, 1, false, false)
+	var actions := _stage_on(state, index)
+	var used := {"foe": {}, "own": {}, "hand": actions[0]["type"] in ["play", "cast"]}
+	_note_slots(state, used)
+	for action: Dictionary in actions:
+		var before: int = state.hand[MINE].size()
+		MatchAction.apply(state, action)
+		_note_slots(state, used)
+		var spent := 1 if action["type"] in ["play", "cast"] and action["side"] == MINE else 0
+		if state.hand[MINE].size() > before - spent and action["type"] != "end_turn":
+			used["hand"] = true
+	state.free()
+	return {"foe": used["foe"].keys(), "own": used["own"].keys(), "hand": used["hand"]}
+
+
+static func _note_slots(state: MatchState, used: Dictionary) -> void:
+	for side in [MINE, FOE]:
+		for slot in MatchState.BOARD_SIZE:
+			if state.board[side][slot] != null:
+				used["own" if side == MINE else "foe"][slot] = true
