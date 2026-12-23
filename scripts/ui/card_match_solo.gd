@@ -27,13 +27,13 @@ func _init(screen: Control) -> void:
 	_panel = CardChallengeResult.new()
 	_panel.quit_pressed.connect(_leave.bind(false))
 	_panel.deck_pressed.connect(_leave.bind(true))
-	_panel.retry_pressed.connect(func() -> void: start(_challenge))
+	_panel.retry_pressed.connect(_start_again)
 	_panel.log_pressed.connect(func() -> void: _screen._log.set_open(true))
 	add_result_panel(screen, _panel)
-	# 対局中の札も結果の画面・ログより背面に置く(`add_result_panel`と同じ理由)。
+	# 札は直前の手の列と同じ層へ置く(始まりの場面・引き直し・結果の下)。
 	_plaque = SoloMatchPlaque.new(screen, self)
 	screen.add_child(_plaque)
-	screen.move_child(_plaque, screen._result.get_index())
+	screen.move_child(_plaque, screen._history.get_index() + 1)
 
 
 ## 結果の画面を対局画面へ置く。**ログより奥に差し込む**——結果の画面の「ログ」で開いたログが
@@ -66,6 +66,13 @@ func start(challenge: SoloChallenge) -> void:
 	_begin_battle()
 	_plaque.start(_challenge)
 	CardMatchArrange.place_history(_screen, _screen.layout)
+
+
+## 同じ相手へもう一度。手加減は、関門を1つ越えたらもう付かない。
+func _start_again() -> void:
+	var uid := StageReward.current_uid()
+	_challenge.gentle = _challenge.gentle and SoloProgress.crossed_count(uid) == 0
+	start(_challenge)
 
 
 func close() -> void:
@@ -197,9 +204,10 @@ func _outcome(
 
 func _write_win(outcome: CardChallengeResult.Outcome, turns: int, hp_left: int) -> void:
 	var gate := _challenge.gate
-	if gate.win_condition == SoloGateData.WinCondition.SURVIVE_TURNS:
+	# 生き延びる・空にするは、相手のHPを0にしても勝てる。
+	if _rules.decided and gate.win_condition == SoloGateData.WinCondition.SURVIVE_TURNS:
 		outcome.summary_lead = "最後まで生き延びた"
-	elif gate.win_condition == SoloGateData.WinCondition.DESTROY_ALL_ENEMY_UNITS:
+	elif _rules.decided:
 		outcome.summary_lead = "相手の場を空にした"
 	elif _challenge.is_weekly() and gate.contest == SoloGateData.Contest.FEW_TURNS:
 		outcome.summary_value = turns

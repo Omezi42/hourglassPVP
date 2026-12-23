@@ -5,8 +5,7 @@ extends Control
 ## 縦は直前の手の3件目の場所。生成・更新・後始末は `CardMatchSolo` が持つ
 ## (Architecture.md 10.15節)。
 ##
-## 特殊ルールの全文は、触れている(乗せている)間だけ出す。`CardDetailPanel` はカードの絵・紋章・総量を
-## 前提に組まれており、文字だけの説明には合わないため、小さいパネルをここに持つ。
+## 特殊ルールの全文は、触れている(乗せている)間だけ、手札の一言(`HandCard`)と同じ濃い面に出す。
 
 ## 左端の砂色の線と、字までの間。
 const LINE_WIDTH := 4.0
@@ -19,12 +18,14 @@ const COMPACT_ROWS: Array[float] = [0.42, 0.86]
 const PUNCH_DURATION := 0.25
 const PUNCH_SCALE := 0.3
 
-## 関門の説明パネル(額縁だけ`CardDetailPanel`と共通の`content_panel.tres`)。
-const HOVER_STYLE := "res://resources/theme/content_panel.tres"
-const HOVER_WIDTH := 300.0
-const HOVER_MARGIN := 14.0
-## 札の右へ余白ぶんずらして出す(札は左端に固定されており、右側は卓の余白のため)。
-const HOVER_OFFSET := Vector2(10.0, 0.0)
+## 特殊ルールの全文を出す面。字の折り返しの幅と、字の大きさに対する余白・行の高さ・角の丸み。
+const RULE_ROOM := 300.0
+const RULE_PADDING := 0.9
+const RULE_ROW := 1.6
+const RULE_CORNER := 0.35
+const RULE_ALPHA := 0.94
+## 札と面の間。
+const RULE_GAP := 10.0
 
 var _screen: Control
 var _solo: CardMatchSolo
@@ -37,8 +38,7 @@ var _goal_tail := ""
 var _prev_goal_value := -1
 var _goal_punch := 0.0
 var _punch_tween: Tween
-var _hover_panel: PanelContainer
-var _hover_label: Label
+var _rule: PaintedShape
 var _compact := false
 var _kind_px := 17
 var _sub_px := 13
@@ -55,7 +55,9 @@ func _init(screen: Control, solo: CardMatchSolo) -> void:
 func _ready() -> void:
 	_font = TextGlyphs.ui_font()
 	visible = false
-	_build_hover_panel()
+	_rule = PaintedShape.new(_paint_rule)
+	_rule.visible = false
+	add_child(_rule)
 	apply_layout(_screen.layout)
 
 
@@ -85,7 +87,7 @@ func start(challenge: SoloChallenge) -> void:
 func close() -> void:
 	_gate = null
 	visible = false
-	_hover_panel.visible = false
+	_rule.visible = false
 
 
 ## 手番開始・破壊のたびに呼ぶ(特殊勝利条件の関門だけ持つ残りの数の更新元)。
@@ -173,43 +175,32 @@ func _text(pos: Vector2, value: String, font_size: int, color: Color, max_width:
 	draw_string(_font, pos, shown, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
-## 特殊ルールの全文。
 func _on_mouse_entered() -> void:
 	if _gate == null:
 		return
-	_hover_label.text = _gate.description
-	# 縦の札は列の右端にあるため、右ではなく下へ、札の右端に揃えて出す。
-	_hover_panel.position = (
-		Vector2(size.x - HOVER_WIDTH, size.y + HOVER_OFFSET.x)
-		if _compact
-		else Vector2(size.x, 0.0) + HOVER_OFFSET
-	)
-	_hover_panel.visible = true
-	_hover_panel.move_to_front()
+	_rule.visible = true
+	_rule.repaint()
 
 
 func _on_mouse_exited() -> void:
-	_hover_panel.visible = false
+	_rule.visible = false
 
 
-func _build_hover_panel() -> void:
-	_hover_panel = PanelContainer.new()
-	_hover_panel.custom_minimum_size = Vector2(HOVER_WIDTH, 0)
-	var style: StyleBox = load(HOVER_STYLE)
-	if style != null:
-		_hover_panel.add_theme_stylebox_override("panel", style)
-	_hover_panel.visible = false
-	# パネルは押す操作を持たない(GameDesign.md 27章)。ホバーを奪うと札自体から
-	# 外れた扱いになり、消えたり点滅したりするため触らせない。
-	_hover_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, HOVER_MARGIN)
-	_hover_panel.add_child(margin)
-	_hover_label = Label.new()
-	_hover_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hover_label.custom_minimum_size = Vector2(HOVER_WIDTH - HOVER_MARGIN * 2.0, 0)
-	_hover_label.add_theme_font_size_override("font_size", UiPalette.T_SMALL)
-	_hover_label.add_theme_color_override("font_color", UiPalette.IVORY)
-	margin.add_child(_hover_label)
-	add_child(_hover_panel)
+## 特殊ルールの全文。横は札の右、縦は札が画面の右端にあるため下へ、右端をそろえて出す。
+func _paint_rule(shape: PaintedShape) -> void:
+	var rows := SandText.paragraph(_gate.description, _kind_px, RULE_ROOM)
+	var pad := _kind_px * RULE_PADDING
+	var step := _kind_px * RULE_ROW
+	var wide := 0.0
+	for row in rows:
+		wide = maxf(wide, SandText.width_of(row, _kind_px))
+	var box := Rect2(size.x + RULE_GAP, 0.0, wide + pad * 2.0, step * rows.size() + pad)
+	if _compact:
+		box.position = Vector2(size.x - box.size.x, size.y + RULE_GAP)
+	var palette := SandPalette.today()
+	var plate := Color(palette.plate_low, RULE_ALPHA)
+	UiKit.fill(shape.get_canvas_item(), UiKit.rr(box, _kind_px * RULE_CORNER), plate)
+	for i in rows.size():
+		var middle := box.position.y + pad * 0.5 + step * (i + 0.5)
+		var at := Vector2(box.position.x + pad, middle + _kind_px * SandMarks.BASELINE)
+		SandText.line(shape, rows[i], at, _kind_px, palette.text)

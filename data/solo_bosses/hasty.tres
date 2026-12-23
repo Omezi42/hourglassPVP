@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "hasty"
 display_name = "急ぎの主"
-description = "相手の砂時計はすべて疾走を持ち、出た瞬間に砂が2粒落ちる。相手のHPが8少ない。"
+description = "相手の砂時計はすべて疾走を持ち、出た瞬間に砂が2粒落ちる。相手のHPが13少ない。"
 order = 1
 vessel = "hound"
 opens_at = 3
@@ -18,7 +18,7 @@ survive_turns = 0
 sand_drop_count = 1
 flip_disabled = false
 clash_damage_multiplier = 1
-foe_hp_bonus = -8
+foe_hp_bonus = -13
 foe_uses_player_deck = false
 cpu_deck = "basic"
 foe_quick = true

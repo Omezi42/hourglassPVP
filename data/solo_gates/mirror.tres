@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "mirror"
 display_name = "鏡写し"
-description = "相手はこの対局だけ、あなたのデッキの写しを使う。"
+description = "相手はこの対局だけ、あなたのデッキの写しを使う。相手のHPが2少ない。"
 order = 11
 vessel = "mirror"
 own_board_units = Array[String]([])
@@ -16,6 +16,6 @@ survive_turns = 0
 sand_drop_count = 1
 flip_disabled = false
 clash_damage_multiplier = 1
-foe_hp_bonus = 0
+foe_hp_bonus = -2
 foe_uses_player_deck = true
 cpu_deck = ""

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "empty_board"
 display_name = "空にする"
-description = "相手の場の砂時計をすべて破壊すれば勝ち(相手のHPを0にしても勝ち)。"
+description = "相手の場の砂時計をすべて破壊すれば勝ち(相手のHPを0にしても勝ち)。相手のHPが8少ない。"
 order = 4
 vessel = "flask"
 own_board_units = Array[String]([])
@@ -17,3 +17,4 @@ sand_drop_count = 1
 flip_disabled = false
 clash_damage_multiplier = 1
 cpu_deck = "five"
+foe_hp_bonus = -8

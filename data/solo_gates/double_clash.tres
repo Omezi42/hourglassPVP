@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "double_clash"
 display_name = "倍の傷"
-description = "相打ちで受けるダメージが2倍になる(双方)。相手のHPが12多い。"
+description = "相打ちで受けるダメージが2倍になる(双方)。相手のHPが6少ない。"
 order = 9
 vessel = "hammer"
 own_board_units = Array[String]([])
@@ -16,5 +16,5 @@ survive_turns = 0
 sand_drop_count = 1
 flip_disabled = false
 clash_damage_multiplier = 2
-foe_hp_bonus = 12
+foe_hp_bonus = -6
 cpu_deck = "basic"

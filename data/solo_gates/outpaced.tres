@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "outpaced"
 display_name = "先を越された盤"
-description = "相手の場に守護の砂時計が1体いる状態から始まる。"
+description = "相手の場に守護の砂時計が1体いる状態から始まる。相手のHPが4少ない。"
 order = 3
 vessel = "dash"
 own_board_units = Array[String]([])
@@ -17,3 +17,4 @@ sand_drop_count = 1
 flip_disabled = false
 clash_damage_multiplier = 1
 cpu_deck = "heavy"
+foe_hp_bonus = -4

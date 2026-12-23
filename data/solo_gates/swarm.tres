@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "swarm"
 display_name = "小さな大軍"
-description = "相手の場に、砂が上下に1粒ずつのグレインが5体いる状態から始まる。"
+description = "相手の場に、砂が上下に1粒ずつのグレインが5体いる状態から始まる。相手のHPが11少ない。"
 order = 5
 vessel = "swarm"
 own_board_units = Array[String]([])
@@ -16,6 +16,6 @@ survive_turns = 0
 sand_drop_count = 1
 flip_disabled = false
 clash_damage_multiplier = 1
-foe_hp_bonus = 0
+foe_hp_bonus = -11
 foe_uses_player_deck = false
 cpu_deck = "basic"

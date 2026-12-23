@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "fast_drop"
 display_name = "早すぎる落下"
-description = "毎ターン砂が2粒落ちる。相手の場に守護の砂時計が1体いて、相手のHPが12多い。"
+description = "毎ターン砂が2粒落ちる。相手の場に守護の砂時計が1体いて、相手のHPが8多い。"
 order = 10
 vessel = "meteor"
 own_board_units = Array[String]([])
@@ -16,5 +16,5 @@ survive_turns = 0
 sand_drop_count = 2
 flip_disabled = false
 clash_damage_multiplier = 1
-foe_hp_bonus = 12
+foe_hp_bonus = 8
 cpu_deck = "spill"

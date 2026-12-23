@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "guard_wall"
 display_name = "守りの壁"
-description = "相手は3体を展開済み。こちらには攻撃できない守護の壁が1体ある。"
+description = "相手は3体を展開済み。こちらには攻撃できない守護の壁が1体ある。相手のHPが8少ない。"
 order = 2
 vessel = "gate"
 own_board_units = Array[String](["gate:4:0"])
@@ -17,3 +17,4 @@ sand_drop_count = 1
 flip_disabled = false
 clash_damage_multiplier = 1
 cpu_deck = "rush"
+foe_hp_bonus = -8

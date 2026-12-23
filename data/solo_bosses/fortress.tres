@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "fortress"
 display_name = "城塞の主"
-description = "相手の場に小さな守護の砂時計が3体いる状態から始まる。相手のHPが8多い。"
+description = "相手の場に小さな守護の砂時計が3体いる状態から始まる。相手のHPが5多い。"
 order = 2
 vessel = "tower"
 opens_at = 6
@@ -18,6 +18,6 @@ survive_turns = 0
 sand_drop_count = 1
 flip_disabled = false
 clash_damage_multiplier = 1
-foe_hp_bonus = 8
+foe_hp_bonus = 5
 foe_uses_player_deck = false
 cpu_deck = "heavy"

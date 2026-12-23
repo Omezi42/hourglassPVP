@@ -20,7 +20,7 @@ const LYING_TURNED := "ー-〜"
 ## 字の背の高さ(大きさに対する比)。
 const TALL := 0.8
 
-## 検査用。書いた字の (item, 字, 矩形, 大きさ) を受け取る(`tools/tests/sand_screen_audit.gd`)。
+## 検査用。書いた字の (item, 字, 矩形, 大きさ) を受け取る(`tools/tests/sand_audit.gd`)。
 static var listener := Callable()
 
 
@@ -145,7 +145,7 @@ static func _may_break(before: String, after: String) -> bool:
 
 
 static func _is_hiragana(glyph: String) -> bool:
-	return glyph >= "ぁ" and glyph <= "ゖ"
+	return glyph >= "ぁ" and glyph <= "ん"
 
 
 ## 縦書き。`at` は1字目の上端の中央。戻り値は書いた高さ。

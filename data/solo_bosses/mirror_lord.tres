@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "mirror_lord"
 display_name = "鏡の主"
-description = "相手はあなたのデッキの写しを使う。相手のHPが8多い。"
+description = "相手はあなたのデッキの写しを使う。相手のHPが3多い。"
 order = 3
 vessel = "janus"
 opens_at = 8
@@ -18,6 +18,6 @@ survive_turns = 0
 sand_drop_count = 1
 flip_disabled = false
 clash_damage_multiplier = 1
-foe_hp_bonus = 8
+foe_hp_bonus = 3
 foe_uses_player_deck = true
 cpu_deck = ""

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "race"
 display_name = "速攻勝負"
-description = "相手のHPが2少ない。自分の10回目の手番が終わるまでに、相手のHPを0にしなければ負け。"
+description = "相手のHPが4少ない。自分の10回目の手番が終わるまでに、相手のHPを0にしなければ負け。"
 order = 8
 vessel = "timebomb"
 own_board_units = Array[String]([])
@@ -16,6 +16,6 @@ survive_turns = 19
 sand_drop_count = 1
 flip_disabled = false
 clash_damage_multiplier = 1
-foe_hp_bonus = -2
+foe_hp_bonus = -4
 foe_uses_player_deck = false
 cpu_deck = "still"
