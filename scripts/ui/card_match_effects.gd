@@ -20,12 +20,9 @@ var _seen_entrances: Dictionary = {}
 var _screen: Control
 ## 攻撃の演出中に預かった演出。当たった瞬間にまとめて出す。
 var _held: Array[Callable] = []
-## 手元で出した札の位置(ドラッグなら放した位置、押して枠を選んだなら手札の札の中心)。
-## `"側:枠"` をキーに持ち、`unit_played` が届いた瞬間だけ読む。控えが無ければ相手・再生の手として札を見せる。
-var _drop_origin: Dictionary = {}
 ## 支払いの吸い込みの行き先(GameDesign.md 9章「対局画面の手触り」)。押した札の
 ## global位置を側(int)をキーに控え、`unit_played`/`spell_cast` が届いた瞬間だけ読む。
-## 手札位置は出す前に消えるため、押した時点(`CardMatchTouch`/`CardMatchSpell`)で
+## 手札位置は出す前に消えるため、手を適用する直前(`CardMatchScreen._apply()`)に
 ## 控えてもらう。控えが無ければ情報帯のマナ数字付近を既定の行き先にする。
 var _spend_origin: Dictionary = {}
 ## 毒砂で体力が0になった枠(`"側:枠"`)。続く `unit_destroyed` を溶解で見せる(GameDesign.md 9章)。
@@ -84,13 +81,7 @@ func _defer(step: Callable) -> void:
 	step.call()
 
 
-## 手元で出した札の位置を控える。札はそこからくぼみの上へ移ってほどける(GameDesign.md 9章)。
-## `CardMatchTouch._play_selected()` から呼ぶ。
-func queue_drop_origin(side: int, slot: int, global_pos: Vector2) -> void:
-	_drop_origin[_drop_key(side, slot)] = global_pos
-
-
-func _drop_key(side: int, slot: int) -> String:
+func _slot_key(side: int, slot: int) -> String:
 	return "%d:%d" % [side, slot]
 
 
@@ -100,40 +91,44 @@ func queue_spend_origin(side: int, global_pos: Vector2) -> void:
 	_spend_origin[side] = global_pos
 
 
-## 場に出した: 札が砂へほどけ、コストの重さで器が立ち上がる(GameDesign.md 9章)。
-## 手元で出した札(ドラッグで放した位置・押した札の位置を控えてある)はそこからくぼみへ向かい、
-## 控えが無いもの(相手・リプレイ・観戦)は先に盤面の中央で開いて読ませる。
+## 場に出した(GameDesign.md 9章)。手元で出した札は手札が枠の上まで運んで器にほどき、浮いた高さから下ろす。
+## 手元に札が無いもの(相手・リプレイ・観戦)は、盤面の中央で開いて読ませてから、砂へほどけて器が立ち上がる。
 ## 固有の登場を持つカードは、ほどけてから登場の演出へ続く。
 func _on_unit_played(side: int, slot: int) -> void:
-	_poisoned.erase(_drop_key(side, slot))
+	_poisoned.erase(_slot_key(side, slot))
 	var view: CardView = _screen.view_at(side, slot)
 	var unit: CardInstance = _screen.state.board[side][slot]
 	var data: CardData = unit.data
 	_play_spend(side, _screen.state.play_cost(side, data))
 	# 盤面の描き直しは設置効果の演出が終わるまで待たされるため、出た駒だけ先に映す。
 	view.show_unit(unit)
-	var key := _drop_key(side, slot)
 	var job := CardPlaceFx.Job.new()
 	job.view = view
 	job.card = data
-	job.reveal = not _drop_origin.has(key)
-	job.from = _drop_origin.get(key, _screen.get_global_transform() * hand_center(side))
-	_drop_origin.erase(key)
+	job.from = _screen.get_global_transform() * hand_center(side)
+	var hand: CardMatchHand = _screen._hand
+	var trip := hand.hand_over(slot) if side == _screen.my_side else null
+	if trip != null:
+		job.bring = hand.deliver.bind(trip)
 	job.face_scale = _screen.layout.hand_scale
 	job.center = _screen.layout.reveal_center
 	var entrance := SignatureLibrary.entrance(data)
-	job.land = func() -> void:
+	job.land = func(stood: bool) -> void:
 		if entrance != null:
-			_play_entrance(view, data, entrance)
+			_play_entrance(view, data, entrance, stood)
 		else:
-			_land(view, CardUnitFx.weight_for_cost(data.cost))
+			_land(view, CardUnitFx.weight_for_cost(data.cost), stood)
 	_place.play(job)
 
 
-## コストの重さで立ち上がり、重いものは立ちきった瞬間に砂丘を揺らす。
-func _land(view: CardView, weight: int) -> void:
-	view.motion.play_land(weight)
+## コストの重さで立ち上がり、重いものは立ちきった瞬間に砂丘を揺らす。手から下ろした駒(`stood`)は、もうくぼみに立っている。
+func _land(view: CardView, weight: int, stood: bool) -> void:
+	if not stood:
+		view.motion.play_land(weight)
 	if weight != CardUnitFx.Weight.HEAVY:
+		return
+	if stood:
+		_screen.shake.hit(HEAVY_LAND_SHAKE)
 		return
 	var landed := view.get_tree().create_timer(CardUnitFx.land_duration(weight))
 	landed.timeout.connect(func() -> void: _screen.shake.hit(HEAVY_LAND_SHAKE))
@@ -142,7 +137,7 @@ func _land(view: CardView, weight: int) -> void:
 ## 登場の演出(GameDesign.md 9章)。駒が立ちきった瞬間(`impact`)に、
 ## 重く落ちる登場なら砂丘を大きく揺らす。重なっても切れないよう、1回ごとに再生役を作る。
 ## 落ち方は登場の指定(重い)を優先し、無ければコストの重さで落ちる。
-func _play_entrance(view: CardView, data: CardData, move: SignatureMove) -> void:
+func _play_entrance(view: CardView, data: CardData, move: SignatureMove, stood: bool) -> void:
 	var short := _seen_entrances.has(data.id)
 	_seen_entrances[data.id] = true
 	move.from = view.motion.foot()
@@ -153,7 +148,8 @@ func _play_entrance(view: CardView, data: CardData, move: SignatureMove) -> void
 	)
 	var rate := SignatureFxPlayer.rate(short)
 	var wait := (move as SandMove).stand_at() * rate if move is SandMove else 0.0
-	view.motion.play_land(weight, rate, wait)
+	if not stood:
+		view.motion.play_land(weight, rate, wait)
 	var player := SignatureFxPlayer.new()
 	player.stage = _place.stage
 	_screen.add_child(player)
@@ -191,8 +187,8 @@ func _play_spend(side: int, cost: int) -> void:
 ## そのままだと崩落が紋章の着弾まで持ち越され、「崩落を先に見せてから銘板が飛ぶ」
 ## 順序と逆になる(Architecture.md 4.0節)。
 func _on_unit_destroyed(side: int, slot: int, card: CardData) -> void:
-	var melted := _poisoned.has(_drop_key(side, slot))
-	_poisoned.erase(_drop_key(side, slot))
+	var melted := _poisoned.has(_slot_key(side, slot))
+	_poisoned.erase(_slot_key(side, slot))
 	var fall := func() -> void:
 		var view: CardView = _screen.view_at(side, slot)
 		if melted:
@@ -206,7 +202,7 @@ func _on_unit_destroyed(side: int, slot: int, card: CardData) -> void:
 
 
 func _on_unit_poisoned(side: int, slot: int) -> void:
-	_poisoned[_drop_key(side, slot)] = true
+	_poisoned[_slot_key(side, slot)] = true
 
 
 ## 硝子が最初のダメージを吸った:膜が割れる閃光を出す。
@@ -216,12 +212,12 @@ func _on_unit_shielded(side: int, slot: int) -> void:
 
 ## ドロー:山札の字を脈打たせ、札を山札から手札へ飛ばす(GameDesign.md 9章)。相手の手札は
 ## 枚数の字で表しているため、相手側は札の代わりに砂を流す。
-func _on_cards_drawn(side: int, _count: int) -> void:
+func _on_cards_drawn(side: int, count: int) -> void:
 	var bar: MatchInfoBand = _screen.bar_for(side)
 	bar.play_deck_pulse(false)
 	var from: Vector2 = bar.position + bar.deck_pile_rect().get_center()
 	if side == _screen.my_side:
-		_screen._hand_layout.queue_draw_from(from)
+		_screen._hand.queue_draw_from(from, count)
 		return
 	_screen.beam.play_draw(from, hand_center(side))
 

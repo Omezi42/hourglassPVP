@@ -61,7 +61,7 @@ var effects: CardMatchEffects:
 var beam: CardFlipBeam:
 	get:
 		return _flip_beam
-## 攻撃ドラッグの矢印(GameDesign.md 9章「対局画面の手触り」)。
+## 狙う矢印(GameDesign.md 9章「対局画面の手触り」)。
 var drag_arrow: CardDragArrow:
 	get:
 		return _drag_arrow
@@ -92,7 +92,9 @@ var _foe_bar: MatchInfoBand
 var _own_bar: MatchInfoBand
 var _foe_slots: Array[CardView] = []
 var _own_slots: Array[CardView] = []
-var _hand_views: Array[CardView] = []
+## 手札と、手札・12枠の上を覆う受け口。
+var _hand: CardMatchHand
+var _surface: MatchSurface
 var _flip_button: SandSlab
 var _flip_fold: ButtonFold
 var _coin_button: MatchCoinMark
@@ -112,7 +114,8 @@ var _interactive := true
 var _match_start_pending := false
 var _opening: CardMatchOpening
 var _mulligan: CardMatchMulligan
-var _detail: CardMatchDetail
+## 駒の脇・カード名の近くに立てる読む札。
+var _reader: CardMatchReader
 var _own_deck: Array = []
 var _tutorial: CardMatchTutorial
 var _keep_deck_order := false
@@ -128,8 +131,6 @@ var _result: CardMatchResult
 var _pile: CardPileViewer
 var _flip_beam: CardFlipBeam
 var _drag_arrow: CardDragArrow
-## 対象を取る砂術を構えた札と矢印(GameDesign.md 9章「砂術」)。
-var _spell_aim: CardSpellAim
 var _strike: CardMatchStrike
 var _effect_strike: CardMatchEffectStrike
 var _shake := CardMatchShake.new()
@@ -139,8 +140,8 @@ var _effects: CardMatchEffects
 var _targets: CardMatchTargets
 ## 砂術を撃つ段取り。CardMatchTargets が対象の側を引くためにも読む。
 var _spell: CardMatchSpell
-## 砂術をドラッグして撃つ操作。
-var _spell_drag: CardMatchSpellDrag
+## 決める前の「起きた後の体力」。
+var _forecast: CardMatchForecast
 ## 設置効果の対象選択の段取り(GameDesign.md 9章)。
 var _effect_target: CardMatchEffectTarget
 ## 反転権(GameDesign.md 2章)の段取り。
@@ -159,7 +160,9 @@ var _puzzle: CardMatchPuzzle
 var _solo: CardMatchSolo
 var _geometry: CardMatchGeometry
 var _touch: CardMatchTouch
-var _hand_layout: CardMatchHandLayout
+## 指の動きの読み取りと、自分の駒を引く操作。
+var _gesture: CardMatchGesture
+var _pull: CardMatchPull
 var _cpu_ctl: CardMatchCpu
 var _pointer: CardMatchPointer
 ## 右下のメニュー(ログ・エモート・投了)。
@@ -168,9 +171,9 @@ var _menu: CardMatchMenu
 
 func _ready() -> void:
 	# **`_build()` より先に作る。**組み立ての途中で駒のシグナルへ接続されるため、
-	# 後から作ると接続の時点で null を掴む(`_detail` を後から作って踏んだのと同じ穴)。
+	# 後から作ると接続の時点で null を掴む。
 	_touch = CardMatchTouch.new(self)
-	_hand_layout = CardMatchHandLayout.new(self)
+	_gesture = CardMatchGesture.new(self)
 	_cpu_ctl = CardMatchCpu.new(self)
 	_pointer = CardMatchPointer.new(self)
 	_build()
@@ -185,7 +188,6 @@ func _ready() -> void:
 	_online_ctl = CardMatchOnline.new(self)
 	_targets = CardMatchTargets.new(self)
 	_spell = CardMatchSpell.new(self)
-	_spell_drag = CardMatchSpellDrag.new(self)
 	_effect_target = CardMatchEffectTarget.new(self)
 	_clocks = CardMatchClock.new(self)
 	_emote = CardMatchEmote.new(self)
@@ -271,8 +273,7 @@ func _on_local_timeout(side: int) -> void:
 		return
 	if state != null and not state.is_match_over():
 		# ターン終了を押したときと同じく、選びかけの手を相手の手番へ持ち越さない。
-		_selection.clear()
-		_hide_detail()
+		_put_all_down()
 		_perform({"type": "time_up", "side": my_side})
 
 
@@ -281,8 +282,10 @@ func _process(delta: float) -> void:
 		_emote.tick(delta)
 	_shake.tick(delta)
 	_clocks.tick(delta)
-	_spell_drag.tick()
-	_touch.tick_attack_drag()
+	_gesture.tick(delta)
+	_flip_right.tick(delta)
+	_pull.tick(delta)
+	_reader.tick(delta)
 
 
 func _on_action_received(action: Dictionary) -> void:
@@ -373,7 +376,10 @@ func _begin_state(
 	state.unit_damaged.connect(_strike.on_unit_damaged)
 	state.unit_ticked.connect(_strike.on_unit_ticked)
 	state.unit_flipped.connect(
-		func(side: int, slot: int) -> void: _flip_beam.play_flip(self, side, slot)
+		func(side: int, slot: int) -> void:
+			# 指で回した駒は、そのまま回しきる。
+			if not _pull.turned(side, slot):
+				_flip_beam.play_flip(self, side, slot)
 	)
 	# 反転権(GameDesign.md 2章)は敵味方どちらの駒も対象に取れるため、
 	# 誰が手を出したのかを別に運ぶ専用の信号で受ける(`unit_flipped` とは別経路)。
@@ -415,25 +421,9 @@ func _build() -> void:
 	_stage = CardMatchStage.new(self)
 	_foe_bar = CardMatchBuild.make_bar(self, true)
 	_own_bar = CardMatchBuild.make_bar(self, false)
-	_foe_slots = CardMatchBuild.make_row(self, true)
-	_own_slots = CardMatchBuild.make_row(self, false)
-	# 手札の最大枚数に、シビルが並べる山札の一番上の1枚を足す。
-	for i in MatchState.DECK_SIZE + 1:
-		var view := CardView.new()
-		view.mode = CardView.Mode.HAND
-		view.visible = false
-		view.hover_zoom = true
-		view.pressed.connect(_touch.on_hand_pressed)
-		view.drag_started.connect(_touch.on_hand_drag_started)
-		view.drag_ended.connect(_touch.on_hand_drag_ended)
-		view.hovered.connect(_pointer.on_view_hovered)
-		view.mouse_exited.connect(_pointer.on_view_left)
-		add_child(view)
-		_hand_views.append(view)
-	var pressable: Array[CardView] = []
-	for views in [_hand_views, _foe_slots, _own_slots]:
-		pressable.append_array(views)
-	_pointer.watch_views(pressable)
+	_foe_slots = CardMatchBuild.make_row(self)
+	_own_slots = CardMatchBuild.make_row(self)
+	CardMatchBuild.controls(self)
 	CardMatchBuild.actions(self)
 	_cpu_timer = Timer.new()
 	_cpu_timer.one_shot = true
@@ -456,7 +446,8 @@ func refresh() -> void:
 	_foe_bar.active = live and state.current_turn == foe
 	_refresh_row(_foe_slots, foe)
 	_refresh_row(_own_slots, my_side)
-	_refresh_hand()
+	# 山札の一番上を並べる効果(シビル)があれば、右端に1枚足した並びになる。
+	_hand.sync(MatchDeckTop.playable_hand(state, my_side))
 	_targets.refresh()
 	if _damage_assist != null:
 		_damage_assist.sync()
@@ -466,9 +457,8 @@ func refresh() -> void:
 		live and state.current_turn == my_side and CardSealEffects.flip_locked(state, my_side)
 	)
 	_refresh_buttons()
-	# 対象選択に入った・演出が始まったぶんは、ホバーが動かなくてもここで引っ込める。
-	if _detail != null:
-		_detail.sync()
+	# 対象選択に入った・演出が始まったぶんは、指が動かなくてもここで引っ込める。
+	_reader.sync()
 
 
 func _refresh_row(views: Array[CardView], side: int) -> void:
@@ -485,8 +475,6 @@ func _refresh_row(views: Array[CardView], side: int) -> void:
 		views[i].preview_dead = false
 		views[i].flip_preview = {}
 		views[i].crack_preview = false
-		# 攻撃できる自分の駒はドラッグでも運べる(GameDesign.md 9章)。
-		views[i].draggable = side == my_side and _my_turn() and unit != null and unit.can_attack()
 		views[i].operable = side == my_side and _my_turn() and unit != null
 
 
@@ -495,25 +483,6 @@ func _seized_band(unit: CardInstance, board_side: int) -> Color:
 	if unit == null or not CardTurncoatEffects.is_seized(unit, board_side):
 		return Color.TRANSPARENT
 	return SandPalette.good if unit.owner_side == my_side else SandPalette.foe
-
-
-func _refresh_hand() -> void:
-	var hand: Array = MatchDeckTop.playable_hand(state, my_side).duplicate()
-	# 位置・沈み・暗さは `CardMatchHandLayout` が持つ(GameDesign.md 9章「対局画面の手触り」)。
-	# 手札は最大10枚を超えうるため、収まらなくなったら重ねてでも領域内に留める
-	# (はみ出すと「ログ」「投了」のボタンへ潜り込んでしまう)。
-	_hand_layout.apply(hand, state.current_turn == my_side)
-	var count: int = mini(hand.size(), _hand_views.size())
-	for i in _hand_views.size():
-		var view := _hand_views[i]
-		if i >= count:
-			continue
-		var usable: bool = state.can_play(my_side, i) or state.can_cast(my_side, i)
-		view.play_cost = state.play_cost(my_side, hand[i])
-		view.show_card(hand[i], _my_turn() and usable)
-		view.selected = _selection.is_hand(i)
-		view.deck_top = i >= state.hand[my_side].size()
-		view.draggable = view.enabled
 
 
 ## 2段の対象選択の札を選んでいるなら、いま何段目か(1か2)。そうでなければ 0。
@@ -531,12 +500,12 @@ func _target_stage() -> int:
 	return 2 if _selection.is_ally_stage() else 1
 
 
-## 「対象を選ぶ」の案内を出す間か。砂術を掴んでいる間は「押す」操作が無いため出さない(GameDesign.md 9章「砂術」)。
+## 「対象を選ぶ」の案内を出す間か。札や粒を指に付けている間は「押す」操作が無いため出さない。
 func _target_prompt_shown() -> bool:
 	return (
 		_selection != null
 		and (_selection.is_targeting() or _selection.is_flip_right())
-		and not _spell_drag.active()
+		and not _selection.carried
 	)
 
 
@@ -545,6 +514,7 @@ func _refresh_buttons() -> void:
 	_end_turn_button.visible = _interactive
 	_end_turn_button.disabled = not _my_turn()
 	_end_turn_button.set_turn(state.current_turn == my_side)
+	_end_turn_button.set_dawn(_my_turn() and _touch.nothing_left())
 	_menu.log_item.visible = _interactive
 	# 誘導対局はスキップと役目が重なるため投了を出さない(GameDesign.md 18章)。
 	var is_tutorial := _tutorial != null and _tutorial.visible
@@ -557,12 +527,15 @@ func _refresh_buttons() -> void:
 	_coin_button.visible = _interactive and state.coin_available.get(my_side, false) and roomy
 	_coin_button.disabled = not _my_turn()
 	var show_flip := (
-		_selection.is_board_selection() and _my_turn() and state.can_flip(my_side, _selection.slot)
+		_selection.is_board_selection()
+		and not _pull.aiming()
+		and _my_turn()
+		and state.can_flip(my_side, _selection.slot)
 	)
 	_flip_fold.set_shown(show_flip)
-	# ボタンはキーワードの行の席へ出るため、出ているあいだその駒のキーワードは隠す。
+	# ボタンは場の一言の席へ出るため、出ているあいだその行を隠す。
 	for i in _own_slots.size():
-		_own_slots[i].keywords_hidden = show_flip and i == _selection.slot
+		_own_slots[i].note_hidden = show_flip and i == _selection.slot
 	if show_flip:
 		_flip_button.position = _flip_button_position(_selection.slot)
 		# タッチにはホバーが無いため、反転の予測はボタンを出した時点で出す(GameDesign.md 9章)。
@@ -575,7 +548,7 @@ func _refresh_buttons() -> void:
 	_menu.refresh()
 
 
-## 選んだ駒の名前の行の下(キーワードの行の席)。駒の中心へ横を揃え、名前の行のすぐ下へ置く。
+## 選んだ駒の名前の行の下(場の一言の席)。駒の中心へ横を揃え、名前の行のすぐ下へ置く。
 func _flip_button_position(slot: int) -> Vector2:
 	var view: CardView = _own_slots[slot]
 	var x: float = view.position.x + (view.size.x - layout.flip_button_size.x) * 0.5
@@ -597,14 +570,12 @@ func _stop_polling() -> void:
 		_online.stop()
 
 
-# --- 詳細(ホバー中だけ表示) --------------------------------------------
-
-
-## 出し消しは `CardMatchDetail` が持つ(GameDesign.md 9章)。ここに残すのは、
-## 手を指した直後など「盤面が変わったから消す」側の呼び出しだけ。
-func _hide_detail() -> void:
-	if _detail != null:
-		_detail.hide_now()
+## 選びかけ・持ちかけのものを、手番の移りへ持ち越さない。
+func _put_all_down() -> void:
+	_gesture.let_go()
+	_selection.clear()
+	_forecast.clear()
+	_reader.hide_now()
 
 
 # --- 操作 ---------------------------------------------------------------
@@ -627,13 +598,13 @@ func _on_coin_pressed() -> void:
 
 func _on_end_turn_pressed() -> void:
 	if _my_turn() and _tutorial.gate_end_turn():
-		_selection.clear()
-		_hide_detail()
+		_put_all_down()
 		_perform(MatchAction.end_turn(my_side))
 
 
-func hand_view(index: int) -> CardView:
-	return _hand_views[index]
+## 手札の札の中心(撮影の道具が使う)。
+func hand_card_center(index: int) -> Vector2:
+	return _hand.center_of(index)
 
 
 func own_slot_view(slot: int) -> CardView:
@@ -672,7 +643,7 @@ func _on_graveyard_pressed(opponent: bool) -> void:
 func open_match(then := Callable()) -> void:
 	# 盤面へ重なる瞬間に、マリガンの前の手札を見せない。
 	if state.mulligan_pending:
-		_hand_layout.fade_fan(false, 0.0)
+		_hand.fade(false, 0.0)
 	CardMatchOpening.enter(
 		self,
 		func() -> void:
@@ -701,6 +672,8 @@ func _on_mulligan_confirmed(indices: Array) -> void:
 func _perform(action: Dictionary) -> void:
 	if _emote != null and action.get("type", "") != "emote":
 		_emote.close_popup()
+	if action.get("side", -1) == my_side:
+		_gesture.hush()
 	_strike.capture(action)
 	# 送信は適用より先に積む。決着の手は適用の中で記録の送信待ち(`CardMatchOutcome`)を起こすため、
 	# 後から積むと待ちが空振りし、棋譜の末尾(投了・時間切れ・とどめ)が欠ける。
@@ -718,12 +691,16 @@ func _perform(action: Dictionary) -> void:
 	_finish_action()
 
 
-## 状態へ適用し、手元の札を使った手なら、その札を手札から抜く。
+## 状態へ適用する。手元の札を使った手なら、その札を手札から抜き、場へ出る札はそのまま枠の上へ運ばせる。
 func _apply(action: Dictionary) -> void:
-	var hand: Array = MatchDeckTop.playable_hand(state, my_side).duplicate()
-	var applied := MatchAction.apply(state, action)
-	if applied and action.get("type", "") in ["play", "cast"] and action["side"] == my_side:
-		_hand_layout.take_out(action["hand_index"], hand, state.current_turn == my_side)
+	var used: bool = action.get("type", "") in ["play", "cast"] and action["side"] == my_side
+	if not used or not _interactive:
+		MatchAction.apply(state, action)
+		return
+	var index: int = action["hand_index"]
+	_effects.queue_spend_origin(my_side, _hand.center_of(index))
+	_hand.send_off(index, action.get("slot", -1))
+	_hand.sent_off(MatchAction.apply(state, action))
 
 
 ## 1手を適用し終えたときの締め。攻撃なら演出を挟み、終わってから表示を更新する。
@@ -787,7 +764,7 @@ func mulligan_open() -> bool:
 
 func _on_turn_started(side: int) -> void:
 	_mulligan.close()
-	_hide_detail()
+	_put_all_down()
 	refresh()
 	_match_start_pending = false
 	# 自分の番が回ってきたことを2音の鐘で知らせる。**誘導対局では鳴らさない**(GameDesign.md 9章)。
@@ -821,8 +798,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_match_ended(_winner: int) -> void:
 	OnlineResume.clear()
-	_selection.clear()
-	_hide_detail()
+	_put_all_down()
 	_stop_polling()
 	# 結果パネル等は決着の手の演出が終わってから出す(GameDesign.md 9章「決着の瞬間」)。
 	_finale.on_match_ended()

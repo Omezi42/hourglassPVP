@@ -1,17 +1,14 @@
 class_name CardViewText
 extends RefCounted
-## 駒・札の文字の描画(名前・キーワードの行)。幅に収まるまで字を縮め、キーワードは2段に折る。
-## 状態(`label_scale` / `keywords_hidden`)は `CardView` に残し、ここは描画だけを持つ。
+## 場の駒の下の文字(名前と、場の一言)。幅に収まるまで字を縮め、場の一言は縦では2段に折る。
+## 状態(`label_scale` / `note_hidden`)は `CardView` に残し、ここは描画だけを持つ。
 
-## 文字を描くときに空ける左右の余白と、縮められる下限のフォントサイズ。
-const TEXT_MARGIN := 5.0
 const MIN_FONT_SIZE := 9
-## キーワードが1行で字の下限を割るときの2段折り(段の字の大きさ・段の送りの倍率)。
-const FOLD_FONT_SIZE := 10
-const FOLD_LINE_PITCH := 1.15
-## 駒の下の名前とキーワード。足元からの距離は字の大きさから決まる。
+## 場の一言の字の大きさ(横・縦)と、2段に折ったときの段の送り。
+const NOTE_FONT_SIZE := Vector2(13.5, 13.0)
+const NOTE_LINE_PITCH := 1.12
+## 足元からの距離は字の大きさから決まる。
 const NAME_FONT_SIZE := 15
-const NOTE_FONT_SIZE := 12
 const NAME_GAP := 13.0
 const NOTE_PITCH := 1.12
 ## 名前の左の紋章。字の大きさに対する半径と、名前とのあき。
@@ -20,13 +17,15 @@ const SEAL_GAP := 0.30
 const NAME_LEAD := SEAL_RADIUS * 2.0 + SEAL_GAP
 
 
-## 場の駒の下の名前とキーワード。立っている砂の面に合わせた色で書く。
+## 場の駒の下の名前と場の一言。立っている砂の面に合わせた色で書く。
 static func board_labels(view: CardView, tint: Color) -> void:
 	var under := view.ground if view.ground != null else SandGround.loose()
 	_name(view, under.text * tint)
-	var note := CardViewPaint.keyword_text(view)
-	if not note.is_empty() and not view.keywords_hidden:
-		_note(view, note, note_baseline(view), under.text_soft * tint)
+	if view.note_hidden or view.unit == null:
+		return
+	var note := CardWords.standing(view.unit)
+	if not note.is_empty():
+		_note(view, note, under.text_soft * tint)
 
 
 static func name_baseline(view: CardView) -> float:
@@ -81,53 +80,18 @@ static func _width(view: CardView, text: String, px: int) -> float:
 	return view._font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 
-## カードの幅に収まらない文字列は、収まるまでフォントを縮めて描く。
-## 語にしないキーワードは短い言い換えとはいえ語より長く、カードの幅は118pxしかないため。
-static func centered(
-	view: CardView,
-	text: String,
-	font_size: int,
-	baseline: float,
-	color: Color,
-	limit_override := -1.0
-) -> void:
-	var font: Font = view._font
-	var limit := limit_override if limit_override > 0.0 else view.size.x - TEXT_MARGIN * 2.0
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	while width > limit and font_size > MIN_FONT_SIZE:
-		font_size -= 1
-		width = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	view.draw_string(
-		font,
-		Vector2((view.size.x - width) * 0.5, baseline),
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		font_size,
-		color
-	)
-
-
-## キーワードの行。字の下限(縦は倍率を掛ける)を割るときは、語の境目で2段に折る。
-static func _note(view: CardView, note: String, baseline: float, color: Color) -> void:
-	var start := roundi(NOTE_FONT_SIZE * view.label_scale)
-	var lowest := roundi(MIN_FONT_SIZE * view.label_scale)
-	var words := note.split(" ")
-	var room := view.label_room
-	if words.size() < 2 or _fitted_size(view, note, start, lowest) > 0:
-		centered(view, note, start, baseline, color, room)
-		return
-	var half := ceili(words.size() * 0.5)
-	var fold_size := roundi(FOLD_FONT_SIZE * view.label_scale)
-	centered(view, " ".join(words.slice(0, half)), fold_size, baseline, color, room)
-	var pitch := fold_size * FOLD_LINE_PITCH
-	centered(view, " ".join(words.slice(half)), fold_size, baseline + pitch, color, room)
-
-
-## 幅に収まる最大の字の大きさ。`lowest` まで下げても収まらなければ 0。
-static func _fitted_size(view: CardView, text: String, font_size: int, lowest: int) -> int:
-	while font_size >= lowest:
-		if _width(view, text, font_size) <= view.label_room:
-			return font_size
-		font_size -= 1
-	return 0
+## 場の一言。縦では空白のところで2段に折る(1行に収めると縮んで読めないため)。
+static func _note(view: CardView, note: String, color: Color) -> void:
+	var portrait := CardMatchLayout.current().portrait
+	var lines := note.split(" ") if portrait else PackedStringArray([note])
+	var px := roundi((NOTE_FONT_SIZE.y if portrait else NOTE_FONT_SIZE.x) * view.label_scale)
+	for line in lines:
+		while px > MIN_FONT_SIZE and _width(view, line, px) > view.label_room:
+			px -= 1
+	var baseline := note_baseline(view)
+	for line in lines:
+		var left := (view.size.x - _width(view, line, px)) * 0.5
+		view.draw_string(
+			view._font, Vector2(left, baseline), line, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color
+		)
+		baseline += px * NOTE_LINE_PITCH

@@ -73,8 +73,8 @@ func _hand_rects_for(card_id: String) -> Array[Rect2]:
 	var hand: Array = _state.hand[_my_side]
 	for i in hand.size():
 		var card: CardData = hand[i]
-		if card.id == card_id and i < _screen._hand_views.size():
-			found.append(_screen._geometry.view_rect(_screen._hand_views[i]))
+		if card.id == card_id and i < _screen._hand.cards.size():
+			found.append(_screen._hand.rect_of(i))
 			break
 	return found
 

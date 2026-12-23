@@ -4,7 +4,7 @@ extends RefCounted
 ## 押すと沈み、選ぶと構えたまま。身構え(狙われる相手)は縮む。倍率は `target_factor()` が1つに決め、
 ## 1本の tween で動かす。支点は足元(駒が砂から離れず、上へ伸びる)。
 ##
-## 駒の `scale` は置き場所の縮尺 `base_scale` にこの倍率を掛けた値。手札は `CardView._zoom()` が持つ。
+## 駒の `scale` は置き場所の縮尺 `base_scale` にこの倍率を掛けた値。手札の札は `CardMatchHand` が動かす。
 ## 攻撃の演出は絵の描画だけを動かし `scale` を触らないため、演出中は倍率を動かさず、終わってから合わせる。
 
 const PIVOT_MIN_GAP := 0.02
@@ -59,7 +59,7 @@ func _apply() -> void:
 	_start(_factor, goal, goal > _factor)
 
 
-## 上が勝つ。押している > 身構え > 選択・ホバー・攻撃ドラッグの元。
+## 上が勝つ。押している > 身構え > 選択・ホバー・引いている駒。
 func _target_factor() -> float:
 	var view := _view
 	if view.card == null:
@@ -68,7 +68,7 @@ func _target_factor() -> float:
 		return CardView.BOARD_PRESS_SCALE
 	if view.brace:
 		return CardView.BRACE_SCALE
-	if view.drag_source:
+	if view.held:
 		return CardView.BOARD_READY_SCALE
 	if view.operable and (view.selected or view._hovering):
 		return CardView.BOARD_READY_SCALE

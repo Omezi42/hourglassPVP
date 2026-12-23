@@ -151,7 +151,7 @@ func _p3_answer() -> void:
 
 
 func _play_step(action: Dictionary) -> void:
-	var from: Control
+	var from: Control = match_screen.foe_bar
 	var to: Control
 	var label: String
 	match String(action["type"]):
@@ -172,10 +172,12 @@ func _play_step(action: Dictionary) -> void:
 				to = match_screen.foe_slot_view(action["target_slot"])
 				label = "駒を攻撃!"
 		"play", "cast":
-			from = match_screen.hand_view(action["hand_index"])
 			to = _target_view(action.get("target", {}))
 			label = "出す!" if action["type"] == "play" else "砂術!"
-	_cam_to(_center_of(from).lerp(_center_of(to), 0.5), ZOOM_STEP)
+	var start := _center_of(from)
+	if action.has("hand_index"):
+		start = match_screen.hand_card_center(action["hand_index"])
+	_cam_to(start.lerp(_center_of(to), 0.5), ZOOM_STEP)
 	_sticker(label, VIEW_RECT.get_center() + STEP_STICKER_OFFSET, STEP_LEAD + STEP_HOLD * 0.6)
 	await _wait(STEP_LEAD)
 	match_screen._perform(action)

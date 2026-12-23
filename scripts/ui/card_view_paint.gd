@@ -272,37 +272,3 @@ static func _centered(
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var at := center + Vector2(-width * 0.5, px * 0.36)
 	canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
-
-
-## 名前の下の1行。**語として見せるキーワードだけを語で出し**、それ以外は短い言い換えで
-## 書く(GameDesign.md 6章)。1行しか無いので、全文は詳細パネルに任せる。
-static func keyword_text(view: CardView) -> String:
-	var words: PackedStringArray = []
-	if view.card != null and view.card.cannot_attack:
-		words.append("攻撃不可")
-	if view.card != null and view.card.cannot_flip:
-		words.append("反転不可")
-	# 場に出ている駒は**その駒がいま持っている**キーワードを出す。CardData を直接見ると、
-	# 効果で与えられたキーワードと、消された状態が面に出ない。
-	for keyword in _live_keywords(view):
-		if CardEnums.is_named(keyword):
-			words.append(CardEnums.keyword_name(keyword))
-		else:
-			words.append(CardEnums.keyword_short_text(keyword))
-	if view.unit != null and view.unit.silenced:
-		return "効果なし" if words.is_empty() else " ".join(words)
-	if words.is_empty() and not view.card.rules_text.is_empty():
-		return view.card.category_name()
-	return " ".join(words)
-
-
-## いま持っているキーワード。手札のカードは定義そのまま、場の駒は付与・消去を反映する。
-static func _live_keywords(view: CardView) -> Array:
-	if view.unit != null:
-		return view.unit.keywords()
-	var found: Array = []
-	for keyword in view.card.named_keywords():
-		found.append(keyword)
-	for keyword in view.card.plain_keywords():
-		found.append(keyword)
-	return found

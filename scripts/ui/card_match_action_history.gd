@@ -97,18 +97,20 @@ func _card_at(point: Vector2) -> CardData:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not event is InputEventMouseMotion:
+	# タッチには乗せる動きが無いため、押したら読む。
+	var pressed := TouchInput.active and ClickArea.is_primary_click(event)
+	if not pressed and not event is InputEventMouseMotion:
 		return
-	var card := _card_at((event as InputEventMouseMotion).position)
+	var card := _card_at((event as InputEventMouse).position)
 	if card == _hovered:
 		return
 	_hovered = card
-	_screen._detail.hover_card(card)
+	_screen._reader.show_card(card)
 
 
 func _on_mouse_exited() -> void:
 	_hovered = null
-	_screen._detail.leave()
+	_screen._reader.leave()
 
 
 func _on_attack(side: int, slot: int, target_slot: int) -> void:

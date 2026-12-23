@@ -23,6 +23,6 @@ static func request(cards: Array) -> void:
 			card, CardView.HAND_SIZE_PX, CardView.hand_pixels(), StillBaker.Rank.LATER
 		)
 		SignatureLibrary.prepare(card)
-	# 詳細パネルの1枚絵。
+	# 演出が使う器の1枚絵。
 	for art_key: String in vessels:
 		HourglassArt.texture(art_key, HourglassArt.State.UPRIGHT, StillBaker.Rank.LATER)

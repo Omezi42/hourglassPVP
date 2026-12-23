@@ -30,14 +30,10 @@ func slot_center(side: int, slot: int) -> Vector2:
 
 ## いま出せる手札の矩形。誘導対局が「これを押す」と光らせるのに使う。
 func playable_hand_rects() -> Array[Rect2]:
-	var found: Array[Rect2] = []
-	for view in _screen._hand_views:
-		if view.visible and view.enabled:
-			found.append(_to_screen(view, Rect2(Vector2.ZERO, view.size)))
-	return found
+	return (_screen._hand as CardMatchHand).usable_rects()
 
 
-## 駒・手札の札の見た目の矩形(縮尺を通す)。誘導対局が光らせる輪郭に使う。
+## 駒の見た目の矩形(縮尺を通す)。誘導対局が光らせる輪郭に使う。
 func view_rect(view: CardView) -> Rect2:
 	return _to_screen(view, Rect2(Vector2.ZERO, view.size))
 

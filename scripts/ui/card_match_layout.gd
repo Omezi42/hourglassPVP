@@ -190,7 +190,7 @@ static func _make_landscape() -> CardMatchLayout:
 	var middle := l.screen_size.x * 0.5
 	l.foe_foot = Vector2(middle - first * l.foe_pitch, 234.0)
 	l.own_foot = Vector2(middle - first * l.own_pitch, 486.0)
-	l.hand_area = Rect2(300, 544, 700, 172)
+	l.hand_area = Rect2(300, 544, 684, 172)
 	l.hand_top = 556.0
 	l.history_position = Vector2(56, 122)
 	l.history_step = Vector2(0, 46)

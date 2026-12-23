@@ -27,6 +27,19 @@ func refresh() -> void:
 	# (GameDesign.md 9章「対局画面の手触り」)。
 	_clear_brace()
 	ally.sync()
+	_light(state, selection, my_side, foe)
+	_screen._forecast.restore()
+
+
+## 持っている札の下で、光る枠だけを組み直す(`CardMatchGesture`)。
+func relight() -> void:
+	var landing: int = _screen.selection.landing
+	for slot in MatchState.BOARD_SIZE:
+		var empty: bool = _screen.state.board[_screen.my_side][slot] == null
+		_screen.view_at(_screen.my_side, slot).selected = empty and landing in [-1, slot]
+
+
+func _light(state: MatchState, selection: CardMatchSelection, my_side: int, foe: int) -> void:
 	if selection.is_ally_stage():
 		var own_slots := ally.candidates()
 		for slot in MatchState.BOARD_SIZE:
@@ -55,8 +68,10 @@ func refresh() -> void:
 		_screen.foe_bar.targetable = CardMatchEffectTarget.can_target_face(card)
 		return
 	if selection.is_hand_selection():
-		for slot in MatchState.BOARD_SIZE:
-			_screen.view_at(my_side, slot).selected = state.board[my_side][slot] == null
+		# 砂術は枠へ置かない。
+		var picked := MatchDeckTop.card_at(state, my_side, selection.hand_index)
+		if picked != null and not picked.is_spell:
+			relight()
 		return
 	if not selection.is_board_selection():
 		return
@@ -147,8 +162,7 @@ func clear_forecast() -> void:
 ## 身構え(GameDesign.md 9章「対局画面の手触り」)。狙える(=光っている)相手へ
 ## カーソルが乗ったら `CardView.brace` を立てる。
 func on_hovered(view: CardView) -> void:
-	ally.on_hovered(view)
-	if view.mode == CardView.Mode.BOARD and view.selected:
+	if view.selected:
 		view.brace = true
 
 
@@ -156,7 +170,6 @@ func on_hovered(view: CardView) -> void:
 ## 身構えている駒があれば戻す(最大でも1体しか身構えていないため)。
 func on_left() -> void:
 	_clear_brace()
-	ally.on_left()
 
 
 func _clear_brace() -> void:
@@ -170,6 +183,7 @@ func _clear_brace() -> void:
 ## 動いている駒の足元に、選んでいたときの印が残らないようにするため。
 func hush() -> void:
 	clear_forecast()
+	_screen._forecast.clear()
 	_clear_brace()
 	_screen.foe_bar.targetable = false
 	for view: CardView in _screen._own_slots + _screen._foe_slots:

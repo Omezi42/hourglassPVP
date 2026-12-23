@@ -69,7 +69,7 @@ func _c1_hook() -> void:
 		_dress_hand(hand)
 		match_screen.refresh()
 		await get_tree().process_frame
-		focus = _center_of(match_screen.hand_view(SPELL_HAND_INDEX))
+		focus = match_screen.hand_card_center(SPELL_HAND_INDEX)
 	else:
 		_unit(my, HOOK_SLOT, _card_data.id, _card_data.total_sand, 0)
 		match_screen.refresh()

@@ -15,7 +15,6 @@ static func make_bar(screen: Control, opponent: bool) -> MatchInfoBand:
 	bar.is_opponent = opponent
 	if opponent:
 		bar.face_pressed.connect(screen.touch.on_face_pressed)
-		bar.drop_handler = screen.touch.on_face_drop
 		bar.mouse_entered.connect(_aim_face.bind(screen, bar, true))
 		bar.mouse_exited.connect(_aim_face.bind(screen, bar, false))
 		bar.gui_input.connect(_on_foe_bar_input.bind(screen, bar))
@@ -56,7 +55,7 @@ static func _on_foe_bar_input(event: InputEvent, screen: Control, bar: MatchInfo
 
 
 ## 盤面の6枠。位置と縮尺は `CardMatchArrange` が置く。
-static func make_row(screen: Control, opponent: bool) -> Array[CardView]:
+static func make_row(screen: Control) -> Array[CardView]:
 	var views: Array[CardView] = []
 	for i in MatchState.BOARD_SIZE:
 		var view := CardView.new()
@@ -64,21 +63,21 @@ static func make_row(screen: Control, opponent: bool) -> Array[CardView]:
 		view.size = CardView.BOARD_SIZE_PX
 		# 縮尺は中心を軸に掛ける(position/size は縮める前の大きさのまま)。
 		view.pivot_offset = CardView.BOARD_SIZE_PX * 0.5
-		view.pressed.connect(
-			screen.touch.on_foe_slot_pressed if opponent else screen.touch.on_own_slot_pressed
-		)
-		view.hovered.connect(screen._pointer.on_view_hovered)
-		view.mouse_exited.connect(screen._pointer.on_view_left)
-		# 手札は自分の空き枠へ、場の駒は相手の駒へ落とす(GameDesign.md 9章)。
-		if opponent:
-			view.drop_handler = screen.touch.on_foe_slot_drop.bind(i)
-		else:
-			view.drop_handler = screen.touch.on_slot_drop.bind(i)
-			view.drag_started.connect(screen.touch.on_own_slot_drag_started)
-			view.drag_ended.connect(screen.touch.on_own_slot_drag_ended)
 		screen.add_child(view)
+		# 入力は `MatchSurface` がまとめて受ける。
+		view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		views.append(view)
 	return views
+
+
+## 手札と、その上に重ねる受け口。
+static func controls(screen: Control) -> void:
+	screen._forecast = CardMatchForecast.new(screen)
+	screen._pull = CardMatchPull.new(screen, screen._stage.floor_layer)
+	screen._hand = CardMatchHand.new(screen)
+	screen.add_child(screen._hand)
+	screen._surface = MatchSurface.new(screen._gesture)
+	screen.add_child(screen._surface)
 
 
 ## 手番の板の上のボタンと、選んだ駒の下へ出す「反転」。位置は `CardMatchArrange` が置く。
@@ -126,18 +125,16 @@ static func overlays(screen: Control) -> void:
 	screen.add_child(screen._stage.tools.grains)
 	screen._flip_beam = CardFlipBeam.new()
 	screen.add_child(screen._flip_beam)
-	# 攻撃ドラッグの矢印も駒より手前(GameDesign.md 9章「対局画面の手触り」)。
+	# 狙う矢印も駒より手前(GameDesign.md 9章「対局画面の手触り」)。
 	screen._drag_arrow = CardDragArrow.new()
 	screen.add_child(screen._drag_arrow)
-	screen._detail = CardMatchDetail.new(screen)
+	screen._flip_right.add_grain()
+	screen._reader = CardMatchReader.new(screen)
 	screen._damage_assist = CardMatchDamageAssist.new(screen)
 	screen.add_child(screen._damage_assist)
 	# 直前の手の列は結果パネル・ログの暗幕より背面(開いている間に板へ触れられないように)。
 	screen._history = CardMatchActionHistory.new(screen)
 	screen.add_child(screen._history)
-	# 構えた砂術の札は「直前の手」の列の上へ重ねる(GameDesign.md 9章「砂術」)。
-	screen._spell_aim = CardSpellAim.new()
-	screen.add_child(screen._spell_aim)
 	# 通信待ちの文言と対象選択の案内は、駒より手前へ出すため独立したノードで描く。
 	screen._status = CardMatchStatus.new()
 	screen.add_child(screen._status)
@@ -148,7 +145,7 @@ static func overlays(screen: Control) -> void:
 	screen._mulligan = CardMatchMulligan.new()
 	screen._mulligan.confirmed.connect(screen._on_mulligan_confirmed)
 	screen._mulligan.fan_requested.connect(
-		func(shown: bool, duration: float) -> void: screen._hand_layout.fade_fan(shown, duration)
+		func(shown: bool, duration: float) -> void: screen._hand.fade(shown, duration)
 	)
 	screen.add_child(screen._mulligan)
 	# **誘導対局の帯はマリガンより後に足す**(GameDesign.md 18章)。マリガンの暗幕の下へ
@@ -166,7 +163,7 @@ static func overlays(screen: Control) -> void:
 	screen._result.log_pressed.connect(func() -> void: screen._log.set_open(true))
 	screen.add_child(screen._result)
 	screen._log = CardMatchLog.new()
-	screen._log.detail = screen._detail
+	screen._log.reader = screen._reader
 	screen.add_child(screen._log)
 	screen._pile = CardPileViewer.new()
 	screen.add_child(screen._pile)

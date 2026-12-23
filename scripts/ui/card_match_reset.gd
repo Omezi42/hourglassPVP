@@ -18,8 +18,10 @@ static func run(screen: Control) -> void:
 	screen._log.clear()
 	if screen._history != null:
 		screen._history.clear()
-	if screen._hand_layout != null:
-		screen._hand_layout.reset()
+	screen._gesture.let_go()
+	screen._hand.reset()
+	screen._forecast.clear()
+	screen._reader.hide_now()
 	screen._pile.visible = false
 	screen._selection.clear()
 	if screen._effect_strike != null:
@@ -93,9 +95,6 @@ static func run(screen: Control) -> void:
 		view.ready_mark = false
 		view.preview_health = -1
 		view.preview_dead = false
-	for view in screen._hand_views:
-		view.clear()
-		view.visible = false
 	# 板の上のボタンも、次の `refresh()`(`_begin_state()` の中)までは実体の無い
 	# 状態を操作させないよう一旦隠す。**「戻る」だけは例外**——設定を待つ間に
 	# 中断できる導線が無いと、通信が詰まったときに画面へ閉じ込められる

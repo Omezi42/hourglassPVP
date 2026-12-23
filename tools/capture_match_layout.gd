@@ -168,7 +168,7 @@ func _dress_board() -> void:
 
 
 ## 色覚と文字の大きさの確認用(GameDesign.md 9章)。相手の列に守護を置き、自分の駒で攻撃の対象を
-## 選んでいる盤面(選択・対象の輪と守護の輪が並ぶ)と、詳細パネルを出した盤面を横・縦で撮る。
+## 選んでいる盤面(選択・対象の輪と守護の輪が並ぶ)と、読む札を出した盤面を横・縦で撮る。
 ## 文字の大きさは呼び出し側の設定(`TextSize`)のまま撮る。
 func _shoot_a11y() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -184,10 +184,10 @@ func _shoot_a11y() -> void:
 		await _shoot(portrait, "a11y_target_%s.png" % tag)
 		match_screen._selection.clear()
 		match_screen.refresh()
-		match_screen._detail.show_fixed(_card("anchor"))
+		match_screen._reader.show_card(_card("anchor"))
 		await _settle()
 		_save("a11y_detail_%s.png" % tag)
-		match_screen._detail.hide_now()
+		match_screen._reader.hide_now()
 		await _shoot_band(portrait, "a11y_band_%s.png" % tag)
 
 

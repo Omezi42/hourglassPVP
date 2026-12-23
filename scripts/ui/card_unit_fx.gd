@@ -17,6 +17,11 @@ const HEAVY_MIN_COST := 6
 ## 着地で広がる波紋と舞う砂の量(重さの段ごと)。
 const LAND_RIPPLES: Array[float] = [92.0, 118.0, 150.0]
 const LAND_GRAINS: Array[int] = [14, 28, 46]
+## 手から下ろした器: 浮いた高さが `SET_DOWN_LIFT` のときの落ちる秒数と、足元で沈む深さ(重さの段ごと)。
+const SET_DOWN_SECONDS := 0.085
+const SET_DOWN_LIFT := 15.0
+const SET_DOWN_SQUASH: Array[float] = [0.06, 0.09, 0.13]
+const SQUASH_SECONDS := 0.22
 const RISE_RIPPLE := 96.0
 const RISE_GRAINS := 80
 const RISE_OVERSHOOT := 0.05
@@ -172,6 +177,7 @@ func stop() -> void:
 	_view.art_layer.lift = 0.0
 	_view.art_layer.turn = 0.0
 	_view.art_layer.flash = 0.0
+	_view.art_layer.stretch = Vector2.ONE
 	_view.art_layer.pose(Vector2.ZERO, 0.0)
 	_view.stats.settle()
 
@@ -228,6 +234,35 @@ static func _risen(k: float) -> float:
 func _landed(weight: int) -> void:
 	_view.art_layer.rise = 1.0
 	_view.feet.grow(1.0)
+	_splash(weight)
+	_view.stats.appear()
+
+
+## 指に付いていた器が、浮いた高さ `lift` からくぼみへ下りる。もう立っているため、砂からは立ち上がらない。
+func play_set_down(weight: int, lift: float) -> void:
+	_kill(_rise)
+	var art := _view.art_layer
+	art.rise = 1.0
+	_view.feet.grow(1.0)
+	_view.stats.settle()
+	_rise = _view.create_tween()
+	_rise.tween_property(art, "lift", 0.0, set_down_seconds(lift)).from(lift).set_ease(
+		Tween.EASE_IN
+	)
+	_rise.tween_callback(_splash.bind(weight))
+	_rise.tween_method(_squash.bind(SET_DOWN_SQUASH[weight]), 0.0, 1.0, SQUASH_SECONDS)
+
+
+static func set_down_seconds(lift: float) -> float:
+	return SET_DOWN_SECONDS * clampf(lift / SET_DOWN_LIFT, 0.0, 1.0)
+
+
+func _squash(k: float, depth: float) -> void:
+	var bend := depth * sin(k * PI) * (1.0 - k)
+	_view.art_layer.stretch = Vector2(1.0 + bend, 1.0 - bend)
+
+
+func _splash(weight: int) -> void:
 	ripple(LAND_RIPPLES[weight], 0.5)
 	var how := dust(LAND_GRAINS[weight], Vector2(50.0, 4.0), Vector2(0.0, -60.0))
 	if how != null:
@@ -236,7 +271,6 @@ func _landed(weight: int) -> void:
 		how.gravity = 700.0
 		how.floor_y = foot().y + 6.0
 		_view.stage.grains.burst(foot(), how)
-	_view.stats.appear()
 
 
 # --- 砂が減る・落ちる ------------------------------------------------------
@@ -544,7 +578,7 @@ func play_flip() -> void:
 	ripple(FLIP_RIPPLES.x, 0.7)
 	_flip = _view.create_tween()
 	_flip.tween_method(_set_turn, 0.0, 1.0, FLIP_SECONDS)
-	_flip.tween_callback(_end_flip)
+	_flip.tween_callback(finish_flip)
 
 
 func _set_turn(k: float) -> void:
@@ -555,7 +589,8 @@ func _set_turn(k: float) -> void:
 	_view.stats.carry(eased, FLIP_ARCS)
 
 
-func _end_flip() -> void:
+## 回りきった。ガラスを立て直し、値を反転後のものへ替える。
+func finish_flip() -> void:
 	_view.art_layer.turn = 0.0
 	_view.art_layer.lift = 0.0
 	_view.stats.carry(0.0, FLIP_ARCS)

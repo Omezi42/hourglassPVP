@@ -20,8 +20,10 @@ static func apply(screen: Control) -> void:
 	screen._damage_assist.place()
 	screen._mulligan.apply_layout(layout)
 	screen._log.apply_layout(layout)
-	screen._detail.apply_layout(layout)
-	screen._spell_aim.apply_layout(layout)
+	screen._reader.hide_now()
+	for whole: Control in [screen._hand, screen._surface]:
+		whole.size = layout.screen_size
+	screen._hand.rearrange()
 	screen._feed.apply_layout(layout)
 	screen._pile.apply_layout(layout)
 	screen._emote.apply_layout(layout)
@@ -76,8 +78,6 @@ static func _place_rows(screen: Control, layout: CardMatchLayout) -> void:
 			view.stage = tools
 			view.ground = tools.foe if opponent else tools.own
 			view.feet.lay_floor(screen._stage.floor_layer)
-	for view in screen._hand_views:
-		view.base_scale = layout.hand_scale
 
 
 static func _place_buttons(screen: Control, layout: CardMatchLayout) -> void:

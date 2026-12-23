@@ -194,8 +194,8 @@ func _setup_match() -> void:
 	match_screen._outcome = QuietOutcome.new(match_screen)
 	match_screen._opening.stop()
 	_quietly(match_screen._on_mulligan_confirmed.bind([]))
-	# マリガンの場面を通らないので、隠れたままの扇をここで見せる。
-	match_screen._hand_layout.fade_fan(true, 0.0)
+	# マリガンの場面を通らないので、隠れたままの手札をここで見せる。
+	match_screen._hand.fade(true, 0.0)
 	_dress_hand(HAND_IDS)
 	var my := match_screen.my_side
 	var foe := MatchState.other_side(my)
@@ -336,9 +336,6 @@ func _scene_tour() -> void:
 		_mark(step[0])
 		if step[0] == "cast":
 			state.mana[my] = state.max_mana[my]
-		if step[0] == "play":
-			var held: CardView = match_screen._hand_views[0]
-			match_screen._effects.queue_drop_origin(my, step[1]["slot"], _view_center(held))
 		match_screen._perform(step[1])
 		await _until(func(): return not match_screen.strike_busy())
 		await _frames(TOUR_STEP_FRAMES)
@@ -363,12 +360,10 @@ func _scene_signature() -> void:
 		await _frames(STEP_PAUSE_FRAMES)
 		_mark(id)
 		var target := {"side": foe, "slot": SIGNATURE_FOE_SLOTS[0]}
-		var held: CardView = match_screen._hand_views[0]
 		if card.is_spell:
-			match_screen.effect_strike.note_spell_origin(my, _view_center(held))
+			match_screen.effect_strike.note_spell_origin(my, match_screen.hand_card_center(0))
 			match_screen._perform(MatchAction.cast(my, 0, target))
 		else:
-			match_screen._effects.queue_drop_origin(my, 3, _view_center(held))
 			match_screen._perform(MatchAction.play(my, 0, 3, target))
 		await _until(func(): return not match_screen.strike_busy())
 		await _frames(TOUR_STEP_FRAMES)
@@ -535,9 +530,6 @@ func _scene_drag_attack() -> void:
 	var start := _view_center(attacker)
 	var goal := _view_center(match_screen.foe_slot_view(1))
 	attacker.strike_impact.connect(_mark.bind("impact"), CONNECT_ONE_SHOT)
-	attacker.drag_started.connect(
-		func(_v: CardView) -> void: _mark("drag_started"), CONNECT_ONE_SHOT
-	)
 	await _glide(start)
 	await _frames(HOVER_HOLD_FRAMES / 2)
 	_button(MOUSE_BUTTON_LEFT, true)
@@ -621,11 +613,10 @@ func _scene_aim_face() -> void:
 
 ## 比べる基準: 手札の札に順にカーソルを乗せる(磨き込み済みのホバー)。
 func _scene_hand_hover() -> void:
-	var views: Array = match_screen._hand_views.filter(func(v: CardView) -> bool: return v.visible)
 	for i in [0, 2, 4]:
-		if i >= views.size():
+		if i >= match_screen._hand.cards.size():
 			continue
-		await _glide(_view_center(views[i]))
+		await _glide(match_screen.hand_card_center(i))
 		_mark("hover_hand_%d" % i)
 		await _frames(HOVER_HOLD_FRAMES)
 	await _glide(_rest_point)

@@ -13,6 +13,9 @@ const PAD := 24.0
 const CLIP_BELOW := 3.0
 ## 出したターンの駒は、砂へ少し沈んで見せる(GameDesign.md 9章)。
 const FRESH_SINK := 5.0
+## 動き終えた駒の器の陰りと、陰るまでの秒数。
+const REST_SHADE := Color(0.80, 0.77, 0.84)
+const REST_SECONDS := 0.25
 ## 硝子の膜。器を包む薄い楕円と、左上の照り。
 const FILM_CENTER := 0.53
 const FILM_RADII := Vector2(0.34, 0.47)
@@ -53,6 +56,8 @@ var _part: Part
 var _vessel: HourglassVessel
 ## 器の手前に重ねる硝子の膜。
 var _film: PaintedShape
+var _resting := false
+var _shade: Tween
 
 
 func _init(view: CardView, part: Part) -> void:
@@ -76,6 +81,21 @@ func fit() -> void:
 func pose(offset: Vector2, angle: float) -> void:
 	position = offset - Vector2(PAD, PAD)
 	rotation = angle
+
+
+## 動き終えた駒は、器だけが少し陰る。`lively` でなければ動かさずに変える(駒が入れ替わったとき)。
+func rest(on: bool, lively: bool) -> void:
+	if on == _resting:
+		return
+	_resting = on
+	if _shade != null and _shade.is_valid():
+		_shade.kill()
+	var goal := REST_SHADE if on else Color.WHITE
+	if not lively or not is_inside_tree():
+		modulate = goal
+		return
+	_shade = create_tween()
+	_shade.tween_property(self, "modulate", goal, REST_SECONDS)
 
 
 ## 足元(この層の中の位置)。

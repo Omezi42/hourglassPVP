@@ -178,8 +178,6 @@ var targetable := false:
 			return
 		targetable = value
 		queue_redraw()
-## 自分の駒をこの帯へドラッグして放したときに呼ぶ処理(GameDesign.md 9章)。空なら受けない。
-var drop_handler := Callable()
 ## 狙う指(ホバー・ドラッグ)が帯の上にいる。的の縁が太く速く脈打つ(`PlayerInfoBarFx`)。
 var aimed := false:
 	set(value):
@@ -431,17 +429,6 @@ func _on_spend_finished() -> void:
 ## (CPU・相手の手など、手札の札が画面に無い場合)の既定の行き先にする(GameDesign.md 9章)。
 func mana_label_global() -> Vector2:
 	return get_global_transform() * _right(MANA_BADGE_CENTER)
-
-
-## 相手のHP帯へ駒を落として本体を殴る。押して選ぶ経路と同じ判定を `drop_handler` が持つ。
-func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-	if not targetable or not drop_handler.is_valid() or not data is Dictionary:
-		return false
-	return (data as Dictionary).get("card_view") is CardView
-
-
-func _drop_data(_at_position: Vector2, data: Variant) -> void:
-	drop_handler.call((data as Dictionary)["card_view"])
 
 
 func _gui_input(event: InputEvent) -> void:

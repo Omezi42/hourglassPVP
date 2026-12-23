@@ -34,7 +34,7 @@ const HEAD_BASELINE := 44.0
 const CLOSE_TOP := 12.0
 const MAX_ENTRIES := 600
 
-var detail: CardMatchDetail
+var reader: CardMatchReader
 
 ## 1行ずつ {line, kind, side, cards(「」の出現順), turn(ターン番号。開始前は0), amount(HPの増減)}。
 var _entries: Array[Dictionary] = []
@@ -142,8 +142,8 @@ func set_open(open: bool) -> void:
 		ModalMotion.show(self, _panel)
 		return
 	ModalMotion.hide(self, _panel)
-	if detail != null:
-		detail.hide_now()
+	if reader != null:
+		reader.hide_now()
 
 
 func lines() -> PackedStringArray:
@@ -432,13 +432,13 @@ func _write_hp() -> void:
 func _wire(label: RichTextLabel, cards: Array) -> void:
 	label.meta_hover_started.connect(
 		func(meta: Variant) -> void:
-			if detail != null and not TouchInput.active:
-				detail.hover_card(cards[int(meta)], true)
+			if reader != null and not TouchInput.active:
+				reader.show_card(cards[int(meta)], true)
 	)
 	label.meta_hover_ended.connect(
 		func(_meta: Variant) -> void:
-			if detail != null and not TouchInput.active:
-				detail.leave()
+			if reader != null and not TouchInput.active:
+				reader.leave()
 	)
 	label.gui_input.connect(_on_line_input)
 	label.meta_clicked.connect(func(meta: Variant) -> void: _on_name_tapped(cards[int(meta)]))
@@ -456,15 +456,15 @@ func _on_line_input(event: InputEvent) -> void:
 
 ## カード名を押した(GameDesign.md 9章「タッチでの操作」)。同じ名前の2度押しで消す。
 func _on_name_tapped(card: CardData) -> void:
-	if not TouchInput.active or detail == null:
+	if not TouchInput.active or reader == null:
 		return
 	_hide_pending = false
 	if card == _press_card:
 		_tapped_card = null
-		detail.hide_now()
+		reader.hide_now()
 		return
 	_tapped_card = card
-	detail.hover_card(card, true)
+	reader.show_card(card, true)
 
 
 func _settle_tap() -> void:
@@ -472,5 +472,5 @@ func _settle_tap() -> void:
 		return
 	_hide_pending = false
 	_tapped_card = null
-	if detail != null:
-		detail.hide_now()
+	if reader != null:
+		reader.hide_now()

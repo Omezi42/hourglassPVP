@@ -112,6 +112,11 @@ static func has_candidate(state: MatchState, card: CardData, side: int) -> bool:
 	return false
 
 
+## 出す(撃つ)前に対象を1体選ばせるか。写し詠みは `card` に撃ち直す砂術を渡す。
+static func aims(state: MatchState, my_side: int, card: CardData) -> bool:
+	return side_for(card, my_side) >= 0 and has_candidate(state, card, side_for(card, my_side))
+
+
 ## 手札の1枚を出す。対象を取り、かつ選べる相手がいるときだけ対象選択へ入る。
 func begin(index: int, slot: int) -> void:
 	var card: CardData = MatchDeckTop.card_at(_screen.state, _screen.my_side, index)
@@ -179,7 +184,7 @@ func _play_with(target: Dictionary) -> void:
 	# その演出が終わるまで `refresh()` を遅らせる。ここで呼び直すと、演出の途中で
 	# 既にダメージ・破壊済みの盤面を見せてしまう。
 	_screen._perform(MatchAction.play(_screen.my_side, hand_index, play_slot, target))
-	_screen._hide_detail()
+	_screen._reader.hide_now()
 
 
 ## 墓地から1体を選ぶ効果(GameDesign.md 6章・9章)なら、墓地の一覧を開いて選ばせ、
@@ -204,7 +209,7 @@ static func choose_from_grave(screen: Control, card: CardData, perform: Callable
 		func(grave_index: int) -> void:
 			screen.selection.clear()
 			perform.call({"grave_index": grave_index})
-			screen._hide_detail(),
+			screen._reader.hide_now(),
 		func() -> void:
 			screen.selection.clear()
 			screen.refresh()
@@ -229,7 +234,7 @@ static func choose_from_peek(screen: Control, card: CardData, perform: Callable)
 	)
 	var done := func() -> void:
 		screen.selection.clear()
-		screen._hide_detail()
+		screen._reader.hide_now()
 	screen._pile.open_choice(
 		title,
 		screen.state.deck[screen.my_side],
@@ -271,7 +276,7 @@ static func choose_from_foe(screen: Control, card: CardData, perform: Callable) 
 	)
 	var done := func() -> void:
 		screen.selection.clear()
-		screen._hide_detail()
+		screen._reader.hide_now()
 	screen._pile.open_choice(
 		title,
 		pile,

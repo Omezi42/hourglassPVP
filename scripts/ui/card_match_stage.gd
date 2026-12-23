@@ -5,6 +5,12 @@ extends RefCounted
 ## 奥が相手・手前が自分の砂丘。境に手番の板(`MatchRail`)を挟み、手番の側を明るくする。
 ## 演出が使う砂粒・跡・砂の面の組(`SandStage`)もここが作り、駒と進行役へ配る。
 
+const PUFF_RADIUS := 74.0
+const PUFF_SECONDS := 0.35
+const PUFF_GRAINS := 12
+const PUFF_AREA := Vector2(50.0, 4.0)
+const PUFF_THROW := Vector2(0.0, -50.0)
+const PUFF_SPREAD := Vector2(150.0, 60.0)
 const TURN_SECONDS := 0.5
 ## 自分の番と相手の番で、それぞれの砂丘へ掛ける色。
 const OWN_REST := Color(0.74, 0.70, 0.80)
@@ -85,6 +91,18 @@ func show_turn(own: bool, at_once: bool) -> void:
 	_tween = _screen.create_tween()
 	_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_tween.tween_method(_set_away, _away, goal, TURN_SECONDS)
+
+
+## 砂に触れた返事: 波紋が1つ広がり、砂が小さく舞う。
+func puff(at: Vector2) -> void:
+	var ground := tools.ground_at(at.y)
+	tools.traces.ripple(ground, at, PUFF_RADIUS, PUFF_SECONDS)
+	var how := SandGrains.spray(PUFF_GRAINS, ground.dust, PUFF_AREA, PUFF_THROW)
+	how.spread = PUFF_SPREAD
+	how.life = PUFF_SECONDS
+	how.gravity = 700.0
+	how.floor_y = at.y + 5.0
+	tools.grains.burst(at, how)
 
 
 func _ground(front: int, layout: CardMatchLayout) -> SandGround:

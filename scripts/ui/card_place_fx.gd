@@ -1,8 +1,8 @@
 class_name CardPlaceFx
 extends Control
 ## 場に出すとき、札が砂へ倒れてほどける演出(GameDesign.md 9章「場に出すときは、札が砂へ倒れてほどけ」)。
-## 手元の札は持ち上がってからくぼみの上へ運ばれ、倒れてそのカードの砂の色の粒にほどける。
-## 相手の札は、裏向きで降りて表へ返り、大きく開いて読ませてから同じようにほどける。
+## 手元の札は、手札(`CardMatchHand`)が枠の上で器にほどくところまでを持ち、ここは浮いた高さから下ろす。
+## 相手の札は、裏向きで降りて表へ返り、大きく開いて読ませてから、倒れてそのカードの砂の色の粒にほどける。
 ##
 ## 出した順に1枚ずつ見せる(`_jobs`)。見せている間は `busy()` が真になり、その駒の設置効果は
 ## `CardMatchEffectStrike` が持ち越して、`finished` で放つ(駒が立つより先に効果が飛ばないため)。
@@ -10,9 +10,6 @@ extends Control
 
 signal finished
 
-const LIFT_SECONDS := 0.12
-const LIFT := 26.0
-const LIFT_SCALE := 1.10
 const CARRY_SECONDS := 0.20
 const CARRY_ARC := 30.0
 ## くぼみの上で札が止まる高さと大きさ(駒の縮尺に対する割合)。
@@ -38,13 +35,15 @@ class Job:
 	extends RefCounted
 	var view: CardView
 	var card: CardData
-	## 札の出どころ(画面の上の位置)。`reveal` なら、この側の画面の外から入る。
+	## 手元の札を枠の上まで運ばせる口。`func(done: Callable)` の形で、器になりきったら浮いている高さを
+	## `done` へ渡す。無ければ相手の札として、中央で開いて見せる。
+	var bring := Callable()
+	## 相手の札が入ってくる側(画面の上の位置)。
 	var from := Vector2.ZERO
-	var reveal := false
 	var face_scale := 1.0
 	## 相手の札を開いて止める所。
 	var center := Vector2.ZERO
-	## 駒が砂から立ち上がり始める瞬間に呼ぶ。
+	## 駒が場に現れる瞬間に呼ぶ。手から下ろした駒なら true(砂からは立ち上がらない)。
 	var land := Callable()
 
 
@@ -95,27 +94,32 @@ func _next() -> void:
 		return
 	_playing = true
 	var job := _jobs[0]
+	if job.bring.is_valid():
+		job.bring.call(_set_down.bind(job))
+		return
 	_face = _make_face(job.card)
 	_tween = create_tween()
-	if job.reveal:
-		_open(job)
-	else:
-		_pick_up(job)
+	_open(job)
 	_carry(job)
 
 
-## 手元の札: その場で少し持ち上がる。
-func _pick_up(job: Job) -> void:
-	_put(job.from, Vector2.ONE * job.face_scale)
-	var up := job.from - Vector2(0.0, LIFT)
-	_tween.tween_method(
-		func(k: float) -> void:
-			var q := smoothstep(0.0, 1.0, k)
-			_put(job.from.lerp(up, q), Vector2.ONE * job.face_scale * lerpf(1.0, LIFT_SCALE, q)),
-		0.0,
-		1.0,
-		LIFT_SECONDS
-	)
+## 手元の札が枠の上で器になった。浮いた高さ `lift`(画面の上)から、くぼみへ下ろす。
+func _set_down(lift: float, job: Job) -> void:
+	if _jobs.is_empty() or _jobs[0] != job:
+		return
+	job.view.modulate.a = 1.0
+	var weight := CardUnitFx.weight_for_cost(job.card.cost)
+	job.view.motion.play_set_down(weight, lift / job.view.base_scale)
+	_tween = create_tween()
+	_tween.tween_interval(CardUnitFx.set_down_seconds(lift / job.view.base_scale))
+	_tween.tween_callback(func() -> void: job.land.call(true))
+	_tween.tween_interval(CardUnitFx.SQUASH_SECONDS)
+	_tween.tween_callback(_done)
+
+
+func _done() -> void:
+	_jobs.pop_front()
+	_next()
 
 
 ## 相手の札: 裏向きで降り、表へ返りながら開いて止まる。
@@ -148,15 +152,14 @@ func _open(job: Job) -> void:
 
 ## くぼみの上へ運び、砂へ倒れ込んでほどける。
 func _carry(job: Job) -> void:
-	var from := job.center if job.reveal else job.from - Vector2(0.0, LIFT)
-	var size_from := job.face_scale * (OPEN_SCALE if job.reveal else LIFT_SCALE)
+	var size_from := job.face_scale * OPEN_SCALE
 	var foot := job.view.motion.foot()
 	var zoom := job.view.base_scale * SLOT_SCALE
 	var above := foot - Vector2(0.0, SLOT_ABOVE * job.view.base_scale)
 	_tween.tween_method(
 		func(k: float) -> void:
 			var arc := Vector2(0.0, CARRY_ARC * sin(k * PI))
-			var at := from.lerp(above, smoothstep(0.0, 1.0, k)) - arc
+			var at := job.center.lerp(above, smoothstep(0.0, 1.0, k)) - arc
 			_put(at, Vector2.ONE * lerpf(size_from, zoom, k)),
 		0.0,
 		1.0,
@@ -175,11 +178,7 @@ func _carry(job: Job) -> void:
 	)
 	_tween.tween_callback(_unravel.bind(job))
 	_tween.tween_interval(CardUnitFx.land_duration(CardUnitFx.weight_for_cost(job.card.cost)))
-	_tween.tween_callback(
-		func() -> void:
-			_jobs.pop_front()
-			_next()
-	)
+	_tween.tween_callback(_done)
 
 
 ## 札がそのカードの砂にほどけ、器が立ち上がり始める。
@@ -196,7 +195,7 @@ func _unravel(job: Job) -> void:
 	how.floor_y = foot.y + 4.0
 	stage.grains.burst(foot, how)
 	job.view.modulate.a = 1.0
-	job.land.call()
+	job.land.call(false)
 
 
 ## 札の中心を `at` に置く。

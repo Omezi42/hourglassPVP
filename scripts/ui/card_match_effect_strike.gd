@@ -113,7 +113,7 @@ func is_death_origin(side: int, slot: int) -> bool:
 	)
 
 
-## 自分がドラッグで撃つ直前に、紋章の出どころ(構えた札・離した位置)を控える(`CardMatchSpellDrag`)。
+## 自分が砂術を撃つ直前に、紋章の出どころ(その札の位置)を控える(`CardMatchScreen._apply()`)。
 func note_spell_origin(side: int, at: Vector2) -> void:
 	_noted_origin[side] = at
 
@@ -313,7 +313,7 @@ func _start_signature(job: Dictionary) -> void:
 		)
 		if wait > 0.0:
 			_winding = true
-			_screen.get_tree().create_timer(wait).timeout.connect(_end_windup.bind(job))
+			_after(wait, _end_windup.bind(job))
 			return
 	_signature_job = job
 	_signature_targets = job["entries"]
@@ -398,7 +398,14 @@ func _after_windup(step: Callable) -> Callable:
 		if wait <= 0.0:
 			step.call()
 			return
-		_screen.get_tree().create_timer(wait).timeout.connect(step)
+		_after(wait, step)
+
+
+## `seconds` 後に `step` を呼ぶ。早送り(`CardMatchFastForward`)が終わりまで進められるよう Tween で待つ。
+func _after(seconds: float, step: Callable) -> void:
+	var tween := _screen.create_tween()
+	tween.tween_interval(seconds)
+	tween.tween_callback(step)
 
 
 ## 持ち越していた紋章の発射をまとめて始める。`CardMatchStrike._on_impact()` が

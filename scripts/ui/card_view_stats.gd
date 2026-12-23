@@ -11,6 +11,8 @@ var attack := -1
 var _view: CardView
 ## 反転の途中。回りきるまで控えを動かさない。
 var _held := false
+## 引いて回している駒に、反転後の値を見せているか。
+var _turned := false
 var _attack_mark: CardStatMark
 var _health_mark: CardStatMark
 
@@ -43,6 +45,7 @@ func hold(of: CardInstance) -> void:
 
 
 func release() -> void:
+	_turned = false
 	if _held:
 		_held = false
 		catch_up()
@@ -57,15 +60,24 @@ func catch_up() -> void:
 	_view.queue_redraw()
 
 
+## 手前へ引いて倒れた駒は、離す前から反転後の値を出す(2つの数字を入れ替える)。砂の量は動かさない。
+func show_turned(on: bool) -> void:
+	if _turned == on:
+		return
+	_turned = on
+	write(true)
+
+
 func clear() -> void:
 	_held = false
+	_turned = false
 	take(null)
 
 
 func write(lively: bool) -> void:
 	var delay := _view.motion.number_delay()
-	_attack_mark.show_value(attack, lively, delay)
-	_health_mark.show_value(health, lively, delay)
+	_attack_mark.show_value(health if _turned else attack, lively, delay)
+	_health_mark.show_value(attack if _turned else health, lively, delay)
 	if not _held:
 		_view.motion.pour_to(health, attack, not lively)
 

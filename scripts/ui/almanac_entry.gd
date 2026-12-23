@@ -26,8 +26,8 @@ const SLIDE_DURATION := 0.16
 
 ## 並び替えのたびに一覧側(`CardListScreen`)が全件を作り直すため、インスタンス
 ## 自身は前の並びの位置を持てない。**カードidをキーに、直前に確定した位置を
-## 並び替えをまたいで持ち越す**(`CardMatchHandLayout`と同じ「代入せずTweenで
-## 滑らせる」考え方を、作り直されるノードでも成立させるための器)。
+## 並び替えをまたいで持ち越す**(代入せずTweenで滑らせる動きを、
+## 作り直されるノードでも成立させるための器)。
 static var _last_position_by_id: Dictionary = {}
 
 var card: CardData

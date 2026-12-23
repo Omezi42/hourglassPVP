@@ -13,11 +13,6 @@ signal pressed(view: CardView)
 ## マウスを乗せたとき。デッキ編集は、クリック(=編成へ加える)と切り離して
 ## 詳細の表示だけをホバーで切り替えるためにこれを使う。
 signal hovered(view: CardView)
-## ドラッグで掴んだとき。場の駒なら攻撃の対象選択に入る(GameDesign.md 9章)。
-signal drag_started(view: CardView)
-## ドラッグを放した/取り消した(GameDesign.md 9章「対局画面の手触り」)。
-## `_notification(NOTIFICATION_DRAG_END)` から出す。
-signal drag_ended(view: CardView)
 ## 攻撃の演出が対象へ当たった瞬間。ダメージの見せ方はここへ合わせる。
 signal strike_impact
 ## 攻撃の演出が終わって、くぼみへ戻りきった。
@@ -35,7 +30,7 @@ const HAND_SIZE_PX := Vector2(118, 158)
 const MANA_BLUE := UiPalette.COST
 const ATTACK_ORANGE := UiPalette.ATTACK
 const HEALTH_RED := UiPalette.HEALTH
-## 動けない・動き終えた駒の色。
+## 選べない札の色。
 const SPENT_TINT := Color(0.62, 0.60, 0.68, 1.0)
 ## 選択中の枠。守護の白い輪と取り違えないよう、別系統の色にする。
 const SELECT_CYAN := UiPalette.SELECT
@@ -85,18 +80,6 @@ const STAT_RAISE := 0.55
 const HAND_ART_SIDE := 104.0
 ## 砂術の枠の色。砂時計と変え、手札を見た時点で「置くカードではない」と分かるようにする。
 const SPELL_BORDER := Color(0.58, 0.72, 0.95, 1.0)
-## 砂術を掴んだときに運ぶ模様の大きさ(札の中の模様に対する比)。
-const SPELL_DRAG_RATIO := 0.6
-
-## 手札のカードは小さく効果の文が読めないため、カーソルを乗せている間だけ拡大する
-## (GameDesign.md 9章)。位置ではなく scale だけを動かし、下端中央を軸に上へ伸ばす。
-## 持ち上げる位置は手札の並び(`CardMatchHandLayout`)が持つ。ここで位置を動かすと取り合いになる。
-## 乗せたときはわずかに行き過ぎてから収まり、外したときは素直に戻す。
-const HAND_HOVER_SCALE := 1.22
-const HAND_HOVER_DURATION := 0.16
-const HAND_UNHOVER_DURATION := 0.1
-## タッチで押している間、手札の札を手札の上へ大きく浮かせる(GameDesign.md 9章「タッチでの操作」)。
-const HAND_TOUCH_SCALE := 1.5
 
 var mode: int = Mode.BOARD
 ## 表示するカード。手札はこれだけ、盤面は unit も併せて持つ。
@@ -110,6 +93,7 @@ var selected := false:
 		selected = value
 		_pose.request()
 		_ring.request()
+		_redraw_if_changed()
 ## 自分の駒で、いま操作できる(自分の手番で空き枠ではない)。ホバー・押下・選択の拡縮はこのときだけ動く。
 var operable := false:
 	set(value):
@@ -120,13 +104,16 @@ var pressed_down := false:
 	set(value):
 		pressed_down = value
 		_pose.request()
-## 攻撃ドラッグの元の駒。ドラッグの間は絵を指に付けず、元の駒がその場で構える。
-var drag_source := false:
+## 指が引いている駒(反転・攻撃)。その場で構える。
+var held := false:
 	set(value):
-		drag_source = value
+		held = value
 		_pose.request()
-## このターンに行動を終えている(彩度を落とす)。
-var exhausted := false
+## このターンに行動を終えている。器だけが少し陰る。
+var exhausted := false:
+	set(value):
+		exhausted = value
+		art_layer.rest(value, unit != null and unit == _drawn_unit)
 ## まだ攻撃できる自分の駒(GameDesign.md 9章)。攻撃済みを彩度で落とすだけでは
 ## その逆が示せず、6枠が並ぶと押し忘れるため、控えめな印を出す。
 var ready_mark := false
@@ -136,22 +123,10 @@ var seized_band := Color.TRANSPARENT
 var pinned := false
 ## 足元に出す封じの印(`CardSealEffects.Mark`。GameDesign.md 9章)。NONE なら出さない。
 var lock_mark := CardSealEffects.Mark.NONE
-## 山札の一番上から並べた札(シビル。GameDesign.md 9章)。手札の右端に琥珀色の縁を付ける。
-var deck_top := false
 ## 右上へ出す小さな添え字(デッキ編集の「2/2」など)。空なら出さない。
 var badge := ""
-## 手札でホバーしたときに拡大するか。対局画面の手札だけが true。
-var hover_zoom := false
 ## 乗せると膨らむ倍率(膨らませるのが札の外側の画面のとき)。0なら膨らまない。
 var swell := 0.0
-## 対局中の手札で実際に払うコスト(GameDesign.md 9章)。-1 なら札のコストのまま出す。
-var play_cost := -1
-## ドラッグで掴めるか(GameDesign.md 9章)。手札は空き枠へ出す、場の駒は相手を攻撃する。
-var draggable := false
-## ドラッグを受ける枠なら、放されたときに呼ぶ処理を持つ。空なら受けない。
-var drop_handler := Callable()
-## いま指先に付いているドラッグの絵。砂術の構え(`CardMatchSpellDrag`)が光らせる。
-var drag_preview: CardDragPreview
 ## 攻撃の対象を選んでいる間だけ出す予測(GameDesign.md 9章)。
 ## 負のときは出さない。`preview_dead` なら破壊されることを示す。
 var preview_health := -1:
@@ -189,21 +164,21 @@ var stat_spread := STAT_SPREAD:
 	set(value):
 		stat_spread = value
 		queue_redraw()
-## 駒の下の名前・キーワードの文字の倍率(縦画面。GameDesign.md 9章)。
+## 駒の下の名前・場の一言の文字の倍率(縦画面。GameDesign.md 9章)。
 var label_scale := 1.0:
 	set(value):
 		label_scale = value
 		queue_redraw()
-## 名前・キーワードに使える幅(枠の中の寸法)。隣の駒の名前に触れない広さ。
+## 名前・場の一言に使える幅(枠の中の寸法)。隣の駒の名前に触れない広さ。
 var label_room := BOARD_SIZE_PX.x:
 	set(value):
 		label_room = value
 		queue_redraw()
-## 反転ボタンがキーワードの行の席へ出ているあいだ、その行を描かない。
-var keywords_hidden := false:
+## 反転ボタンが場の一言の席へ出ているあいだ、その行を描かない。
+var note_hidden := false:
 	set(value):
-		if keywords_hidden != value:
-			keywords_hidden = value
+		if note_hidden != value:
+			note_hidden = value
 			queue_redraw()
 ## 置き場所が決める縮尺(相手の列・縦画面の駒と手札)。身構えの縮み・手札の拡大はこれに掛ける。
 var base_scale := 1.0:
@@ -243,7 +218,6 @@ var art_layer := CardArtLayer.new(self, CardArtLayer.Part.ART)
 var _font: Font
 var _hovering := false
 var _tracker := PressTracker.new()
-var _zoom_tween: Tween
 var _strike: CardViewStrike
 ## 名前と数字の手前に重ねる印(「1」「奪」の札・封じ・予測)。
 var _over: PaintedShape
@@ -335,56 +309,9 @@ func is_empty() -> bool:
 	return card == null
 
 
-func _get_drag_data(_at_position: Vector2) -> Variant:
-	if not draggable or card == null or not enabled:
-		return null
-	if mode == Mode.BOARD:
-		pressed_down = false
-		drag_source = true
-		_pose.pop()
-	else:
-		set_drag_preview(_make_drag_preview())
-	drag_started.emit(self)
-	return {"card_view": self}
-
-
-func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-	if not drop_handler.is_valid() or not data is Dictionary:
-		return false
-	return (data as Dictionary).get("card_view") is CardView
-
-
-func _drop_data(_at_position: Vector2, data: Variant) -> void:
-	drop_handler.call((data as Dictionary)["card_view"])
-
-
-## ドラッグが終わった(枠に落とした/取り消した、いずれも)。攻撃ドラッグの矢印
-## (`CardDragArrow`)を消す合図として使う(GameDesign.md 9章「対局画面の手触り」)。
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_sync_layers()
-	if what == NOTIFICATION_DRAG_END:
-		if drag_source:
-			drag_source = false
-		drag_ended.emit(self)
-
-
-## 掴んでいる間はカードの絵だけを運ぶ。**札に描かれているのと同じ大きさ・同じ縦横比**に
-## する。カードの枠に合わせると絵が札の中より大きく出て、掴んだ瞬間に絵が膨らんで見える。
-## 動かす方向と逆へ遅れて傾く物理は `CardDragPreview` が持つ(GameDesign.md 9章)。
-func _make_drag_preview() -> Control:
-	var preview := CardDragPreview.new()
-	drag_preview = preview
-	# 砂術は器を持たないため、札の模様を運ぶ。
-	if mode == Mode.HAND and card.is_spell:
-		var side := Vector2.ONE * HAND_ART_SIDE * SPELL_DRAG_RATIO
-		var palette := SandPalette.of(HourglassForms.sand_color(card.art_key()))
-		preview.setup(card.emblem, side, palette.accent)
-		return preview
-	var texture := _icon() if mode == Mode.BOARD else _art(HourglassArt.State.UPRIGHT)
-	var art := _fit_art(texture, _hand_art_box() if mode == Mode.HAND else board_art_box()).size
-	preview.setup(texture, art)
-	return preview
 
 
 func _on_mouse_entered() -> void:
@@ -396,8 +323,6 @@ func _on_mouse_entered() -> void:
 		# 起きない場所で音だけ返ると、押せるように聞こえる。
 		if card != null:
 			SoundBank.play(SoundBank.Sfx.HOVER)
-	if not TouchInput.active:
-		_zoom(true)
 	hovered.emit(self)
 	queue_redraw()
 
@@ -406,31 +331,15 @@ func _on_mouse_exited() -> void:
 	_hovering = false
 	pressed_down = false
 	_pose.request()
-	_zoom(false)
 	queue_redraw()
 
 
-## 拡大中は隣の札より手前へ出す。手札は絶対座標で並べているため、
-## そのままだと後から足した右隣の札に上端を隠される。
-func _zoom(active: bool, zoom_scale := HAND_HOVER_SCALE) -> void:
-	if not hover_zoom or mode != Mode.HAND:
-		return
-	pivot_offset = Vector2(size.x * 0.5, size.y)
-	z_index = 1 if active else 0
-	if _zoom_tween != null and _zoom_tween.is_valid():
-		_zoom_tween.kill()
-	_zoom_tween = create_tween()
-	var target := Vector2.ONE * (zoom_scale if active else 1.0) * base_scale
-	if active:
-		_zoom_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_zoom_tween.tween_property(self, "scale", target, HAND_HOVER_DURATION)
-	else:
-		_zoom_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_zoom_tween.tween_property(self, "scale", target, HAND_UNHOVER_DURATION)
-
-
-func lift_for_touch(active: bool) -> void:
-	_zoom(active, HAND_TOUCH_SCALE)
+## 対局の駒は自分で入力を受けないため、指が乗ったことを外から知らせる(`CardMatchGesture`)。
+func hover(on: bool) -> void:
+	_hovering = on
+	_pose.request()
+	if on and card != null:
+		SoundBank.play(SoundBank.Sfx.HOVER)
 
 
 func _has_point(point: Vector2) -> bool:
@@ -479,13 +388,11 @@ func _look() -> Array:
 		unit,
 		enabled,
 		selected,
-		deck_top,
 		exhausted,
 		ready_mark,
 		seized_band,
 		pinned,
 		lock_mark,
-		play_cost,
 		badge,
 		preview_health,
 		preview_dead,
@@ -530,13 +437,13 @@ func _draw() -> void:
 
 
 func tint() -> Color:
-	return SPENT_TINT if not enabled or exhausted else Color.WHITE
+	return Color.WHITE if enabled else SPENT_TINT
 
 
 # --- 場の砂時計(枠なし) -----------------------------------------------
 
 
-## 場の駒。くぼみ・輪・器・数字は子が描き、ここは名前とキーワードだけを描く。
+## 場の駒。くぼみ・輪・器・数字は子が描き、ここは名前と場の一言だけを描く。
 func _draw_board_unit() -> void:
 	var standing := stands()
 	feet.layer.queue_redraw()
@@ -631,33 +538,23 @@ func _has_live_keyword(keyword: int) -> bool:
 	return card != null and card.has_keyword(keyword)
 
 
-## 器の絵を、**元の縦横比のまま**枠へ収める(枠は正方形だが絵は縦長)。
-## 足元をそろえるため、枠の下端で揃えて横は中央へ置く。
-func _fit_art(texture: Texture2D, box: Rect2) -> Rect2:
-	if texture == null:
-		return box
-	var art := texture.get_size() * (box.size.y / texture.get_size().y)
-	var at := box.position + Vector2((box.size.x - art.x) * 0.5, box.size.y - art.y)
-	return Rect2(at, art)
-
-
 ## この札で長さ `length` のものが、画面で何画素になるか。乗せて膨らむ札は膨らみきった大きさで答える
 ## (膨らむ途中で細かさの段をまたぐと、絵を焼き直すあいだ面が消えるため)。
 func shown_pixels(length: float) -> float:
-	var largest := HAND_HOVER_SCALE if hover_zoom else swell
-	if largest <= 0.0:
+	if swell <= 0.0:
 		return length * get_global_transform().get_scale().x * ScreenOrientation.pixel_scale()
 	var outside := get_parent() as CanvasItem
 	var around := outside.get_global_transform().get_scale().x if outside != null else 1.0
-	return length * around * base_scale * largest * ScreenOrientation.pixel_scale()
+	return length * around * base_scale * swell * ScreenOrientation.pixel_scale()
 
 
 static func board_art_pixels() -> float:
 	return BOARD_ART_SIDE * ScreenOrientation.pixel_scale()
 
 
+## 手札に並ぶ札の幅(画素)。
 static func hand_pixels() -> float:
-	return HAND_SIZE_PX.x * HAND_HOVER_SCALE * ScreenOrientation.pixel_scale()
+	return HAND_SIZE_PX.x * CardMatchLayout.current().hand_scale * ScreenOrientation.pixel_scale()
 
 
 ## 器の1枚絵。演出の写し(溜めの影など)に使う。
@@ -671,15 +568,6 @@ func _art(state: int) -> Texture2D:
 
 func _art_of(of: CardData, state: int) -> Texture2D:
 	return HourglassArt.texture(of.art_key(), state) if of != null else null
-
-
-## 場の器を収める枠。器の足が `FOOT_Y` に来る。
-func board_art_box() -> Rect2:
-	var above := BOARD_ART_SIDE * HourglassForms.FOOT_Y / HourglassForms.BOX.y
-	return Rect2(
-		Vector2((size.x - BOARD_ART_SIDE) * 0.5, FOOT_Y - above),
-		Vector2(BOARD_ART_SIDE, BOARD_ART_SIDE)
-	)
 
 
 func _draw_empty() -> void:

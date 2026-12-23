@@ -48,8 +48,6 @@ var targetable := false:
 		if targetable != value:
 			targetable = value
 			_hp.groove.targeted = value
-## 自分の駒をこの帯へドラッグして放したときに呼ぶ処理。空なら受けない。
-var drop_handler := Callable()
 ## 狙う指(ホバー・ドラッグ)が帯の上にいる。
 var aimed := false:
 	set(value):
@@ -283,17 +281,6 @@ func _pile_at(point: Vector2) -> int:
 		):
 			return pile
 	return -1
-
-
-## 相手の帯へ駒を落として本体を殴る。押して選ぶ経路と同じ判定を `drop_handler` が持つ。
-func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-	if not targetable or not drop_handler.is_valid() or not data is Dictionary:
-		return false
-	return (data as Dictionary).get("card_view") is CardView
-
-
-func _drop_data(_at_position: Vector2, data: Variant) -> void:
-	drop_handler.call((data as Dictionary)["card_view"])
 
 
 func _gui_input(event: InputEvent) -> void:
