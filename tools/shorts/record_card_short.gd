@@ -23,7 +23,7 @@ const BETWEEN_ACTIONS := 0.12
 const BEFORE_AGAIN := 0.35
 ## 最後に盤面を戻してから、輪がつながるまで。
 const LOOP_HOLD := 0.75
-const SUBJECT_ZOOM := 1.34
+const SUBJECT_ZOOM := 1.2
 const NAME_PX := 84
 const COST_PX := 46
 const CARD_CENTER := Vector2(360, 640)

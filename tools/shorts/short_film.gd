@@ -48,7 +48,7 @@ const SILENT_LINE := 2.4
 const CAMERA_SECONDS := 0.4
 const PIECE_CENTER := 76.0
 ## 寄っている間、駒が字幕の板に掛からないよう持ち上げる量。
-const CAMERA_LIFT := 62.0
+const CAMERA_LIFT := 34.0
 
 var match_screen: CardMatchScreen
 var overlay: Overlay
