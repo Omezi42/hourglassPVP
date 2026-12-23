@@ -5,6 +5,7 @@
     python tools/shorts/make_short.py card all   # 台本のある全カード。書き出し済みは飛ばす(途中から再開できる)
     python tools/shorts/make_short.py puzzle <番号>  # とどめ問題。番号は問題集 puzzles.json の1始まり
     python tools/shorts/make_short.py puzzle all     # 問題集の全問。書き出し済みは飛ばす
+    python tools/shorts/make_short.py flip <名前>    # 「ひっくり返す」。台本は flip_lines.json
     python tools/shorts/make_short.py forge <問数>   # 難しい問題を並列で探して問題集へ足す(数十分かかる)
     python tools/shorts/make_short.py forge-endless <問数>  # 同じ探し方でエンドレスの問題集 data/endless_puzzles.json へ足す
     python tools/shorts/make_short.py recheck-endless all  # カードやルールを変えた後、エンドレスの問題集を測り直して基準外を落とす
@@ -47,6 +48,7 @@ AUDIO_KBPS = 192
 SCENES = {
     "card": "res://tools/shorts/record_card_short.tscn",
     "puzzle": "res://tools/shorts/record_puzzle_short.tscn",
+    "flip": "res://tools/shorts/record_flip_short.tscn",
 }
 SPEAKER = {"speaker": "ずんだもん", "style": "ノーマル", "speed_scale": 1.3}
 
@@ -78,6 +80,13 @@ def card_narration(card_id: str) -> dict:
     ]
     extras = {key: entry[key] for key in ("scene", "count") if key in entry}
     return {**SPEAKER, "card": card_id, "beats": beats, "lines": [beat["line"] for beat in beats], **extras}
+
+
+def flip_narration(name: str) -> dict:
+    entry = load_json("flip_lines.json")["flips"].get(name)
+    if entry is None:
+        sys.exit(f"flip_lines.json に台本がありません: {name}")
+    return {**SPEAKER, **entry, "lines": [beat["line"] for beat in entry["beats"]]}
 
 
 # 台本は問題によらず同じ。問題そのもの(局面と正解手順)を台本に同梱して撮影側へ渡す。
@@ -138,6 +147,8 @@ def puzzle_narration(number: str) -> dict:
 def targets(kind: str) -> list:
     if kind == "card":
         return list(load_json("card_lines.json")["cards"])
+    if kind == "flip":
+        return list(load_json("flip_lines.json")["flips"])
     return [str(n) for n in range(1, len(load_json(PUZZLE_BOOK)) + 1)]
 
 
@@ -183,7 +194,7 @@ def signature(stage: dict) -> str:
     return json.dumps([int(stage["mana"]), stage["hand_ids"], stage["own_units"], stage["foe_units"]])
 
 
-NARRATIONS = {"card": card_narration, "puzzle": puzzle_narration}
+NARRATIONS = {"card": card_narration, "puzzle": puzzle_narration, "flip": flip_narration}
 PUZZLE_BOOK = "puzzles.json"
 FORGE_BOOKS = {"forge": ROOT / "tools/shorts" / PUZZLE_BOOK, "forge-endless": ROOT / "data/endless_puzzles.json"}
 

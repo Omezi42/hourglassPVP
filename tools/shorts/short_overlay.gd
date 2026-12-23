@@ -46,6 +46,7 @@ const PICK_LETTERS := ["A", "B", "C"]
 const PICK_FADED := 0.3
 const PICK_EDGE := 22.0
 const PICK_LABEL_LIFT := 14.0
+const TAG_PX := 30
 const CROSS_AT := Vector2(590, 200)
 const CROSS_REACH := 50.0
 const CROSS_WIDTH := 18.0
@@ -62,6 +63,8 @@ var picks: Array = []
 var picked := -1
 ## 外れの印の大きさ(0で出さない)。
 var cross := 0.0
+## 駒の数字に添える名前。[文字, 数字の脇の位置, 位置が文字の右端か]
+var tags: Array = []
 
 var _head_font := FontFile.new()
 var _head_alpha := 1.0
@@ -117,6 +120,7 @@ func _draw() -> void:
 		var at := STOCK_AT + Vector2(0.0, STOCK_LEADING * i)
 		_outlined(stock[i], at, STOCK_PX, palette.text, palette.plate_low)
 	_draw_picks(palette)
+	_draw_tags(palette)
 	_draw_cross()
 	_draw_count(palette)
 	SandSlab.draw_plank(get_canvas_item(), CAPTION, palette, CAPTION_LIP)
@@ -196,6 +200,14 @@ func _draw_pick_label(text: String, at: Vector2, palette: SandPalette) -> void:
 	var x := clampf(at.x, PICK_EDGE + half, size.x - PICK_EDGE - half)
 	var pen := Vector2(x, at.y - PICK_RADIUS - PICK_LABEL_LIFT)
 	_outlined(text, pen, PICK_LABEL_PX, palette.text, palette.plate_low, true)
+
+
+func _draw_tags(palette: SandPalette) -> void:
+	for tag: Array in tags:
+		var at: Vector2 = tag[1] + Vector2(0.0, TAG_PX * BASELINE)
+		if tag[2]:
+			at.x -= SandText.width_of(tag[0], TAG_PX)
+		_outlined(tag[0], at, TAG_PX, palette.text, palette.plate_low)
 
 
 func _draw_cross() -> void:
