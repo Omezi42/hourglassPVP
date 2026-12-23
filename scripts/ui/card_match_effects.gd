@@ -44,6 +44,11 @@ func use_stage(stage: SandStage) -> void:
 	_place.stage = stage
 
 
+## 札が砂へほどける演出(音が節目を受ける)。
+func place_fx() -> CardPlaceFx:
+	return _place
+
+
 ## 札が砂へほどける演出の最中か(`CardMatchEffectStrike` が効果を持ち越すのに使う)。
 func placing() -> bool:
 	return _place.busy()
@@ -113,6 +118,10 @@ func _on_unit_played(side: int, slot: int) -> void:
 	job.face_scale = _screen.layout.hand_scale
 	job.center = _screen.layout.reveal_center
 	var entrance := SignatureLibrary.entrance(data)
+	var voiced := (
+		entrance != null and SignatureFxPlayer.voices(entrance, _seen_entrances.has(data.id))
+	)
+	_screen.sound.leave_landing(view, voiced)
 	job.land = func(stood: bool) -> void:
 		if entrance != null:
 			_play_entrance(view, data, entrance, stood)
@@ -161,7 +170,7 @@ func _play_entrance(view: CardView, data: CardData, move: SignatureMove, stood: 
 				_screen.shake.hit(HEAVY_LAND_SHAKE)
 	)
 	player.finished.connect(player.queue_free)
-	player.play(move, short, SoundBank.Sfx.PLACE)
+	player.play(move, short)
 
 
 ## 砂術を撃った(GameDesign.md 6章)。盤面へは出ないため、支払いの吸い込みだけを見せる。

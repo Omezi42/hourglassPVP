@@ -64,6 +64,7 @@ func play(target: Vector2, quick: bool, through: Vector2) -> void:
 	var toward := (stop_at - _home).normalized()
 	var pulled := _home - toward * PULL_BACK * _zoom
 	_colors = CardUnitFx.sand_colors(_view.card)
+	_view.motion.beat.emit(CardUnitFx.Beat.RUN, int(quick))
 	_view.striking = true
 	_view.art_layer.z_index = STRIKE_Z
 	_view.stats.tuck()
@@ -176,6 +177,7 @@ func _finish() -> void:
 	_view.art_layer.z_index = 0
 	_view.striking = false
 	if _view.stands():
+		_view.motion.beat.emit(CardUnitFx.Beat.SETTLE, 0)
 		_view.motion.ripple(BACK_RIPPLE, 0.4)
 		_view.stats.appear()
 	_view.strike_finished.emit()

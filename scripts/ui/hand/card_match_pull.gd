@@ -266,6 +266,7 @@ func turned(side: int, slot: int) -> bool:
 	_turning.stats.hold(_screen.state.board[side][slot])
 	_angle_goal = 1.0
 	_decided = true
+	_turning.motion.beat.emit(CardUnitFx.Beat.FLIP, 0)
 	return true
 
 

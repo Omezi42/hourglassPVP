@@ -78,13 +78,43 @@ enum Sfx {
 	SIG_MIRAGE,
 	SIG_JANUS,
 	DEAL,
+	RISE_LIGHT,
+	RISE_MID,
+	RISE_HEAVY,
+	PLACE_LIGHT,
+	PLACE_HEAVY,
+	RUN,
+	RUN_QUICK,
+	SETTLE,
+	DAMAGE_HEAVY,
+	THROW,
+	HURT_SMALL,
+	HURT_MID,
+	HURT_LARGE,
+	RECALL,
+	CARD_REVEAL,
+	CARD_MELT,
+	SPELL_LIGHT,
+	SPELL,
+	BOARD_OPEN,
+	SHIFT,
+	GOLD,
+	MANA_1,
+	MANA_2,
+	MANA_3,
+	MANA_4,
+	MANA_5,
+	MANA_6,
+	MANA_7,
+	## 器の鳴り。素材と上の砂の割合ごとにファイルが分かれるため、`play_vessel()` で鳴らす。
+	VESSEL,
 }
 
 const SETTINGS_PATH := "user://sound_settings.json"
 const SFX_BUS := &"SFX"
 const BGM_BUS := &"BGM"
 ## 被弾・破壊・決着が重なっても鳴っている音を途中で切らないための同時再生数。
-const PLAYER_POOL_SIZE := 8
+const PLAYER_POOL_SIZE := 12
 ## ホバー音をなぞって連続で鳴らさないための間隔。手札を横切ると数十msおきに乗り換えるため。
 const HOVER_MIN_INTERVAL_MS := 70
 const MIN_AUDIBLE_VOLUME := 0.0001
@@ -94,7 +124,7 @@ const DEFAULT_BGM_VOLUME := 0.7
 
 const SFX_PATHS := {
 	Sfx.FLIP: "res://assets/sfx/flip.wav",
-	Sfx.PLACE: "res://assets/sfx/place.wav",
+	Sfx.PLACE: "res://assets/sfx/place_mid.wav",
 	Sfx.CLASH: "res://assets/sfx/clash.wav",
 	Sfx.DAMAGE: "res://assets/sfx/damage.wav",
 	Sfx.RESULT_WIN: "res://assets/sfx/result_win.wav",
@@ -158,7 +188,52 @@ const SFX_PATHS := {
 	Sfx.SIG_MIRAGE: "res://assets/sfx/sig_mirage.wav",
 	Sfx.SIG_JANUS: "res://assets/sfx/sig_janus.wav",
 	Sfx.DEAL: "res://assets/sfx/deal.wav",
+	Sfx.RISE_LIGHT: "res://assets/sfx/rise_light.wav",
+	Sfx.RISE_MID: "res://assets/sfx/rise_mid.wav",
+	Sfx.RISE_HEAVY: "res://assets/sfx/rise_heavy.wav",
+	Sfx.PLACE_LIGHT: "res://assets/sfx/place_light.wav",
+	Sfx.PLACE_HEAVY: "res://assets/sfx/place_heavy.wav",
+	Sfx.RUN: "res://assets/sfx/run.wav",
+	Sfx.RUN_QUICK: "res://assets/sfx/run_quick.wav",
+	Sfx.SETTLE: "res://assets/sfx/settle.wav",
+	Sfx.DAMAGE_HEAVY: "res://assets/sfx/damage_heavy.wav",
+	Sfx.THROW: "res://assets/sfx/throw.wav",
+	Sfx.HURT_SMALL: "res://assets/sfx/hurt_small.wav",
+	Sfx.HURT_MID: "res://assets/sfx/hurt_mid.wav",
+	Sfx.HURT_LARGE: "res://assets/sfx/hurt_large.wav",
+	Sfx.RECALL: "res://assets/sfx/recall.wav",
+	Sfx.CARD_REVEAL: "res://assets/sfx/card_reveal.wav",
+	Sfx.CARD_MELT: "res://assets/sfx/card_melt.wav",
+	Sfx.SPELL_LIGHT: "res://assets/sfx/spell_light.wav",
+	Sfx.SPELL: "res://assets/sfx/spell.wav",
+	Sfx.BOARD_OPEN: "res://assets/sfx/board_open.wav",
+	Sfx.SHIFT: "res://assets/sfx/shift.wav",
+	Sfx.GOLD: "res://assets/sfx/gold.wav",
+	Sfx.MANA_1: "res://assets/sfx/mana_1.wav",
+	Sfx.MANA_2: "res://assets/sfx/mana_2.wav",
+	Sfx.MANA_3: "res://assets/sfx/mana_3.wav",
+	Sfx.MANA_4: "res://assets/sfx/mana_4.wav",
+	Sfx.MANA_5: "res://assets/sfx/mana_5.wav",
+	Sfx.MANA_6: "res://assets/sfx/mana_6.wav",
+	Sfx.MANA_7: "res://assets/sfx/mana_7.wav",
+	Sfx.VESSEL: "res://assets/sfx/vessel_glass_1.wav",
 }
+## 奥の丘(相手側)で鳴る版を持つ音。ファイル名の末尾に `FAR_SUFFIX` が付く。
+const FAR_SOUNDS: Array[Sfx] = [
+	Sfx.FLIP,
+	Sfx.UNIT_BREAK,
+	Sfx.RISE_LIGHT,
+	Sfx.RISE_MID,
+	Sfx.RISE_HEAVY,
+	Sfx.PLACE_LIGHT,
+	Sfx.PLACE,
+	Sfx.PLACE_HEAVY,
+]
+const FAR_SUFFIX := "_far"
+## 器が鳴る素材(`HourglassFormData.rings_as`)と、上の砂の割合の段の境目(`tools/build_sfx.py` の `VESSEL_LEVELS`)。
+const VESSELS: Array[String] = ["iron", "brass", "glass", "stone", "wood", "cloth"]
+const VESSEL_STEPS: Array[float] = [0.3, 0.65]
+const VESSEL_PATH := "res://assets/sfx/vessel_%s_%d.wav"
 
 static var _players: Array[AudioStreamPlayer] = []
 static var _streams: Dictionary = {}
@@ -167,6 +242,8 @@ static var _next_player_index := 0
 ## ホバーが途中で奪ってしまう。
 static var _hover_player: AudioStreamPlayer = null
 static var _last_hover_ms := -HOVER_MIN_INTERVAL_MS
+## 音のファイルごとの、最後に鳴らしたフレーム。
+static var _last_frame: Dictionary = {}
 ## static varの初期化式はクラスへの初回アクセス時に一度だけ評価されるため、
 ## ensure_ready()(AudioStreamPlayerを配置できるNodeが要る)を待たずに、
 ## 音量設定を早期に確定できる。ホーム画面の設定ボタンはMainより先に
@@ -190,7 +267,8 @@ static func ensure_ready(parent: Node) -> void:
 	_hover_player = _make_player(parent)
 
 
-static func play(sfx: Sfx) -> void:
+## `far` は奥の丘で起きた音。奥の版を持たない音は、同じ音のまま鳴る。
+static func play(sfx: Sfx, far := false) -> void:
 	if _sfx_volume <= 0.0:
 		return
 	if sfx == Sfx.HOVER:
@@ -198,10 +276,34 @@ static func play(sfx: Sfx) -> void:
 		if now - _last_hover_ms < HOVER_MIN_INTERVAL_MS:
 			return
 		_last_hover_ms = now
+	_play_file(sfx, _path_of(SFX_PATHS[sfx], far and FAR_SOUNDS.has(sfx)))
+
+
+## 器の鳴り(GameDesign.md 9章)。`share` は上の砂(体力)の割合で、少ないほど高く細い。
+static func play_vessel(kind: String, share: float, far := false) -> void:
+	if _sfx_volume <= 0.0:
+		return
+	var step := 0
+	for edge in VESSEL_STEPS:
+		if share >= edge:
+			step += 1
+	_play_file(Sfx.VESSEL, _path_of(VESSEL_PATH % [kind, step], far))
+
+
+static func _path_of(path: String, far: bool) -> String:
+	return "%s%s.%s" % [path.get_basename(), FAR_SUFFIX, path.get_extension()] if far else path
+
+
+## 同じ音は同じフレームに1度だけ鳴らす。全体への効果で駒の数だけ重なると、音量だけが跳ね上がるため。
+static func _play_file(sfx: Sfx, path: String) -> void:
+	var frame := Engine.get_process_frames()
+	if _last_frame.get(path, -1) == frame:
+		return
+	_last_frame[path] = frame
 	play_log.append(sfx)
 	if _players.is_empty():
 		return
-	var stream := _stream(sfx)
+	var stream := _stream(path)
 	if stream == null:
 		return
 	var player := _hover_player if sfx == Sfx.HOVER else _free_player()
@@ -211,10 +313,10 @@ static func play(sfx: Sfx) -> void:
 
 ## 効果音の音源は読み込んだものを持ち続ける。Web版は音源ごとに音のデータをブラウザ側へ登録し、
 ## 音源が解放されても登録を消さない。手放すと次の `load()` が別の音源を作って登録が積み上がる(Pitfalls.md)。
-static func _stream(sfx: Sfx) -> AudioStream:
-	if not _streams.has(sfx):
-		_streams[sfx] = load(SFX_PATHS[sfx])
-	return _streams[sfx]
+static func _stream(path: String) -> AudioStream:
+	if not _streams.has(path):
+		_streams[path] = load(path)
+	return _streams[path]
 
 
 static func get_sfx_volume() -> float:

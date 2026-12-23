@@ -9,6 +9,9 @@ extends Control
 ## 駒が砂から立ち上がる動き(固有の登場・重さ)は呼び出し側の `land` が持つ。
 
 signal finished
+## 相手の札が表へ返り始めた・砂へほどけた。
+signal opened
+signal unraveled
 
 const CARRY_SECONDS := 0.20
 const CARRY_ARC := 30.0
@@ -139,6 +142,7 @@ func _open(job: Job) -> void:
 		func() -> void:
 			_back.visible = false
 			_face.visible = true
+			opened.emit()
 	)
 	_tween.tween_method(
 		func(k: float) -> void:
@@ -183,6 +187,7 @@ func _carry(job: Job) -> void:
 
 ## 札がそのカードの砂にほどけ、器が立ち上がり始める。
 func _unravel(job: Job) -> void:
+	unraveled.emit()
 	_clear_face()
 	var foot := job.view.motion.foot()
 	var zoom := job.view.base_scale

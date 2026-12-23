@@ -1,23 +1,23 @@
 """効果音をコードで合成し assets/sfx/ へ書き出す(GameDesign.md 9章)。
 
-出す・反転・攻撃・被弾・破壊・ターン終了などの手応えの音は、CC0の実録音(tools/sfx_sources/、
-出所は assets/CREDITS.md)を芯にして合成音を重ねる。合成だけでは木や硝子の手触りが薄いため。
-出力は 44.1kHz / 16bit / モノラルの WAV(部屋の響きも1本にして、乾いた音へ足す)。
+音は「砂」と「器」の2つだけから組む。砂は CC0 の録音(tools/sfx_sources/、出所は assets/CREDITS.md)を
+drift() で量だけ変えて使い、器は vessel() が素材と上に残った砂の割合で鳴らし分ける。
+出力は 16bit / モノラルの WAV(部屋の響きも1本にして、乾いた音へ足す)。
 
-音は「励振(何がどう当たったか) → 共鳴(何が鳴るか) → 部屋」の順に組む。
+合成の音は「励振(何がどう当たったか) → 共鳴(何が鳴るか) → 部屋」の順に組む。
 正弦波を直接足すのではなく、叩いた力の形(撥の硬さ)を共鳴フィルタへ通すため、
 硬く当たれば高い響きまで鳴り、柔らかく当たれば丸くなるという差が自然に出る。
-素材(木の卓・硝子・真鍮・オルゴールの櫛歯)は、それぞれ物理的な倍音比を持たせる。
 
 音量は種類ごとの目標ラウドネス(finish() の第3引数)へ、モノラルにした後の音で揃える。乱数の種は音の名前から
 決めるため、何度実行しても同じ音になり、1つを直しても他の音は変わらない。
 
-    python tools/build_sfx.py [出力先]
+    python tools/build_sfx.py [出力先] [名前の頭 ...]    # 名前を渡すと、その音だけ作り直す
 """
 import os
 import sys
 import zlib
 from math import gcd
+from multiprocessing import Pool
 import numpy as np
 import soundfile as sf
 from scipy import signal
@@ -271,7 +271,8 @@ def fade_tail(x, ms=40):
     return x
 
 
-def trim_silence(x, floor_db=-70):
+def trim_silence(x, floor_db=-54):
+    """聞こえない余韻を切る(容量を抑えるため)。"""
     level = np.abs(x)
     above = np.nonzero(level > 10 ** (floor_db / 20) * level.max())[0]
     end = min(len(x), above[-1] + n_of(0.03)) if len(above) else len(x)
@@ -284,11 +285,11 @@ def loudness_db(x):
     w = int(SR * 0.05)
     if len(y) <= w:
         return 20 * np.log10(np.sqrt((y ** 2).mean()) + 1e-12)
-    ms = np.convolve(y ** 2, np.ones(w) / w, "valid")
+    ms = signal.fftconvolve(y ** 2, np.ones(w) / w, "valid")
     return 10 * np.log10(ms.max() + 1e-12)
 
 
-def finish(name, make, target_db, wet):
+def finish(name, make, target_db, wet, rate=SR):
     global RNG
     RNG = np.random.default_rng(zlib.crc32(name.encode()))
     x = make()
@@ -298,127 +299,259 @@ def finish(name, make, target_db, wet):
     peak = np.abs(x).max()
     if peak > 0.89:  # -1dBFS を越えたら、音量より歪まないことを優先する
         x *= 0.89 / peak
-    sf.write(os.path.join(OUT, name + ".wav"), x.astype(np.float32), SR, subtype="PCM_16")
+    out = x if rate == SR else signal.resample_poly(x, rate, SR)
+    sf.write(os.path.join(OUT, name + ".wav"), out.astype(np.float32), rate, subtype="PCM_16")
     print(f"{name:14s} {len(x)/SR:5.2f}s  loud={loudness_db(x):6.1f}dB  peak={20*np.log10(np.abs(x).max()):5.1f}dB")
 
 
-# ---- UI ----
+# ---- 砂と器 ----
+# 対局と画面の音は、砂と器の2つだけから組む(GameDesign.md 9章)。
+# 砂は1種類の録音を高さ違いで重ね、mass(動く量)だけで変える。器は素材と、上に残った砂の割合で変わる。
+
+BLEND_RATIOS = (1.0, 0.62, 0.38, 0.24)
+_sand_beds = {}
+
+
+def sand_bed(ratio):
+    """砂時計の砂の録音を、粒の濃さをならして ratio 倍の高さにしたもの。"""
+    if not _sand_beds:
+        raw = rec("fs825859_Vrymaa.mp3", 0.8, 44.0, 0.05, 0.05)
+        w = n_of(0.4)
+        raw = raw / (np.sqrt(np.maximum(signal.fftconvolve(raw ** 2, np.ones(w) / w, "same"), 0)) + 1e-6)
+        for r in BLEND_RATIOS:
+            _sand_beds[r] = signal.resample_poly(raw, 100, int(100 * r))
+    return _sand_beds[ratio]
+
+
+def ease(t, a, b):
+    k = np.clip((t - a) / max(b - a, 1e-6), 0, 1)
+    return k * k * (3 - 2 * k)
+
+
+def drift(dur, env, mass=0.4, lo=300, hi=12000):
+    """砂のまとまった流れ。mass 0 = 数粒の細い砂 / 1 = 大きな山が動く。"""
+    n = n_of(dur)
+    t = np.arange(n) / SR
+    weights = (1.0 - 0.55 * mass, 0.25 + 0.6 * mass, 0.9 * mass, 0.75 * mass ** 2)
+    out = np.zeros(n)
+    for ratio, w in zip(BLEND_RATIOS, weights):
+        bed = sand_bed(ratio)
+        i = RNG.integers(0, len(bed) - n)
+        out += w * bed[i:i + n]
+    # ゆっくりした揺れを足し、機械的な「しゃー」にしない。
+    sway = lowpass(RNG.standard_normal(n), 14)
+    sway = 1 + 0.35 * sway / (np.abs(sway).max() + 1e-9)
+    return bandpass(out * sway * env(t), lo, hi, 1)
+
+
+def splash(dur, decay, mass):
+    """砂に物が落ちた瞬間の、短いしぶき。"""
+    return drift(dur, lambda t: np.clip(t / 0.004, 0, 1) * np.exp(-t / decay), mass)
+
+
+def grains(dur, count, lo, hi, first, step):
+    """1粒ずつ聞き分けられる砂。"""
+    x = np.zeros(n_of(dur))
+    for i in range(count):
+        f = np.exp(RNG.uniform(np.log(lo), np.log(hi)))
+        grain = strike(0.06, wood(f, 0.010), 0.0002, 0.7, (3000, 11000))
+        at(x, grain, first + step * i, RNG.uniform(0.6, 1.0))
+    return x
+
+
+def boom(dur, f0, f1, decay, width=0.004):
+    """胴鳴り。スマホの小さなスピーカーでも当たりが分かるよう、上の倍音を足す。"""
+    y = thump(dur, f0, f1, decay, width)
+    t = t_axis(dur)[:len(y)]
+    over = np.tanh(3.2 * y) - 0.9 * y
+    skin = bandpass(RNG.standard_normal(len(y)), 220, 900) * np.exp(-t / (decay * 0.45)) * np.clip(t / width, 0, 1)
+    return 0.62 * y + 0.9 * highpass(over, 180) + 0.30 * skin
+
+
+def put(buf, x, time, gain):
+    """最大振幅を gain に揃えて置く。"""
+    return at(buf, x / (np.abs(x).max() + 1e-9), time, gain)
+
+
+# 器の素材ごとの、いちばん低い鳴りの高さ。並びは HourglassFormData.rings_as と対。
+VESSEL_BASE = {"iron": 620, "brass": 740, "glass": 1500, "stone": 340, "wood": 420, "cloth": 210}
+# 上の砂の残り(割合)。SoundBank.play_vessel() の段と対。
+VESSEL_LEVELS = (0.12, 0.45, 0.85)
+IRON = [1, 1.51, 2.63, 3.9, 5.3]
+STONE = [1, 1.83, 2.9, 4.4]
+
+
+def vessel(kind, left, dur=0.9, hard=1.0):
+    """器が鳴る。上に残った砂が多いほど低く詰まり、少ないほど高く細く伸びる。"""
+    # 砂の量だけで高さが変わるよう、同じ素材は同じ叩き方で鳴らす。
+    global RNG
+    RNG = np.random.default_rng(zlib.crc32(kind.encode()))
+    rise = 2 ** ((0.6 - left) * 0.9)
+    f = VESSEL_BASE[kind] * rise
+    ring = 0.55 + 0.9 * (1 - left)
+    modes = {
+        "glass": lambda: glass(f, 0.30 * ring),
+        "brass": lambda: brass(f, 0.45 * ring),
+        "wood": lambda: wood(f, 0.07 * ring),
+        "iron": lambda: material(f, IRON, [1, .7, .45, .3, .2], 0.16 * ring, 0.6, 0.004, 1.2),
+        "stone": lambda: material(f, STONE, [1, .5, .3, .12], 0.045 * ring, 0.9, 0.004),
+        "cloth": lambda: material(f, [1, 1.6], [1, .3], 0.03 * ring, 1.0, 0.004),
+    }[kind]()
+    x = strike(dur, modes, 0.0004 / hard, 0.25 * hard, (2500, 9000))
+    if kind != "glass":  # どの器にもガラスの胴がある
+        x = layer(x, strike(dur, glass(1500 * rise, 0.16 * ring), 0.0004), -14)
+    return x
+
+
+def bowl(midi, dur, amp=1.0, soft=0.004):
+    """日の音。鉢の縁を柔らかく打った、うなりのある長い響き。"""
+    f = note(midi)
+    x = np.zeros(n_of(dur))
+    for r, a, d in [(1, 1, 1.0), (2.0, .22, .8), (2.71, .62, .6), (5.1, .27, .32), (8.2, .09, .18)]:
+        for s in (-0.55, 0.55):
+            g = f * r + s * r ** .5
+            if g < SR * .45:
+                x += strike(dur, [(g, a, d * dur * .42)], soft)
+    return amp * highpass(x, f * .7, 3)
+
+
+def bowls(notes, step, dur, amp=0.9, soft=0.003):
+    x = np.zeros(n_of(dur + step * len(notes)))
+    for i, midi in enumerate(notes):
+        at(x, bowl(midi, dur, amp, soft), step * i)
+    return x
+
+
+def far(make):
+    """奥の丘(相手)で起きた音。少しこもって遠い。"""
+    return lambda: lowpass(make(), 3600, 1)
+
+
+# ---- 画面 ----
 
 def ui_hover():
-    """木片に指先が触れた小さな「とっ」。柔らかく当てて高い響きを出さない。"""
-    d = 0.07
-    return lowpass(strike(d, wood(1150, 0.018), 0.0011), 4000)
+    """指先が砂に触れた数粒。"""
+    return drift(0.16, lambda t: np.sin(np.pi * np.clip(t / .14, 0, 1)) ** 2, .05, 2500, 12000)
+
+
+def ui_press():
+    """板を押す「こと」。足元の砂が少し鳴る。"""
+    x = strike(.3, wood(270, .035), .0018) + .5 * strike(.3, wood(520, .016), .0009)
+    return layer(lowpass(x, 4200), drift(.2, lambda t: np.exp(-t / .03), .3), -10, .02)
 
 
 DEAL_TAP = 0.075
 
 
 def deal():
-    """マリガンの配り:札が卓の上を滑って止まる小さな紙の擦れ。立ち上がる擦れの終わりに、卓へ触れる小さな「とっ」を添える。"""
-    d = 0.16
-    t = t_axis(d)
-    rub = bandpass(RNG.standard_normal(n_of(d)), 1800, 7500)
-    swell = np.minimum(t / 0.035, 1.0) * np.exp(-np.maximum(t - DEAL_TAP, 0.0) / 0.02)
-    x = rub * swell
-    return layer(x, lowpass(strike(0.06, wood(900, 0.012), 0.0012), 3000), -6, DEAL_TAP)
+    """マリガンの配り: 札が砂の上を滑って止まる。擦れの終わりに小さな「とっ」。"""
+    slide = drift(.16, lambda t: np.sin(np.pi * np.clip(t / .15, 0, 1)) ** 2, .1, 2000, 10000)
+    return layer(slide, strike(.08, wood(800, .012), .001), -4, DEAL_TAP)
 
 
-def ui_press():
-    """真鍮の留め金が掛かる「かちっ」。録音の留め金に、合成の押し込みの当たりと澄んだ鳴りを重ねる。"""
-    d = 0.12
-    x = np.zeros(n_of(d))
-    at(x, strike(0.05, wood(1700, 0.008), 0.0004, 0.4, (3000, 9000)), 0.0, 1.0)
-    latch = strike(0.1, brass(1600, 0.035), 0.0002, 0.6, (3000, 10000))
-    at(x, latch, 0.016)
-    return lowpass(layer(rec("metalLatch.ogg", 0.025, 0.2), x, -2), 12000)
+def shift():
+    """画面が替わる。砂丘が動く低い風と砂。"""
+    d = 0.42
+    env = lambda t: np.sin(np.pi * np.clip(t / d, 0, 1)) ** 2
+    wind = bandpass(RNG.standard_normal(n_of(d)), 120, 480) * env(t_axis(d))
+    return layer(drift(d, env, .5, 200, 7000), wind, -1)
 
 
-# ---- 対局 ----
-
-def place():
-    """砂時計を木の卓へ置く「ことん」。硝子の器を木の卓へ置いた録音を芯に、卓の胴鳴り、
-    一度だけの小さな跳ね返り、中の砂が揺れて落ち着く音を重ねる。"""
-    d = 0.6
-    x = np.zeros(n_of(d))
-    table = strike(d, wood(210, 0.09), 0.003)
-    body = thump(d, 160, 105, 0.06)
-    clink = strike(d, glass(2150, 0.22), 0.0006)
-    at(x, table + 0.6 * body + 0.45 * clink, 0.0)
-    at(x, 0.25 * strike(0.3, wood(230, 0.05), 0.002) + 0.12 * strike(0.3, glass(2150, 0.15), 0.0006), 0.032)
-    settle = sand(0.3, 1200, 2500, 9000, lambda t: np.exp(-t / 0.07))
-    at(x, settle, 0.01, 0.6)
-    return lowpass(layer(rec("fs454222_kyles.mp3", 0.0, 0.39, fade_out=0.08), x, -3), 10000)
+# ---- 場に出す ----
+# 並びは CardUnitFx.Weight(軽い・中・重い)と対。立ち上がる秒は CardUnitFx の *_LAND_DURATION と同じ。
+WEIGHTS = (0.0, 0.4, 1.0)
+RISE_SECONDS = (0.24, 0.30, 0.36)
 
 
-def flip():
-    """砂時計を返す。小さな砂時計を返す録音(持ち替えの擦れ、着地、砂が流れ始める)を芯に、
-    合成の着地と砂を薄く重ねる。録音の着地は landing の位置に来るよう切り出す。"""
-    d = 0.85
-    x = np.zeros(n_of(d))
-    swish_len = 0.2
-    t = t_axis(swish_len)
-    swish = bandpass(RNG.standard_normal(len(t)), 700, 3200) * np.sin(np.pi * t / swish_len) ** 2
-    at(x, swish, 0.0, 0.35)
-    landing = 0.17
-    at(x, 0.7 * strike(0.4, wood(320, 0.05), 0.002) + 0.5 * strike(0.4, glass(2600, 0.18), 0.0005), landing)
-    flow = sand(0.6, 2600, 2200, 9500,
-                lambda t: np.clip(t / 0.06, 0, 1) * (0.35 + 0.65 * np.exp(-t / 0.12)) * np.clip((0.6 - t) / 0.3, 0, 1))
-    at(x, flow, landing + 0.02, 0.4)
-    real = rec("fs625655_el_boss.mp3", 0.62 - landing, d, fade_in=0.04, fade_out=0.3)
-    return lowpass(layer(real, x, -5), 11000)
+def card_melt():
+    """札が砂へ倒れてほどける「ぱさっ」。"""
+    x = drift(.45, lambda t: np.clip(t / .008, 0, 1) * np.exp(-t / .085), .55)
+    return layer(x, boom(.25, 150, 85, .035, .003), -5)
+
+
+def rise(step):
+    """砂を割って器が立ち上がる「ずずっ」。据わる音は place() が受け持つ。"""
+    d = RISE_SECONDS[step]
+    env = lambda t: ease(t, 0, .10) * (1 - ease(t, d - .04, d + .08)) * (.5 + .5 * t / d)
+    return lambda: drift(d + .1, env, .35 + .5 * WEIGHTS[step], 250, 9000)
+
+
+def place(step=1):
+    """器が砂へ据わる。器の鳴り(vessel)は、鳴らす側が素材に合わせて重ねる。"""
+    w = WEIGHTS[step]
+    x = boom(.7, 130 - 45 * w, 78 - 34 * w, .05 + .13 * w, .002)
+    return layer(x, splash(.5, .05 + .09 * w, .5 + .4 * w), -3 + 2 * w)
+
+
+def settle():
+    """攻撃から戻った駒が、元のくぼみに収まる。"""
+    return layer(boom(.2, 170, 100, .03, .003), splash(.2, .03, .2), -6)
+
+
+# ---- 攻撃と効果 ----
+# 当たるまでの秒は CardViewStrike の PULL + DASH、詰めた割合は QUICK_SCALE と同じ。
+RUN_SECONDS = 0.27
+QUICK_RATE = 0.6
+
+
+def run(rate=1.0):
+    """構えてから、砂を滑って当たるまで。"""
+    hit = RUN_SECONDS * rate
+    env = lambda t: ease(t / rate, .10, RUN_SECONDS) ** 1.3 + .25 * ease(t / rate, 0, .06) * (1 - ease(t / rate, .08, .13))
+    return lambda: drift(hit + .02, env, .6, 250, 8000)
 
 
 def clash():
-    """砂時計どうしがぶつかる「かきん」。2つのワイングラスが当たる録音に、合成の硝子のうなり、
-    真鍮の枠、低い胴鳴りを重ねる。"""
-    d = 1.0
-    a = strike(d, glass(1640, 0.42), 0.00025, 0.5, (2500, 11000))
-    b = strike(d, glass(1730, 0.36), 0.00025)
-    frame = strike(d, brass(780, 0.12), 0.0003)
-    body = thump(d, 230, 140, 0.05)
-    debris = sand(0.4, 1500, 2500, 9000, lambda t: np.exp(-t / 0.08))
-    synth = a + 0.8 * b + 0.5 * frame + 0.5 * body + 0.4 * pad(debris, d)
-    real = rec("fs178178_lmr9.mp3", 0.0, d, fade_out=0.3)
-    real = layer(real, rec("fs761135_wasserbjorn.mp3", 0.88, d, fade_out=0.3), -4)
-    return lowpass(layer(real, synth, -3), 12000)
+    """砂時計どうしが当たる。どちらの器かは vessel が鳴らし分ける。"""
+    return layer(boom(.4, 220, 95, .05, .0015), splash(.5, .07, .7), -2)
 
 
-def damage():
-    """本体への重い打撃「どすっ」。重い打撃の録音を芯に、低い胴鳴りと、砂の詰まった袋が潰れるような
-    砂の噴き出しを重ねる。"""
-    d = 0.65
-    boom = thump(d, 120, 52, 0.13, width=0.002)
-    hit = strike(d, wood(140, 0.06), 0.005, 0.3, (300, 2500))
-    burst = sand(0.25, 7000, 500, 5000, lambda t: np.exp(-t / 0.04))
-    synth = boom + 0.6 * hit + 0.25 * pad(burst, d)
-    real = layer(rec("impactPunch_heavy_000.ogg", 0.0, d), rec("impactSoft_heavy_000.ogg", 0.0, d), -4)
-    return lowpass(layer(real, synth, -2), 7000)
+def damage(heavy=False):
+    """本体(砂丘)への一撃。大きいほど山が低く崩れる。"""
+    size = 1.0 if heavy else 0.55
+    x = boom(1.0, 105, 41 + 14 * (1 - size), .10 + .09 * size, .0015)
+    x = layer(x, drift(.9, lambda t: np.clip(t / .004, 0, 1) * np.exp(-t / (.10 + .12 * size)), size), -3)
+    return layer(x, strike(.6, wood(160, .09), .004, .3, (400, 2500)), -4)
+
+
+def throw():
+    """影が砂になって飛ぶ。"""
+    return drift(.24, lambda t: ease(t, 0, .17) * (1 - ease(t, .17, .24)), .25, 500, 9000)
+
+
+def hurt(count):
+    """効果のダメージ。当たったしぶきの後に、砕けた砂が count 粒こぼれる。"""
+    def make():
+        x = np.zeros(n_of(.8))
+        body = layer(splash(.6, .07, .85), boom(.5, 170, 62, .055 + .006 * count, .0015), -1)
+        put(x, body, 0, .9)
+        return put(x, grains(.6, count, 1800, 3600, .05, .055), 0, .32)
+    return make
+
+
+CRUMBLE_POP = 0.03
+CRUMBLE_CARRY = 0.56
 
 
 def unit_break():
-    """砂時計が割れて崩れる。小さな硝子の器が割れる録音を芯に、低い衝撃、散って跳ねる硝子片、
-    こぼれ出る砂を重ねる。"""
-    d = 1.2
-    x = np.zeros(n_of(d))
-    crack = strike(0.4, glass(1900, 0.06), 0.0001, 1.0, (2500, 12000))
-    at(x, crack, 0.0, 0.8)
-    at(x, shards(d, 38, 2200, 8500, 0.12), 0.006, 0.6)
-    at(x, thump(0.4, 110, 60, 0.07), 0.0, 0.9)
-    spill = sand(0.8, 3000, 1800, 9000, lambda t: np.clip(t / 0.06, 0, 1) * np.exp(-t / 0.22))
-    at(x, spill, 0.08, 0.45)
-    real = rec("fs320167_joshs.mp3", 0.33, d, fade_out=0.4)
-    return lowpass(layer(real, x, -3), 12000)
+    """器が上から砂に崩れる。ガラスが先に「ぴきっ」、続いて全部が砂になって落ち、墓地へ流れる。"""
+    x = np.zeros(n_of(1.5))
+    pop = strike(.35, glass(2300, .05), .0001, 1.0, (2500, 12000)) + .55 * pad(shards(.35, 12, 2600, 8000, .05), .35)
+    put(x, pop, 0, .42)
+    env = lambda t: ease(t, 0, .10) * np.exp(-np.clip(t - .36, 0, None) / .10) * (.6 + .5 * t / .4)
+    put(x, layer(drift(.95, env, .95), boom(.6, 95, 48, .16, .03), -4, .10), CRUMBLE_POP, .85)
+    return put(x, drift(.70, lambda t: ease(t, 0, .2) * (1 - ease(t, .3, .7)), .12, 1500, 12000), CRUMBLE_CARRY, .22)
 
 
 def glass_break():
-    """硝子の膜が割れる。薄い硝子が「ぱりん」と割れる録音に合成の破片を重ねた、高く軽い音だけ。
-    本体は無事なので低音を持たない。"""
-    d = 0.8
-    x = np.zeros(n_of(d))
-    at(x, strike(0.6, glass(3100, 0.2), 0.00012, 1.0, (4000, 13000)), 0.0, 0.6)
-    at(x, shards(d, 26, 4200, 11000, 0.09, decay=(0.01, 0.035)), 0.004, 0.55)
-    real = rec("fs221528_unfa.mp3", 0.29, d, fade_out=0.25)
-    return highpass(lowpass(layer(real, x, -5), 14000), 1200)
+    """硝子の膜だけが割れる。砂を持たない、高く軽い音。"""
+    x = strike(.6, glass(2700, .09), .0001, 1.2, (3000, 13000))
+    return layer(x, shards(.6, 22, 2800, 9500, .11), -1, .004)
+
+
+def recall():
+    """器が砂の筋になって手札へ戻る。"""
+    return drift(.62, lambda t: ease(t, 0, .22) * (1 - ease(t, .28, .6)) * (.6 + .6 * t), .25, 900, 11000)
 
 
 def poison_melt():
@@ -431,40 +564,145 @@ def poison_melt():
     sink = thump(d, 230, 70, 0.22, width=0.02)
     return lowpass(0.18 * fizz + 0.6 * pops + 0.6 * sink, 7000)
 
+FLIP_SECONDS = 0.42
 
-## 器が割れる位置(秒)。`HpVesselFx` の BURST_AT(0.4)× SHATTER_DURATION(0.8)に合わせる。
-VESSEL_BURST_AT = 0.32
+
+def flip():
+    """ガラスだけが回り、中の砂がなだれる。回りきった器の鳴りは、鳴らす側が新しい砂の量で重ねる。"""
+    x = np.zeros(n_of(1.0))
+    d = FLIP_SECONDS
+    put(x, bandpass(RNG.standard_normal(n_of(d)), 500, 2600) * np.sin(np.pi * t_axis(d) / d) ** 2, 0, .16)
+    put(x, strike(.15, brass(1900, .02), .0002, .5, (3000, 9000)), .02, .18)
+    slide = drift(.75, lambda t: ease(t, .02, .22) * np.exp(-np.clip(t - .24, 0, None) / .11), .42, 700, 12000)
+    return put(x, slide, .10, .62)
+
+
+# 砂術の模様。刻む秒と回る秒は SpellImprint の CARVE_SECONDS・WHIRL_SECONDS と同じ。
+CARVE_SECONDS = 0.36
+WHIRL_SECONDS = 0.20
+
+
+def reveal():
+    """相手の札が表へ返る。"""
+    return layer(ui_hover(), strike(.2, wood(900, .012), .0008), -3, .10)
+
+
+def spell(light=False):
+    """模様が砂に刻まれ、回り出して嵐になる。軽い砂術は、動く砂を減らす。"""
+    hit = CARVE_SECONDS + WHIRL_SECONDS
+    x = np.zeros(n_of(1.6))
+    etch = drift(.46, lambda t: ease(t, 0, .08) * (1 - ease(t, .32, .46)) * (.7 + .3 * np.sin(2 * np.pi * 9 * t)), .3, 1200, 11000)
+    put(x, etch, 0, .34)
+    d = 1.1
+    swell = lambda t: ease(t, 0, .24) * np.exp(-np.clip(t - .28, 0, None) / .20)
+    storm = drift(d, lambda t: swell(t) * (1 + .3 * np.sin(2 * np.pi * (3 + 5 * t) * t)), .35 if light else 1.0)
+    wind = bandpass(RNG.standard_normal(n_of(d)), 160, 620) * swell(t_axis(d))
+    return put(x, layer(storm, wind, -8 if light else -2), hit - .26, .7 if light else .95)
+
+
+# ---- 手番 ----
+
+def turn_end():
+    """自分の番が終わり、日が相手の丘へ移る。鉢がひとつ低く鳴る。"""
+    return bowl(62, 1.8, 1.0, .010)
+
+
+def turn_start():
+    """自分の番。鉢が2つ、上へ向けて鳴る。"""
+    return layer(bowl(67, 2.2, 1.0, .006), bowl(74, 2.0, 1.0, .004), -4, .11)
+
+
+# マナの粒が満ちる音。何粒目かで高さが決まる(MatchState.MAX_MANA まで)。
+MANA_STEPS = (0, 2, 4, 7, 9, 12, 14)
+
+
+def mana(i):
+    return lambda: strike(.4, glass(1980 * 2 ** (MANA_STEPS[i] / 12), .11), .0004)
+
+
+# ---- 始まりと決着 ----
+# CardMatchOpening の STAND_DELAY・FOE_STAND_DELAY・STAND_SECONDS と同じ。
+STAND_AT = (0.20, 0.38)
+STAND_LAND = 0.24
+
+
+def match_start():
+    """2つの器が砂から立ち、向き合う。2つ目が立ちきるところで低い一打。"""
+    x = np.zeros(n_of(2.8))
+    for i, start in enumerate(STAND_AT):
+        put(x, rise(1)(), start, .30)
+        put(x, place(1 + i), start + STAND_LAND, .55 + .15 * i)
+    toll = layer(bowl(55, 2.1, 1.0, .003), boom(.9, 80, 36, .24, .002), -1)
+    return put(x, toll, STAND_AT[1] + STAND_LAND, .62)
+
+
+BOARD_RISE = 0.5
+
+
+def board_open():
+    """砂丘がせり上がって盤面になり、板が据わる。"""
+    x = np.zeros(n_of(2.4))
+    env = lambda t: ease(t, 0, .3) * (1 - ease(t, BOARD_RISE - .05, BOARD_RISE + .15))
+    put(x, drift(BOARD_RISE + .2, env, .9, 150, 6000), 0, .34)
+    seat = layer(boom(1.0, 100, 38, .22, .002), strike(.8, wood(120, .10), .004), -3)
+    seat = layer(seat, bowl(60, 1.8, 1.0, .003), -6)
+    return put(x, layer(seat, splash(.7, .14, .9), -5), BOARD_RISE, .85)
+
+
+def turn_order():
+    """マリガン前の先手・後手。鉢をひとつ、柔らかく。"""
+    return bowl(69, 1.4, .8, .008)
+
+
+# SandGroove の BREAK_SECONDS・SPLIT_AT と同じ。
+GROOVE_BREAK = 0.8
+GROOVE_SPLIT = 0.32
 
 
 def vessel_shatter():
-    """HPの器が砕ける。ぴし、ぴしぴしとひびが走り、割れて破片と砂が散る。駒の破壊より重く長い。
-    割れる瞬間には硝子が割れる録音を重ねる。"""
-    d = 2.0
-    x = np.zeros(n_of(d))
-    for i, time in enumerate([0.0, 0.12, 0.2, 0.25, 0.28, 0.305]):
-        tick = strike(0.12, glass(2500 + 230 * i, 0.03), 0.0001, 1.2, (4000, 12000))
-        at(x, tick, time, 0.3 + 0.08 * i)
-    at(x, strike(0.6, glass(1500, 0.08), 0.0001, 1.0, (2000, 12000)), VESSEL_BURST_AT)
-    at(x, shards(1.4, 70, 1600, 9000, 0.16), VESSEL_BURST_AT + 0.005, 0.75)
-    at(x, thump(0.8, 95, 40, 0.2, width=0.002), VESSEL_BURST_AT, 1.2)
-    spill = sand(1.2, 3200, 1600, 8500, lambda t: np.clip(t / 0.08, 0, 1) * np.exp(-t / 0.35))
-    at(x, spill, VESSEL_BURST_AT + 0.06, 0.55)
-    burst = rec("fs249549_FngerSounds.mp3", 1.04, d - VESSEL_BURST_AT, fade_out=0.4)
-    return lowpass(layer(x, burst, 0, VESSEL_BURST_AT), 12000)
+    """体力の溝が割れる。ひびが走り、2つに割れて砂がこぼれ落ちる。"""
+    x = np.zeros(n_of(1.9))
+    for i, start in enumerate((0.0, 0.10, 0.17, 0.24)):
+        crack = strike(.2, material(520 + 90 * i, STONE, [1, .5, .3, .12], .03, .9, .004), .0002, 1.2, (1500, 8000))
+        put(x, crack, start, .20 + .07 * i)
+    burst = layer(boom(1.0, 100, 40, .20, .0015), strike(.6, wood(190, .06), .0006, 1.0, (900, 6000)), -3)
+    burst = layer(burst, .8 * shards(.8, 26, 1500, 6500, .14), -6, .004)
+    put(x, burst, GROOVE_SPLIT, .9)
+    fall = drift(1.3, lambda t: ease(t, 0, .06) * (1 - .55 * ease(t, .1, .45)) * (1 - ease(t, .4, 1.25)), 1.0)
+    return put(x, fall, GROOVE_SPLIT + .02, .55)
 
 
-def turn_end():
-    """ターン終了。砂時計の砂がさらさらと落ち、最後の数粒で落ちきる。
-    砂時計の砂が落ちきるところの録音に、合成の最後の数粒を重ねる。"""
-    d = 1.0
-    stream = sand(d, 5000, 1800, 8500,
-                  lambda t: np.clip(t / 0.12, 0, 1) * np.clip((0.75 - t) / 0.35, 0, 1) ** 1.5)
-    last = sand(d, 60, 2500, 7000, lambda t: ((t > 0.6) & (t < 0.95)).astype(float))
-    real = rec("fs825859_Vrymaa.mp3", 15.35, d, fade_in=0.12, fade_out=0.15)
-    return layer(real, stream + 2.0 * last, -6)
+# ResultScene の TEXT_DELAY と同じ。
+RESULT_TEXT_AT = 0.40
 
 
-# ---- 合図とジングル ----
+def result_win():
+    """日が昇る。砂が舞い上がり、勝敗の字が出るところで日の和音が開く。"""
+    x = np.zeros(n_of(3.6))
+    put(x, drift(.60, lambda t: ease(t, 0, .3) * (1 - ease(t, .35, .60)), .4, 600, 11000), .04, .32)
+    chord = layer(bowls([62, 67, 71, 74, 79, 83], .055, 2.9), boom(.9, 90, 44, .2, .003), -4)
+    return put(x, chord, RESULT_TEXT_AT, .85)
+
+
+def result_lose():
+    """日が沈む。低い鉢が2つ、間を置いて鳴り、器の砂が落ちきる。"""
+    x = np.zeros(n_of(3.6))
+    at(x, bowl(69, 2.2, .8, .006), RESULT_TEXT_AT)
+    at(x, bowl(62, 2.6, 1.0, .008), RESULT_TEXT_AT + .52)
+    return layer(x, drift(1.3, lambda t: ease(t, 0, .4) * (1 - ease(t, .5, 1.3)), .1, 1500, 9000), -16, .3)
+
+
+def coins():
+    """砂金が数えられる。"""
+    count = 8
+    x = np.zeros(n_of(.9))
+    for i in range(count):
+        coin = strike(.25, brass(note(96 + (i % 3) * 2), .05), .0003, .3, (4000, 11000))
+        at(x, coin, .055 * i, .6 + .4 * i / count)
+    return layer(x, drift(.5, lambda t: np.sin(np.pi * np.clip(t / .46, 0, 1)), .1, 2500, 12000), -4)
+
+
+# ---- カードごとの音が使う、音程のある鳴り物 ----
 
 def note(n):
     return 440.0 * 2 ** ((n - 69) / 12)
@@ -489,61 +727,6 @@ def sequence(voice, seq, dur):
     return x
 
 
-def box_body(x):
-    """オルゴールの木箱の鳴り。低めの胴の響きを少しだけ重ねる。"""
-    body = signal.fftconvolve(x, strike(0.12, wood(330, 0.025), 0.0002))[: len(x)]
-    return x + 0.15 * body / (np.abs(body).max() + 1e-9) * np.abs(x).max()
-
-
-def turn_start():
-    """自分の番が来た合図。真鍮の小鈴を2つ、上へ向けて鳴らす。"""
-    return sequence(hand_bell, [(0, 79, .75, 1.6), (0.11, 84, 1.0, 1.9)], 2.0)
-
-
-def result_win():
-    """オルゴールが2オクターブを駆け上がり、低音を支えにした和音で開き、高い粒がきらめいて消える。"""
-    s = 0.085
-    run = [72, 76, 79, 84, 88]
-    seq = [(i * s, m, .7, 1.4) for i, m in enumerate(run)]
-    top = len(run) * s
-    seq += [(top + 0.012 * k, m, a, 2.6) for k, (m, a) in enumerate([(91, .9), (88, .55), (84, .55), (79, .45)])]
-    seq += [(top, 48, .8, 2.8), (top, 60, .55, 2.6)]
-    seq += [(top + 0.30 + i * 0.075, m, .3, 1.1) for i, m in enumerate([96, 100, 103, 108])]
-    return box_body(sequence(music_box, seq, 3.4))
-
-
-def result_lose():
-    """オルゴールが静かに下り、短調の和音で止まる。ねじが切れかけたように少し間延びする。"""
-    seq = [(0, 76, .8, 1.4), (0.21, 72, .75, 1.4), (0.44, 69, .7, 1.6), (0.73, 64, .6, 2.2),
-           (0.73, 57, .5, 2.2), (0.75, 45, .5, 2.4)]
-    return box_body(sequence(music_box, seq, 3.0))
-
-
-## 対局開始の鐘が鳴る位置(秒)。`CardMatchStartCurtain.TITLE_IN` の文字が出る頃に合わせる。
-MATCH_START_TOLL_AT = 0.2
-
-
-def match_start():
-    """対局開始。砂が吹き上がり、文字が出るところで低い鐘と高い鈴が重なって長く響く。"""
-    d = 2.4
-    x = np.zeros(n_of(d))
-    rush = sand(0.5, 6000, 1500, 9000, lambda t: np.clip(t / 0.18, 0, 1) * np.exp(-np.clip(t - 0.18, 0, None) / 0.12))
-    at(x, rush, 0.0, 0.7)
-    at(x, strike(2.1, brass(note(45), 1.3), 0.0008, 0.3, (1500, 6000)), MATCH_START_TOLL_AT, 0.9)
-    at(x, hand_bell(79, 1.8, 0.45), MATCH_START_TOLL_AT + 0.02)
-    at(x, hand_bell(86, 1.6, 0.35), MATCH_START_TOLL_AT + 0.09)
-    at(x, sand(1.2, 40, 2500, 7500, lambda t: np.exp(-t / 0.5)), MATCH_START_TOLL_AT + 0.05, 1.5)
-    return lowpass(x, 10000)
-
-
-def turn_order():
-    """マリガン前の先手・後手の表示。真鍮の小鈴を1つ、柔らかく。"""
-    return hand_bell(74, 1.4, 0.8)
-
-
-# ---- カードの演出(登場とコスト6以上の効果だけ。打点は scripts/ui/signature/moves/ の定数に合わせる) ----
-
-## クロノスが落ちきる位置(秒)。`CardUnitFx` の重い着地の尺に合わせる。
 CHRONOS_LAND_AT = 0.38
 ## 歯車の輪が回りきって噛み合う位置(秒)。`chronos_entrance.gd` の SPIN の終わりに合わせる。
 CHRONOS_LOCK_AT = 0.98
@@ -1208,26 +1391,84 @@ SIGNATURES = [
 ]
 
 
+def write_far(name, make, target_db, wet):
+    """奥の丘の版。高い音が無いので、半分の細かさで書き出す。"""
+    finish(name + "_far", far(make), target_db - FAR_DB, wet + FAR_WET, FAR_RATE)
+
+
+# 奥の丘の版は、少し小さく、響きを多めに。
+FAR_DB = 2.0
+FAR_WET = 0.05
+FAR_RATE = SR // 2
+
+# 名前, 作り方, 目標の音量(dB), 部屋の響き。
+SOUNDS = [
+    ("hover", ui_hover, -32, 0.0),
+    ("deal", deal, -36, 0.0),
+    ("press", ui_press, -22, 0.05),
+    ("shift", shift, -27, 0.10),
+    ("card_reveal", reveal, -28, 0.05),
+    ("card_melt", card_melt, -23, 0.10),
+    ("run", run(), -24, 0.08),
+    ("run_quick", run(QUICK_RATE), -24, 0.08),
+    ("settle", settle, -30, 0.05),
+    ("clash", clash, -19, 0.14),
+    ("damage", damage, -18, 0.14),
+    ("damage_heavy", lambda: damage(True), -15.5, 0.14),
+    ("throw", throw, -25, 0.10),
+    ("hurt_small", hurt(1), -19.5, 0.12),
+    ("hurt_mid", hurt(3), -18.5, 0.12),
+    ("hurt_large", hurt(6), -17.5, 0.12),
+    ("glass_break", glass_break, -20, 0.16),
+    ("poison_melt", poison_melt, -19, 0.12),
+    ("recall", recall, -23, 0.12),
+    ("spell_light", lambda: spell(True), -20, 0.14),
+    ("spell", spell, -16.5, 0.16),
+    ("turn_end", turn_end, -29, 0.20),
+    ("turn_start", turn_start, -23, 0.20),
+    ("match_start", match_start, -18, 0.18),
+    ("board_open", board_open, -16.5, 0.18),
+    ("turn_order", turn_order, -24, 0.18),
+    ("vessel_shatter", vessel_shatter, -15.5, 0.20),
+    ("result_win", result_win, -16, 0.20),
+    ("result_lose", result_lose, -20, 0.20),
+    ("gold", coins, -25, 0.08),
+]
+SOUNDS += [("mana_%d" % (i + 1), mana(i), -29, 0.10) for i in range(len(MANA_STEPS))]
+# 両方の丘で起きる音。
+BOTH_SIDES = [
+    ("flip", flip, -21, 0.12),
+    ("unit_break", unit_break, -18.5, 0.16),
+]
+for step, weight_name in enumerate(("light", "mid", "heavy")):
+    BOTH_SIDES += [
+        ("rise_" + weight_name, rise(step), -26 + 1.5 * step, 0.12),
+        ("place_" + weight_name, (lambda s: lambda: place(s))(step), -21 + step, 0.12),
+    ]
+for kind in VESSEL_BASE:
+    for step, left in enumerate(VESSEL_LEVELS):
+        ring = (lambda k, share: lambda: vessel(k, share))(kind, left)
+        BOTH_SIDES.append(("vessel_%s_%d" % (kind, step), ring, -23, 0.12))
+
+
+SIGNATURE_LEVELS = {"sig_chronos": (-17, 0.18), "sig_clocktower": (-18, 0.25)}
+SOUNDS += [
+    (make.__name__, make, *SIGNATURE_LEVELS.get(make.__name__, (-18, 0.18)))
+    for make in [sig_chronos, sig_clocktower] + SIGNATURES
+]
+JOBS = [(finish, sound) for sound in SOUNDS + BOTH_SIDES] + [(write_far, sound) for sound in BOTH_SIDES]
+# 同時に合成する数。
+WORKERS = 4
+
+
+def build(index):
+    write, sound = JOBS[index]
+    write(*sound)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    finish("hover", ui_hover, -34, 0.0)
-    finish("deal", deal, -40, 0.0)
-    finish("press", ui_press, -22, 0.04)
-    finish("place", place, -19, 0.12)
-    finish("flip", flip, -21, 0.12)
-    finish("clash", clash, -18, 0.16)
-    finish("damage", damage, -17, 0.10)
-    finish("unit_break", unit_break, -18, 0.16)
-    finish("glass_break", glass_break, -20, 0.16)
-    finish("poison_melt", poison_melt, -19, 0.12)
-    finish("vessel_shatter", vessel_shatter, -16, 0.2)
-    finish("turn_end", turn_end, -26, 0.10)
-    finish("turn_start", turn_start, -22, 0.18)
-    finish("result_win", result_win, -16, 0.2)
-    finish("result_lose", result_lose, -19, 0.2)
-    finish("sig_chronos", sig_chronos, -17, 0.18)
-    finish("sig_clocktower", sig_clocktower, -18, 0.25)
-    finish("match_start", match_start, -18, 0.22)
-    finish("turn_order", turn_order, -24, 0.18)
-    for make in SIGNATURES:
-        finish(make.__name__, make, -18, 0.18)
+    wanted = sys.argv[2:]
+    picked = [i for i, (_, s) in enumerate(JOBS) if not wanted or s[0].startswith(tuple(wanted))]
+    with Pool(WORKERS) as pool:
+        pool.map(build, picked, chunksize=4)

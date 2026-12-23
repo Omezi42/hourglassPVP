@@ -2,7 +2,7 @@
 
 from form_lib import *
 
-GLASS = dict(bulb="bell")
+GLASS = dict(bulb="bell", rings="stone")
 
 
 def draw(f):

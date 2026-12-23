@@ -8,6 +8,8 @@ extends Control
 
 signal face_pressed
 signal graveyard_pressed
+## マナの粒が1つ満ちた(`value` 粒目)。
+signal pip_lit(value: int)
 
 enum Pile { DECK, GRAVEYARD, HAND }
 
@@ -80,6 +82,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_hp)
 	add_child(_mana)
+	_mana.pip_lit.connect(pip_lit.emit)
 	_pulse = PaintedShape.new(_paint_pulse)
 	_pulse.visible = false
 	add_child(_pulse)

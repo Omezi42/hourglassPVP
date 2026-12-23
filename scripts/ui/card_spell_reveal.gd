@@ -5,6 +5,9 @@ extends Control
 ## 札が砂にほどけた所から模様が動き出す(`CardMatchEffectStrike` が `finished` を待つ)。
 
 signal finished
+## 札が現れた・砂へほどけた。
+signal opened
+signal unraveled
 
 const REVEAL_SCALE := 1.8
 const POP_DURATION := 0.16
@@ -45,6 +48,7 @@ func play(card: CardData, center: Vector2, scale_factor: float) -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_busy = true
+	opened.emit()
 	_card_view.card = card
 	_card_view.position = center - CardView.HAND_SIZE_PX * 0.5
 	_card_view.visible = true
@@ -70,6 +74,7 @@ func play(card: CardData, center: Vector2, scale_factor: float) -> void:
 
 ## 札が砂にほどけ始める。模様の動きはここから始まる(札が消えきるのを待たない)。
 func _unravel(card: CardData, center: Vector2, zoom: float) -> void:
+	unraveled.emit()
 	var area := CardView.HAND_SIZE_PX * 0.45 * zoom
 	var how := SandGrains.spray(VANISH_GRAINS, CardUnitFx.sand_colors(card), area, Vector2(0, -40))
 	how.spread = Vector2(220, 140)

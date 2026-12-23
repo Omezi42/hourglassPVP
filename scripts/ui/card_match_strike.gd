@@ -22,6 +22,8 @@ var _screen: Control
 ## 演出を組む対象。空なら攻撃ではない手だった。
 var _armed := false
 var _attacker: CardView
+## 狙った駒。相手プレイヤーを狙ったときは null。
+var _target: CardView
 var _target_center := Vector2.ZERO
 ## 貫通で抜けていく先。抜けないときは無限(`Vector2.INF`)。
 var _follow_center := Vector2.INF
@@ -66,6 +68,7 @@ func capture(action: Dictionary) -> void:
 	_attacker = attacker
 	_impact_power = _screen.state.board[side][slot].attack
 	var foe := MatchState.other_side(side)
+	_target = _screen.view_at(foe, target) if target >= 0 else null
 	_target_center = _center_of(foe, target)
 	_follow_center = _pierce_center(side, slot, target)
 	_capture_defender(attacker, foe, target)
@@ -170,7 +173,7 @@ func _center_of(side: int, slot: int) -> Vector2:
 func _on_impact() -> void:
 	_screen.refresh_bars()
 	# 持ち越していた効果音と演出も、砂の飛散と同じこの瞬間に出す。
-	_screen.sound.flush()
+	_screen.sound.strike_hit(_attacker, _target)
 	_screen.effects.flush()
 	# 相打ちで余砂持ちが砕けた場合、紋章の発射自体をここまで持ち越している
 	# (Architecture.md 4.0節)。

@@ -13,6 +13,8 @@ extends Resource
 ## 首の位置と、部屋1つの高さ。
 @export var neck := Vector2(0, 300)
 @export var room_height := 150.0
+## 当たったときに鳴る素材(`SoundBank.VESSELS`)。部品の材質から決まる。
+@export var rings_as := "glass"
 ## 砂の面の高さの表(16ビット整数の並び)。読み方は `HourglassSandLevels`。
 @export var levels := PackedByteArray()
 ## 作った元(記述・道具・砂の色)のハッシュ。`tools/check_forms.py` が見る。
