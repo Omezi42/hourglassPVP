@@ -44,5 +44,6 @@
 | 10.22節 | お知らせとプレゼント(GameDesign.md 33章) | [`arch/10_22_announcements_gifts.md`](arch/10_22_announcements_gifts.md) |
 | 10.23節 | デッキ・遠征・とどめ問題・ミッションのアカウント同期(GameDesign.md 14章) | [`arch/10_23_account_sync.md`](arch/10_23_account_sync.md) |
 | 10.24節 | 砂の画面の描き方(GameDesign.md 9章) | [`arch/10_24_sand_screen.md`](arch/10_24_sand_screen.md) |
+| 10.25節 | 札の文と、対局の操作(GameDesign.md 6章・9章) | [`arch/10_25_match_controls.md`](arch/10_25_match_controls.md) |
 | 11章 | 開発時の落とし穴 | [`Pitfalls.md`](Pitfalls.md)(コードやシーンを触る前に読む。新しく踏んだ穴もそちらへ足す) |
 | — | 未検討事項 | [`arch/99_open_issues.md`](arch/99_open_issues.md) |

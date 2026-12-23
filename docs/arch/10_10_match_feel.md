@@ -6,7 +6,7 @@
 |---|---|
 | `CardMatchAlert`(`scripts/ui/card_match_alert.gd`) | タイムリミット演出(焦燥演出)。残り15秒以下で脈動・警告表示 |
 | `CardMatchDamageAssist`(`scripts/ui/card_match_damage_assist.gd`) | 盤面総攻撃力(直接攻撃打点)の算出とアシスト表示。相手の `PlayerInfoBar.hp_bar_rect()` の右隣へ `_ready()` で位置を決め、枠を描かない |
-| `CardMatchActionHistory`(`scripts/ui/card_match_action_history.gd`) | 直前の手の列。`watch(state)` で `MatchState` の `unit_played` / `spell_cast` / `attack_performed` / `unit_flipped` / `flip_right_used` を受けて積む(自分・CPU・オンラインのどの適用経路でも同じ信号が出るため、経路ごとに積まない)。`_begin_state()` が `_effects.watch()` の隣で呼ぶ。板の上だけでカーソルを受け(`_has_point`)、`CardMatchDetail.hover_card()` で詳細を出す。結果パネル・ログより背面へ足す |
+| `CardMatchActionHistory`(`scripts/ui/card_match_action_history.gd`) | 直前の手の列。`watch(state)` で `MatchState` の `unit_played` / `spell_cast` / `attack_performed` / `unit_flipped` / `flip_right_used` を受けて積む(自分・CPU・オンラインのどの適用経路でも同じ信号が出るため、経路ごとに積まない)。`_begin_state()` が `_effects.watch()` の隣で呼ぶ。板の上だけでカーソルを受け(`_has_point`)、`CardMatchReader.hover_card()` で詳細を出す。結果パネル・ログより背面へ足す |
 | `BoardTable`(`scripts/ui/board_table.gd`) | 卓上装飾のインタラクティブトイ(クリック時の歯車・砂埃アニメーション) |
 
 - **タイムリミット演出**: `CardMatchClock` の残り時間を監視し、残り15秒を切ると警告パルス(アンバー〜赤)と微細な揺れを付与する。
@@ -51,26 +51,23 @@
 
 | 反応 | 持つ場所 |
 |---|---|
-| 手札の並び(隣が避ける / ドローで場所を空ける / 相手手番で沈む / 掴んだ札を薄くする / 放した札が弾んで戻る) | `CardMatchHandLayout`(位置は代入せず Tween。同じ行き先へ向かう Tween は掛け直さない。沈める量は `SUMMONED_SINK` と同じ語彙) |
-| ホバー中の札の傾きと光の筋 | `HandHoverSheen`(ホバー中の札の子に付け替える1個のノード。札の `rotation` へ傾きを足し、光の筋は `clip_contents` の中で `TextureRect` を動かすだけで札を描き直さない) |
-| 掴んだ札の膨らみと影 | `CardDragPreview` |
-| 出せない札の首振り・足りないピップの赤 | `CardMatchHandLayout.refuse(view)` / `PlayerInfoBarFx.flash_short(cost)`。呼ぶのは `CardMatchTouch.on_hand_pressed()` |
-| ドラッグ中の傾き | `CardDragPreview`(移動の速度から傾きを決める。`CardView._get_drag_data()` はこれを作って返すだけ) |
-| 放した位置から台座へ滑る | `CardMatchTouch.on_slot_drop()` が放した座標を控え、`unit_played` を受ける既存の経路で滑らせてから `play_land()` |
-| ピップの光と吸い込み | `PlayerInfoBar.highlight_cost(n)` / `spend_toward(n, target)`。呼ぶのは `CardMatchPointer.on_view_hovered()` / `on_view_left()` と `CardMatchEffects`(`unit_played` / `spell_cast`) |
+| 手札の並び・傾き・育つ・ほどける・首振り・放した札が戻る | `CardMatchHand`(札ごとのばね。10.25節) |
+| 出せない札の理由・足りない粒の赤 | `CardMatchGesture.why_not(index)` が文を決め、`HandCard.note` が札の上へ出す / `MatchInfoBand.flash_short(cost)` |
+| 立てた器がそのまま落ちる | `CardMatchHand.standing_at(slot)` が札を渡し、`CardPlaceFx` が浮いた高さから落とす |
+| 粒の光と吸い込み | `MatchInfoBand.highlight_cost(n)` / `spend_toward(n, target)`。呼ぶのは `CardMatchHand`(読んでいる・持っている札のコスト)と `CardMatchEffects`(`unit_played` / `spell_cast`) |
 | バッジの跳ね | `CardView` が `unit` の前回値を控えて差分で `stat_punch` を1.0にし Tween で戻す。描画は `1 + stat_punch * 0.3` の拡縮 |
 | 身構え | `CardMatchTargets` が光っている相手の駒へカーソルが乗ったら `CardView.brace = true` |
 | 取り消しの「戻る」 | `CardMatchSelection.clear()` を受けた画面側が `CardView.play_unselect()`(0.1秒で縮めて消す) |
 | 取り消しで予測の丸・「反転」ボタンを畳む | `CardViewPreviewFade`(`CardView.preview_health` のセッターが 0以上→-1 を見て、最後に描いた値を残して係数 1→0・倍率 1→`UNSELECT_SHRINK` を `UNSELECT_DURATION` で動かす。描くのは `CardViewPaint.preview()`)/ `ButtonFold`(`_refresh_buttons()` が `_flip_button` へ `set_shown()`。消すときは `modulate:a` を落としてから非表示にし、畳んでいる間は `mouse_filter` を無視) |
 | 選択の輪が締まって出る | `CardViewRing`(`selected` の false→true をフレーム末に1度だけ見て `play_select()`。`CardView.select_amount` を 0→1、`CardViewPaint.pedestal_ring()` が `SELECT_RING_START_SCALE` / `SELECT_RING_START_ALPHA` から補間。取り消しの `play_unselect()` と守護の明滅 `blink_guard()` も同じ補助が持つ) |
-| HP帯を狙う返事 | `PlayerInfoBar.aimed`(`CardMatchPointer.set_hover_target()` が `FACE` のとき立てる。ホバーもドラッグも同じ経路)が `PlayerInfoBarFx.aimed` へ渡り、縁の太さ(`RIM_AIM_WIDTH`)と脈の速さ(`CardView.BRACE_PULSE_SPEED`)を変える。矢印の先端は `PlayerInfoBar.hp_badge_global_center()`(右端のHPの器の中心)へ吸着(`CardMatchTouch._aim_at()`) |
-| マリガン中の手札の扇・結果のボタンの出 | `CardMatchMulligan.fan_requested` を `CardMatchHandLayout.fade_fan()` が受ける(扇の `modulate.a` を `OVERLAY_DIM_FADE` で動かす)/ `CardMatchResult._set_buttons_shown()` が `_process` の行の出と同じ時計で、最後の行の後に `BUTTON_FADE` で出す |
-| 守護で狙えない駒の「だめ」 | `CardMatchTouch._refuse_target()` が `RefuseShake.play_in_place(view)`(手札の `refuse()` と同じ `RefuseShake.SWINGS` / `STEP`)と、守護の駒の `CardView.blink_guard()` を呼ぶ。音は無い |
+| HP帯を狙う返事 | `PlayerInfoBar.aimed`(`CardMatchPointer.set_hover_target()` が `FACE` のとき立てる。ホバーもドラッグも同じ経路)が `PlayerInfoBarFx.aimed` へ渡り、縁の太さ(`RIM_AIM_WIDTH`)と脈の速さ(`CardView.BRACE_PULSE_SPEED`)を変える。矢印の先端は `hp_badge_global_center()` へ吸着(`CardMatchGesture`) |
+| マリガン中の手札の扇・結果のボタンの出 | `CardMatchMulligan.fan_requested` を `CardMatchHand.fade()` が受ける(扇の `modulate.a` を `OVERLAY_DIM_FADE` で動かす)/ `CardMatchResult._set_buttons_shown()` が `_process` の行の出と同じ時計で、最後の行の後に `BUTTON_FADE` で出す |
+| 守護で狙えない駒の「だめ」 | `CardMatchTouch._refuse_target()` が `RefuseShake.play_in_place(view)`(`RefuseShake.SWINGS` / `STEP`)と、守護の駒の `CardView.blink_guard()` を呼ぶ。音は無い |
 | 札がほどけて器になる / 相手の札を見せる | `CardPlaceFx`(`scripts/ui/card_place_fx.gd`。画面の子のオーバーレイ)。`CardMatchEffects._on_unit_played()` が `play(view, card, from, reveal, face_scale, center, land)` を呼ぶ。手元で出した札は `queue_drop_origin()` の控えから、控えが無い手(相手・リプレイ・観戦)は手札の山から卓の中央で開いてから台座へ。1枚ずつ順に見せ、見せている間は `CardMatchEffects.placing()` が真で `CardMatchEffectStrike._queue()` が紋章を持ち越し、`finished` で `flush()` する。盤面の描き直しは設置効果の演出が終わるまで待たされるため、出た駒だけ `show_unit()` で先に映す |
 | 着地の重さ | `CardUnitFx.weight_for_cost(cost)` → `play_land(weight, time_rate, wait)`(軽い=低く短く / 通常 / 重い)。`wait` は空から落ちた物が先に当たる登場で、器が立ち始めるまでの秒(`SandMove.stand_at()`)。重いものの揺れは `CardMatchEffects._land()`。固有の登場は `heavy_land()` を優先 |
 | 発動の溜め | `UnitWindupFx.play(view, time_rate, with_shadow)`(器が砂へ沈んで膨らみ、砂の影が起き上がる。終わる秒を返し、自分で消える)。紋章は `CardMatchEffectStrike._after_windup()`、カードの演出は `_start_signature()` が溜めの後に始める(溜めの間は `_winding` で次の演出を並べる)。`SandMove` は砂がそのまま像になるため影を出さない |
-| 狙いの線 | `CardDragArrow`(`arc_path()` が二次ベジェの点列と矢尻の向きを、`draw_arrow()` が板の色で縁取った砂色の線を描く。`CardSpellAim` も同じ2つを使う) |
-| ホバー音 | `SoundBank.Sfx.HOVER`(ホバー専用の `hover.wav`。詳細は9章)。`wire_buttons()` が `mouse_entered` にもつなぎ(無効のボタンを除く)、対局中の駒・手札は `CardView` が直接鳴らす(カーソルの出来事であり盤面の状態ではないため `CardMatchSound` を経由しない) |
+| 狙いの線 | `CardDragArrow`(`arc_path()` が二次ベジェの点列と矢尻の向きを、`draw_arrow()` が板の色で縁取った砂色の線を描く。攻撃・設置効果・砂術のどれも同じ1本) |
+| ホバー音 | `SoundBank.Sfx.HOVER`。`wire_buttons()` が `mouse_entered` にもつなぎ(無効のボタンを除く)、対局中の駒・手札・吸い付いた枠は `CardMatchGesture` が鳴らす(カーソルの出来事であり盤面の状態ではないため `CardMatchSound` を経由しない) |
 
 ## 10.10.3 決着の瞬間・HPが少ないとき・毒砂(GameDesign.md 9章「演出」)
 

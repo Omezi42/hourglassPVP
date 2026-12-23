@@ -9,7 +9,7 @@
 | クラス | 責務 |
 |---|---|
 | `CardMatchScreen` | 全体を並べ `MatchState` と同期し、操作を受ける。**自分の1手は必ず `_perform()` を通す**(適用と送信を1箇所に集め、送信し忘れる経路を作らない)。`_finish_action()` が演出の状態を見て `refresh()` の時機を決めるため、**`_perform()` の呼び出し元で `refresh()` を重ねて呼ばない** |
-| `CardMatchBuild` | 画面の子を生成する。`CardMatchTouch` / `CardMatchHandLayout` / `CardMatchCpu` / `CardMatchPointer` は `_build()` より先に生成する(組み立て中に駒・タイマー・結果パネルのシグナルへ接続されるため) |
+| `CardMatchBuild` | 画面の子を生成する。`CardMatchTouch` / `CardMatchHand` / `CardMatchCpu` / `CardMatchPointer` は `_build()` より先に生成する(組み立て中に駒・タイマー・結果パネルのシグナルへ接続されるため) |
 | `CardMatchGeometry` | 座標系の問い合わせ(`hp_bar_center()` / `slot_center()` / `playable_hand_rects()` / `end_turn_button_rect()`)。`CardMatchScreen` の座標定数を読むだけ |
 | `CardView` / `CardViewPaint` / `HandCardPaint` | 駒・札1枚の表示。`Mode.HAND`(枠あり・コスト左上/紋章の印右上/攻撃力左下/体力右下)と `Mode.BOARD`(枠なし・台座の上の砂時計・攻撃力左下/体力右下)。**砂術は `Mode.HAND` の中の分岐**(`is_spell` で器の代わりに砂の模様・攻撃力と体力のバッジなし。`Mode.SPELL` は作らない——場での見た目が存在せず、`BOARD` との組み合わせという有り得ない状態を表現できてしまう)。守護の輪は `guard_frame`(場だけ true)。状態(`health_punch`/`attack_punch`/`unselect_amount`/`counter_offset`/`spark_amount`/strikeの offset・angle・flash)は `CardView` が持ち、描画は `CardViewPaint`(台座・紋章の印・バッジ・予測)と `HandCardPaint`(手札の面)が担う。いずれも第1引数に `CardView` を取る |
 | `CardViewPose` | 場の駒の拡縮。倍率は `target_factor()` が1つに決める(押下0.97 > 身構え0.92 > 選択・ホバー・ドラッグ元1.06)。1本の Tween で動かし、倍率の入力が変わるたびフレームの終わりに1度だけ評価する。支点は台座の中心を軸にしたのと同じ見た目になるよう `pivot_offset` を逆算する(盤の配置は駒の中心軸の縮尺 `base_scale` を前提にしているため `position` は触らない)。攻撃の演出中は動かさない。`CardView.operable`(自分の手番の自分の駒)のときだけホバー・押下・選択で動く |
@@ -17,20 +17,18 @@
 | `CardViewStrike` / `CardUnitFx` / `CardViewStats` | 攻撃の段取り / 場の駒の動き(砂から立つ `play_land()`・傷つく `play_shatter()`・落ちる `play_drop()`・戻る `play_raise()`・砕ける・反転・反撃。`CardView.motion` が持つ)/ 駒に見せる体力と攻撃力の控え(状態は手を打った瞬間に最後まで解決するため、当たるまで前の値を見せる。合わせるのは盤面の描き直し `take()`・当たった瞬間 `catch_up()`・反転が回りきったとき `release()` の3つだけ) |
 | `CardArtLayer` / `CardViewFeet` | 場の駒の背面に敷く層。くぼみと輪 → 器(`HourglassVessel`。10.19節)→ 裾へ吹き寄せた砂 の順で `show_behind_parent` で並べる。演出で動くのは器の層だけにして、名前と輪を毎コマ描き直さない |
 | `CardUnitFx` | `CardView` の子として重ねる演出のうち盤面の状態を参照しないもの(着地 / 崩落 / 毒砂の溶解 `play_melt()` / 硝子の閃光 / `play_recall()`)。崩落は `CardData` を受け取り絵と矩形をその時点で控える(次の同期で `card` が null になるため) |
-| `CardDragPreview` / `CardDragArrow` | ドラッグ中に指へ付いてくる絵(手札と砂術だけ。場の駒の攻撃ドラッグでは作らない。速度から傾き。砂術は紋章を運び、離せば撃つ間は琥珀色に光って縮む)/ 攻撃ドラッグの駒→指先の矢印(自分の場の駒のときだけ。狙える相手の上では太くなり先端が駒へ吸い付く)。指の下の相手は `CardMatchTouch.tick_attack_drag()` が毎フレーム判定して身構え・予測・吸着へ流す(ドラッグ中は `mouse_entered` が来ない)。成立せず放したときだけ0.1秒で落とす |
-| `CardMatchHandLayout` | 手札の並べ方。**位置は代入せず Tween で滑らせる**。ホバー中の両隣を避け、相手の手番で沈める |
+| `CardDragArrow` | 攻撃・対象選びの、駒や札から指先への矢印。狙える相手の上では太くなり先端が駒へ吸い付く。成立せず放したときだけ0.1秒で落とす |
+| `CardMatchHand` / `MatchSurface` / `CardMatchGesture` / `CardMatchPull` / `CardMatchReader` / `CardMatchForecast` | 手札の札・指の受け口・指の動きの読み取り・駒を引く操作・読む札・予測(10.25節) |
 | `BoardTable` / `PlaymatLibrary` / `PlaymatPaint` | 卓(木の額 / マット2枚 / レール)。マットは `clip_contents` の子層(`MatLayer`)として敷く(模様が卓の外へ漏れる)。**卓とショップの見本で同じ描画関数を通す**。既定は `NONE_ID`(何も敷かない) |
 | `CardMatchStage` / `MatchRail` / `MatchTurnEnd` / `MatchClockMark` / `MatchFlipMark` / `MatchCoinMark` | 砂丘2面と演出の道具(`SandStage`)を作り、手番の側を明るくする / 砂丘の境の手番の板と、その上のターン終了・持ち時間・反転権の粒・コイン(10.10.0節) |
 | `MatchInfoBand` / `MatchBandPlan` / `MatchHpMark` / `MatchManaMark` | 片方の情報帯(名札・体力の溝・マナの粒・枚数を、枠なしで空と砂へ直に置く)/ その座標 / 体力 / マナ。`hp_bar_rect()` 等の座標の問い合わせ、`drop_handler`(HPへのドロップ。`targetable` のときだけ受ける)、`show_emote()` を持つ。`PlayerInfoBar` はルールの図など対局画面の外の置き場所だけで使う |
 | `CardMatchSelection` | いま選んでいるもの(手札 / 自分の枠 / TARGETING / FLIP_RIGHT / 未選択)と `hover_target`(`NO_HOVER` / `FACE` / 相手の枠) |
-| `CardMatchPointer` | 駒へのホバーを詳細・手札の並び・対象の光・マナのピップ・攻撃の予測(`set_hover_target()`)へ配る受け口と、右クリック/Escでの選択の取り消し(`cancel_selection()`)。右クリックは駒の上でも効くよう `CardMatchScreen._input()` から、Escはモーダルの「閉じる」を先に通すため `_unhandled_input()` から、何もない所の押下は駒やボタンに受け止められなかったものだけが届く `_gui_input()` から渡すだけ。選んでいる手札をもう一度押したときの取り消しは `CardMatchTouch.on_hand_pressed()`。**Space = ターン終了**も `_input()` から受け、対局中は必ず使い切る(フォーカスを持ったボタン=最後に押した投了などへSpaceを届かせないため)。重ね物(マリガン・ログ・墓地・メニュー・エモート)が開いている間と押しっぱなしの連続は受けない |
-| `CardMatchTouch` | 盤面と手札を押す/ドラッグする受け口。分岐だけを持ち、適用は `MatchState`、段取りは `CardMatchSpell` / `CardMatchEffectTarget` / `CardMatchFlipRight` へ渡す |
-| `CardMatchSpellDrag` / `CardSpellAim` | 砂術をドラッグして撃つ操作(GameDesign.md 9章「砂術」)。手札の上端(`layout.hand_area` の上端)を越えたかを毎フレーム見て(`CardMatchScreen._process()` から `tick()`)、対象を取るものは `CardSpellAim`(卓の左に構えた札と矢印のオーバーレイ)、取らないものは指先の `CardDragPreview.set_armed()` へ切り替える。指している対象は駒の矩形で自分で判定する(ドラッグ中はホバーの合図に頼れない)。落とし先の無い所で離したときはドラッグの終わり(`end()`)で撃つため、ドロップと終わりの二重の発動を `_done` で止める。撃つ直前に紋章の出どころを `CardMatchEffectStrike.note_spell_origin()` へ渡す |
+| `CardMatchPointer` | 右クリック / Esc での選択の取り消し(`cancel_selection()`)と Space = ターン終了。右クリックと Space は `CardMatchScreen._input()` から、Escはモーダルの「閉じる」を先に通すため `_unhandled_input()` から、何もない所の押下は駒や札やボタンに受け止められなかったものだけが届く `_gui_input()` から受ける。Spaceは対局中は必ず使い切る(フォーカスを持ったボタン=最後に押した投了などへ届かせないため)。相手の体力の溝を狙っているかの切り替え(`set_hover_target()`)もここが持つ |
+| `CardMatchTouch` | 枠・駒・相手の体力を押して決める分岐と、攻撃の適用。引いて決める操作(`CardMatchGesture` / `CardMatchPull`)も最後はここを通す。適用は `MatchState`、段取りは `CardMatchSpell` / `CardMatchEffectTarget` / `CardMatchFlipRight` へ渡す |
 | `SpellForecast` | 砂術を撃った後の予測。対局の写し(`fork()`。`MatchState` は公開メソッドの上限のためここに置く)へ実際に撃って、体力が変わる駒を返す。カードごとの計算を持たない。ランダムな効果(`random_target`)は乱数の状態まで写すと本物の結果が漏れるため空を返す |
 | `CardSpellReveal` | 自分のドラッグ以外で撃たれた砂術(相手・リプレイ・観戦)の札を卓の中央に大きく出す。`CardMatchEffectStrike` が `spell_cast` で出し、終わるまで紋章の発射を `_queue()` で持ち越す(終わりの `finished` で `flush()`) |
 | `CardMatchSpell` / `CardMatchEffectTarget` / `CardMatchFlipRight` | 砂術(離して撃つ `release()` / 対象へ撃つ `cast_at()`)/ 設置効果の対象選択 / 反転権 の段取り。反転権のボタンは再生・観戦の「戻る」と同じ位置(両者は同時に見えない)。反転権は `_build()` の中で重ね物(マリガンの暗幕など)より先に作る(後から足すと暗幕より手前に描かれる) |
 | `CardMatchTargets` | 置ける枠・殴れる相手の強調、相打ちの予測(`refresh_own_preview()`)、反転・ターン終了の予測(4.0.2節)、身構え(`CardView.brace`) |
-| `CardMatchDetail` | 詳細パネルの出し消し。出してよい状態か(対象選択中・マリガン中・演出中でない)、消すまでの猶予(`HIDE_DELAY`)、置き場(`CardDetailPanel.place_near()` に収める範囲を渡す。縦は指している駒・札の矩形(`_anchor`)と反対側の半分、`CardMatchLayout.rail_band`(レールのボタンの外接矩形)を除いた範囲の縦の中央。倍率は範囲の高さへ収まるまで `MIN_PORTRAIT_SCALE` まで詰める。長押しは `show_fixed(card, anchor)`)。駒を持たない所(直前の手の列・ログ)からは `hover_card(card, off_board)` で出す(ログからは `off_board = true` で出し、盤面の状態で引っ込めない)。**`CardMatchScreen` の const を const から参照しない**(読み込みが循環して起動が固まる。11章) |
 | `CardMatchOpening` | 対局の始まりの場面(10.10.4節)。`play(own, foe, then)` で見せ、終わりか `stop()` で片付ける。画面の入口は `CardMatchScreen.open_match(then)` |
 | `CardMatchMulligan` / `MulliganSand` / `MulliganPickMark` | マリガン画面 / 札の段ごとに敷く砂の面(`raise()` 札がせり上がる・`puff()` 沈む札の砂煙)/ 引き直す札の印。選んだ枚数を `mulligan_confirmed(indices)` で返し、適用は `MatchState`。引き直す札は砂へ沈める。札の姿勢(ホバー・押下・沈み)は `_pose()` が位置と拡大を1本の tween で決める。確定後と誘導対局では札の `mouse_filter` を IGNORE にする。`close()` は畳む演出、即時に閉じるなら `close(true)`。盤面の操作可否は `is_open()` |
 | `CardMatchLog` / `CardMatchLogBlock` / `CardMatchTurnFeed` | ログ(記録とモーダルを同じクラスに持ち、実況と読み返しの文を一致させる。行ごとに文・種別・手番・ターン番号・HPの増減・「」の出現順のカードを控える。1ターン=1つの砂の地層で、区画・種類の札・字下げは `CardMatchLogBlock` が組み、地層の絵2枚(自分・相手)は `SandStrata` が1度だけ描いて切り出す。カード名は `RichTextLabel` の `[url]` で色付け・ホバー詳細にする。HPの数値は文から読み取らず控えた値を使う)/ 手番の切り替わりと相手の1手の実況(`CardMatchLog.describe()` から引く)。相手の段位と主なテーマは `FoeStanding`(`scripts/logic/foe_standing.gd`)が作り、始まりの場面が出す |
@@ -60,11 +58,11 @@
 
 ## 4.0.2 操作
 
-- **詳細のホバー**: `CardDetailPanel` を `interactive = false` で使う(語のボタンと実演を持たないため、外れたら消える形が成立する)。幅340px(`compact_width`)。ホバーの受け口は `CardMatchPointer.on_view_hovered()` / `on_view_left()` にし、その時点の `_detail` を読む(`_detail` は `_build()` の途中で作るため、生成時に束ねると空の参照を掴む)
+- **読む**: 手札は触れた札が育ち、駒は脇に札が立つ(10.25節)
 - **攻撃の予測**は `MatchState.combat_preview()`(盤面を変えずに計算。判定の順序は `_resolve_unit_combat()` と同じ:硝子→毒砂)が返し、`CardView.preview_health` へ出す。攻撃側は狙える相手が複数だと定まらないため**最も自分が削られる組**を出し、指している相手(`hover_target`)がある間だけその1組に置き換える。切り替えは相手の駒の `hovered`/`mouse_exited` と情報帯の `mouse_entered`/`mouse_exited` から。Godotはドラッグ中も enter/exit を出すため経路を分けない
 - **反転・ターン終了の予測**は `TurnForecast.flip()`(反転後と、この手番の終わりの値)/ `doomed_slots()`(砂の落下で割れる枠)が返す(`MatchState` は公開関数の上限に達しているため静的クラスに分けた)。どちらも `CardInstance.ticked()`(静止・`sand_drop_count` を反映し、値を書き換えない)で数え、`tick()` も同じ関数を通す。**落砂の効果は含めない**。表示は「反転」ボタン・「ターン終了」ボタンの `mouse_entered`/`mouse_exited` から `CardMatchTargets.show_flip_forecast()` / `show_turn_end_forecast()` / `clear_forecast()` を呼び、`CardView.flip_preview`(バッジ下の札。`CardViewPaint.flip_preview()`)と `crack_preview`(ひび。`CardViewPaint.crack()`)+ 既存の「破壊」の予測へ出す。離れたら攻撃側の予測を `refresh_own_preview()` で組み直す(ひびの「破壊」が上書きしているため)
-- **ドラッグ**: `CardView._get_drag_data()` / `_drop_data()`、枠側は `drop_handler`(Callable)。手札は放されたら押して選ぶ経路と同じ `_play_selected()` へ合流(設置効果の対象選択もそのまま働く)。攻撃は `draggable` な自分の駒の `drag_started` で押したのと同じ選択状態を作り、相手の駒(`on_foe_slot_drop`)か HP帯(`on_face_drop`)で `_attack()` へ合流
-- **タッチのゆらぎ吸収(`PressTracker`)**: 8px の許容マージン(`SLOP_MARGIN`)。`InputEventScreenTouch` も受ける
+- **引く・運ぶ**: Godot のドラッグ&ドロップは使わず、`MatchSurface` が受けた押下から `CardMatchGesture` が読み取る(離す前に何が起こるかを毎コマ見せ、途中で行き先を変えられるようにするため)
+- **タッチのゆらぎ吸収**: 押してから離すまでの動きが `CardMatchGesture.TAP_SLACK` 以内なら押しただけとみなす
 - **設置効果の対象選択**は `CardMatchSelection.TARGETING`。枠まで決めた時点で止め、相手の駒を押すと `play_card()` の `target` へ渡す。相手の場が空ならそのまま出す。案内は行動の列へ出す(盤面へ重ねると対象の駒を隠す)
 - **2段の対象選択**(GameDesign.md 9章): 味方も選ぶ札かは `CardMatchEffectTarget.needs_ally_pick(card)`(移す先を取る汲砂の刻の効果と戦わせる効果)、選べる味方は `ally_candidates()`(設置する枠を除く)が決める。1段目で相手を選ぶと `CardMatchSelection` が相手の枠を控えて2段目(`TARGETING_ALLY`)へ進み、味方を押すと手の `target` に `CardDuelEffects.OWN_SLOT_KEY` を足して `play_card()` / `cast_at()` へ渡す。候補が1体なら2段目を飛ばしてその枠を載せ、0体なら載せない。2段目で他を押す・右クリックは1段目へ戻す。
   表示は `CardView.pinned`(台座の層に金の輪 + 左上の「1」の札)・2段目の味方の上でだけ引く砂粒の弧(盤面の手前の重ね物)・`CardMatchStatus` の案内の段ごとの文言
