@@ -9,7 +9,6 @@ signal shop_requested(set_id: String)
 
 const POSE := "editor"
 const TITLE := "デッキ編集"
-const CONFIRM_SCENE := "res://scenes/confirm_modal.tscn"
 const FILTER := "絞り込み"
 const FILTERED := "絞り込み %d"
 const PRESET := "プリセット"
@@ -87,7 +86,7 @@ func _ready() -> void:
 	EscClose.attach(self, back_pressed.emit)
 	_back.pressed.connect(back_pressed.emit)
 	# 押した字の位置から膨らんで開く(GameDesign.md 9章「操作への反応」)。
-	_filter_word.pressed.connect(func() -> void: _filter.open(_filter_word.get_global_rect()))
+	_filter_word.pressed.connect(_filter.open)
 	_preset_word.pressed.connect(_preset_picker.open)
 	_share_word.pressed.connect(func() -> void: _share_panel.open(_deck, _plank.deck_name()))
 	_plank.save_pressed.connect(_save)
@@ -115,7 +114,7 @@ func _build_modals() -> void:
 		func(preset_id: String) -> void: _set_deck(CardPresetDecks.deck_of(preset_id))
 	)
 	_share_panel.loaded.connect(_set_deck)
-	_shop_confirm = load(CONFIRM_SCENE).instantiate()
+	_shop_confirm = ConfirmModal.new()
 	_shop_confirm.confirmed.connect(
 		func() -> void:
 			if not _pending_set.is_empty():

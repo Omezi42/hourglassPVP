@@ -118,15 +118,14 @@
   検証は常に `NORMAL` で行う(GameDesign.md 7章の指標は `NORMAL` の値のまま)
 - 誘導対局(4.1.5節)ではCPUの思考を使わず、台本の手を返す指し手を `_cpu` に差す(GameDesign.md 18章)
 
-## 8.2 CPU戦の思考レベル選択画面と詳細設定(GameDesign.md 13章)
+## 8.2 CPU戦のCPUの強さを選ぶ窓と対局の設定(GameDesign.md 13章)
 
 | クラス | 責務 |
 |---|---|
-| `CardCpuDifficultyPicker`(`scripts/ui/card_cpu_difficulty_picker.gd`) | 初級/中級/上級を選ぶモーダル。押すと保存済みの詳細設定を添えて `picked(settings)` を出す。下に「詳細設定」と、変えた項目の1行(`CardCpuSettingsPanel.summary_of()`) |
-| `CardCpuSettingsPanel`(`scripts/ui/card_cpu_settings_panel.gd`) | 詳細設定の「◀ 値 ▶」の行を並べるモーダル。`CardCpuDifficultyPicker` の子として上に重ねる。「決める」で保存、「戻る」で捨て、どちらも `closed` |
+| `CardCpuDifficultyPicker`(`scripts/ui/card_cpu_difficulty_picker.gd`) | 初級/中級/上級を選ぶ窓(10.26節)。押すと保存済みの設定を添えて `picked(settings)` を出す。下に「対局の設定を変える」と、変えた項目の1文(`CardCpuSettingsPanel.summary_of()`) |
+| `CardCpuSettingsPanel`(`scripts/ui/card_cpu_settings_panel.gd`) | 対局の設定の窓。1行に選べる値をすべて並べる(`SandChoice`)。`CardCpuDifficultyPicker` の子として上に重ねる。「決める」で保存、「やめる」で捨て、どちらも `closed` |
 | `CpuMatchSettings`(`scripts/logic/cpu_match_settings.gd`、`RefCounted`) | 詳細設定の値(先手/後手・相手のデッキ・速さ・両者のHP・マリガン・コイン・手札を見せる)と `user://cpu_match_settings.json` への保存。`is_practice()`・`first_side(rng)`・`pick_foe_deck(rng)` を持つ |
 
-- 2つのモーダルは暗幕+`content_panel.tres`の中央パネルという既存パターン(`SettingsPanel`等)を踏襲する
 - **CPU戦のときだけ**、デッキ選択(`CardDeckListScreen.open_pick()`)の直後に `CardCpuDifficultyPicker` を開く。
   `Main._start_cpu_match()` の直前に一度だけ開く(デッキ選択とモーダルの2段を
   `_pending_battle` の1つのCallableへ畳み込むと分岐が読みにくくなるため、

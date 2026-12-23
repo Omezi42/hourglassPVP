@@ -16,6 +16,10 @@ const LINE_ALPHA := 0.55
 const REACH := Vector2(12.0, 14.0)
 const PRESS_SINK := 2.0
 const REST_ALPHA := 0.92
+## 選んでいる語の下の線。
+const CHOSEN_LINE := 3.5
+const CHOSEN_DROP := 6.0
+const QUIET_ALPHA := 0.72
 const BACK_HALF := 0.32
 const BACK_GAP := 0.65
 const BASELINE := 0.36
@@ -28,6 +32,13 @@ var on := On.NIGHT
 var px := UiPalette.T_BODY
 var align := HORIZONTAL_ALIGNMENT_LEFT
 var underlined := true
+## 並んだ語の1つ(`SandChoice`)。選ばれていないあいだは控えめな色にする。
+var quiet := false
+var chosen := false:
+	set(value):
+		if chosen != value:
+			chosen = value
+			queue_redraw()
 ## 画面の名前を兼ねた「戻る」。明朝にして、左に印を付ける。
 var back := false
 ## 置いた点(字の足元の線の上)。
@@ -81,6 +92,8 @@ func _draw() -> void:
 	var color := palette.ink if on == On.SAND else palette.text
 	var line := palette.ink_soft if on == On.SAND else palette.accent
 	color.a = lerpf(REST_ALPHA, 1.0, _hover)
+	if quiet and not chosen:
+		color.a = lerpf(QUIET_ALPHA, 1.0, _hover)
 	var at := Vector2(_text_left(), px * (0.5 + BASELINE) + _press * PRESS_SINK)
 	if back:
 		var mark := Vector2(px * BACK_HALF * 0.5 - _hover * PRESS_SINK, at.y - px * BASELINE)
@@ -88,6 +101,10 @@ func _draw() -> void:
 		SandText.title(self, label, at, px, color, 1.0)
 	else:
 		SandText.line(self, label, at, px, color)
+	if chosen:
+		var tall := CHOSEN_LINE * px / UiPalette.T_BODY
+		draw_rect(Rect2(at.x, at.y + CHOSEN_DROP, _text_width(), tall), palette.accent)
+		return
 	var drawn := 1.0 if underlined else _hover
 	if drawn > 0.0:
 		var alpha := lerpf(LINE_ALPHA, 1.0, _hover)

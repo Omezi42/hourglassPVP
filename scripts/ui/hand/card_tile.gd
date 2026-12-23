@@ -28,8 +28,15 @@ const VESSEL_RATIO := 0.86
 var card: CardData
 ## 札の1単位あたりの画素。
 var unit := 1.0
+## 面を描く細かさ(1単位あたりの画素)。0なら画面の細かさ。
+var sharpness := 0.0
 var count := 0
 var limit := 0
+## 枚数の代わりに出す字(「×2」)。
+var mark := "":
+	set(value):
+		mark = value
+		_mark.repaint()
 ## 持っていない。
 var locked := false
 ## 指が置かれている(一覧が送られても、この札は使い回さない)。
@@ -70,11 +77,16 @@ func show_card(p_card: CardData, p_unit: float, name_only := false) -> void:
 	size = Vector2(CardFaceInk.WIDTH, CardFaceInk.REST_HEIGHT) * unit
 	_look = CardFaceInk.Look.new(card)
 	_look.name_only = name_only
-	_picture = CardFaceArt.picture(card, size, size.x * ScreenOrientation.pixel_scale())
+	_picture = CardFaceArt.picture(card, size, pixels())
 	_body.position = size * 0.5
 	_face.repaint()
 	_mark.repaint()
 	_lay()
+
+
+## 面の絵の幅の画素。
+func pixels() -> float:
+	return size.x * (sharpness if sharpness > 0.0 else ScreenOrientation.pixel_scale())
 
 
 ## 入れた枚数と上限。`bump` で枚数の印が跳ねる。
@@ -235,7 +247,8 @@ func _paint_mark(shape: PaintedShape) -> void:
 	if locked:
 		UiPaint.draw_lock(shape, at, LOCK_RADIUS * unit)
 		return
-	if count <= 0:
+	if count <= 0 and mark.is_empty():
 		return
+	var said := mark if not mark.is_empty() else "%d/%d" % [count, limit]
 	var px := LONE_COUNT_PX if _look.name_only else COUNT_PX
-	SandMarks.tag(shape, at, "%d/%d" % [count, limit], roundi(px * unit))
+	SandMarks.tag(shape, at, said, roundi(px * unit))

@@ -25,7 +25,6 @@ static func apply(screen: Control) -> void:
 		whole.size = layout.screen_size
 	screen._hand.rearrange()
 	screen._feed.apply_layout(layout)
-	screen._pile.apply_layout(layout)
 	screen._emote.apply_layout(layout)
 	screen._tutorial.apply_layout(layout)
 	if screen._replay != null:

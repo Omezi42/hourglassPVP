@@ -70,7 +70,6 @@
 - `RankOwnPanel.zoom`・`RankBoardRow.set_portrait()`: 段位は中身ごと拡大、ランキングの行は2段に積んで拡大して描く
 - `CardStatsScreen`: 縦では2つの欄を1本のスクロールへ移して積む
 - `CardShopScreen`: 一覧と詳細のパネルを拡大して置く(`_place_scaled`)。`ShopKindTab.portrait` で文字を大きくする。
-  `ShopItemTile.text_scale` は、はじめの7日の札(`WelcomeDaysPanel`)が使う
 - `AccountScreen`: 2つのパネルを `PortraitModal.SCALE` 倍で上下に置く(上は中身の高さ)。`AccountLooksTabs.set_portrait()` で列数を変える
 - `CardRoomArrange`(static): ルームマッチ画面の縦横の置き場所(1000行の上限のための切り出し)
 - `LabProposalCard.set_portrait()`: 拡大の層を押し込みの層(`_face`)の親に分けて置く。`LabThemeBand.set_portrait()` は締切・票の段をお題の下へ移す
@@ -79,16 +78,14 @@
 ## モーダル
 
 - `PortraitModal`(static のみ): 縦ではパネルを論理幅 `WIDTH`(480)で組み、`fit()` で `SCALE`(1.4)倍に中心から拡大する。
+  使うのは語のポップ(`KeywordPopup`)・対局ログなど、`SandWindow`(10.26節。長さを `unit` 倍で組む)でないものだけ。
   **コンテナの子は渡さない**(コンテナが `scale` を1へ戻す)。`CenterContainer` で中央へ置くモーダルはその箱ごと渡す
 - **縦のパネルの中身は最小幅が論理幅(480)からパネルの余白を引いた幅に収める。**収まらないと `size` は最小幅へ広がり、拡大後に画面の右端を越える(コンテナの外のパネルは縮まない)。横幅を持つ行(ボタン・タブ・説明の最小幅)は縦で幅を詰め、折り返す文には最小幅を与える
-- `ModalMotion`(`scripts/ui/modal_motion.gd`、static のみ): モーダルの出入りの共通部品。`show(root, panel)` / `hide(root, panel, on_done)` が `root` を透かして出し入れし、`panel` の倍率を「基準の倍率(縦の `fit()` の1.4)× 0.96→1」で毎フレーム書く。閉じ始めに `mouse_behavior_recursive` を切って下の画面を押せるようにする。`ConfirmModal`・`CardDeckPeek`・`CardPresetPicker`・`CardDeckSharePanel`・`CardDeckFilter`(閉じるだけ。開きはボタンからの膨らみ)がつなぐ。暗幕の色は `UiPalette.MODAL_DIM`
+- `ModalMotion`(`scripts/ui/modal_motion.gd`、static のみ): モーダルの出入りの共通部品。`show(root, panel)` / `hide(root, panel, on_done)` が `root` を透かして出し入れし、`panel` の倍率を「基準の倍率(縦の `fit()` の1.4)× 0.96→1」で毎フレーム書く。閉じ始めに `mouse_behavior_recursive` を切って下の画面を押せるようにする。`CardDeckPeek`・`CardMatchLog` がつなぐ。暗幕の色は `UiPalette.MODAL_DIM`
 - モーダルは画面ではないため `Main` から呼ばれない。開くたびに組み直し、開いている間の向きの変化は `PortraitModal.watch()` が受ける(状態は保つ。木から外れている間は受けない)
 - 全面に置く `CenterContainer` は `size` を代入せずアンカーで張る(代入するとその時点の最小幅で広がったまま縮まない。Pitfalls.md)
-- 対象: `ConfirmModal`・`SettingsPanel`・`LearnMenu`・`KeywordPopup`・`CardCpuDifficultyPicker`・`CardCpuSettingsPanel`・`CardPresetPicker`・`CardDeckFilter`・`WaitingCpuPrompt`・
-  `DailyMissionPanel`・`WelcomeDaysPanel`・`CardSeasonCeremonyPanel`・`ShopSetPreview`・`CardChallengeResult`・`CardDeckSharePanel`・
-  `AccountCredentialDialog`(上端を基準に拡大)。拡大しても目安に足りない文字だけ縦の大きさを持つ
-- 縦で横幅に入らない並びは組み替える: `CardDeckFilter` のチップは折り返し(`HFlowContainer`)、`WaitingCpuPrompt` の2つのボタンは上下に積む、
-  `CardChallengeResult` は余白とボタンを詰めて3つを1行に収める。`CardDeckSharePanel` は見本・画像・コードを幅372の1列に積む(`PORTRAIT_*`)
+- 対象: `KeywordPopup`・`CardChallengeResult`。拡大しても目安に足りない文字だけ縦の大きさを持つ
+- 縦で横幅に入らない並びは組み替える: `CardChallengeResult` は余白とボタンを詰めて3つを1行に収める
 - 出てくる演出の途中で向きが変わったら演出を打ち切って組み直す(`CardChallengeResult` は出し直す)
 - `PortraitModal.fit_width()`: 中身の幅をそろえて持つモーダル用。横で最小幅が同じ子孫を、縦では論理幅へ合わせる
 

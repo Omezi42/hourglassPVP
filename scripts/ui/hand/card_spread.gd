@@ -2,6 +2,8 @@ class_name CardSpread
 extends Control
 ## 札をまとめて見せるだけの並び(「30枚を見る」)。手札と同じ札を、コスト順にすき間なく敷く。押せない。
 
+## 札の面を描く細かさ(1単位あたりの画素)。0なら画面の細かさ。
+var sharpness := 0.0
 var _columns := 1
 var _gap := Vector2.ZERO
 var _name_only := false
@@ -29,6 +31,7 @@ func show_cards(cards: Array) -> void:
 		var tile := CardTile.new()
 		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tile.card = card
+		tile.sharpness = sharpness
 		_tiles.append(tile)
 		add_child(tile)
 	_lay()
@@ -39,8 +42,9 @@ func clear() -> void:
 	for tile in _tiles:
 		var card := tile.card
 		var shown := tile.size
+		var pixels := tile.pixels()
 		tile.free()
-		CardFaceArt.release(card, shown, shown.x * ScreenOrientation.pixel_scale())
+		CardFaceArt.release(card, shown, pixels)
 	_tiles.clear()
 
 

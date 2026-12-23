@@ -203,7 +203,8 @@ static func choose_from_grave(screen: Control, card: CardData, perform: Callable
 	if choices.is_empty():
 		return false
 	screen._pile.open_choice(
-		"%s:墓地の%sを1%s選ぶ" % [card.display_name, "砂術" if spells else "砂時計", "枚" if spells else "体"],
+		card.display_name,
+		"墓地から%sを選んでください" % ("砂術を1枚" if spells else "砂時計を1体"),
 		screen.state.graveyard[screen.my_side],
 		choices,
 		func(grave_index: int) -> void:
@@ -229,14 +230,13 @@ static func choose_from_peek(screen: Control, card: CardData, perform: Callable)
 	for i in seen.size():
 		indices.append(i)
 	var optional := effect.effect_type == CardEnums.EffectType.PEEK_KEEP_OR_MILL
-	var title := (
-		"%s:墓地へ置くなら札を選ぶ" % card.display_name if optional else "%s:手札に加える1枚を選ぶ" % card.display_name
-	)
+	var note := "墓地へ置くなら、そのカードを選んでください" if optional else "手札に加える1枚を選んでください"
 	var done := func() -> void:
 		screen.selection.clear()
 		screen._reader.hide_now()
 	screen._pile.open_choice(
-		title,
+		card.display_name,
+		note,
 		screen.state.deck[screen.my_side],
 		indices,
 		func(peek_index: int) -> void:
@@ -269,16 +269,13 @@ static func choose_from_foe(screen: Control, card: CardData, perform: Callable) 
 	var indices: Array[int] = []
 	for i in seen.size():
 		indices.append(i)
-	var title := (
-		"%s:相手の山札の一番上。墓地へ置くなら札を選ぶ" % card.display_name
-		if optional
-		else "%s:相手の手札から写す1枚を選ぶ" % card.display_name
-	)
+	var note := "相手の山札の一番上です。墓地へ置くなら、このカードを選んでください" if optional else "相手の手札から、写す1枚を選んでください"
 	var done := func() -> void:
 		screen.selection.clear()
 		screen._reader.hide_now()
 	screen._pile.open_choice(
-		title,
+		card.display_name,
+		note,
 		pile,
 		indices,
 		func(peek_index: int) -> void:

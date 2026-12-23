@@ -45,7 +45,7 @@
 | `CardMatchEmote` / `EmotePopupPanel` / `EmoteBubble` | エモート(6.6節) |
 | `CardMatchAlert` / `CardMatchDamageAssist` / `CardMatchActionHistory` | 残り15秒の焦燥演出 / 打点アシスト / 直前の手の列 |
 | `CardDetailPanel` / `CardEffectPreview` / `CardEffectPlan` | カード詳細と能力の実演(4.0.4節) |
-| `CardPileViewer` | 墓地の中身(同じカードは1枚にまとめ枚数バッジ) |
+| `CardPileViewer` | 砕けた砂・相手の手札・山札の上の札を並べる窓と、そこから1枚を選ぶ窓(10.26節) |
 
 ## 4.0.1 寸法と描画
 
@@ -129,7 +129,7 @@
 - `DeckBed` は種類ごとに `DeckPiece` を1つ持ち、`show_deck(deck, moving, coming)` で差分だけを足し引きする。`coming`(飛んでくるカード)は場所だけ空けて待ち、`VesselFlight` が着いたら `land()` で立つ。`seat_rect()` は滑っている途中でも着く先を返す
 - 札を読むのは、対局の外の画面で共通の `CardReader`(`show_card(card, body)` / `leave()`)
 - 絞り込みと検索は `CardDeckFilter` / `CardDeckFilterModal` が `matches(card)` として合成し、画面は `changed` を受けて並べ直す。テーマの条件は `theme_matches(card, theme)`(空=指定なし / `THEME_BASE` / `CardSetLibrary` のid)で、チップは `theme_groups()`(`ShopCatalog.pack_ids()` の弾ごとのテーマ)から作る
-- **`CardDeckShelf` は1つの `Control` が30枠を `_draw()` で描く**(共有のデッキ表 `CardDeckSheet` と、みんなのデッキの中身)。枠の数は `MatchState.DECK_SIZE` から実行時に読む。攻撃力・体力の丸は `CardStatBadge.pair()`(図鑑の `AlmanacEntry` も同じ)
+- **`CardDeckShelf` は1つの `Control` が30枠を `_draw()` で描く**(みんなのデッキの中身)。枠の数は `MatchState.DECK_SIZE` から実行時に読む。攻撃力・体力の丸は `CardStatBadge.pair()`(図鑑の `AlmanacEntry` も同じ)
 - ショップの一覧(`CardShopScreen` の中央)は品のタイル(硝子)を場所の壁の上へ直に並べ、パネルの面を持たない(面の中へ面を入れないため)。選んだ品の枠は水色の線
 - 保存は30枚ちょうどのときだけ。編集画面は必ず一覧から `open(index)`(-1は新規)
 - **テーマ既定の見た目も硝子の言語**(`main_theme.tres`。`CodedButton` / `CodedPanel` を通さない素の `Button` は `img_wide_text_*`、`Panel` / `PanelContainer` は `content_panel.tres`、字は全状態でオフホワイト。素の部品が出ても古い見た目にならないため。TabBar / TabContainer は除く)
@@ -192,7 +192,7 @@ v1.0(位相制)の画面・クラス・`data/hourglasses/*.tres` は削除済み
 - `EmptyState`:空の一覧・待機の見せ方(印・見出し・1行)を1箇所へ
 - `CodedButton`:ボタン生成の集約(画面ごとに `theme_override` を並べない)
   - 真鍮の面(`filled`)のボタンは字の縁取りを外す(暗い字と暗い縁取りが重なって潰れるため)
-- `NumberPad`(`GridContainer`):数字だけの欄へ添える3×4の数字パッド(GameDesign.md 9章)。押した数字を対象の `LineEdit` へ足して `text_changed` を流す(欄の絞り込みをキーボード入力と同じ経路で通す)。キーは `FOCUS_NONE`(欄のフォーカスを奪わない)。「決定」は `with_confirm` のときだけ置き `confirmed` を流す
+- `NumberPad`(`NumberPad.make(tiles, key_size, columns)`):数字の升(`CodeTiles`)へ添える数字パッド(GameDesign.md 9章)。押した数字は `CodeTiles.type()` でキーボード入力と同じ経路を通す。キーは `FOCUS_NONE`(欄のフォーカスを奪わない)
 - `resources/theme/content_panel.tres`:一覧・詳細・モーダルの汎用パネル
 - **UIクロームはコード描画、4層に分ける**(GameDesign.md 9章「共通のレイアウト規約」の言語): `UiPalette`(色・文字の段・余白の刻み・動きの尺の単一情報源)/ `ShapePaint`(面・線を三角形の primitive で描く。縦グラデーションは `gradient_convex()` が頂点と色の節のyで帯に刻む。頂点色だけでは途中の節が消えるため)/ `UiKit`(static。**面の素材と部品**: `glass()` / `well()` / `brass()` / `sand_bar()` / `paper()` / `gem()` / `seal()` / `round_face()` / `badge()` / `tag()` / `shadow()` / `hairline()` / `rule()`。**第1引数は `ci: RID`**。`StyleBox._draw()` からは `CanvasItem.draw_*` を呼べないため)/ 各 `StyleBox` 派生と `Control._draw()` 側。`UiPaint` は点列(角丸・五角形・円)と紋章を持つ
   - **枠線の太さ・角の丸み・影は `UiKit.line_w(rect)` / `UiKit.radius(rect)` が短辺から決める。**部品の側で太さの定数を持たない

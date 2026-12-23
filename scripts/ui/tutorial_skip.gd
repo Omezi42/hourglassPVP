@@ -12,7 +12,6 @@ const BUTTON_SIZE := Vector2(112, 32)
 const FONT_SIZE := 14
 ## 自分の名前の下・バージョン表記の上の空き(手札より左)。
 const BUTTON_POSITION := Vector2(44, 620)
-const CONFIRM_SCENE := "res://scenes/confirm_modal.tscn"
 const TITLE := "誘導対局を飛ばしますか?"
 const BODY := "おぼえるタブからいつでも遊べます"
 
@@ -36,7 +35,7 @@ func _init(screen: Control, screen_size: Vector2, step_index: Callable) -> void:
 	add_child(button)
 	_button = button
 
-	_confirm = load(CONFIRM_SCENE).instantiate()
+	_confirm = ConfirmModal.new()
 	_confirm.confirmed.connect(_on_skip_confirmed)
 	_screen.add_child(_confirm)
 

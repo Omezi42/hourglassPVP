@@ -32,8 +32,6 @@ const PORTRAIT_COUNT_AT := Vector2(28.0, 86.0)
 const COUNT_PX := Vector2i(32, 32)
 const REST_PX := Vector2i(16, 21)
 const REST := " / %d枚"
-const UNDERLINE := 1.5
-const UNDERLINE_ALPHA := 0.55
 const PUNCH := 0.3
 const PUNCH_SECONDS := 0.24
 const GLOW_SECONDS := 0.7
@@ -144,23 +142,9 @@ func _px(pair: Vector2i) -> int:
 
 ## 名前は、囲わずに下線だけを引いた字の入力にする。
 func _dress_name(box: Rect2) -> void:
-	var palette := SandPalette.today()
 	_name.position = box.position
 	_name.size = box.size
-	_name.add_theme_font_size_override("font_size", _px(NAME_PX))
-	_name.add_theme_color_override("font_color", palette.text)
-	_name.add_theme_color_override("caret_color", palette.accent)
-	_name.add_theme_color_override("font_placeholder_color", Color(palette.soft, UNDERLINE_ALPHA))
-	_name.add_theme_color_override("selection_color", Color(palette.accent, 0.35))
-	for state: String in ["normal", "focus", "read_only"]:
-		var line := StyleBoxFlat.new()
-		line.bg_color = Color.TRANSPARENT
-		var focused := state == "focus"
-		line.border_color = Color(palette.accent, 1.0 if focused else UNDERLINE_ALPHA)
-		line.border_width_bottom = 2
-		line.content_margin_left = 8.0
-		line.content_margin_right = 8.0
-		_name.add_theme_stylebox_override(state, line)
+	SandField.dress(_name, _px(NAME_PX))
 
 
 func _draw() -> void:

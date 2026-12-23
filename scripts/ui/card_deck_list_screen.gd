@@ -13,7 +13,6 @@ signal deck_picked(index: int)
 
 enum Mode { MANAGE, PICK }
 
-const CONFIRM_SCENE := "res://scenes/confirm_modal.tscn"
 const TITLE := "デッキ"
 const PICK_TITLE := "使うデッキを選ぶ"
 const SORT := "並び替え"
@@ -123,7 +122,7 @@ func _ready() -> void:
 	_slots.move_pressed.connect(_on_move_pressed)
 	# モーダルは最後に足す(後から足した子ほど手前に描かれるため)。
 	add_child(_peek)
-	_confirm = load(CONFIRM_SCENE).instantiate()
+	_confirm = ConfirmModal.new()
 	add_child(_confirm)
 	_confirm.confirmed.connect(_delete)
 	add_child(_intro_screen)

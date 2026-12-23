@@ -126,7 +126,7 @@ func _audit_editor() -> void:
 	await _measure("編集 30枚", screen, CardDeckEditorScreen.POSE)
 	screen._set_deck(CardLibrary.sorted_by_cost().slice(0, MatchState.DECK_SIZE))
 	await _measure("編集 30種", screen, CardDeckEditorScreen.POSE)
-	screen._filter._on_cost_pressed(3)
+	screen._filter._set_and_tell(&"_cost", 3)
 	await _measure("編集 絞り込み", screen, CardDeckEditorScreen.POSE)
 	screen.queue_free()
 	await process_frame

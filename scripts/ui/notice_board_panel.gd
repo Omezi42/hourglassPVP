@@ -1,57 +1,36 @@
 class_name NoticeBoardPanel
-extends Control
-## お知らせとプレゼント(GameDesign.md 33章 / Architecture.md 10.22節)。ホームへ重ねる「暗幕+中央パネル」のモーダル
-## (`DailyMissionPanel` と同じ作り)。上に2つのタブ、お知らせは左に回の一覧・右に本文、プレゼントは `NoticeGiftList`。
-## 縦では回の一覧を本文の上の横1列(横へ送る)にする。
-## 開いた時点でお知らせは全部読んだことにする。
+extends SandWindow
+## お知らせとプレゼントの窓(GameDesign.md 33章 / Architecture.md 10.22節)。上の語で2つを切り替える。
+## お知らせは、横では左に回の一覧・右に本文、縦では一覧を本文の上へ1列に並べる。開いた時点で全部読んだことにする。
 
-signal closed
 signal reward_claimed(from_rect: Rect2, amount: int)
 
 enum Tab { NOTICES, GIFTS }
 
-const SCREEN_SIZE := Vector2(1280, 720)
-const PANEL_SIZE := Vector2(980, 620)
-const PANEL_STYLE := "res://resources/theme/content_panel.tres"
-const TAB_SIZE := Vector2(200, 48)
-const CLOSE_SIZE := Vector2(180, 48)
-const LIST_WIDTH := 210.0
-const ENTRY_SIZE := Vector2(190, 44)
-const BODY_FONT := UiPalette.T_LEAD
-const HEADING_FONT := UiPalette.T_HEAD
-## 縦(GameDesign.md 9章「縦画面」)。`PortraitModal` の論理幅で組み、回の一覧は本文の上へ積む。
-const PORTRAIT_PANEL_SIZE := Vector2(PortraitModal.WIDTH, 880)
-const PORTRAIT_TAB_SIZE := Vector2(190, 56)
-const PORTRAIT_CLOSE_SIZE := Vector2(180, 56)
-const PORTRAIT_LIST_HEIGHT := 70.0
-const PORTRAIT_ENTRY_SIZE := Vector2(150, 52)
-const PORTRAIT_BODY_FONT := UiPalette.T_LEAD
-const PORTRAIT_HEADING_FONT := UiPalette.T_LEAD
-const UNREAD_MARK := "● "
-const EMPTY_TEXT := "まだお知らせはありません"
+const WIDE := 940.0
+const TABS := ["お知らせ", "プレゼント"]
+const TAB_COUNT := "%s %d"
+const UNREAD := "%s 新着"
+const LIST := 196.0
+const LIST_GAP := 26.0
+const EMPTY := "まだお知らせはありません"
+const NO_GIFT := "いま受け取れるプレゼントはありません"
+const OFFLINE := "通信できるときに受け取れます"
+const FAILED := "いま受け取れませんでした。接続を確かめてください"
+const GOT_SET := "受け取りました。デッキ編集ですぐ使えます"
+const UNTIL := "%s(%d月%d日まで)"
 
-var _dim: ColorRect
-var _panel: PanelContainer
-var _tabs: Array[Button] = []
-var _notices: BoxContainer
-var _list_scroll: ScrollContainer
-var _list: BoxContainer
-var _body: RichTextLabel
-var _gifts: NoticeGiftList
-var _close: Button
 var _tab := Tab.NOTICES
 var _selected: AnnouncementData
 ## 開いた時点の未読(開くと既読にするため、印は開く前の状態で描く)。
 var _unread: Array[AnnouncementData] = []
+var _said := ""
+var _busy := false
 
 
-func _ready() -> void:
-	visible = false
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	size = SCREEN_SIZE
-	_build()
-	PortraitModal.watch(self, _layout)
-	EscClose.attach(self, _on_close)
+func _init() -> void:
+	super()
+	wide = WIDE
 
 
 ## 受け取っていないプレゼントがあれば「プレゼント」、無ければ「お知らせ」を選んで開く。
@@ -63,160 +42,166 @@ func open() -> void:
 	AnnouncementLibrary.mark_all_read()
 	var entries := AnnouncementLibrary.all()
 	_selected = entries[0] if not entries.is_empty() else null
-	var has_gift := GiftLibrary.unclaimed_count(DailyMissionService.today()) > 0
-	_tab = Tab.GIFTS if has_gift else Tab.NOTICES
-	_layout()
-	_refresh()
-	visible = true
+	_tab = Tab.GIFTS if _waiting_gifts() > 0 else Tab.NOTICES
+	_said = ""
+	rise()
 
 
-func _build() -> void:
-	_dim = ColorRect.new()
-	_dim.color = Color(UiPalette.INK_900, 0.7)
-	_dim.size = SCREEN_SIZE
-	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_dim.gui_input.connect(_on_dim_input)
-	add_child(_dim)
-
-	_panel = PanelContainer.new()
-	var style: StyleBox = load(PANEL_STYLE)
-	if style != null:
-		_panel.add_theme_stylebox_override("panel", style)
-	add_child(_panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
-	_panel.add_child(box)
-
-	var tab_row := HBoxContainer.new()
-	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	tab_row.add_theme_constant_override("separation", 12)
-	box.add_child(tab_row)
-	for tab in [Tab.NOTICES, Tab.GIFTS]:
-		var button := CodedButton.make("お知らせ" if tab == Tab.NOTICES else "プレゼント", TAB_SIZE)
-		button.pressed.connect(func() -> void: _select_tab(tab))
-		tab_row.add_child(button)
-		_tabs.append(button)
-
-	_notices = BoxContainer.new()
-	_notices.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_notices.add_theme_constant_override("separation", 16)
-	box.add_child(_notices)
-	_list_scroll = ScrollContainer.new()
-	_list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_notices.add_child(_list_scroll)
-	_list = BoxContainer.new()
-	_list.vertical = true
-	_list.add_theme_constant_override("separation", 6)
-	_list_scroll.add_child(_list)
-	_body = RichTextLabel.new()
-	_body.bbcode_enabled = true
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body.add_theme_color_override("default_color", UiPalette.IVORY)
-	_notices.add_child(_body)
-
-	_gifts = NoticeGiftList.new()
-	_gifts.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_gifts.reward_claimed.connect(
-		func(rect: Rect2, amount: int) -> void: reward_claimed.emit(rect, amount)
-	)
-	_gifts.claimed.connect(_refresh_tabs)
-	box.add_child(_gifts)
-
-	_close = CodedButton.make("とじる", CLOSE_SIZE)
-	_close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_close.pressed.connect(_on_close)
-	box.add_child(_close)
-
-
-func _layout() -> void:
-	var portrait := ScreenOrientation.is_portrait()
-	var panel_size := PORTRAIT_PANEL_SIZE if portrait else PANEL_SIZE
-	size = PortraitModal.screen_size()
-	_dim.size = size
-	_notices.vertical = portrait
-	_list.vertical = not portrait
-	_list_scroll.horizontal_scroll_mode = (
-		ScrollContainer.SCROLL_MODE_AUTO if portrait else ScrollContainer.SCROLL_MODE_DISABLED
-	)
-	_list_scroll.vertical_scroll_mode = (
-		ScrollContainer.SCROLL_MODE_DISABLED if portrait else ScrollContainer.SCROLL_MODE_AUTO
-	)
-	_list_scroll.custom_minimum_size = (
-		Vector2(0, PORTRAIT_LIST_HEIGHT) if portrait else Vector2(LIST_WIDTH, 0)
-	)
-	for button in _tabs:
-		button.custom_minimum_size = PORTRAIT_TAB_SIZE if portrait else TAB_SIZE
-	_close.custom_minimum_size = PORTRAIT_CLOSE_SIZE if portrait else CLOSE_SIZE
-	_body.add_theme_font_size_override("normal_font_size", _body_font())
-	_panel.size = panel_size
-	_panel.position = (size - panel_size) * 0.5
-	PortraitModal.fit(_panel)
-
-
-func _refresh() -> void:
-	_notices.visible = _tab == Tab.NOTICES
-	_gifts.visible = _tab == Tab.GIFTS
-	_refresh_tabs()
+func _fill() -> void:
+	var labels := TABS.duplicate()
+	if _waiting_gifts() > 0:
+		labels[Tab.GIFTS] = TAB_COUNT % [TABS[Tab.GIFTS], _waiting_gifts()]
+	title = TABS[_tab]
+	var tabs := words(labels, _tab, 0.0, _on_tab)
+	body.add_child(tabs)
 	if _tab == Tab.GIFTS:
-		_gifts.refresh()
-		return
-	for child in _list.get_children():
-		child.queue_free()
-	for entry in AnnouncementLibrary.all():
-		_list.add_child(_make_entry(entry))
-	_show_body()
+		_fill_gifts()
+	else:
+		_fill_notices()
 
 
-## 選んでいるタブを真鍮の面、もう一方を凹んだ面にする(GameDesign.md 9章「入口の強弱」)。
-## プレゼントのタブには受け取っていない件数を添える。
-func _refresh_tabs() -> void:
-	var count := GiftLibrary.unclaimed_count(DailyMissionService.today())
-	_tabs[Tab.GIFTS].text = "プレゼント(%d)" % count if count > 0 else "プレゼント"
-	for tab in _tabs.size():
-		CodedButton.apply_styles(
-			_tabs[tab], CodedButton.PRIMARY_ACTION_GROUP if tab == _tab else CodedButton.WIDE_GROUP
-		)
+func _on_tab(index: int) -> void:
+	_tab = index as Tab
+	refill()
 
 
-func _make_entry(entry: AnnouncementData) -> Button:
-	var mark := UNREAD_MARK if _unread.has(entry) else ""
-	var button := CodedButton.make(
-		mark + entry.version, PORTRAIT_ENTRY_SIZE if ScreenOrientation.is_portrait() else ENTRY_SIZE
-	)
-	if entry == _selected:
-		CodedButton.apply_styles(button, CodedButton.PRIMARY_ACTION_GROUP)
-	button.pressed.connect(
-		func() -> void:
-			_selected = entry
-			_refresh()
-	)
-	return button
+# --- お知らせ -----------------------------------------------------------
 
 
-func _show_body() -> void:
+func _fill_notices() -> void:
 	if _selected == null:
-		_body.text = EMPTY_TEXT
+		say(EMPTY, UiPalette.T_BODY, true)
 		return
-	var heading := PORTRAIT_HEADING_FONT if ScreenOrientation.is_portrait() else HEADING_FONT
-	_body.text = AnnouncementText.to_bbcode(_selected.body, heading, UiPalette.GOLD)
-	_body.scroll_to_line(0)
+	var tall := spare() - SandChoice.row() - px(ROW_GAP)
+	if portrait:
+		var strip := _scroller(Vector2(room(), SandChoice.row()))
+		strip.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		strip.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		strip.add_child(_list(HBoxContainer.new()))
+		body.add_child(strip)
+		body.add_child(_article(Vector2(room(), tall - SandChoice.row() - px(ROW_GAP))))
+		return
+	var row := HBoxContainer.new()
+	var strip := _scroller(Vector2(LIST, tall))
+	strip.add_child(_list(VBoxContainer.new()))
+	SandScroll.dress(strip, unit, true)
+	row.add_theme_constant_override("separation", int(LIST_GAP))
+	row.add_child(strip)
+	row.add_child(_article(Vector2(room() - LIST - LIST_GAP, tall)))
+	body.add_child(row)
 
 
-func _select_tab(tab: Tab) -> void:
-	_tab = tab
-	_refresh()
+func _list(box: BoxContainer) -> BoxContainer:
+	box.add_theme_constant_override("separation", px(SandChoice.GAP) if portrait else 0)
+	for entry in AnnouncementLibrary.all():
+		var label := UNREAD % entry.version if _unread.has(entry) else entry.version
+		var word := SandWord.make(label, SandWord.On.NIGHT, false)
+		word.quiet = true
+		word.chosen = entry == _selected
+		word.pressed.connect(_on_entry.bind(entry))
+		var cell := Control.new()
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var font_px := px(UiPalette.T_BODY)
+		cell.custom_minimum_size = Vector2(SandText.width_of(label, font_px), SandChoice.row())
+		var foot := Vector2(0.0, cell.custom_minimum_size.y * 0.5 + font_px * BASELINE)
+		word.place(foot, font_px, HORIZONTAL_ALIGNMENT_LEFT, SandChoice.reach(font_px, unit))
+		cell.add_child(word)
+		box.add_child(cell)
+	return box
 
 
-func _body_font() -> int:
-	return PORTRAIT_BODY_FONT if ScreenOrientation.is_portrait() else BODY_FONT
+func _article(box: Vector2) -> ScrollContainer:
+	var scroll := _scroller(box)
+	var palette := SandPalette.today()
+	var text := RichTextLabel.new()
+	text.bbcode_enabled = true
+	text.fit_content = true
+	text.scroll_active = false
+	text.mouse_filter = Control.MOUSE_FILTER_PASS
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.add_theme_color_override("default_color", palette.text)
+	text.add_theme_font_size_override("normal_font_size", px(UiPalette.T_BODY))
+	text.add_theme_constant_override("line_separation", px(UiPalette.S2))
+	text.text = AnnouncementText.to_bbcode(_selected.body, px(UiPalette.T_LEAD), palette.accent)
+	scroll.add_child(text)
+	SandScroll.dress(scroll, unit, true)
+	return scroll
 
 
-func _on_dim_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
-		_on_close()
+func _scroller(box: Vector2) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = box
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	TouchScroll.enable(scroll)
+	return scroll
 
 
-func _on_close() -> void:
-	visible = false
-	closed.emit()
+func _on_entry(entry: AnnouncementData) -> void:
+	_selected = entry
+	refill()
+
+
+# --- プレゼント ---------------------------------------------------------
+
+
+func _fill_gifts() -> void:
+	var online := not _uid().is_empty()
+	var gifts := GiftLibrary.listed(DailyMissionService.today())
+	for gift in gifts:
+		var row := ClaimRow.new()
+		row.heading = gift.title
+		row.note = _describe(gift)
+		row.done = GiftLibrary.is_claimed(gift)
+		row.can_claim = online
+		if gift.kind == GiftData.Kind.CURRENCY:
+			var payout := GiftLibrary.payout(gift)
+			row.reward = CurrencyRules.label_text(payout) if payout > 0 else ""
+		else:
+			var ids := CardSetLibrary.card_ids(gift.set_id)
+			row.card = CardLibrary.find_by_id(ids[0]) if not ids.is_empty() else null
+		row.claimed.connect(func(from: Rect2) -> void: _on_claimed(gift, row, from))
+		body.add_child(row.lay(room(), unit))
+	var note := _said
+	if gifts.is_empty():
+		note = NO_GIFT
+	elif not online and _waiting_gifts() > 0:
+		note = OFFLINE
+	if not note.is_empty():
+		say(note, CAPTION_PX, true)
+
+
+static func _describe(gift: GiftData) -> String:
+	var description := GiftLibrary.description_for(gift)
+	if gift.expires.is_empty():
+		return description
+	var parts := gift.expires.split("-")
+	return UNTIL % [description, int(parts[1]), int(parts[2])]
+
+
+func _on_claimed(gift: GiftData, row: ClaimRow, from: Rect2) -> void:
+	if _busy:
+		return
+	_busy = true
+	row.hold_button()
+	var payout := GiftLibrary.payout(gift)
+	var ok: bool = await GiftService.claim(NetSession.client, _uid(), gift)
+	_busy = false
+	_said = ""
+	if not ok and not GiftLibrary.is_claimed(gift):
+		_said = FAILED
+	elif ok and gift.kind != GiftData.Kind.CURRENCY:
+		_said = GOT_SET
+	elif ok and payout > 0:
+		reward_claimed.emit(from, payout)
+	if is_open():
+		refill()
+
+
+static func _waiting_gifts() -> int:
+	return GiftLibrary.unclaimed_count(DailyMissionService.today())
+
+
+static func _uid() -> String:
+	if NetSession.client == null or NetSession.client.auth == null:
+		return ""
+	return NetSession.client.auth.uid

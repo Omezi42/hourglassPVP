@@ -21,7 +21,6 @@ signal screen_guide_requested
 signal keyword_dict_requested
 signal account_requested
 
-const SETTINGS_SCENE := "res://scenes/settings_panel.tscn"
 const FREE_PACK := "今日の無料パックがあります"
 const DECK_NOTE := "%s  %d枚"
 const COLLECTION_NOTE := "収集 %d/%d種"
@@ -68,7 +67,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	settings_panel = (load(SETTINGS_SCENE) as PackedScene).instantiate()
+	settings_panel = SettingsPanel.new()
 	add_child(settings_panel)
 	add_child(_learn_menu)
 	_connect_entries()

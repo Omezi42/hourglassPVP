@@ -10,8 +10,7 @@
 | `data/gifts/{id}.tres` | 配っているプレゼント。1件足すのは `.tres` を1個置くだけ |
 | `GiftLibrary`(`scripts/data/gift_library.gd`, static) | プレゼントの一覧(期限内のもの)と、受け取っていない件数 |
 | `GiftService`(`scripts/net/gift_service.gd`, static) | 受け取り。`players/{uid}.claimed_gifts`(Array[String])への追加と品の付与を**1回の `commit()`**で書く |
-| `NoticeBoardPanel`(`scripts/ui/notice_board_panel.gd`) | ホームへ重ねるモーダル(`DailyMissionPanel` と同じ「暗幕 + `content_panel.tres`」)。タブ・お知らせの一覧と本文 |
-| `NoticeGiftList`(`scripts/ui/notice_gift_list.gd`) | プレゼントのタブの中身(1件ごとの行と「受け取る」) |
+| `NoticeBoardPanel`(`scripts/ui/notice_board_panel.gd`) | ホームへ重ねる窓(10.26節)。お知らせの一覧と本文 / プレゼントの行(`ClaimRow`)と受け取り |
 
 - **お知らせもプレゼントもpckへ同梱し、Firestoreから読まない**(GameDesign.md 10章)。Firestoreのルールは変えない
   (`players/{uid}` は本人が書ける既存の規則に収まる)
@@ -29,7 +28,7 @@
 - カードのプレゼントは、どの `PackDefinition` にも含まれないカードセットを指す(10.8.1節。ガチャに入らず、ショップに並ばず、CPUのデッキにも入らない)。手に入れた時点で2枚を持つ
 - はじめの7日の2日目に選べるテーマは `PackDefinition` に含まれるものだけで、プレゼントのセットは出ない
 - ヘッダーの「お知らせ」は `HomeScreen` が置く(ルールブックの左。紋章は `UiPaint.Emblem.LETTER`)。赤い丸は `UiKit.badge()`
-  (件数0なら数を描かない)。ホームを出すたび(`refresh_account()`)とモーダルを閉じたときに描き直す
+  (件数0なら数を描かない)。ホームを出すたび(`refresh_account()`)と窓を閉じたときに描き直す
 
 ## 更新のお知らせの流れ(build-and-announce Skill)
 

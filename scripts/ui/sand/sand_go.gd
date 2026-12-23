@@ -23,6 +23,8 @@ var note_x := -1.0
 var title_base := TITLE_BASE
 var note_base := NOTE_DROP
 var tracking := TRACKING
+## 取り返せない1手。砂色の面にせず、赤い字にする。
+var danger := false
 ## 左の辺の傾き。
 var slant := 0.0
 ## 字を置く高さ(下の端が砂に埋まるとき)。0なら面の高さいっぱい。
@@ -37,14 +39,16 @@ func _draw() -> void:
 	var light := LIGHTEN * _hover * (1.0 - _press)
 	var high := palette.sand_hi.lightened(light)
 	var low := palette.sand_mid.lightened(light)
-	if disabled:
-		high = palette.plate_top
+	if disabled or danger:
+		high = palette.plate_top.lightened(light)
 		low = palette.plate_top.darkened(DARKEN)
 	elif _press > 0.0:
 		high = high.darkened(DARKEN * _press)
 		low = low.darkened(DARKEN * _press)
 	ShapePaint.polygon(get_canvas_item(), corners, PackedColorArray([high, high, low, low]))
 	var ink := palette.text if disabled else palette.ink
+	if danger:
+		ink = SandPalette.danger
 	var middle := HORIZONTAL_ALIGNMENT_CENTER
 	var tall := text_height if text_height > 0.0 else size.y
 	var center := Vector2((size.x + slant) * 0.5, tall * 0.5 + SINK * _press)

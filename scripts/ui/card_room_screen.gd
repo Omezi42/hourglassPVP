@@ -31,6 +31,7 @@ const ENTRY_TILES_RECT := Rect2(32, 120, 300, 80)
 const JOIN_BUTTON_RECT := Rect2(32, 220, 300, 64)
 const PAD_POS := Vector2(364, 120)
 const PAD_KEY_SIZE := Vector2(64, 54)
+const PAD_COLUMNS := 3
 const DECK_CAPTION_POS := Vector2(32, 18)
 const DECK_NAME_POS := Vector2(32, 44)
 const DECK_BUTTON_RECT := Rect2(1000, 26, 200, 60)
@@ -268,7 +269,7 @@ func _build_join_card() -> void:
 	_join_tiles.make_editable("ルームコード")
 	_join_tiles.submitted.connect(_on_join_pressed)
 	_join_tiles.code_changed.connect(func(_entered: String) -> void: _refresh_entrance_buttons())
-	_join_pad = NumberPad.make(_join_tiles.input, PAD_KEY_SIZE, false)
+	_join_pad = NumberPad.make(_join_tiles, PAD_KEY_SIZE, PAD_COLUMNS)
 	_join_pad.position = PAD_POS
 	card.add_child(_join_pad)
 	_join_button = _make_button(card, JOIN_TEXT, JOIN_BUTTON_RECT, true)

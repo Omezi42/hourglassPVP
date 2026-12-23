@@ -16,6 +16,8 @@ var problems: Array[String] = []
 var checked := 0
 var _portrait := false
 var _screen_rect := Rect2()
+## 測る画面。別の絵(共有する画像など)へ描いた字は測らない。
+var _view: Viewport
 ## いま描かれた字(キーは item・字・場所。描き直しで二重に数えない)。
 var _texts: Dictionary = {}
 
@@ -32,6 +34,7 @@ func finish() -> void:
 func check(tag: String, root: Control, portrait: bool) -> void:
 	_portrait = portrait
 	_screen_rect = Rect2(Vector2.ZERO, Vector2(ScreenOrientation.base_size()))
+	_view = root.get_viewport()
 	_texts.clear()
 	_redraw(root)
 	for i in 2:
@@ -100,6 +103,8 @@ func _is_seen(text: Dictionary) -> bool:
 	if not is_instance_valid(text["item"]):
 		return false
 	var node: Node = text["item"]
+	if node.get_viewport() != _view:
+		return false
 	while node != null:
 		if node is ScrollContainer:
 			return (node as Control).get_global_rect().grow(1.0).encloses(text["rect"])
