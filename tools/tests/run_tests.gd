@@ -71,6 +71,7 @@ const TouchScrollTests = preload("res://tools/tests/touch_scroll_tests.gd")
 
 const PART_ARG := "--part="
 const PARTS := ["rules", "chain", "screens", "online"]
+const SHARD_ARG := "--shard="
 
 var _failures := 0
 
@@ -89,7 +90,8 @@ func _run() -> void:
 	if part in ["", "rules"]:
 		_run_rules()
 	if part in ["", "chain"]:
-		EffectChainSweepTests.new().run(_assert_true)
+		var shard := _shard()
+		EffectChainSweepTests.new().run(_assert_true, shard.x, shard.y)
 	if part in ["", "screens"]:
 		_run_screens()
 	if part in ["", "online"]:
@@ -112,6 +114,17 @@ func _part() -> String:
 			_assert_true(part in PARTS, "知らない組: %s" % part)
 			return part
 	return ""
+
+
+## `-- --part=chain --shard=0/4` で、時間のかかる総当たりを分けた1組だけ回す。x が番号、y が組の数。
+func _shard() -> Vector2i:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with(SHARD_ARG):
+			var pair := arg.trim_prefix(SHARD_ARG).split("/")
+			var shard := Vector2i(int(pair[0]), int(pair[1]))
+			_assert_true(shard.y > 0 and shard.x < shard.y, "知らない分け方: %s" % arg)
+			return shard
+	return Vector2i(0, 1)
 
 
 func _run_rules() -> void:

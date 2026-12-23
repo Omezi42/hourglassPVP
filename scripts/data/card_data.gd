@@ -169,8 +169,7 @@ func effects_for(trigger: int) -> Array[CardEffectData]:
 
 
 ## デッキ編集・墓地の一覧に出す1行。語にする能力は語で、語にしない能力は
-## 説明文で書く(GameDesign.md 6章)。カードの面はもっと狭いため、そちらは
-## CardEnums.keyword_short_text() の短い言い換えを使う。
+## 説明文で書く(GameDesign.md 6章)。札と駒に出す文は `CardWords` が返す。
 func describe() -> String:
 	var parts: PackedStringArray = []
 	if is_spell:

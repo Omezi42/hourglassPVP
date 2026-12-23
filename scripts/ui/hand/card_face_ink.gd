@@ -31,6 +31,8 @@ const NAME_PX := 14.0
 const OPEN_NAME_PX := 11.0
 const NAME_DROP := 16.5
 const NAME_ROOM := WIDTH - 10.0
+## 砂時計の名前は、両脇の数字の丸に掛からない幅へ収める。
+const UNIT_NAME_ROOM := WIDTH - 46.0
 const BRIEF_PX := 11.6
 const BRIEF_ONE := 33.5
 const BRIEF_TWO := 31.0
@@ -158,7 +160,9 @@ static func paint(canvas: CanvasItem, part: Part, look: Look, at: Vector2, d: fl
 		Part.NAME:
 			var px := _name_px(look.card, NAME_PX) * d
 			var ink := look.palette.ink * look.tint
-			CardFaceType.line(canvas, look.card.display_name, px, at, ink, NAME_ROOM * d)
+			CardFaceType.line(
+				canvas, look.card.display_name, px, at, ink, _name_room(look.card) * d
+			)
 		Part.BRIEF:
 			_brief(canvas, look, at, d)
 		Part.FULL:
@@ -181,8 +185,14 @@ static func cost_color(look: Look) -> Color:
 	return COST_DOWN if look.cost < look.card.cost else COST_UP
 
 
+static func _name_room(card: CardData) -> float:
+	return NAME_ROOM if card.is_spell else UNIT_NAME_ROOM
+
+
 static func _name_px(card: CardData, base: float) -> float:
-	return minf(base * TextSize.factor(), NAME_ROOM / CardFaceType.plain_width(card.display_name))
+	return minf(
+		base * TextSize.factor(), _name_room(card) / CardFaceType.plain_width(card.display_name)
+	)
 
 
 static func _pitch() -> float:

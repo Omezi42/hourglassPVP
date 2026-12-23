@@ -70,7 +70,7 @@ var _stand := PaintedShape.new(_paint_stand)
 var _note := PaintedShape.new(_paint_note)
 var _laid_open := -1.0
 var _laid_ring := -1.0
-var _laid_unit := 0.0
+var _laid_grain := 0.0
 
 
 func _init(card: CardData) -> void:
@@ -145,8 +145,9 @@ func lay() -> void:
 		_still.scale = Vector2.ONE * unit
 		var shade := lerpf(1.0, DIM_FACE, dim)
 		_still.modulate = Color(shade, shade, shade)
-		if not is_equal_approx(_laid_unit, unit):
-			_laid_unit = unit
+		var grain := CardFaceArt.grain(_shown_width())
+		if grain != _laid_grain:
+			_laid_grain = grain
 			_still.repaint()
 	_lay_ring()
 	_lay_parts()
@@ -288,10 +289,14 @@ func _paint_part(shape: PaintedShape, part: CardFaceInk.Part) -> void:
 	CardFaceInk.paint(shape, part, look, Vector2.ZERO, _densities[part])
 
 
+## 画面の画素で数えた札の幅。
+func _shown_width() -> float:
+	return CardFaceInk.WIDTH * unit * ScreenOrientation.pixel_scale()
+
+
 func _paint_still(shape: PaintedShape) -> void:
 	var box := Vector2(CardFaceInk.WIDTH, CardFaceInk.REST_HEIGHT)
-	var shown := CardFaceInk.WIDTH * unit * ScreenOrientation.pixel_scale()
-	var picture := CardFaceArt.picture(look.card, box, shown)
+	var picture := CardFaceArt.picture(look.card, box, _shown_width())
 	shape.draw_texture_rect(picture, CardFaceArt.picture_rect(Rect2(-box * 0.5, box)), false)
 
 

@@ -48,18 +48,19 @@ static func picture_rect(rect: Rect2) -> Rect2:
 
 ## 幅 `pixels` で出す札の中の器が使う、部品の段(`HourglassForms.request()` へ渡す)。
 static func layer_step(size: Vector2, pixels: float) -> float:
-	var height := _fineness(pixels) * WIDTH * size.y / size.x * GROUND_RATIO
+	var height := grain(pixels) * WIDTH * size.y / size.x * GROUND_RATIO
 	return HourglassForms.scale_for(height * VESSEL_RATIO)
 
 
-static func _fineness(pixels: float) -> float:
+## 幅 `pixels` で出す札の絵を焼く細かさ。同じ値なら同じ絵になる。
+static func grain(pixels: float) -> float:
 	return FINENESS[0] if pixels <= FINENESS[0] * WIDTH else FINENESS[1]
 
 
 static func _picture(
 	card: CardData, part: Face, size: Vector2, pixels: float, rank: StillBaker.Rank
 ) -> Texture2D:
-	var face := Vector2(WIDTH, roundf(WIDTH * size.y / size.x)) * _fineness(pixels)
+	var face := Vector2(WIDTH, roundf(WIDTH * size.y / size.x)) * grain(pixels)
 	var id := card.id if part == Face.FRONT else "back"
 	var key := "face|%s|%d|%d" % [id, part, int(face.y)]
 	var whole := picture_rect(Rect2(Vector2.ZERO, face))

@@ -13,6 +13,8 @@ const LIFT_SLACK := 13.0
 const LIFT_LEAN := 0.45
 const BROWSE_LEAN := 1.2
 const BROWSE_SPEED := 180.0
+## 押してからこの長さのうちに手札を出たら、横へ流れていても、押した札を持ったと見なす(途中の札を持たないように)。
+const SWIPE_SECONDS := 0.45
 const SPEED_EASE := 26.0
 ## 押して離しただけと見なす動きと長さ。
 const TAP_SLACK := 12.0
@@ -26,6 +28,9 @@ const BACK_TO_HAND := 4.0
 const BACK_TO_DUNE := 40.0
 ## いまの枠へ吸い付く量。
 const SLOT_STICK := 22.0
+## 対象を取る札は、器の胸より上を相手へ向けて運ばれている間、立つ枠を変えない(斜めに狙っても隣へずれないように)。
+const AIM_HEIGHT := 60.0
+const AIM_SPEED := 160.0
 ## 枠に触れたと見なす範囲。足元から上と、名前までの全体の高さ。
 const BODY_ABOVE := 138.0
 const BODY_HEIGHT := 180.0
@@ -40,6 +45,8 @@ var _press := Press.NONE
 var _press_at := Vector2.ZERO
 var _press_time := 0.0
 var _card: HandCard
+## 指を下ろした札。なぞると `_card` は隣へ移るが、こちらは変わらない。
+var _first_card: HandCard
 var _lifted := false
 var _browsing := false
 var _speed := Vector2.ZERO
@@ -82,6 +89,7 @@ func press() -> void:
 	if index >= 0:
 		_press = Press.CARD
 		_card = hand.cards[index]
+		_first_card = _card
 		if not selection.is_empty() and not selection.is_hand_selection():
 			put_back()
 		_read(_card)
@@ -206,6 +214,7 @@ func tick(delta: float) -> void:
 	_read_piece(delta)
 	_aim()
 	_light_cost()
+	_shape_cursor()
 
 
 ## 押している札。なぞれば隣を読み、上へ抜ければ持つ。
@@ -218,6 +227,8 @@ func _touch_card() -> void:
 		_press = Press.NONE
 		return
 	if _lifts():
+		if _press_time < SWIPE_SECONDS and hand.cards.has(_first_card):
+			_card = _first_card
 		_pick_up()
 		return
 	if _browsing:
@@ -305,8 +316,14 @@ func _carry_spell(above: bool) -> void:
 func _carry_hourglass(above: bool, layout: CardMatchLayout) -> void:
 	var selection: CardMatchSelection = _screen.selection
 	var index := selection.hand_index
-	var slot := _free_slot() if above else -1
 	var aims := CardMatchEffectTarget.aims(_screen.state, _screen.my_side, _data(index))
+	var slot := _free_slot() if above else -1
+	if aims and selection.landing >= 0:
+		var chest := (
+			layout.slot_foot(false, selection.landing).y - AIM_HEIGHT * layout.row_scale(false)
+		)
+		if pointer.y < chest and _speed.y < -AIM_SPEED:
+			slot = selection.landing
 	if slot != selection.landing:
 		selection.landing = slot
 		_screen._forecast.clear()
@@ -539,6 +556,19 @@ func _target_at() -> Dictionary:
 	if at.is_empty() or not (_screen.view_at(at.side, at.slot) as CardView).selected:
 		return {}
 	return at
+
+
+## 自分が動かせるものの上だけ、カーソルを指の形にする。
+func _shape_cursor() -> void:
+	var usable := false
+	if _screen.is_interactive() and _screen._my_turn():
+		var at := slot_at(pointer)
+		var mine: bool = at.get("side", -1) == _screen.my_side and not unit_at(pointer).is_empty()
+		var lit: bool = not at.is_empty() and _screen.view_at(at.side, at.slot).selected
+		usable = mine or lit or _screen._hand.index_at(pointer) >= 0
+	_screen._surface.mouse_default_cursor_shape = (
+		Control.CURSOR_POINTING_HAND if usable else Control.CURSOR_ARROW
+	)
 
 
 ## 触れている・持っている札のコストぶん、マナの粒を光らせる。

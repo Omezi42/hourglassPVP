@@ -183,7 +183,13 @@ func apply_layout(layout: CardMatchLayout) -> void:
 	_place_band(_screen.state != null and _screen.state.mulligan_pending)
 
 
+## 文の幅を先に決める。決めないと1字ずつ折り返した高さが残り、透明な帯が手札まで覆う。
 func _set_band_size(band_size: Vector2) -> void:
+	var margins := (
+		_text_margin.get_theme_constant("margin_left")
+		+ _text_margin.get_theme_constant("margin_right")
+	)
+	_label.custom_minimum_size.x = band_size.x - margins
 	_band.size = band_size
 	_band_panel.custom_minimum_size = band_size
 	_band_panel.size = band_size
@@ -617,6 +623,7 @@ func _build() -> void:
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var margin := MarginContainer.new()
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_text_margin = margin
 	# 文が「つぎへ」の下へ潜らないよう、ボタンぶんの余白を右へ空ける(縦は下の段へ置くため `apply_layout()` が替える)。
 	margin.add_theme_constant_override("margin_right", int(NEXT_SIZE.x + BAND_INSET + DOTS_WIDTH))

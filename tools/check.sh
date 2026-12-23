@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 変更後の検証を1コマンドにまとめる: 読み込み順の生成 → gdformat → gdlint → ヘッドレステスト → 誘導対局の通し → 初回起動の直行 → 起動シーンの通し → 遠征の画面の監査 → 起動スモーク。
+# 変更後の検証を1コマンドにまとめる: 読み込み順の生成 → gdformat → gdlint → ヘッドレステスト → 誘導対局の通し → 対局の操作の通し → 初回起動の直行 → 起動シーンの通し → 遠征の画面の監査 → 起動スモーク。
 # 引数なし: git で変更のある .gd だけを整形・lint する。 --all: scripts/ と tools/ の全 .gd。
 # 出力は要点だけに絞る(ログ全文は logs/check_*.log)。
 set -u
@@ -73,40 +73,57 @@ fi
 echo "== hourglass forms"
 python tools/check_forms.py || status=1
 
+# 以下は互いに関わらないので、組ごとに user:// を分けて同時に回す(順に回すと6分かかるため)。
+# 一度に走らせるのは CPU の数までに抑え、2回に分ける。
+run_apart() {
+  local name=$1; shift
+  local home="$ROOT/logs/user_$name"
+  mkdir -p "$home"
+  APPDATA="$(cygpath -w "$home")" timeout "$GODOT_TIMEOUT" "$GODOT" --headless --path . "$@" > "logs/check_$name.log" 2>&1
+}
+
+# 通ったと書いてあり、エラーが1つも無いことを見る。
+report() {
+  local name=$1 passed=$2 log="logs/check_$1.log"
+  echo "$name: $(grep -E "$passed|FAILED|SCRIPT ERROR|Parse Error" "$log" | head -20)"
+  grep -q "$passed" "$log" || status=1
+  if grep -qE "FAILED|SCRIPT ERROR|Parse Error" "$log"; then status=1; fi
+}
+
+# 効果の連鎖の総当たりだけで3分かかるため、出すカードで組に分ける(全組で全部になる)。
+CHAIN_SHARDS=4
+TESTS=res://tools/tests
 echo "== headless tests"
-timeout "$GODOT_TIMEOUT" "$GODOT" --headless --path . --script res://tools/tests/run_tests.gd > logs/check_tests.log 2>&1
-grep -E "tests passed|FAILED|SCRIPT ERROR|Parse Error" logs/check_tests.log | head -20
-grep -qE "FAILED|SCRIPT ERROR|Parse Error" logs/check_tests.log && status=1
-grep -q "tests passed" logs/check_tests.log || status=1
+PARTS="rules screens online"
+for part in $PARTS; do run_apart "tests_$part" --script $TESTS/run_tests.gd -- --part="$part" & done
+for ((i = 0; i < CHAIN_SHARDS; i++)); do
+  PARTS="$PARTS chain$i"
+  run_apart "tests_chain$i" --script $TESTS/run_tests.gd -- --part=chain --shard="$i/$CHAIN_SHARDS" &
+done
+wait
+for part in $PARTS; do report "tests_$part" "tests passed"; done
 
-echo "== tutorial flow"
-timeout "$GODOT_TIMEOUT" "$GODOT" --headless --path . --script res://tools/tests/tutorial_flow_smoke.gd > logs/check_flow.log 2>&1
-grep -E "tutorial flow|SCRIPT ERROR|Parse Error" logs/check_flow.log | head -10
-grep -q "tutorial flow passed" logs/check_flow.log || status=1
-
-echo "== first launch"
-timeout "$GODOT_TIMEOUT" "$GODOT" --headless --path . --script res://tools/tests/first_launch_smoke.gd > logs/check_first.log 2>&1
-grep -E "first launch|SCRIPT ERROR|Parse Error" logs/check_first.log | head -10
-grep -q "first launch passed" logs/check_first.log || status=1
-
-echo "== boot"
-timeout "$GODOT_TIMEOUT" "$GODOT" --headless --path . --script res://tools/tests/boot_smoke.gd > logs/check_boot.log 2>&1
-grep -E "boot smoke|SCRIPT ERROR|Parse Error" logs/check_boot.log | head -10
-grep -q "boot smoke passed" logs/check_boot.log || status=1
-
-# 遠征の画面の合格基準(押せる部品の反応・文字の大きさと重なり・押せる高さ)。縦は道と下のパネルの組み直しが済むまで横だけ。
-echo "== solo ui audit"
-timeout "$GODOT_TIMEOUT" "$GODOT" --headless --path . --script res://tools/tests/solo_ui_audit.gd > logs/check_solo_ui.log 2>&1
-grep -E "solo ui audit|SCRIPT ERROR|Parse Error" logs/check_solo_ui.log | head -10
-grep -q "solo ui audit passed" logs/check_solo_ui.log || { grep -E "^(landscape|portrait)/" logs/check_solo_ui.log | head -20; status=1; }
-
-echo "== startup smoke"
-timeout "$GODOT_TIMEOUT" "$GODOT" --headless --path . --quit-after 60 > logs/check_smoke.log 2>&1
-if grep -E "SCRIPT ERROR|Parse Error|Failed to load" logs/check_smoke.log | head -10 | grep -q .; then
-  grep -E "SCRIPT ERROR|Parse Error|Failed to load" logs/check_smoke.log | head -10
+# 誘導対局の通し / 対局の操作(引く・押す・取り消す)の横と縦 / 初回起動の直行 / 起動シーン / 遠征の画面の合格基準 / 起動スモーク。
+echo "== screens"
+run_apart flow --script $TESTS/tutorial_flow_smoke.gd &
+run_apart gesture_landscape --script $TESTS/match_gesture_smoke.gd -- landscape &
+run_apart gesture_portrait --script $TESTS/match_gesture_smoke.gd -- portrait &
+run_apart first --script $TESTS/first_launch_smoke.gd &
+run_apart boot --script $TESTS/boot_smoke.gd &
+run_apart solo_ui --script $TESTS/solo_ui_audit.gd &
+run_apart smoke --quit-after 60 &
+wait
+report flow "tutorial flow passed"
+report gesture_landscape "match gesture passed"
+report gesture_portrait "match gesture passed"
+report first "first launch passed"
+report boot "boot smoke passed"
+report solo_ui "solo ui audit passed"
+grep -q "solo ui audit passed" logs/check_solo_ui.log || grep -E "^(landscape|portrait)/" logs/check_solo_ui.log | head -20
+if grep -E "SCRIPT ERROR|Parse Error|Failed to load" logs/check_smoke.log | head -10 | grep .; then
   status=1
 else
-  echo "ok"
+  echo "smoke: ok"
 fi
 
 [ $status -eq 0 ] && echo "== ALL OK" || echo "== NG (logs/check_*.log)"

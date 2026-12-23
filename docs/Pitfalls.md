@@ -96,12 +96,13 @@
 - **コンテナ内で折り返す Label には `custom_minimum_size.x` を与える。**幅が決まる前に
   見積もった高さ(1文字ずつ折り返した高さ)がグリッドの行に残り、行が縦に伸びて後続が画面外へ出る
 - **`MOUSE_FILTER_PASS` はイベントを背面の兄弟ではなく親へ渡す。**全面に敷いた
-  `MarginContainer` より前の子は、ホバーを奪われて押せなくなる
+  `MarginContainer` より前の子は、ホバーを奪われて押せなくなる。**コンテナの既定は PASS** なので、
+  親を IGNORE にしても中の `MarginContainer` が入力を受ける(誘導対局の帯が手札を塞いだ)
 - **`ResourceLoader.exists()` は pck から除外した後も true を返すことがある**(実測)。
   ファイルの有無の判定には使えない。Web/デスクトップの分岐は `OS.has_feature("web")` で行う
 - **`class_name` を持つ2つのスクリプトが、互いの const を const から参照してはいけない。**
-  読み込みが循環して**起動したまま固まる**(エラーも出ない)。実際に `CardMatchDetail` の
-  const から `CardMatchScreen.TABLE_RECT` を読んで踏んだ。参照は関数の中(実行時)へ移す
+  読み込みが循環して**起動したまま固まる**(エラーも出ない)。切り出した部品の const から
+  `CardMatchScreen` の const を読むと踏む。参照は関数の中(実行時)へ移す
 - **起動経路のスクリプトが `CardMatchScreen` の型を1つ書くと、対局画面まわり(約200本)が丸ごと起動の裏読み込みでコンパイルされる。**
   エラーは出ず、タイトルが数秒止まるだけ。生成器(`tools/gen_script_load_order.gd`)が見つけて `check.sh` を落とす。対局画面はパスで読む
 - **対局画面の部品が `CardMatchScreen` を型で持つと、部品と画面が互いを参照する輪になり、どれか1本を読むと輪ごと1コマでコンパイルされる。**

@@ -34,8 +34,9 @@
 |---|---|
 | `MatchSurface`(`scripts/ui/hand/match_surface.gd`) | 手札と12枠の上を覆う透明な受け口。`_has_point()` が真なのは札・駒・空き枠の上だけで、ほかは下の部品へ通す。駒と札は自分では入力を受けない |
 | `CardMatchGesture`(`scripts/ui/hand/card_match_gesture.gd`) | 指の動きを読み取り、選択と手へ変える。触れる・持ち上げる・運ぶ・狙う・離すと、乗せた駒の反応 |
-| `CardMatchPull`(`scripts/ui/hand/card_match_pull.gd`) | 自分の駒を引く操作(手前=反転、相手へ=攻撃)と、反転権の粒を運ぶ操作 |
-| `CardMatchHand`(`scripts/ui/hand/card_match_hand.gd`) | 手札の並びと札の動き(ばね)。`sync()` が状態の手札と札を合わせ、使った札は `take_out()` で先に抜く |
+| `CardMatchPull`(`scripts/ui/hand/card_match_pull.gd`) | 自分の駒を引く操作(手前=反転、相手へ=攻撃) |
+| `CardMatchFlipRight`(`scripts/ui/card_match_flip_right.gd`) | 反転権のボタンと、そこからつまんで運ぶ粒 |
+| `CardMatchHand`(`scripts/ui/hand/card_match_hand.gd`) | 手札の並びと札の動き(ばね)。`sync()` が状態の手札と札を合わせ、使った札は `send_off()` で送り出し、`sent_off(使えたか)` で抜くか戻すかを決める。場へ出す演出(`CardPlaceFx`)は `hand_over(枠)` で飛んでいる札を受け取る |
 | `CardMatchReader`(`scripts/ui/hand/card_match_reader.gd`) | 駒の脇・直前の手・ログのカード名の近くへ立てる読む札と、下の端の状態の1行 |
 | `CardMatchTouch` | 押して決める側の分岐(枠・駒・相手の体力)と攻撃の適用。引いて決める側も最後は同じ関数を通す |
 
@@ -53,4 +54,10 @@
 - **引いて反転した駒**は `CardMatchPull` が回しきる。`unit_flipped` を受けた画面は、指で回した駒なら `CardFlipBeam` を呼ばない
 - 演出の途中で札を持ったときは `CardMatchFastForward.run()` で終わりまで進めてから持つ
 - 誘導対局の関門(`gate_*()`)は、持つ・枠を決める・狙う・反転する、のそれぞれの入口で通す
+- 手番の移り・時間切れ・向きの変更では、持っている札・引いている駒を先に手から離す(`_put_all_down()`)。離さないと、指を上げた時点で古い位置の枠へ出る
 - 絶えず動くものは描き直さない: 手札の札は止まっていれば位置も動かさず、ターン終了の板の日差しは1度描いた光を動かすだけにする
+
+## 検査
+
+`tools/tests/match_gesture_smoke.gd`(`check.sh`)が、本物の対局画面へマウスの動きを送り、出す・狙う・2段の対象・墓地の一覧・反転・攻撃・守護・
+反転権・取り消し・手番と向きの変わり目を横と縦で確かめる。操作を足したら `_case_*` を1つ足す。

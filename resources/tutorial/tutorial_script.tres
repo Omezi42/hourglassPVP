@@ -19,7 +19,7 @@ steps = Array[Dictionary]([{
 "ref": "ag",
 "side": "a",
 "stage": 1,
-"text": "手札の「グレイン」を、空いている台座へ出してみてね。\n左上の数字ぶんマナを使うよ",
+"text": "手札の「グレイン」を、空いているくぼみへ置いてみてね。\n左上の数字ぶんマナを使うよ",
 "topic": "mana"
 }, {
 "ref": "ag",
@@ -56,7 +56,7 @@ steps = Array[Dictionary]([{
 "ref": "as1",
 "side": "a",
 "stage": 2,
-"text": "手札の「サンド」を、空いている台座へ出してみてね"
+"text": "手札の「サンド」を、空いているくぼみへ置いてみてね"
 }, {
 "kind": "end_turn",
 "side": "a",
@@ -91,7 +91,7 @@ steps = Array[Dictionary]([{
 "side": "a",
 "stage": 3,
 "target_kind": "face",
-"text": "「サンド」で、相手のHP帯を押して本体を殴ってみてね",
+"text": "「サンド」で、相手のHPの帯を押して本体を殴ってみてね",
 "topic": "foe_hp"
 }, {
 "auto": true,
@@ -139,7 +139,7 @@ steps = Array[Dictionary]([{
 "kind": "flip",
 "side": "a",
 "stage": 4,
-"text": "2枚目の「サンド」を選んで、「反転」を押してみてね"
+"text": "2枚目の「サンド」を、手前へ引いてひっくり返してみてね"
 }, {
 "actor_ref": "as2",
 "done": "相手のHPを0にしたよ！\nやったね、きみの勝ちだよ！つぎは遠征に出発してみてね",
@@ -147,6 +147,6 @@ steps = Array[Dictionary]([{
 "side": "a",
 "stage": 4,
 "target_kind": "face",
-"text": "反転した「サンド」で、相手のHP帯を殴って決めよう！",
+"text": "反転した「サンド」で、相手のHPの帯を殴って決めよう！",
 "topic": "foe_hp"
 }])

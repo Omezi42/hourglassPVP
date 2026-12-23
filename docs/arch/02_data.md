@@ -27,11 +27,11 @@ UI側に散らさないため、語と enum の対応はここだけが持つ。
 | 関数 | 長さ | 使う場所 |
 |---|---|---|
 | `keyword_name()` | 語(2〜3字) | 語にする能力。カードの面・詳細パネルの【】 |
-| `keyword_short_text()` | 4字程度 | 語にしない能力の**カードの面**。左右の隅を数値バッジが占めるためここしか入らない |
+| `keyword_short_text()` | 4字程度 | 語にしない能力の**キーワード辞書の見出し**(17章の画面を作り直すまで) |
 | `keyword_description()` | 一文 | 詳細パネル・デッキ編集の一覧 |
 
-`CardData.named_keywords()` / `plain_keywords()` が振り分け、`CardView` は面用の短い方、
-`CardDetailPanel` は一文の方を使う。
+`CardData.named_keywords()` / `plain_keywords()` が振り分け、`CardDetailPanel` は一文の方を使う。
+札と駒に出す文は `CardWords` が返す(10.25節)。
 
 ## 2.2 `CardData`(Resource, `.tres`)
 

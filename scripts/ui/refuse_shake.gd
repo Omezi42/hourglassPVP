@@ -19,9 +19,8 @@ static func play(node: Node, rest: Vector2) -> Tween:
 
 ## 置かれた位置のまま首を振る。振っている途中で呼ばれても、元の位置を見失わない。
 static func play_in_place(node: Control) -> void:
-	var previous: Variant = node.get_meta(TWEEN_META, null)
-	if previous is Tween and (previous as Tween).is_valid():
-		(previous as Tween).kill()
+	if node.has_meta(TWEEN_META):
+		(node.get_meta(TWEEN_META) as Tween).kill()
 	var rest: Vector2 = node.get_meta(REST_META, node.position)
 	node.set_meta(REST_META, rest)
 	node.position = rest

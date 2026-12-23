@@ -445,8 +445,7 @@ static func is_named(keyword: int) -> bool:
 	return NAMED.has(keyword)
 
 
-## 語にしない能力を、カードの狭い1行へ収める短い言い換え。
-## **カードの面は左右の隅を数値バッジが占めるため、収まるのは4文字程度**しかない。
+## 語にしない能力の、キーワード辞書の見出し(4文字程度)。
 ## 何をする能力かは keyword_description() が返す一文で読ませる。
 static func keyword_short_text(keyword: int) -> String:
 	match keyword:
