@@ -169,10 +169,16 @@ func _button(pressed: bool, index := MOUSE_BUTTON_LEFT) -> void:
 	await _frames(2)
 
 
+## 指を下ろしている間は早回しをやめる。替えたコマの残りはまだ早回しの長さで数えられるので、1コマ待つ。
+func _stop_haste() -> void:
+	Engine.time_scale = 1.0
+	await process_frame
+
+
 func _tap(at: Vector2) -> void:
 	await _move(at)
-	# 押していた長さで「押した」と「押さえた」を分けるため、ここだけ早回しをやめる。
-	Engine.time_scale = 1.0
+	# 押していた長さで「押した」と「押さえた」を分けるため。
+	await _stop_haste()
 	await _button(true)
 	await _button(false)
 	Engine.time_scale = HASTE
@@ -180,13 +186,12 @@ func _tap(at: Vector2) -> void:
 
 func _drag(points: Array) -> void:
 	await _move(points[0])
-	# 指の速さで読み分けるため、持ち上げるまでは早回しをやめる。
-	Engine.time_scale = 1.0
+	# 指の速さで読み分けるため(早回しのままだと、コマが遅いときに指がのろく見え、隣の枠へ出る)。
+	await _stop_haste()
 	await _button(true)
-	await _move(points[1])
-	Engine.time_scale = HASTE
-	for i in range(2, points.size()):
+	for i in range(1, points.size()):
 		await _move(points[i])
+	Engine.time_scale = HASTE
 
 
 func _release_all() -> void:
