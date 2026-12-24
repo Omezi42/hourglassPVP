@@ -75,6 +75,9 @@ Open Goldberg Variations と Open Well-Tempered Clavier は、いずれも Kimik
 攻略サイトは、この2書体からサイトで使う字だけを抜き出したものを、それぞれの `LICENSE_*.txt` と一緒に
 `fonts/` で配る(`tools/build_wiki.py`)。
 
+`functions/fonts/ZenOldMincho-Black.ttf` は、切り出す前の Zen Old Mincho Black そのまま([google/fonts](https://github.com/google/fonts/tree/main/ofl/zenoldmincho))。
+共有リンクの画像のデッキ名に使う。サーバーの中だけで使い、ゲームとサイトでは配らない。
+
 ---
 
 ## 外部サービスのマーク(`assets/ui/brands/`)

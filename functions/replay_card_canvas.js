@@ -6,8 +6,8 @@
 const {createCanvas} = require("@napi-rs/canvas");
 const {paintScene, ridgeAt} = require("./sand_scene");
 const {
-  WIDTH, HEIGHT, TITLE, JPEG_QUALITY, BASE_CARD,
-  paletteOf, css, loadArt, mainVessels, plantVessel, titleFamily, write,
+  WIDTH, HEIGHT, TITLE, JPEG_QUALITY, BASE_CARD, MINCHO,
+  paletteOf, css, loadArt, mainVessels, plantVessel, write,
 } = require("./share_canvas");
 
 const POSE = {disc: [600, 208], r: 158, horizon: 360, dunes: [[640, 250, 0.16, 0.2], [330, 300, 0.1, 0.1], [1080, 280, 0.1, 0.2]]};
@@ -48,7 +48,7 @@ async function loadSide(player) {
 }
 
 function drawTurns(ctx, p, turns) {
-  const number = {size: 118, color: css(p.ink), family: titleFamily(String(turns))}, unit = {size: 56, color: css(p.ink), family: titleFamily("手")};
+  const number = {size: 118, color: css(p.ink), family: MINCHO}, unit = {size: 56, color: css(p.ink), family: MINCHO};
   ctx.font = `${number.size}px "${number.family}"`;
   const width = ctx.measureText(String(turns)).width, left = WIDTH / 2 - (width + unit.size) / 2;
   write(ctx, String(turns), left, 215, number);
@@ -72,7 +72,7 @@ function drawSide(ctx, p, player, {icon, vessels}, centerX, crest) {
   ctx.restore();
   const result = RESULTS[player.result], left = centerX + LABEL_DX;
   write(ctx, player.name, left, 535, {size: 38, min: 22, max: 370, color: css(p.ink)});
-  write(ctx, result.label, left, result.y, {size: result.size, color: css(p[result.tone]), family: titleFamily(result.label)});
+  write(ctx, result.label, left, result.y, {size: result.size, color: css(p[result.tone]), family: MINCHO});
 }
 
 module.exports = {renderReplayCard};

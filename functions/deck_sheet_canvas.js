@@ -6,8 +6,8 @@
 const {createCanvas} = require("@napi-rs/canvas");
 const {paintScene} = require("./sand_scene");
 const {
-  WIDTH, HEIGHT, TITLE, JPEG_QUALITY, WHITE, BASE_CARD,
-  paletteOf, css, loadArt, mainVessels, plantVessel, carveMark, titleFamily, write, costGem,
+  WIDTH, HEIGHT, TITLE, JPEG_QUALITY, WHITE, BASE_CARD, MINCHO,
+  paletteOf, css, loadArt, mainVessels, plantVessel, carveMark, write, costGem,
 } = require("./share_canvas");
 
 const POSE = {
@@ -57,7 +57,7 @@ function groupByCard(cards) {
 }
 
 function drawHeading(ctx, p, name, code, total) {
-  write(ctx, name, NAME.x, NAME.y, {size: NAME.size, max: NAME.max, min: NAME.min, color: css(p.text), family: titleFamily(name)});
+  write(ctx, name, NAME.x, NAME.y, {size: NAME.size, max: NAME.max, min: NAME.min, color: css(p.text), family: MINCHO});
   const soft = {size: FACTS.size, color: css(p.soft)};
   let x = FACTS.x + write(ctx, `${total}枚`, FACTS.x, FACTS.y, soft) + FACTS.gap;
   if (!code) return;

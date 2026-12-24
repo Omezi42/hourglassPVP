@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""共有リンクの画像(functions/deck_sheet_canvas.js・replay_card_canvas.js)が使う絵と書体をそろえる(Architecture.md 10.21節)。
+"""共有リンクの画像(functions/deck_sheet_canvas.js・replay_card_canvas.js)が使う絵をそろえる(Architecture.md 10.21節)。
 
-  python tools/build_share_art.py    カードを足すか、器・紋章・砂の色・見出しの書体を直したら回す
+  python tools/build_share_art.py    カードを足すか、器・紋章・砂の色を直したら回す
 
 `functions/` の外にあるファイルは Cloud Functions へデプロイされないため、`functions/` の中へ書き出してコミットする。
 """
@@ -11,12 +11,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-from fontTools.ttLib import TTFont
 from PIL import Image
 
-from build_wiki import GODOT, ICON_ENTRY, MINCHO, PROFILE_LIBRARY, ROOT, SHARE_ART, WEBP_QUALITY
+from build_wiki import GODOT, ICON_ENTRY, PROFILE_LIBRARY, ROOT, SHARE_ART, WEBP_QUALITY
 
-FONTS = ROOT / "functions" / "fonts"
 EXPORT_SCRIPT = "res://tools/export_share_art.gd"
 
 
@@ -34,7 +32,6 @@ def main():
             save_straight(shot, SHARE_ART / (shot.stem + ".webp"))
         shutil.copy(shots / "palettes.json", SHARE_ART)
     write_icons()
-    write_title_font()
     print(report[0])
 
 
@@ -49,15 +46,6 @@ def write_icons():
     for icon_id, res_path in ICON_ENTRY.findall(PROFILE_LIBRARY.read_text(encoding="utf-8")):
         with Image.open(ROOT / res_path) as image:
             image.convert("RGBA").save(SHARE_ART / "icons" / (icon_id + ".webp"), quality=WEBP_QUALITY)
-
-
-def write_title_font():
-    """見出しの書体は使う字だけを切り出したものなので、持っている字の一覧を添える。"""
-    source = ROOT / "assets" / "fonts" / (MINCHO + ".ttf")
-    shutil.copy(source, FONTS)
-    shutil.copy(source.parent / "LICENSE_ZenOldMincho.txt", FONTS)
-    letters = "".join(chr(code) for code in sorted(TTFont(source).getBestCmap()) if chr(code).isprintable())
-    (FONTS / (MINCHO + ".txt")).write_text(letters, encoding="utf-8", newline="")
 
 
 if __name__ == "__main__":

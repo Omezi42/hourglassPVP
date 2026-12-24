@@ -10,10 +10,9 @@ const palettes = require("./data/share_art/palettes.json");
 
 // Cloud Functions(Linux)のシステムには日本語フォントが無いため、同梱の書体を登録する(無いと文字がすべて豆腐になる)。
 const FONT_DIR = path.join(__dirname, "fonts");
-const GOTHIC = "Zen Kaku Gothic New", MINCHO = "Zen Old Mincho Display";
+const GOTHIC = "Zen Kaku Gothic New", MINCHO = "Zen Old Mincho";
 GlobalFonts.registerFromPath(path.join(FONT_DIR, "ZenKakuGothicNew-Bold.ttf"), GOTHIC);
-GlobalFonts.registerFromPath(path.join(FONT_DIR, "ZenOldMincho-Display.ttf"), MINCHO);
-const MINCHO_LETTERS = new Set(fs.readFileSync(path.join(FONT_DIR, "ZenOldMincho-Display.txt"), "utf8"));
+GlobalFonts.registerFromPath(path.join(FONT_DIR, "ZenOldMincho-Black.ttf"), MINCHO);
 
 // X・Discordの大きいプレビュー(1.91:1)に合わせる。
 const WIDTH = 1200;
@@ -104,9 +103,6 @@ function carveMark(ctx, p, mark, x, y, size) {
   ctx.drawImage(tinted(darken(p.sand_low, 0.78)), left, top);
 }
 
-/** 見出しの書体。無い字が1つでもあれば、字ごとに書体が混ざらないよう全体をゴシックにする。 */
-const titleFamily = (text) => ([...text].every((letter) => MINCHO_LETTERS.has(letter)) ? MINCHO : GOTHIC);
-
 /**
  * 文字を1行書き、書いた幅を返す。y は文字の下端の線。
  * @param {{size: number, color: string, family?: string, align?: string, max?: number, min?: number, squeeze?: number}} style
@@ -143,6 +139,6 @@ function costGem(ctx, x, y, size, cost) {
 }
 
 module.exports = {
-  WIDTH, HEIGHT, TITLE, JPEG_QUALITY, WHITE, BASE_CARD,
-  paletteOf, css, loadArt, mainVessels, plantVessel, carveMark, titleFamily, write, costGem,
+  WIDTH, HEIGHT, TITLE, JPEG_QUALITY, WHITE, BASE_CARD, MINCHO,
+  paletteOf, css, loadArt, mainVessels, plantVessel, carveMark, write, costGem,
 };

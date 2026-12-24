@@ -13,7 +13,7 @@
 | `tools/discord/setup_deck_intro.py` | #デッキを紹介する を #デッキ紹介 と同じカテゴリーに作り、入口のボタンの投稿を置く(既にあれば書き換える)。チャンネルと投稿のidは `~/.hourglass_discord.json` へ残す |
 | `functions/test/discord_deck_intro.test.js` | デッキ紹介の流れ(入口・選択肢・フォーム・2件の投稿・`deck_intros`・ゲームに追加)を偽のFirestoreと偽の `fetch` で確かめる。`node --test "functions/test/*.test.js"`(`functions/node_modules` が要る。worktreeでは `NODE_PATH` を本体の `functions/node_modules` へ向ける)。`firebase.json` の `functions.ignore` でデプロイから外す |
 | `functions/deck_sheet_canvas.js`(Node.js) | `/deck` と #デッキ紹介 のデッキの画像を `@napi-rs/canvas` で描画する(10.21節「共有リンク」)。ゲーム内の `CardDeckSheet` とは別実装 |
-| `functions/fonts/` | `assets/fonts/` からコピーした同梱フォント(ゴシックと、見出しの明朝)。`firebase.json` の `functions.source` が `functions` ディレクトリだけを見るため、`functions/` の外にあるファイルはデプロイされない |
+| `functions/fonts/` | 同梱フォント。本文のゴシック(`assets/fonts/` のコピー)と、見出しの明朝(切り出す前の Zen Old Mincho Black)。`firebase.json` の `functions.source` が `functions` ディレクトリだけを見るため、`functions/` の外にあるファイルはデプロイされない |
 | `functions/.gdignore` | `functions/data/card_art/*.png` をGodotのインポート対象から外す。**置き忘れると `.png.import` が大量に生成される**(実際に70個生成された)。4.1.6節の「実行時に読まないディレクトリには`.gdignore`を置く」の実例 |
 | `announceCardSpotlight` | Cloud Scheduler(毎日正午12:00 JST)。カードスポットライトの自動投稿。候補は砂術を除いた砂時計で、選んだ1枚を `public_stats/card_spotlight`(`{card_id, date}`。`date` は投稿したJSTの日付 `YYYY-MM-DD`)へも書く |
 | `CardSpotlight`(`scripts/net/card_spotlight.gd`, static) | ゲーム側でその日の1枚を読む。`public_stats` はサインイン無しで読める規則だが、`FirestoreClient` に合わせてサインインしてから読む。読めない・砂術・絵が無いときは null |
