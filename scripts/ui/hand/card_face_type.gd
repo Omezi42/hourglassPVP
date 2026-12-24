@@ -8,6 +8,8 @@ const BIG_DIGIT := 1.34
 const DIGITS := "0123456789+-"
 ## 行の頭に置かない字。
 const NO_HEAD := "。、)」ーっょゅゃァィぁぃ!?+"
+## 補足の始まり。行の途中から始めない。
+const NOTE := "("
 ## 折る幅を試す細かさ。
 const WRAP_STEPS := 20
 const SMALLEST_PX := 6
@@ -42,7 +44,7 @@ static func _pack(parts: PackedStringArray, goal: float) -> PackedStringArray:
 	var lines := PackedStringArray()
 	var line := ""
 	for part in parts:
-		if not line.is_empty() and width(line + part) > goal:
+		if not line.is_empty() and (part.begins_with(NOTE) or width(line + part) > goal):
 			lines.append(line)
 			line = ""
 		line += part

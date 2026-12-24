@@ -2,6 +2,16 @@ extends RefCounted
 ## 収集の表示(GameDesign.md 9章・24章・27章)の検証。
 ## デッキ編集の絞り込みのテーマ / 図鑑のテーマ順の見出し / 今日の1問の連続日数 / 札の一言の段数。
 
+## 札の文に数として出ない効果(「手札に戻る」「撃ち直す」「もう一度攻撃」)。
+const NUMBERLESS := [
+	CardEnums.EffectType.RECOVER_FROM_GRAVE,
+	CardEnums.EffectType.RECAST_SPELL,
+	CardEnums.EffectType.REFRESH_ATTACK,
+]
+## 手札の一言の1段と、場の一言の1かたまりに入る字の数(CardFaceInk の BRIEF_ROOM と駒の下の幅から)。
+const BRIEF_WIDTH := 9.4
+const BOARD_WIDTH := 7.0
+
 var _assert: Callable
 
 
@@ -13,7 +23,8 @@ func run(assert_true: Callable) -> void:
 	_test_streak_counts_consecutive_days()
 	_test_streak_note_hides_short_runs()
 	_test_brief_fits_the_face()
-	_test_preset_cards_say_what_they_do()
+	_test_every_card_says_what_it_does()
+	_test_words_fit_their_places()
 
 
 func _test_theme_filter_matches_by_set_id() -> void:
@@ -40,18 +51,31 @@ func _test_brief_fits_the_face() -> void:
 		_assert.call(rows <= CardWords.BRIEF_ROWS, "%s の手札の一言が2段に収まる" % card.id)
 
 
-## 最初から持つデッキの札が、仮の文(「出したとき 効果」)のまま出ない。書いた数が効果の数と合っている。
-func _test_preset_cards_say_what_they_do() -> void:
-	for preset in CardPresetDecks.PRESETS:
-		for card_id: String in preset["cards"]:
-			var card := CardLibrary.find_by_id(card_id)
-			if card.effects.is_empty():
+## 効果を持つ札が、仮の文(「出したとき 効果」)のまま出ない。文に書いた数が効果の数と合っている。
+func _test_every_card_says_what_it_does() -> void:
+	for card: CardData in CardLibrary.all_cards():
+		if card.rules_text.is_empty():
+			continue
+		_assert.call(not card.brief_text.is_empty(), "%s の手札の一言がある" % card.id)
+		_assert.call(not card.full_text.is_empty(), "%s の全文がある" % card.id)
+		for effect in card.effects:
+			if effect.effect_type in NUMBERLESS:
 				continue
-			_assert.call(not card.brief_text.is_empty(), "%s の手札の一言がある" % card_id)
-			_assert.call(not card.full_text.is_empty(), "%s の全文がある" % card_id)
-			for effect in card.effects:
-				var said := effect.value == 0 or str(effect.value) in card.full_text
-				_assert.call(said, "%s の全文の数が効果と合う" % card_id)
+			var said := effect.value == 0 or str(effect.value) in card.full_text
+			_assert.call(said, "%s の全文の数が効果と合う" % card.id)
+		for word: String in CardWords.WHEN:
+			_assert.call(not (word + ":") in card.full_text, "%s の札に分類名が出ない" % card.id)
+
+
+## 手札の一言は、いちばん狭い札でも縮まずに入る。場の一言は2段に折れる。
+func _test_words_fit_their_places() -> void:
+	for card: CardData in CardLibrary.all_cards():
+		for row in card.brief_text.split(CardWords.LINE, false):
+			var wide := CardFaceType.plain_width(row)
+			_assert.call(wide <= BRIEF_WIDTH, "%s の一言「%s」が長い(%.1f字)" % [card.id, row, wide])
+		for part in card.board_text.split(" ", false):
+			var wide := CardFaceType.plain_width(part)
+			_assert.call(wide <= BOARD_WIDTH, "%s の場の一言「%s」が長い(%.1f字)" % [card.id, part, wide])
 
 
 func _test_theme_groups_follow_packs() -> void:
