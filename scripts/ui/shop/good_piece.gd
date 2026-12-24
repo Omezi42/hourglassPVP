@@ -124,6 +124,16 @@ func _paint_body(shape: PaintedShape) -> void:
 					Vector2(box.position.x, box.end.y),
 				]
 			)
-			SandMat.paint(shape, id, corners)
+			if id == PlaymatLibrary.NONE_ID:
+				_paint_bare(shape, corners)
+			else:
+				SandMat.paint(shape, id, corners)
 		_:
 			ShopMedal.paint(shape, id, area.get_center(), area.size.y * MEDAL)
+
+
+## 「なし」の絵。何も敷かない、砂のままの地面。
+static func _paint_bare(shape: PaintedShape, corners: PackedVector2Array) -> void:
+	var palette := SandPalette.today()
+	var sand := [[0.0, palette.sand_low], [1.0, palette.sand_mid]]
+	UiKit.vgrad(shape.get_canvas_item(), corners, sand)

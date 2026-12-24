@@ -26,8 +26,6 @@ const PORTRAIT_MAT: Array[Vector2] = [
 	Vector2(92.0, 470.0), Vector2(628.0, 470.0), Vector2(684.0, 642.0), Vector2(36.0, 642.0)
 ]
 const PORTRAIT_MAT_TALL := 116.0
-## 名札のうち、見せる範囲(帯の左上から)。右端の山札とマナは映さない。
-const TAG := Rect2(6.0, 10.0, 318.0, 114.0)
 ## 布の上に立てる駒と、布の横幅の中での場所。
 const PIECES := {"sand": 0.24, "shield": 0.5, "dash": 0.76}
 const PIECE_ROW := 0.8
@@ -42,22 +40,14 @@ var _shade := SandFoot.new(SandFoot.Part.SHADOW)
 var _medal := PaintedShape.new(_paint_medal)
 var _drift := SandFoot.new(SandFoot.Part.DRIFT)
 var _bubble := PaintedShape.new(_paint_bubble)
-var _tag := Control.new()
-## 帯は画面の上の位置で組まれるので、受け皿のほうをずらして名札だけを映す。
-var _slip := Control.new()
-var _band := MatchInfoBand.new()
+var _tag := TagSample.new()
 var _pieces := Control.new()
 var _tween: Tween
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for part: Control in [_tag, _slip, _pieces, _band]:
-		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tag.clip_contents = true
-	_tag.size = TAG.size
-	_tag.add_child(_slip)
-	_slip.add_child(_band)
+	_pieces.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for part: CanvasItem in [_mat, _pieces, _shade, _medal, _drift, _tag, _bubble]:
 		add_child(part)
 
@@ -122,13 +112,7 @@ func _spot() -> Vector3:
 func _write_tag(ground: SandGround) -> void:
 	_tag.position = PORTRAIT_TAG_AT if _portrait else TAG_AT
 	_tag.scale = Vector2.ONE * (PORTRAIT_TAG_SCALE if _portrait else TAG_SCALE)
-	_band.place(MatchBandPlan.own(false), ground.text, ground.text_soft)
-	_slip.position = -_band.position - TAG.position
-	_band.display_name = AccountService.display_name_or_default()
-	_band.title_id = AccountService.title_id()
-	_band.icon_id = _id
-	_band.show_full_hp()
-	_band.queue_redraw()
+	_tag.write(ground, AccountService.display_name_or_default(), AccountService.title_id(), _id)
 
 
 func _spread(ground: SandGround) -> void:

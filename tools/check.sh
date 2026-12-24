@@ -116,7 +116,7 @@ queue flow --script $TESTS/tutorial_flow_smoke.gd
 for side in landscape portrait; do
   queue "gesture_$side" --script $TESTS/match_gesture_smoke.gd -- $side
 done
-for screen in wait room rank stats almanac shop; do
+for screen in wait room rank stats almanac shop account; do
   for side in landscape portrait; do
     queue "${screen}_$side" --script $TESTS/${screen}_ui_audit.gd -- $side
   done
@@ -133,7 +133,7 @@ report first "first launch passed"
 report boot "boot smoke passed"
 for side in landscape portrait; do
   report "gesture_$side" "match gesture passed"
-  for screen in wait room rank stats almanac shop; do
+  for screen in wait room rank stats almanac shop account; do
     report "${screen}_$side" "$screen ui audit passed"
   done
 done

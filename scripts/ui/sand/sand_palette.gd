@@ -21,6 +21,8 @@ static var health := lch(0.53, 0.19, 24.0)
 static var select := lch(0.88, 0.10, 215.0)
 static var foe := lch(0.62, 0.19, 25.0)
 static var danger := lch(0.76, 0.12, 25.0)
+## 砂の上に書く、取り返せない操作と警告の字。
+static var danger_ink := lch(0.42, 0.16, 25.0)
 static var mana := lch(0.62, 0.13, 250.0)
 static var good := lch(0.80, 0.13, 150.0)
 ## 暗い空に直に書く、コスト・攻撃力・体力の数字。

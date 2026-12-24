@@ -23,7 +23,7 @@
 | `ShopPackStage` / `ShopPackTap` | 選んだ弾の器と、右の板の上に小さく立つほかの弾。入れ替えは弧を描く。弾が増えたら並びの幅を分け合う。縦は1つだけ出して横へ滑る |
 | `ShopPackFacts` | 弾の名前・枚数・テーマ、確率の帯2本、レジェンド確定までの残り。値は `PackDefinition` をそのまま読む。細すぎて見えない帯のぶんは、いちばん長い帯から分ける |
 | `ShopLineup` | 砂の「収録カード」。`AlmanacPiece`(10.27節)を `bare` にして並べ、持っていないものは埋もれた姿。並べるのは絵のある砂時計から、レアリティの高い順 |
-| `ShopExhibit` | 選んだ品の見本。**名札は `MatchInfoBand`、吹き出しは `EmoteBubble.paint()`、布は `SandMat` で、対局と同じ部品を使う**(見本のために別の絵を描くと、買う前と対局とで姿が食い違うため) |
+| `ShopExhibit` | 選んだ品の見本。**名札は `TagSample`(中身は `MatchInfoBand`。アカウント画面と共用)、吹き出しは `EmoteBubble.paint()`、布は `SandMat` で、対局と同じ部品を使う**(見本のために別の絵を描くと、買う前と対局とで姿が食い違うため) |
 | `ShopItemFacts` | 名前・説明・価格・購入後の残高 |
 | `ShopShelf` / `ShopGood`(土台は `GoodPiece`) | 砂に並ぶ品。横は1段で収まらなければ横へ、縦は段に並べて縦へ送る。暗くするのは `ShopGood` の絵だけ(価格は読めるまま)。`GoodPiece` は絵と輪と下の1行だけを持ち、アカウント画面の一覧も同じものを並べる |
 | `ShopMedal` | アイコンの紋章を丸い札として描く |

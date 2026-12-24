@@ -93,6 +93,15 @@ var card_list_screen: CardListScreen:
 			_card_list_screen = _add_screen(CardListScreen.new())
 			_card_list_screen.back_pressed.connect(_show_hub_back)
 		return _card_list_screen
+## アカウント画面。タイトルとホームの両方から開く(GameDesign.md 14章)。
+var account_screen: AccountScreen:
+	get:
+		if _account_screen == null:
+			_account_screen = _add_screen(AccountScreen.new())
+			_account_screen.back_pressed.connect(_on_account_back)
+			_account_screen.stats_requested.connect(_on_stats_requested)
+			_account_screen.profile_changed.connect(func() -> void: home_screen.refresh_account())
+		return _account_screen
 ## 戦績。アカウント画面から開き、戻る先もアカウント画面(GameDesign.md 9章・19章)。
 var stats_screen: CardStatsScreen:
 	get:
@@ -160,6 +169,7 @@ var _keyword_dict_screen: KeywordDictScreen
 var _card_deck_editor_screen: CardDeckEditorScreen
 var _card_deck_list_screen: CardDeckListScreen
 var _card_list_screen: CardListScreen
+var _account_screen: AccountScreen
 var _stats_screen: CardStatsScreen
 var _puzzle_picker_screen: CardPuzzlePickerScreen
 var _shop_screen: CardShopScreen
@@ -196,7 +206,6 @@ var _transition_blocker: ColorRect
 ## タイトルは起動シーン(`Boot`)が先に出したものを `adopt_title()` で受け取る(Architecture.md 4.0.6節)。
 @onready var title_screen: TitleScreen = get_node_or_null(TITLE_NODE)
 @onready var home_screen: HomeScreen = $HomeScreen
-@onready var account_screen: AccountScreen = $AccountScreen
 
 
 func _ready() -> void:
@@ -210,7 +219,6 @@ func _ready() -> void:
 	_screens = [
 		title_screen,
 		home_screen,
-		account_screen,
 	]
 	# コードで組む画面の多くは、初めて触れたときに作る(下の各プロパティ。Architecture.md 4.0.6節)。
 	card_ranked_match_screen = CardRankedMatchScreen.new()
@@ -237,13 +245,9 @@ func _ready() -> void:
 	_transition_blocker = _make_transition_blocker()
 	add_child(_transition_blocker)
 	title_screen.start_requested.connect(_on_title_start_requested)
-	# アカウント画面はタイトルとホームの両方から開く(GameDesign.md 14章)。
-	# 戻り先が異なるため、どちらから来たかを_account_return_screenに覚えておく
+	# アカウント画面は、どちらから来たかで戻り先が違う(`_account_return_to_title`)。
 	title_screen.account_requested.connect(_on_account_requested.bind(true))
 	home_screen.account_requested.connect(_on_account_requested.bind(false))
-	account_screen.back_pressed.connect(_on_account_back)
-	account_screen.stats_requested.connect(_on_stats_requested)
-	account_screen.profile_changed.connect(func() -> void: home_screen.refresh_account())
 	# 対局画面から戻る先は各導線が設定するが、設定される前に戻る操作が起きても
 	# 落ちないよう既定をホームにしておく
 	_match_return_screen = home_screen
@@ -443,8 +447,8 @@ func _on_match_rules_requested() -> void:
 
 func _on_account_requested(from_title: bool) -> void:
 	_account_return_to_title = from_title
+	account_screen.open()
 	_show_only(account_screen)
-	account_screen.refresh()
 
 
 func _on_account_back() -> void:

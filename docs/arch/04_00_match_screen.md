@@ -142,8 +142,7 @@ Boot                         # 起動シーン。タイトルだけを出し、�
 Main
 ├── TitleScreen              # Boot から adopt_title() で受け取る
 ├── HomeScreen               # 1画面(上段=ミッション・対戦する・ソロモード / 下段=そろえる)
-├── AccountScreen
-│   (対局画面を除く各画面は先頭の子として共通の ScreenHeader を持つ)
+├── AccountScreen            # 初めて触れたときに作る(砂の画面の多くが同じ)
 ├── CardMatchScreen          # 対局・再生(コードで組み立てる)
 ├── CardDeckListScreen / CardDeckEditorScreen / CardListScreen
 ├── RuleScreen / KeywordDictScreen / ScreenGuideScreen

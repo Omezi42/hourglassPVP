@@ -41,6 +41,8 @@ var chosen := false:
 		if chosen != value:
 			chosen = value
 			queue_redraw()
+## 取り返しのつきにくい操作(ログアウト)。赤い字にする。
+var danger := false
 ## 画面の名前を兼ねた「戻る」。明朝にして、左に印を付ける。
 var back := false
 ## 置いた点(字の足元の線の上)。
@@ -93,6 +95,9 @@ func _draw() -> void:
 	var palette := SandPalette.today()
 	var color := palette.ink if on == On.SAND else palette.text
 	var line := palette.ink_soft if on == On.SAND else palette.accent
+	if danger:
+		color = SandPalette.danger_ink if on == On.SAND else SandPalette.danger
+		line = color
 	color.a = lerpf(REST_ALPHA, 1.0, _hover)
 	if quiet and not chosen:
 		color.a = lerpf(QUIET_ALPHA, 1.0, _hover)

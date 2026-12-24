@@ -51,7 +51,7 @@
    - [x] ルームマッチ
    - [x] ランクと昇格
    - [x] 戦績
-   - [ ] アカウント
+   - [x] アカウント
    - [ ] 関門と今週の主(GameDesign.md 27章 / Architecture.md 10.15節)
      - [x] データ(並び・器・作戦・現れる数・競う数字)と `SoloChallenge`・`SoloProgress`・`GameWeek`・`WeeklyBoss`・`SoloRewards`、同期
      - [x] 対局・札・結果・砂金とミッション・通過数
