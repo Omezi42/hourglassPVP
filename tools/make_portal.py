@@ -5,8 +5,7 @@
         build/app/    (アプリ版。GitHub Pages の sunadokei-arena-app へ上げる起動部)
         build/pages/(index-{build_id}.pck・latest.json・builds.json・_headers)
         過去の版の pck は tools/sync_pck_archive.py がデプロイの前に足す。
-アイコン(tools/app/icon-*.png)は icon.svg から次で書き出したものを置いてある:
-        magick -background none -density 1200 icon.svg -resize 192x192 tools/app/icon-192.png
+アイコン(tools/app/icon-*.png)は tools/discord/build_server_icon.py が書き出したものを置いてある。
 """
 
 import json
@@ -88,9 +87,11 @@ APP_MESSAGES = {
     "outdated": "アプリを開き直してください。",
 }
 NO_BUILD_MESSAGE = "この版の対局は再生できません。"
+# Godot が書き出す iPhone 用のアイコンは icon.svg の絵なので、アプリ版のものへ差し替える。
+TOUCH_ICON_OLD = 'href="index.apple-touch-icon.png"'
+TOUCH_ICON_NEW = 'href="icon-192.png?v=2"'
 APP_EXTRA = "if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');\n"
 APP_HEAD = """<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#363d52">
 </head>"""
@@ -150,6 +151,7 @@ def make_app(web: Path, root: Path, engine: str) -> None:
     html = (web / "index.html").read_text(encoding="utf-8")
     html = make_loader(html, engine, APP_MESSAGES, APP_EXTRA)
     html = replace_once(html, "</head>", APP_HEAD)
+    html = replace_once(html, TOUCH_ICON_OLD, TOUCH_ICON_NEW)
     (app / "index.html").write_text(html, encoding="utf-8", newline="\n")
     shutil.copy2(APP_SRC / "manifest.webmanifest", app / "manifest.webmanifest")
     shutil.copy2(APP_SRC / "offline.html", app / "offline.html")
