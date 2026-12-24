@@ -58,15 +58,20 @@ def load_json(name: str) -> dict:
 
 
 def card_entry(card_id: str) -> dict:
-    """1枚の台本。{cost} と {total} には、カードのデータ(data/cards)のいまの数字を入れる。"""
+    """1枚の台本。{cost}・{attack}・{health}(場に出たときの値)には、カードのデータ(data/cards)のいまの数字を入れる。"""
     entry = load_json("card_lines.json")["cards"].get(card_id)
     if entry is None:
         sys.exit(f"card_lines.json に台本がありません: {card_id}")
     data = (ROOT / "data/cards" / f"{card_id}.tres").read_text(encoding="utf-8")
-    text = json.dumps(entry, ensure_ascii=False)
-    for mark, key in (("{cost}", "cost"), ("{total}", "total_sand")):
+
+    def number(key: str) -> int:
         found = re.search(rf"^{key} = (\d+)$", data, re.MULTILINE)
-        text = text.replace(mark, found.group(1) if found else "0")
+        return int(found.group(1)) if found else 0
+
+    attack = number("initial_attack")
+    text = json.dumps(entry, ensure_ascii=False)
+    for mark, value in (("{cost}", number("cost")), ("{attack}", attack), ("{health}", number("total_sand") - attack)):
+        text = text.replace(mark, str(value))
     return json.loads(text)
 
 
