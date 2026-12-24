@@ -14,7 +14,6 @@ initial_attack = 2
 keywords = Array[int]([6, 2])
 effects = Array[Resource]([])
 rules_text = ""
-brief_text = "すぐ攻撃できる
-余りが届く"
+brief_text = "すぐ攻撃できる\n余りが届く"
 flavor_text = "合図より先に槍が届いていた。"
 emblem = ExtResource("emblem")

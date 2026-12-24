@@ -13,6 +13,7 @@ func run(assert_true: Callable) -> void:
 	_test_streak_counts_consecutive_days()
 	_test_streak_note_hides_short_runs()
 	_test_brief_fits_the_face()
+	_test_preset_cards_say_what_they_do()
 
 
 func _test_theme_filter_matches_by_set_id() -> void:
@@ -37,6 +38,20 @@ func _test_brief_fits_the_face() -> void:
 			text = CardWords.LINE.join(words)
 		var rows := text.split(CardWords.LINE, false).size()
 		_assert.call(rows <= CardWords.BRIEF_ROWS, "%s の手札の一言が2段に収まる" % card.id)
+
+
+## 最初から持つデッキの札が、仮の文(「出したとき 効果」)のまま出ない。書いた数が効果の数と合っている。
+func _test_preset_cards_say_what_they_do() -> void:
+	for preset in CardPresetDecks.PRESETS:
+		for card_id: String in preset["cards"]:
+			var card := CardLibrary.find_by_id(card_id)
+			if card.effects.is_empty():
+				continue
+			_assert.call(not card.brief_text.is_empty(), "%s の手札の一言がある" % card_id)
+			_assert.call(not card.full_text.is_empty(), "%s の全文がある" % card_id)
+			for effect in card.effects:
+				var said := effect.value == 0 or str(effect.value) in card.full_text
+				_assert.call(said, "%s の全文の数が効果と合う" % card_id)
 
 
 func _test_theme_groups_follow_packs() -> void:
