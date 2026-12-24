@@ -1,93 +1,72 @@
-// ランキング(GameDesign.md 32章)。ゲーム内のランキング(28章)と同じ上位30人を public_stats/wiki_ranking から出す。
-import {el} from "./dom.js";
+// ランキング(GameDesign.md 32章)。ゲーム内のランキング(28章)と同じ上位30人を、段位の坂に立つ旗と表で出す。
+import {paletteOf} from "./data.js";
+import {drawScene} from "./engine.js";
+import {esc, html, narrow} from "./dom.js";
+import {UNREADABLE, drawRidge, ground, notice, waitFor, when} from "./dunes.js";
 import {readPublicStats} from "./firestore.js";
+import {layout, poseOf} from "./stage.js";
 
-// RankRules(scripts/logic/rank_rules.gd)の段位名と、昇段に要る★の数。
-const BRACKET_NAMES = {bronze: "ブロンズ", silver: "シルバー", gold: "ゴールド"};
-const BRACKET_STAR_REQUIREMENT = {bronze: 2, silver: 3, gold: 4};
-const PLATINUM_KEY = "platinum";
-const PLATINUM_NAME = "プラチナ";
-const TIER_PATTERN = /^([a-z]+)(\d+)$/;
-const MEDAL_RANKS = 3;
+const TITLE = "ランキング";
+// RankRules(scripts/logic/rank_rules.gd)の段位。[キー, 名前, 段の数, 昇段に要る★]
+const BRACKETS = [["bronze", "ブロンズ", 3, 2], ["silver", "シルバー", 4, 3], ["gold", "ゴールド", 5, 4]];
+const LADDER = [
+  ...BRACKETS.flatMap(([metal, name, steps, need]) => Array.from({length: steps}, (_, i) => ({key: `${metal}${i + 1}`, metal, mark: i + 1, name: `${name}${i + 1}`, first: i ? "" : name, need}))),
+  {key: "platinum", metal: "platinum", mark: "", name: "プラチナ", first: "プラチナ", need: 0},
+];
+const LAST = LADDER.length - 1;
+const NAMED_RANKS = 3, FLAGS = 5, TWO_COLUMNS = 10;
 
-let profilePromise = null;
+const placeOf = (row) => Math.max(LADDER.findIndex((tier) => tier.key === row.tier), 0);
+const medal = (tier, dim = false) => `<span class="medal ${tier.metal}${dim ? " dim" : ""}" aria-hidden="true"><b>${tier.mark}</b></span>`;
+const face = (row) => `<img src="/icons/${encodeURIComponent(row.icon)}.webp" alt="">`;
 
-function loadProfile() {
-  if (!profilePromise) profilePromise = fetch("/data/profile.json").then((response) => response.json()).catch(() => ({titles: {}}));
-  return profilePromise;
+export async function rankingPage(root, today) {
+  const p = paletteOf(today), titlesRead = fetch("/data/profile.json").then((response) => response.json()).catch(() => ({titles: {}}));
+  const found = await waitFor(root, p, TITLE, Promise.all([readPublicStats("wiki_ranking"), titlesRead])).catch(() => null);
+  if (!found) { notice(root, p, TITLE, UNREADABLE); return; }
+  const [ranking, {titles}] = found, rows = ranking?.rows ?? [];
+  if (!rows.length) { notice(root, p, TITLE, "今シーズンの対局は、まだ無い。"); return; }
+
+  const stage = html(`<section class="stage numbers"><canvas class="scene" aria-hidden="true"></canvas><div class="behind" aria-hidden="true"></div><canvas class="scene sand" aria-hidden="true"></canvas>
+    <div class="head"><h1>${TITLE}</h1><p>ランクマッチ ${Number(ranking.season.split("-")[1])}月のシーズン、上位${rows.length}人</p></div><div class="labels" aria-hidden="true"></div></section>`);
+  root.append(stage);
+  layout(stage, () => (narrow() ? 600 : 690), (width, height, scene) => slope(stage, scene, width, height, p, rows));
+  ground(root, p).append(html(`<section><ol class="standings${rows.length > TWO_COLUMNS ? " two" : ""}">${rows.map((row, i) => standing(row, i, titles[row.title])).join("")}</ol>
+    <p class="hint">毎日5時に数え直す。最終更新 ${when(ranking.updated_at)}。いまの順位はゲームのランク画面で見られる。</p></section>`));
 }
 
-function tierParts(tier) {
-  if (tier === PLATINUM_KEY) return {bracket: PLATINUM_KEY, label: PLATINUM_NAME};
-  const match = TIER_PATTERN.exec(tier) || [];
-  const bracket = BRACKET_NAMES[match[1]] ? match[1] : "bronze";
-  return {bracket, label: `${BRACKET_NAMES[bracket]}${match[2] || 1}`};
+function standing(row, i, title) {
+  const tier = LADDER[placeOf(row)], stars = Math.min(row.stars, tier.need);
+  const progress = tier.need ? `<span class="stars" role="img" aria-label="★${stars}"><b>${"★".repeat(stars)}</b><i>${"★".repeat(tier.need - stars)}</i></span>` : `<span class="stars" aria-label="レート${row.rating}">${row.rating}</span>`;
+  return `<li><strong>${i + 1}</strong><span class="face">${face(row)}</span><span class="who"><b>${esc(row.name)}</b>${title ? `<small>${esc(title)}</small>` : ""}</span>${medal(tier)}<span class="tier">${tier.name}</span>${progress}</li>`;
 }
 
-function progressCell(row, bracket) {
-  if (bracket === PLATINUM_KEY) return el("td", {class: "num", text: `レート ${row.rating}`});
-  const need = BRACKET_STAR_REQUIREMENT[bracket];
-  const filled = Math.min(row.stars, need);
-  return el("td", {class: "ranking__stars", "aria-label": `★${row.stars}`}, [
-    el("span", {class: "ranking__star-on", text: "★".repeat(filled)}),
-    el("span", {class: "ranking__star-off", text: "★".repeat(need - filled)}),
-  ]);
-}
+/** 段位の坂。徽章を登り坂に並べ、上位の人の旗をいまの段位に立てる。 */
+function slope(stage, scene, width, height, p, rows) {
+  const small = narrow(), edge = small ? 26 : 96, low = height - (small ? 150 : 158), high = small ? 270 : 262, size = small ? 22 : 46;
+  const xs = LADDER.map((_, i) => edge + (width - edge * 2) * i / LAST);
+  const yOf = (i) => { const u = i / LAST; return low + (high - low) * (0.18 * u + 0.82 * u * u * (3 - 2 * u)); };
+  const pose = {...poseOf(width, height), disc: [xs[LAST] - (small ? 16 : 40), high - (small ? 34 : 60)], r: small ? 78 : 138, horizon: low - 60,
+    dunes: [[width * 0.45, low - 170, 0.1, 0.1], [width * 0.12, low - 120, 0.1, 0.07], [width * 0.8, low - 150, 0.1, 0.2]]};
+  drawScene(scene, width, height, p, {...pose, fronts: []});
+  drawRidge(stage.querySelector(".sand"), width, height, p, pose, [[-60, low + 16], ...xs.map((x, i) => [x, yOf(i)]), [width + 120, high + 26]]);
 
-function rankCell(rank) {
-  const medal = rank <= MEDAL_RANKS ? ` ranking__rank--${rank}` : "";
-  return el("td", {class: "num"}, [el("span", {class: `ranking__rank${medal}`, text: String(rank)})]);
-}
+  const reached = Math.max(...rows.map(placeOf));
+  stage.querySelector(".labels").innerHTML = LADDER.map((tier, i) => {
+    const name = tier.first && `<span class="bracket" style="left:${xs[i] + (small ? (i === LAST ? -14 : 14) : 0)}px;top:${yOf(i) + size * 1.55 + (small ? 22 : 8)}px">${tier.first}</span>`;
+    return `<span class="step" style="left:${xs[i]}px;top:${yOf(i) + size * 0.36}px;--m:${size}px">${medal(tier, i > reached)}</span>${name}`;
+  }).join("");
 
-function rowNode(row, index, titles) {
-  const {bracket, label} = tierParts(row.tier);
-  const title = titles[row.title] || "";
-  return el("tr", {}, [
-    rankCell(index + 1),
-    el("td", {}, [el("span", {class: "ranking__player"}, [
-      el("img", {src: `/icons/${encodeURIComponent(row.icon)}.webp`, alt: "", loading: "lazy"}),
-      el("span", {}, [
-        title ? el("span", {class: "ranking__title", text: title}) : "",
-        el("span", {class: "ranking__name", text: row.name}),
-      ]),
-    ])]),
-    el("td", {}, [el("span", {class: `ranking__tier ranking__tier--${bracket}`, text: label})]),
-    progressCell(row, bracket),
-  ]);
-}
-
-export async function renderRankingPage(root) {
-  const heading = el("h1", {text: "ランキング"});
-  root.replaceChildren(heading, el("p", {class: "notice", text: "読み込んでいます"}));
-  let ranking;
-  try {
-    ranking = await readPublicStats("wiki_ranking");
-  } catch (error) {
-    ranking = undefined;
-  }
-  if (ranking === undefined) {
-    root.replaceChildren(heading, el("p", {class: "notice", text: "読み込めませんでした"}));
-    return;
-  }
-  const {titles} = await loadProfile();
-  const rows = ranking?.rows || [];
-  const [year, month] = (ranking?.season || "").split("-");
-  const lead = el("p", {class: "lead", text: year ? `ランクマッチ ${year}年${Number(month)}月のシーズンの上位${rows.length}人` : "ランクマッチの今シーズンの上位"});
-  const updated = ranking ?
-    el("p", {class: "updated", text: `最終更新 ${new Date(ranking.updated_at * 1000).toLocaleString("ja-JP", {timeZone: "Asia/Tokyo"})}(毎日5時に更新)`}) : "";
-  if (rows.length === 0) {
-    root.replaceChildren(heading, lead, el("p", {class: "notice", text: "まだ今シーズンの対局記録がありません"}), updated);
-    return;
-  }
-  root.replaceChildren(
-    heading,
-    lead,
-    el("div", {class: "table-wrap"}, [el("table", {class: "ranking"}, [
-      el("thead", {}, [el("tr", {}, [
-        el("th", {class: "num", text: "順位"}), el("th", {text: "プレイヤー"}), el("th", {text: "段位"}), el("th", {text: ""}),
-      ])]),
-      el("tbody", {}, rows.map((row, index) => rowNode(row, index, titles))),
-    ])]),
-    updated,
-  );
+  const crowds = Map.groupBy ? Map.groupBy(rows, placeOf) : rows.reduce((map, row) => map.set(placeOf(row), [...(map.get(placeOf(row)) ?? []), row]), new Map());
+  const most = small ? 1 : FLAGS, tall = small ? 44 : 84;
+  stage.querySelector(".behind").innerHTML = [...crowds].map(([i, people]) => {
+    // いちばん上の人を真ん中に高く、続く人を左右へ低く。手前ほどあとに描く
+    const flags = people.slice(0, most).map((row, k) => {
+      const lift = tall + (k ? -k * 11 : small ? 8 : 18), d = small ? 26 : k ? 38 : 50, x = xs[i] + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 30, rank = rows.indexOf(row);
+      const name = !k && !small && rank < NAMED_RANKS ? `<b>${rank + 1}位 ${esc(row.name)}</b>` : "";
+      return `<span class="flag" style="left:${x}px;top:${yOf(i) - lift - d}px;height:${lift + d + 24}px;--d:${d}px"><i>${face(row)}</i>${name}</span>`;
+    });
+    const count = !small && people.length > most ? `<span class="crowd" style="left:${xs[i]}px;top:${yOf(i) - tall - 96}px">${people.length}人</span>` : "";
+    return flags.reverse().join("") + count;
+  }).join("");
 }

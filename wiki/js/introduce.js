@@ -1,13 +1,13 @@
-import {el} from "./dom.js";
-import {currentUser, idToken} from "./auth.js";
-import {authedDoc, authedQuery} from "./firestore.js";
-import {goToLogin} from "./login.js";
-
 // デッキを紹介する(GameDesign.md 32章 / Architecture.md 10.21節)。送るのは Cloud Functions の wikiDeckIntro。
+import {currentUser, idToken} from "./auth.js";
+import {paletteOf} from "./data.js";
+import {esc, html} from "./dom.js";
+import {UNREADABLE, chip, deskStage, fillChips, ground, leaderOf, notice, waitFor} from "./dunes.js";
+import {authedDoc, authedQuery} from "./firestore.js";
+
+const TITLE = "デッキを紹介する";
 const INTRO_URL = "https://us-central1-hourglasspvp.cloudfunctions.net/wikiDeckIntro";
-const DECK_SIZE = 30;
-const COMMENT_MAX_LENGTH = 200;
-const DEFAULT_DECK_NAME = "デッキ";
+const DECK_SIZE = 30, COMMENT_MAX_LENGTH = 200, DEFAULT_DECK_NAME = "デッキ";
 const NOT_LINKED = "Discordの #デッキを紹介する で「アカウント連携」を押すと紹介できます";
 
 async function isLinked(uid) {
@@ -16,15 +16,11 @@ async function isLinked(uid) {
     where: {fieldFilter: {field: {fieldPath: "uid"}, op: "EQUAL", value: {stringValue: uid}}},
     limit: 1,
   });
-  return found === null ? null : found.length > 0;
+  return found && found.length > 0;
 }
 
 /** 30枚そろったデッキを、ゲームのデッキ一覧の添字つきで返す。 */
-function completeDecks(player) {
-  return (player.decks || [])
-    .map((deck, index) => ({index, name: deck.name || DEFAULT_DECK_NAME, ids: deck.ids || []}))
-    .filter((deck) => deck.ids.length === DECK_SIZE);
-}
+const completeDecks = (player) => (player.decks ?? []).map((deck, index) => ({index, name: deck.name || DEFAULT_DECK_NAME, ids: deck.ids ?? []})).filter((deck) => deck.ids.length === DECK_SIZE);
 
 async function send(index, comment) {
   const token = await idToken();
@@ -39,50 +35,35 @@ async function send(index, comment) {
   return body.message || "紹介できませんでした";
 }
 
-function introForm(decks) {
-  const select = el("select", {name: "deck", required: ""},
-    decks.map((deck) => el("option", {value: String(deck.index), text: deck.name})));
-  const comment = el("textarea", {name: "comment", rows: "4", maxlength: String(COMMENT_MAX_LENGTH)});
-  const submit = el("button", {class: "action", type: "submit", text: "紹介する"});
-  const message = el("p", {class: "form-message", role: "status"});
-  const form = el("form", {class: "login-form intro-form"}, [
-    el("label", {}, [el("span", {text: "デッキ"}), select]),
-    el("label", {}, [el("span", {text: `コメント(省略できます・${COMMENT_MAX_LENGTH}字まで)`}), comment]),
-    submit,
-    message,
-  ]);
+export async function introducePage(root, today) {
+  const p = paletteOf(today), {uid} = currentUser();
+  const [linked, player] = await waitFor(root, p, TITLE, Promise.all([isLinked(uid), authedDoc(`players/${uid}`)])).catch(() => [null, null]);
+  if (linked === null || !player) { notice(root, p, TITLE, UNREADABLE); return; }
+  if (!linked) { notice(root, p, TITLE, NOT_LINKED); return; }
+  const decks = completeDecks(player), faceOf = (deck) => leaderOf(deck.ids) ?? today;
+  if (!decks.length) { notice(root, p, TITLE, "30枚そろったデッキが、まだ無い。"); return; }
+
+  let picked = decks[0];
+  const show = deskStage(root, p, `<form class="desk"><h1>${TITLE}</h1><p class="soft">選んだデッキを、コメントを添えて Discord の #デッキ紹介 へ流す。</p>
+    <label>コメント<textarea name="comment" rows="4" maxlength="${COMMENT_MAX_LENGTH}" placeholder="書かなくても流せる"></textarea><small>${COMMENT_MAX_LENGTH}字まで</small></label>
+    <div class="keys"><button class="key">紹介する</button></div><p class="say" role="status"></p></form>`, faceOf(picked), picked.name);
+  const list = html(`<section class="wide"><h2>紹介するデッキ</h2><p class="hint">30枚そろったデッキだけが並ぶ。</p><ul class="decks">${decks.map((deck, i) => `<li><button data-at="${i}" aria-pressed="${!i}">${chip(faceOf(deck))}<b>${esc(deck.name)}</b></button></li>`).join("")}</ul></section>`);
+  ground(root, p).append(list);
+  fillChips(list, 128, p);
+  list.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-at]");
+    if (!button) return;
+    picked = decks[+button.dataset.at];
+    for (const other of list.querySelectorAll("[data-at]")) other.setAttribute("aria-pressed", other === button);
+    show(faceOf(picked), picked.name);
+  });
+
+  const form = root.querySelector("form"), submit = form.querySelector(".key"), say = form.querySelector(".say");
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     submit.disabled = true;
-    message.textContent = "";
-    message.textContent = await send(Number(select.value), comment.value);
+    say.textContent = "";
+    say.textContent = await send(picked.index, form.elements.comment.value);
     submit.disabled = false;
   });
-  return form;
-}
-
-export async function renderIntroducePage(root) {
-  const user = currentUser();
-  if (!user) {
-    goToLogin();
-    return;
-  }
-  const heading = el("h1", {text: "デッキを紹介する"});
-  const lead = el("p", {class: "lead", text: "自分のデッキを選び、コメントを添えて Discord の #デッキ紹介 へ流します。"});
-  root.replaceChildren(heading, lead, el("p", {class: "notice", text: "読み込んでいます"}));
-  const [linked, player] = await Promise.all([isLinked(user.uid), authedDoc(`players/${user.uid}`)]);
-  if (linked === null || player === null) {
-    root.replaceChildren(heading, lead, el("p", {class: "notice", text: "読み込めませんでした"}));
-    return;
-  }
-  if (!linked) {
-    root.replaceChildren(heading, lead, el("p", {class: "notice", text: NOT_LINKED}));
-    return;
-  }
-  const decks = completeDecks(player);
-  if (decks.length === 0) {
-    root.replaceChildren(heading, lead, el("p", {class: "notice", text: "30枚そろったデッキがありません"}));
-    return;
-  }
-  root.replaceChildren(heading, lead, introForm(decks));
 }

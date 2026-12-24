@@ -164,13 +164,14 @@ void main(){vec2 p=box.xy+UV*box.zw;
   vec4 e=dune(p,dune_c,midLit,midShade);OUT=vec4(mix(c,e.rgb,e.a),1.0);}`;
 
 const FRONT = `${HEAD}
-uniform vec4 box;uniform vec3 sandHi,sandMid,sandLow;uniform float front_y,bottom_y,scale,seed,spark;uniform vec3 drift[6];
+uniform vec4 box;uniform vec3 sandHi,sandMid,sandLow;uniform float front_y,bottom_y,scale,seed,spark;uniform vec3 drift[6];uniform vec2 crest[32];uniform int crest_n;
 float fbm(vec2 p){float s=0.0;float a=0.5;for(int i=0;i<4;i++){s+=a*vnoise(p);p=p*2.03+17.1;a*=0.5;}return s;}
 float ripple(vec2 p,float top){float persp=pow(max(p.y-top,0.0)/(200.0*scale)+0.10,0.62);
   float warp=2.6*vnoise(vec2(p.x*0.0052/scale,persp*2.6))+0.9*vnoise(vec2(p.x*0.021/scale,persp*7.0));
   float f=fract(persp*17.0+warp*1.5+p.x*0.0016/scale);float r=smoothstep(0.0,0.72,f)*(1.0-smoothstep(0.72,1.0,f));
   return (r-0.45)*smoothstep(0.10,0.75,fbm(vec2(p.x*0.0036/scale+9.0,persp*1.6)));}
-float topOf(float x){float y=front_y+7.0*scale*(vnoise(vec2(x*0.0078/scale,4.0+seed))-0.5)*2.0+3.0*scale*(vnoise(vec2(x*0.031/scale,8.0+seed))-0.5);
+float baseOf(float x){float b=crest[0].y;for(int i=0;i<crest_n-1;i++)if(x>=crest[i].x)b=mix(crest[i].y,crest[i+1].y,smoothstep(crest[i].x,crest[i+1].x,x));return b;}
+float topOf(float x){float y=(crest_n>0?baseOf(x):front_y)+7.0*scale*(vnoise(vec2(x*0.0078/scale,4.0+seed))-0.5)*2.0+3.0*scale*(vnoise(vec2(x*0.031/scale,8.0+seed))-0.5);
   for(int i=0;i<6;i++)if(drift[i].z>0.0)y-=drift[i].y*pow(max(1.0-abs(x-drift[i].x)/drift[i].z,0.0),2.0);return y;}
 void main(){vec2 p=box.xy+UV*box.zw;float top=topOf(p.x);vec2 q=p+vec2(seed*331.0,0.0);
   float t=clamp((p.y-front_y)/(bottom_y-front_y),0.0,1.0);
@@ -178,6 +179,10 @@ void main(){vec2 p=box.xy+UV*box.zw;float top=topOf(p.x);vec2 q=p+vec2(seed*331.
   float roll=fbm(vec2(q.x*0.0030/scale,q.y*0.0085/scale)+3.0+seed);
   c=mix(c,sandLow,smoothstep(0.42,0.80,roll)*0.50);c=mix(c,sandHi,smoothstep(0.50,0.22,roll)*0.55);
   c*=1.0+0.085*ripple(q,front_y);c*=1.0+0.085*grain(p);c=mix(c,vec3(1.0),step(0.9972,hash(floor(p)+71.0))*spark);
+  // 斜面の陰(ゲームには無い。並んだ頂を見分けるため)
+  if(crest_n>0){float deep=max(p.y-top,0.0);float at=p.x-deep*0.42-10.0*sin(deep*0.035+seed)*smoothstep(0.0,40.0,deep);
+    float fall=(baseOf(at+5.0)-baseOf(at-5.0))/10.0;float fade=exp(-deep/(170.0*scale));
+    c=mix(c,sandLow*0.80,smoothstep(0.02,0.75,fall)*0.62*fade);c=mix(c,sandHi*1.04,smoothstep(0.02,0.9,-fall)*0.45*fade);}
   c=mix(c,vec3(1.0),0.22*smoothstep(7.0*scale,0.0,p.y-top));
   float a=smoothstep(-0.7,0.7,p.y-top);OUT=vec4(c*a,a);}`;
 
@@ -353,7 +358,9 @@ export async function vessel(card, canvas, height, {buried = true, feet = 0.62, 
   };
 }
 
-/** 空・日・遠くの砂丘と、手前の砂。 */
+/** 稜線の点の数(FRONT の crest)。 */
+const CRESTS = 32;
+/** 空・日・遠くの砂丘と、手前の砂。crest([x, y] の列)を渡すと、手前の砂の縁がその点を結ぶ稜線になる。 */
 export function drawScene(canvas, width, height, p, pose) {
   if (!gl) { flatGround(canvas, width, height, p, pose); return; }
   const ratio = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(width * ratio), h = Math.round(height * ratio);
@@ -361,8 +368,9 @@ export function drawScene(canvas, width, height, p, pose) {
   begin(w, h);
   if (!pose.bare) paint("sky", SKY, {...base, ...p, disc_at: pose.disc, disc_r: pose.r, disc_fill: pose.fill ?? -1, horizon: pose.horizon, dune_a: pose.dunes[0], dune_b: pose.dunes[1], dune_c: pose.dunes[2]});
   for (const f of pose.fronts) {
-    const drift = [...f.drift, ...Array(6 - f.drift.length).fill([0, 0, 0])];
-    paint("front", FRONT, {...base, sandHi: f.cold ? p.coldHi : p.sandHi, sandMid: f.cold ? p.coldMid : p.sandMid, sandLow: f.cold ? p.coldLow : p.sandLow, front_y: f.top, bottom_y: f.bottom, seed: f.seed ?? 0, spark: f.cold ? 0.1 : 0.4, drift});
+    const drift = [...f.drift, ...Array(6 - f.drift.length).fill([0, 0, 0])], line = f.crest ?? [];
+    paint("front", FRONT, {...base, sandHi: f.cold ? p.coldHi : p.sandHi, sandMid: f.cold ? p.coldMid : p.sandMid, sandLow: f.cold ? p.coldLow : p.sandLow, front_y: f.top, bottom_y: f.bottom, seed: f.seed ?? 0, spark: f.cold ? 0.1 : 0.4, drift,
+      crest: [...line.flat(), ...Array((CRESTS - line.length) * 2).fill(0)], crest_n: line.length});
   }
   canvas.width = w; canvas.height = h;
   canvas.getContext("2d").drawImage(glCanvas, 0, 0);
@@ -377,7 +385,13 @@ function flatGround(canvas, width, height, p, {bare, horizon, disc, r, fronts}) 
     g.fillStyle = sky; g.fillRect(0, 0, width, height);
     if (r) { g.fillStyle = css(p.discColor); g.beginPath(); g.arc(disc[0], disc[1], r, 0, 7); g.fill(); }
   }
-  for (const f of fronts) { g.fillStyle = css(f.cold ? p.coldMid : p.sandMid); g.fillRect(0, f.top, width, height); }
+  for (const f of fronts) {
+    g.fillStyle = css(f.cold ? p.coldMid : p.sandMid);
+    if (!f.crest) { g.fillRect(0, f.top, width, height); continue; }
+    g.beginPath(); g.moveTo(...f.crest[0]);
+    f.crest.slice(1).forEach(([x, y], i) => { const [fromX, fromY] = f.crest[i], middle = (fromX + x) / 2; g.bezierCurveTo(middle, fromY, middle, y, x, y); });
+    g.lineTo(width, height); g.lineTo(0, height); g.fill();
+  }
 }
 /** 図鑑の地層1枚。上の縁は波打ち、前の層の上に重なる。 */
 export function drawLayer(canvas, width, height, p, seed, lip) {
@@ -386,7 +400,7 @@ export function drawLayer(canvas, width, height, p, seed, lip) {
   begin(Math.round(width * ratio), Math.round(height * ratio));
   const at = (n) => ((seed * 97.3 + n * 41.7) % 100) / 100;
   const drift = [[width * at(1), lip * 0.5, width * 0.34], [width * at(2), lip * 0.4, width * 0.24]];
-  paint("front", FRONT, {view: box, rect: box, pivot: [0, 0], turn: 0, box, scale: 1, sandHi: p.sandHi, sandMid: p.sandMid, sandLow: p.sandLow, front_y: lip, bottom_y: height, seed, spark: 0.4, drift: [...drift, ...Array(4).fill([0, 0, 0])]});
+  paint("front", FRONT, {view: box, rect: box, pivot: [0, 0], turn: 0, box, scale: 1, sandHi: p.sandHi, sandMid: p.sandMid, sandLow: p.sandLow, crest_n: 0, front_y: lip, bottom_y: height, seed, spark: 0.4, drift: [...drift, ...Array(4).fill([0, 0, 0])]});
   canvas.width = glCanvas.width; canvas.height = glCanvas.height;
   canvas.getContext("2d").drawImage(glCanvas, 0, 0);
 }

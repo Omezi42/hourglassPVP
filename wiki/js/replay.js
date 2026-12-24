@@ -1,10 +1,13 @@
 // リプレイ(GameDesign.md 32章 / Architecture.md 10.21節)。自分の対局(#replay/{match_id})と共有リンク(/r/{id})。
 // 再生はゲーム本体(アプリ版の起動部)を iframe で開き、記録を postMessage で渡す。サイトで再生の仕組みを作り直さない。
-import {el} from "./dom.js";
 import {currentUser, idToken} from "./auth.js";
+import {paletteOf} from "./data.js";
+import {drawScene} from "./engine.js";
+import {copyKey, esc, html, narrow, onLeave} from "./dom.js";
+import {UNREADABLE, notice, waitFor, when} from "./dunes.js";
 import {authedBatchGet, authedDoc} from "./firestore.js";
-import {goToLogin} from "./login.js";
 import {KIND_LABELS} from "./mypage_stats.js";
+import {layout, poseOf} from "./stage.js";
 
 // Cloudflare Pages は1ファイル25MiBまでで wasm が載らないため、ゲームはアプリ版(GitHub Pages)の起動部で動かす。
 const APP_URL = "https://omezi42.github.io/sunadokei-arena-app/";
@@ -12,11 +15,11 @@ const APP_ORIGIN = new URL(APP_URL).origin;
 // 版ごとの pck の一覧(Architecture.md 4.6節)。
 const BUILDS_URL = "https://sunadokei-arena.pages.dev/builds.json";
 const SHARE_URL = "https://us-central1-hourglasspvp.cloudfunctions.net/wikiReplayShare";
-const COPIED_MS = 1500;
-const DEFAULT_NAME = "ゲスト";
-const DEFAULT_ICON = "sand";
-const DEFAULT_TITLE = "novice";
+const TITLE = "リプレイ", NOT_FOUND = "見つかりませんでした";
+const DEFAULT_NAME = "ゲスト", DEFAULT_ICON = "sand", DEFAULT_TITLE = "novice";
 const RESULT_LABELS = {win: "勝ち", lose: "負け", draw: "引き分け"};
+// 画面の板。横長では、下の「共有リンクをコピー」まで1画面に入る大きさにする
+const ASPECT = 9 / 16, WIDEST = 1168, SMALLEST = 720, ABOVE = 210, BELOW = 200, ABOVE_NARROW = 190, BELOW_NARROW = 250, AROUND = 330;
 
 export const REPLAY_PATH = /^\/r\/([A-Za-z0-9]{10})$/;
 export const REPLAY_HASH = /^replay\/([A-Za-z0-9_-]+)$/;
@@ -32,49 +35,50 @@ function replayableBuilds() {
   return buildsPromise;
 }
 
-function dateLabel(seconds) {
-  return new Date(seconds * 1000).toLocaleString("ja-JP", {
-    timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
-  });
-}
-
-function resultOf(record, side) {
-  if (record.end_reason === "draw") return RESULT_LABELS.draw;
-  return record.winner === side ? RESULT_LABELS.win : RESULT_LABELS.lose;
-}
+const resultOf = (record, side) => RESULT_LABELS[record.end_reason === "draw" ? "draw" : record.winner === side ? "win" : "lose"];
 
 /** ゲームへ渡す形(scripts/net/replay_launch.gd)。 */
 function gameRecord(record, view, players) {
   return {deck_a: record.deck_a, deck_b: record.deck_b, seed: record.seed, actions: record.actions, view, players};
 }
 
-/** ゲームを iframe で開き、準備ができたと言ってきたら記録を渡す。 */
-async function player(build, record) {
-  const builds = await replayableBuilds();
-  if (!builds.builds?.[build]) return el("p", {class: "notice", text: "この版の対局は再生できません"});
-  const frame = el("iframe", {
-    class: "replay-player__frame",
-    src: `${APP_URL}?replay=1&build=${encodeURIComponent(build)}`,
-    title: "リプレイ",
-    allow: "fullscreen; autoplay",
-  });
+/** ゲームを開く iframe。準備ができたと言ってきたら記録を渡す。 */
+function gameFrame(build, record) {
+  const frame = html(`<iframe src="${APP_URL}?replay=1&build=${encodeURIComponent(build)}" title="リプレイ" allow="fullscreen; autoplay"></iframe>`);
   const onMessage = (event) => {
-    if (!frame.isConnected) {
-      window.removeEventListener("message", onMessage);
-      return;
-    }
-    if (event.origin !== APP_ORIGIN || event.source !== frame.contentWindow) return;
-    if (event.data?.type !== "hourglass-replay-ready") return;
+    if (event.origin !== APP_ORIGIN || event.source !== frame.contentWindow || event.data?.type !== "hourglass-replay-ready") return;
     frame.contentWindow.postMessage({type: "hourglass-replay", record}, APP_ORIGIN);
   };
-  window.addEventListener("message", onMessage);
-  const fullscreen = el("button", {class: "action action--quiet", type: "button", text: "全画面で見る"});
-  fullscreen.addEventListener("click", () => frame.requestFullscreen?.());
-  return el("div", {class: "replay-player"}, [el("div", {class: "replay-player__screen"}, [frame]), fullscreen]);
+  addEventListener("message", onMessage);
+  onLeave(() => removeEventListener("message", onMessage));
+  return frame;
 }
 
-function notFound(root) {
-  root.replaceChildren(el("h1", {text: "リプレイ"}), el("p", {class: "notice", text: "見つかりませんでした"}));
+/** 暗い空に立つ板の中で、ゲームが動く。keys は共有のボタン、note はその横の1行。 */
+function theater(root, p, {result, title, lead, build, record, keys = [], note = null}) {
+  const stage = html(`<section class="stage replay"><canvas class="scene" aria-hidden="true"></canvas>
+    <div class="head"><h1><span>${result}</span>${esc(title)}</h1><p>${lead.map(esc).join("　")}</p></div>
+    <div class="screen"></div><div class="under"><div class="keys"></div></div></section>`);
+  const head = stage.querySelector(".head"), screen = stage.querySelector(".screen"), under = stage.querySelector(".under"), row = stage.querySelector(".keys");
+  row.append(...keys);
+  if (note) under.append(note);
+  root.append(stage);
+  const wide = () => (narrow() ? root.clientWidth : Math.min(root.clientWidth - 112, WIDEST, Math.max((innerHeight - AROUND) / ASPECT, SMALLEST)));
+  layout(stage, () => wide() * ASPECT + (narrow() ? ABOVE_NARROW + BELOW_NARROW : ABOVE + BELOW), (width, height, scene) => {
+    const small = narrow(), w = wide(), h = w * ASPECT, left = (width - w) / 2, top = small ? ABOVE_NARROW : ABOVE, low = top + h - (small ? 20 : 46);
+    drawScene(scene, width, height, p, {...poseOf(width, height), r: 0, disc: [0, -999], horizon: low, dunes: [[width * 0.7, low - 150, 0.1, 0.14], [width * 0.2, low - 110, 0.1, 0.08], [width * 0.95, low - 60, 0.07, 0.2]],
+      fronts: [{top: low, bottom: height * 1.1, seed: 4, drift: small ? [] : [[-20, 60, width * 0.18], [width * 1.02, 74, width * 0.2]]}]});
+    Object.assign(screen.style, {left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px`});
+    under.style.top = `${top + h + 26}px`;
+    if (!small) { head.style.left = under.style.left = `${left - 10}px`; under.style.right = `${left - 10}px`; }
+  });
+  replayableBuilds().then(({builds}) => {
+    if (!builds?.[build]) { screen.append(html("<p>この版の対局は再生できません</p>")); return; }
+    const frame = gameFrame(build, record), full = html('<button class="key quiet">全画面で見る</button>');
+    full.addEventListener("click", () => frame.requestFullscreen?.());
+    screen.append(frame);
+    row.append(full);
+  });
 }
 
 async function profiles(uids) {
@@ -99,92 +103,48 @@ async function callShare(action, matchId) {
 }
 
 /** 「共有リンクをコピー」と「共有を取り消す」。同じ対局には同じリンクを返す(GameDesign.md 32章)。 */
-function shareControls(matchId) {
-  const copy = el("button", {class: "action", type: "button", text: "共有リンクをコピー"});
-  const revoke = el("button", {class: "action action--quiet", type: "button", text: "共有を取り消す", hidden: ""});
-  const note = el("span", {class: "action-note", text: "リンクを知っている人は、ログインせずに再生できます。相手の名前は「対戦相手」になります"});
-  const setShared = (id) => {
-    revoke.hidden = !id;
-  };
-  callShare("status", matchId).then((body) => setShared(body.id || ""));
-  copy.addEventListener("click", async () => {
-    copy.disabled = true;
+function shareKeys(matchId) {
+  const note = html('<p role="status">リンクを知っている人は、ログインせずに再生できる。相手の名前は「対戦相手」になる。</p>');
+  const revoke = html('<button class="key quiet" hidden>共有を取り消す</button>'), setShared = (id) => { revoke.hidden = !id; };
+  const copy = copyKey("共有リンクをコピー", async () => {
     const body = await callShare("share", matchId);
-    copy.disabled = false;
-    if (!body.id) {
-      note.textContent = body.message || "共有できませんでした";
-      return;
-    }
     setShared(body.id);
-    await navigator.clipboard.writeText(`${location.origin}/r/${body.id}`);
-    copy.textContent = "コピーしました";
-    setTimeout(() => { copy.textContent = "共有リンクをコピー"; }, COPIED_MS);
-  });
+    if (!body.id) note.textContent = body.message || "共有できませんでした";
+    return body.id && `${location.origin}/r/${body.id}`;
+  }, "");
+  callShare("status", matchId).then((body) => setShared(body.id));
   revoke.addEventListener("click", async () => {
     revoke.disabled = true;
-    const body = await callShare("revoke", matchId);
+    const {message} = await callShare("revoke", matchId);
     revoke.disabled = false;
-    if (body.message) {
-      note.textContent = body.message;
-      return;
-    }
-    setShared("");
-    note.textContent = "共有を取り消しました。リンクは「見つかりませんでした」になります";
+    if (!message) setShared("");
+    note.textContent = message || "共有を取り消しました。リンクは「見つかりませんでした」になります";
   });
-  return el("div", {class: "deck-code"}, [copy, revoke, note]);
+  return {keys: [copy, revoke], note};
 }
 
 /** 自分の対局(マイページの一覧から開く)。 */
-export async function renderReplayPage(root, matchId) {
-  const user = currentUser();
-  if (!user) {
-    goToLogin();
-    return;
-  }
-  root.replaceChildren(el("h1", {text: "リプレイ"}), el("p", {class: "notice", text: "読み込んでいます"}));
-  const record = await authedDoc(`match_records/${matchId}`);
-  if (record === null) {
-    root.replaceChildren(el("h1", {text: "リプレイ"}), el("p", {class: "notice", text: "読み込めませんでした"}));
-    return;
-  }
-  const view = record.player_a === user.uid ? "a" : (record.player_b === user.uid ? "b" : "");
-  if (!view) {
-    notFound(root);
-    return;
-  }
-  const foe = view === "a" ? "b" : "a";
-  const names = await profiles([record.player_a, record.player_b]);
-  const players = {a: names[record.player_a], b: names[record.player_b]};
-  const lead = [
-    dateLabel(Number(record.finished_at) || 0),
-    KIND_LABELS[record.kind] || record.kind,
-    view === "a" ? "先手" : "後手",
-    `相手 ${players[foe].name}`,
-    resultOf(record, view),
-    `${record.turns}手`,
-  ].join("・");
-  root.replaceChildren(
-    el("h1", {text: "リプレイ"}),
-    el("p", {class: "lead", text: lead}),
-    shareControls(matchId),
-    await player(record.build, gameRecord(record, view, players)),
-  );
+export async function replayPage(root, today, matchId) {
+  const p = paletteOf(today), {uid} = currentUser(), found = await waitFor(root, p, TITLE, authedDoc(`match_records/${matchId}`).then(async (record) => {
+    const view = record?.player_a === uid ? "a" : record?.player_b === uid ? "b" : "";
+    return record && {record, view, names: view ? await profiles([record.player_a, record.player_b]) : {}};
+  })).catch(() => null);
+  if (!found) { notice(root, p, TITLE, UNREADABLE); return; }
+  const {record, view, names} = found, players = {a: names[record.player_a], b: names[record.player_b]};
+  if (!view) { notice(root, p, TITLE, NOT_FOUND); return; }
+  theater(root, p, {
+    result: resultOf(record, view), title: `${players[view === "a" ? "b" : "a"].name}との対局`,
+    lead: [when(Number(record.finished_at) || 0), KIND_LABELS[record.kind] ?? record.kind, view === "a" ? "先手" : "後手", `${record.turns}手`],
+    build: record.build, record: gameRecord(record, view, players), ...shareKeys(matchId),
+  });
 }
 
 /** 共有リンク /r/{id}。ログインせずに再生できる。 */
-export async function renderSharedReplayPage(root, shareId) {
-  root.replaceChildren(el("h1", {text: "リプレイ"}), el("p", {class: "notice", text: "読み込んでいます"}));
-  const response = await fetch(`/r/${shareId}.json`, {cache: "no-store"}).catch(() => null);
-  if (!response || !response.ok) {
-    notFound(root);
-    return;
-  }
-  const replay = await response.json();
-  const sharer = replay.players[replay.view];
-  const lead = [dateLabel(replay.finished_at), resultOf(replay, replay.view), `${replay.turns}手`].join("・");
-  root.replaceChildren(
-    el("h1", {text: `${sharer.name}の対局`}),
-    el("p", {class: "lead", text: lead}),
-    await player(replay.build, gameRecord(replay, replay.view, replay.players)),
-  );
+export async function sharedReplayPage(root, today, shareId) {
+  const p = paletteOf(today), replay = await waitFor(root, p, TITLE, fetch(`/r/${shareId}.json`, {cache: "no-store"}).then((response) => (response.ok ? response.json() : null))).catch(() => undefined);
+  if (!replay) { notice(root, p, TITLE, replay === null ? NOT_FOUND : UNREADABLE); return; }
+  theater(root, p, {
+    result: resultOf(replay, replay.view), title: `${replay.players[replay.view].name}の対局`, lead: [when(replay.finished_at), `${replay.turns}手`],
+    build: replay.build, record: gameRecord(replay, replay.view, replay.players),
+  });
 }

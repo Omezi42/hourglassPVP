@@ -1,14 +1,4 @@
 // 画面を組む小さな道具。
-export function el(tag, attrs = {}, children = []) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (key === "text") node.textContent = value;
-    else node.setAttribute(key, value);
-  }
-  for (const child of children) node.append(child);
-  return node;
-}
-
 /** 文字列のHTMLから要素を1つ作る。データを差し込むときは esc() を通す。 */
 export function html(markup) {
   const template = document.createElement("template");
@@ -16,6 +6,22 @@ export function html(markup) {
   return template.content.firstElementChild;
 }
 export const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const COPIED_MS = 1500;
+/** 押すと text() の返した文を写すボタン。text() が空を返したら写さない。 */
+export function copyKey(label, text, tone = "quiet") {
+  const key = html(`<button type="button" class="key ${tone}">${label}</button>`);
+  key.addEventListener("click", async () => {
+    key.disabled = true;
+    const copied = await text();
+    key.disabled = false;
+    if (!copied) return;
+    await navigator.clipboard.writeText(copied);
+    key.textContent = "コピーした";
+    setTimeout(() => { key.textContent = label; }, COPIED_MS);
+  });
+  return key;
+}
 
 /** 横長と縦長で組み方が替わる境(css/site.css の @media と同じ値)。 */
 export const NARROW = matchMedia("(max-width: 860px)");

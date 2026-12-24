@@ -1,35 +1,27 @@
-// みんなの統計(GameDesign.md 32章)。public_stats/ の集計を版と対局の種別で絞って出す。
-import {el} from "./dom.js";
-import {loadCards, openCard, thumbUrl} from "./cards.js";
+// みんなの統計(GameDesign.md 32章)。public_stats/ の集計を版と対局の種別で絞り、カードの勝率を砂丘の高さで見せる。
+import {BY_ID, CARDS, paletteOf} from "./data.js";
+import {drawScene} from "./engine.js";
+import {esc, html, narrow} from "./dom.js";
+import {UNREADABLE, amount, drawRidge, ends, facts, fillChips, ground, notice, percent, plant, rateRow, ridge, riseRidge, share, waitFor, when} from "./dunes.js";
 import {readPublicStats} from "./firestore.js";
+import {layout, poseOf} from "./stage.js";
 
-// これより少ない局数の勝率は数字を出さない(GameDesign.md 32章)。
+const TITLE = "みんなの統計", ALL_BUILDS = "all";
+// これより少ない局数の勝率は出さない(GameDesign.md 32章)
 const MIN_GAMES = 20;
-const ALL_BUILDS = "all";
-const END_REASONS = [
-  ["hp", "HP", "#d9a441"],
-  ["surrender", "投了", "#8a6a4a"],
-  ["timeout", "時間切れ", "#6d7a8c"],
-  ["draw", "引き分け", "#b9b0a0"],
-];
-const SORT_KEYS = {
-  name: (row) => row.card.pool_index,
-  pick: (row) => row.pick,
-  games: (row) => row.g,
-  rate: (row) => (row.g >= MIN_GAMES ? row.rate : -1),
+const PEAKS = 10, PEAKS_NARROW = 5, WIDEST_STEP = 240, CHIP = 46;
+const ENDS = [["hp", "HP"], ["surrender", "投了"], ["timeout", "時間切れ"], ["draw", "引き分け"]];
+const SORTS = {
+  games: ["よく使われている順", (a, b) => b.g - a.g || b.rate - a.rate],
+  rate: ["よく勝っている順", (a, b) => b.rate - a.rate || b.g - a.g],
 };
 
-// build_id は書き出した時刻(UTC)の "YYYYMMDD-HHMMSS"。
+/** build_id は書き出した時刻(UTC)の "YYYYMMDD-HHMMSS"。 */
 function buildLabel(build) {
   const match = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})$/.exec(build);
   if (!match) return build;
-  const [, y, mo, d, h, mi, s] = match;
-  const date = new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +s));
-  return date.toLocaleString("ja-JP", {timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"});
-}
-
-export function percent(numerator, denominator) {
-  return denominator > 0 ? `${(numerator / denominator * 100).toFixed(1)}%` : "—";
+  const [y, mo, d, h, mi, s] = match.slice(1).map(Number);
+  return new Date(Date.UTC(y, mo - 1, d, h, mi, s)).toLocaleString("ja-JP", {timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit"});
 }
 
 function mergeKinds(doc, kinds) {
@@ -38,149 +30,94 @@ function mergeKinds(doc, kinds) {
     const stats = doc?.kinds?.[kind];
     if (!stats) continue;
     for (const key of ["games", "decided", "first_wins", "turns"]) merged[key] += stats[key] || 0;
-    for (const [reason, count] of Object.entries(stats.end || {})) merged.end[reason] = (merged.end[reason] || 0) + count;
-    for (const [id, entry] of Object.entries(stats.cards || {})) {
-      const target = merged.cards[id] || (merged.cards[id] = {g: 0, w: 0});
-      target.g += entry.g || 0;
-      target.w += entry.w || 0;
+    for (const [reason, count] of Object.entries(stats.end ?? {})) merged.end[reason] = (merged.end[reason] ?? 0) + count;
+    for (const [id, {g = 0, w = 0}] of Object.entries(stats.cards ?? {})) {
+      const target = (merged.cards[id] ??= {g: 0, w: 0});
+      target.g += g; target.w += w;
     }
   }
   return merged;
 }
 
-export function tileNode(label, value, sub) {
-  return el("div", {class: "tile"}, [
-    el("div", {class: "tile__label", text: label}),
-    el("div", {class: "tile__value", text: value}),
-    el("div", {class: "tile__sub", text: sub}),
-  ]);
-}
+const sortKeys = (tone) => `<div class="kinds ${tone}" role="group" aria-label="並べ方">${Object.entries(SORTS).map(([key, [label]]) => `<button data-sort="${key}">${label}</button>`).join("")}</div>`;
 
-function endsNode(stats) {
-  const bar = el("div", {class: "ends", role: "img"});
-  const legend = el("div", {class: "ends-legend"});
-  const parts = [];
-  for (const [key, label, color] of END_REASONS) {
-    const count = stats.end[key] || 0;
-    if (!count) continue;
-    bar.append(el("span", {style: `width:${count / stats.games * 100}%;background:${color}`}));
-    const item = el("span", {text: `${label} ${percent(count, stats.games)}`});
-    item.prepend(el("i", {style: `background:${color}`}));
-    legend.append(item);
-    parts.push(`${label} ${count}局`);
-  }
-  bar.setAttribute("aria-label", parts.join("、"));
-  return el("div", {class: "tile"}, [el("div", {class: "tile__label", text: "決着の要因"}), bar, legend]);
-}
+export async function statsPage(root, today) {
+  const p = paletteOf(today), found = await waitFor(root, p, TITLE, Promise.all([readPublicStats("wiki_index"), readPublicStats("wiki_all")])).catch(() => null);
+  if (!found) { notice(root, p, TITLE, UNREADABLE); return; }
+  const [index, all] = found;
+  if (!index?.builds?.length || !all) { notice(root, p, TITLE, "まだ集計が無い。"); return; }
 
-function rateNode(row) {
-  if (row.g < MIN_GAMES) return el("span", {text: "—"});
-  const color = row.rate >= 0.5 ? "var(--win)" : "var(--lose)";
-  const bar = el("span", {class: "rate__bar"}, [el("span", {style: `width:${row.rate * 100}%;background:${color}`})]);
-  return el("span", {class: "rate"}, [bar, el("span", {text: `${(row.rate * 100).toFixed(1)}%`})]);
-}
+  const state = {sort: "games", room: false, doc: all}, builds = index.builds.map(({build, games}, i) => `<option value="${esc(build)}">${i ? "" : "最新の版 "}${esc(buildLabel(build))}(${games}局)</option>`);
+  const stage = html(`<section class="stage numbers"><canvas class="scene" aria-hidden="true"></canvas><div class="behind"></div><canvas class="scene sand" aria-hidden="true"></canvas>
+    <div class="head"><h1>${TITLE}</h1><p>人どうしの対戦だけを数えた。砂丘の高さが、そのカードを入れたデッキの勝率。<span class="dash">点線が50%。</span></p>${sortKeys("")}</div>
+    <div class="sieve"><select aria-label="版"><option value="${ALL_BUILDS}">全期間(${index.games}局)</option>${builds.join("")}</select>
+      <div class="kinds" role="group" aria-label="対局の種類"><button data-room="">ランクマッチだけ</button><button data-room="1">ルームマッチも</button></div></div>
+    <div class="labels"></div></section>`);
+  root.append(stage);
+  const box = ground(root, p), plate = html("<section></section>");
+  const table = html(`<section class="wide"><div class="over"><h2>カードごとの成績</h2>${sortKeys("dark")}</div><p class="hint">勝率は、そのカードを入れたデッキの勝ち。カードの強さそのものではない。</p>
+    <ol class="ledger parts"></ol><div class="rest"></div><p class="hint">毎日5時に数え直す。最終更新 ${when(index.updated_at)}</p></section>`);
+  box.append(plate, table);
 
-function cardTable(stats, cards, sort, onSort) {
-  const sides = stats.games * 2;
-  const rows = cards.map((card) => {
-    const entry = stats.cards[card.id] || {g: 0, w: 0};
-    return {card, g: entry.g, pick: sides ? entry.g / sides : 0, rate: entry.g ? entry.w / entry.g : 0};
-  });
-  const key = SORT_KEYS[sort.key];
-  // 同じ値どうしは採用の多い順に並べる(勝率を出せないカードが並び順を失わないため)。
-  rows.sort((a, b) => (sort.ascending ? key(a) - key(b) : key(b) - key(a)) || b.g - a.g || a.card.pool_index - b.card.pool_index);
+  let enough = [], paint = () => {};
+  layout(stage, () => (narrow() ? 870 : 830), (width, height, scene) => { paint = duneOf(stage, scene, width, height, p, () => enough); });
 
-  const header = (sortKey, label, numeric) => {
-    const button = el("button", {type: "button", text: label});
-    if (sort.key === sortKey) button.setAttribute("aria-sort", sort.ascending ? "ascending" : "descending");
-    button.addEventListener("click", () => onSort(sortKey));
-    return el("th", numeric ? {class: "num"} : {}, [button]);
+  const render = () => {
+    const stats = mergeKinds(state.doc, state.room ? ["ranked", "room"] : ["ranked"]), sides = stats.games * 2;
+    const rows = Object.entries(stats.cards).filter(([id, {g}]) => BY_ID[id] && g).map(([id, {g, w}]) => ({card: BY_ID[id], g, w, rate: w / g}));
+    const few = rows.filter((row) => row.g < MIN_GAMES).sort(SORTS.games[1]), unused = CARDS.length - rows.length;
+    enough = rows.filter((row) => row.g >= MIN_GAMES).sort(SORTS[state.sort][1]);
+    plate.innerHTML = facts([["対局", amount(stats.games, "局")], ["先手の勝率", share(stats.first_wins, stats.decided, 1)], ["1局の長さ", stats.games ? amount((stats.turns / stats.games).toFixed(1), "手") : "—"], ["決着", stats.games ? ends(ENDS.map(([key, label]) => [label, stats.end[key] ?? 0])) : "—"]]);
+    table.querySelector(".ledger").innerHTML = enough.map(({card, g, w}) => rateRow({card, name: card.display_name, count: `${g}回`, part: percent(g, sides), wins: w, decided: g})).join("");
+    table.querySelector(".rest").innerHTML = `${few.length ? `<h3>${MIN_GAMES}局に届かないカード</h3><p class="few">${few.map(({card, g}) => `<a href="/c/${card.id}">${esc(card.display_name)}<i>${g}</i></a>`).join("")}</p>` : ""}
+      ${unused ? `<p class="hint">ほかの${unused}枚は、まだ使われていない。</p>` : ""}`;
+    for (const button of root.querySelectorAll("[data-sort]")) button.setAttribute("aria-pressed", button.dataset.sort === state.sort);
+    for (const button of root.querySelectorAll("[data-room]")) button.setAttribute("aria-pressed", Boolean(button.dataset.room) === state.room);
+    fillChips(table, CHIP, p);
+    paint();
   };
-  const body = el("tbody", {}, rows.map((row) => {
-    const name = el("button", {type: "button", text: row.card.display_name});
-    name.addEventListener("click", () => openCard(row.card));
-    return el("tr", row.g < MIN_GAMES ? {class: "few"} : {}, [
-      el("td", {}, [el("span", {class: "name-cell"}, [el("img", {src: thumbUrl(row.card), alt: "", loading: "lazy"}), name])]),
-      el("td", {class: "num", text: percent(row.g, sides)}),
-      el("td", {class: "num", text: String(row.g)}),
-      el("td", {class: "num"}, [rateNode(row)]),
-    ]);
-  }));
-  return el("div", {class: "table-wrap"}, [el("table", {}, [
-    el("thead", {}, [el("tr", {}, [
-      header("name", "カード", false),
-      header("pick", "採用率", true),
-      header("games", "採用した局", true),
-      header("rate", "入れたデッキの勝率", true),
-    ])]),
-    body,
-  ])]);
+  root.addEventListener("click", (event) => {
+    const {sort, room} = event.target.closest("[data-sort], [data-room]")?.dataset ?? {};
+    if (sort) state.sort = sort;
+    else if (room !== undefined) state.room = Boolean(room);
+    else return;
+    render();
+  });
+  const select = stage.querySelector("select");
+  select.addEventListener("change", async () => {
+    const build = select.value, doc = await readPublicStats(build === ALL_BUILDS ? "wiki_all" : `wiki_b${build}`).catch(() => undefined);
+    if (build !== select.value) return;
+    if (doc === undefined) { notice(root, p, TITLE, UNREADABLE); return; }
+    state.doc = doc;
+    render();
+  });
+  render();
 }
 
-export async function renderStatsPage(root) {
-  root.replaceChildren(el("p", {class: "notice", text: "集計を読み込んでいます…"}));
-  let index;
-  try {
-    index = await readPublicStats("wiki_index");
-  } catch (error) {
-    root.replaceChildren(el("p", {class: "notice", text: "集計を読み込めませんでした。時間をおいて開き直してください。"}));
-    return;
-  }
-  if (!index || !index.builds?.length) {
-    root.replaceChildren(el("p", {class: "notice", text: "まだ集計がありません。"}));
-    return;
-  }
-  const cards = await loadCards();
-  const state = {build: index.builds[0].build, includeRoom: false, sort: {key: "rate", ascending: false}};
-
-  const select = el("select", {"aria-label": "版"});
-  select.append(el("option", {value: ALL_BUILDS, text: `全期間(${index.games}局)`}));
-  index.builds.forEach((entry, i) => {
-    const label = `${i === 0 ? "最新の版 " : ""}${buildLabel(entry.build)}(${entry.games}局)`;
-    select.append(el("option", {value: entry.build, text: label}));
-  });
-  select.value = state.build;
-  const segmented = el("div", {class: "segmented", role: "group", "aria-label": "対局の種別"});
-  const kindButtons = [[false, "ランクマッチだけ"], [true, "ルームマッチも含める"]].map(([value, label]) => {
-    const button = el("button", {type: "button", text: label});
-    button.addEventListener("click", () => { state.includeRoom = value; render(); });
-    segmented.append(button);
-    return [value, button];
-  });
-  const body = el("div");
-
-  async function render() {
-    for (const [value, button] of kindButtons) button.setAttribute("aria-pressed", value === state.includeRoom);
-    const docId = state.build === ALL_BUILDS ? "wiki_all" : `wiki_b${state.build}`;
-    const doc = await readPublicStats(docId);
-    const stats = mergeKinds(doc, state.includeRoom ? ["ranked", "room"] : ["ranked"]);
-    if (!stats.games) {
-      body.replaceChildren(el("p", {class: "notice", text: "この条件の対局はまだありません。"}));
+/** 先頭のカードが立つ砂丘。返す関数を呼ぶたびに、いまの並びで盛り上がり直す。 */
+function duneOf(stage, scene, width, height, p, rowsNow) {
+  const small = narrow(), most = small ? PEAKS_NARROW : PEAKS, edge = small ? 6 : 56, base = height - (small ? 138 : 146), full = small ? 270 : 320;
+  const sand = stage.querySelector(".sand"), behind = stage.querySelector(".behind"), labels = stage.querySelector(".labels"), feet = base - full * 0.2;
+  behind.replaceChildren(html(`<span class="half" style="top:${base - full / 2}px"><b>勝率50%</b></span>`));
+  let turn = 0;
+  return async () => {
+    const mine = ++turn, top = rowsNow().slice(0, most), step = Math.min((width - edge * 2) / Math.max(top.length, 1), WIDEST_STEP), from = (width - step * top.length) / 2;
+    const xs = top.map((_, i) => from + step * (i + 0.5)), {peaks, crest} = ridge(xs, top.map((row) => row.rate), base, full, [[-80, feet], [width + 80, feet]]);
+    const [x, y] = peaks[0] ?? [width * 0.24, feet], pose = {...poseOf(width, height), disc: [x + 10, y - (small ? 40 : 46)], r: small ? 66 : 92, horizon: base - 90,
+      dunes: [[width * 0.7, base - 250, 0.1, 0.16], [width * 0.3, base - 190, 0.12, 0.08], [width * 0.95, base - 150, 0.07, 0.2]]};
+    drawScene(scene, width, height, p, {...pose, fronts: []});
+    labels.replaceChildren();
+    if (!top.length) {
+      drawRidge(sand, width, height, p, pose, crest);
+      labels.append(html(`<p class="bare" style="top:${base - 20}px">${MIN_GAMES}局使われたカードが、まだ無い。</p>`));
       return;
     }
-    const onSort = (key) => {
-      state.sort = state.sort.key === key ? {key, ascending: !state.sort.ascending} : {key, ascending: key === "name"};
-      render();
-    };
-    body.replaceChildren(
-      el("div", {class: "tiles"}, [
-        tileNode("対局数", String(stats.games), state.includeRoom ? "ランクマッチ・ルームマッチ" : "ランクマッチ"),
-        tileNode("先手の勝率", percent(stats.first_wins, stats.decided), "引き分けを除く"),
-        tileNode("平均手数", (stats.turns / stats.games).toFixed(1), "1局あたりのターン数"),
-        endsNode(stats),
-      ]),
-      el("p", {class: "caveat", text: `「入れたデッキの勝率」は、そのカードを入れたデッキで戦った勝率です。カードの強さそのものではありません。採用した局が${MIN_GAMES}未満のカードは勝率を出していません。`}),
-      cardTable(stats, cards, state.sort, onSort),
-    );
-  }
-
-  select.addEventListener("change", () => { state.build = select.value; render(); });
-  root.replaceChildren(
-    el("h1", {text: "みんなの統計"}),
-    el("p", {class: "lead", text: "人どうしのオンライン対戦から集めた数字です。CPU戦は含みません。"}),
-    el("div", {class: "toolbar"}, [select, segmented]),
-    body,
-    el("p", {class: "updated", text: `最終更新 ${new Date(index.updated_at * 1000).toLocaleString("ja-JP", {timeZone: "Asia/Tokyo"})}(毎日5時に更新)`}),
-  );
-  await render();
+    await riseRidge(sand, width, height, p, pose, crest, base);
+    if (mine !== turn) return;
+    labels.innerHTML = top.map(({card, g, w}, i) => `<a href="/c/${card.id}" style="left:${xs[i] - step / 2}px;width:${step}px;top:${base + 4}px"><strong>${percent(w, g)}</strong><b>${esc(card.display_name)}</b><span>${g}回</span></a>`).join("");
+    for (const [i, {card}] of top.entries()) {
+      if (mine !== turn) return;
+      await plant(labels, card, xs[i], peaks[i][1], small ? 82 : 104, p);
+    }
+  };
 }

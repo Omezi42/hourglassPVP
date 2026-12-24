@@ -85,7 +85,6 @@
 新しいサイトは `python tools/build_wiki.py --allow-missing` で組み立て、`python tools/serve_wiki.py 8076` で見られる。
 公開用の組み立ては、全カードの器の形と、新しい見た目で書き出し直したカードの詳細の絵(`tools/export_discord_card_art.gd`)がそろうまで止まる(Architecture.md 10.21節「公開できる条件」)。
 
-- [ ] 残すページ(みんなの統計・ランキング・マイページ・リプレイ・デッキ・紹介・ログイン)を同じ見た目へ。絵(`tools/tmp_wiki_pages/`。gitignore)は承認済みで、実装中
 - [ ] 回線とCPUを絞った手元のChromeで、最初の砂時計に触れるまでの時間を測って縮める
 - [ ] サイトの文をまとめて添削する(`tools/discord/proofread.py`)
 

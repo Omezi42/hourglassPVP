@@ -27,7 +27,11 @@ function decodeFields(fields) {
 const cache = new Map();
 
 export function readPublicStats(docId) {
-  if (!cache.has(docId)) cache.set(docId, fetchDoc(docId));
+  if (!cache.has(docId)) {
+    cache.set(docId, fetchDoc(docId));
+    // 読めなかったものは控えず、次に開いたとき読み直す
+    cache.get(docId).catch(() => cache.delete(docId));
+  }
   return cache.get(docId);
 }
 

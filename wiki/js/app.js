@@ -2,57 +2,48 @@
 import {currentUser, signOut} from "./auth.js";
 import {cardPage} from "./card.js";
 import {BY_ID, DAYS, cssVars, dayKey, loadData, paletteOf, todayCard} from "./data.js";
-import {DECK_PATH, renderDeckPage} from "./deck.js";
-import {NARROW, el, html, leave} from "./dom.js";
+import {DECK_PATH, deckColor, deckPage} from "./deck.js";
+import {NARROW, html, leave} from "./dom.js";
 import {releaseTextures} from "./engine.js";
-import {renderIntroducePage} from "./introduce.js";
+import {introducePage} from "./introduce.js";
 import {kagePage} from "./kage.js";
-import {renderLoginPage} from "./login.js";
-import {renderMypagePage} from "./mypage.js";
+import {loginPage} from "./login.js";
+import {mypagePage} from "./mypage.js";
 import {startNav} from "./nav.js";
-import {renderRankingPage} from "./ranking.js";
-import {REPLAY_HASH, REPLAY_PATH, renderReplayPage, renderSharedReplayPage} from "./replay.js";
-import {renderStatsPage} from "./stats.js";
+import {rankingPage} from "./ranking.js";
+import {REPLAY_HASH, REPLAY_PATH, replayPage, sharedReplayPage} from "./replay.js";
+import {statsPage} from "./stats.js";
 import {tomePage} from "./tome.js";
 import {topPage} from "./top.js";
 
 const SITE_NAME = "砂時計アリーナ図鑑";
 const CARD_PATH = /^\/c\/(\w+)(?:\.html)?$/;
-const PLAIN_PAGES = {
-  stats: ["みんなの統計", renderStatsPage],
-  ranking: ["ランキング", renderRankingPage],
-  introduce: ["デッキを紹介する", renderIntroducePage],
-  mypage: ["マイページ", renderMypagePage],
-  login: ["ログイン", renderLoginPage],
-};
+const OPEN_PAGES = {stats: ["みんなの統計", statsPage], ranking: ["ランキング", rankingPage], login: ["ログイン", loginPage]};
+// ログインの要るページ
+const OWN_PAGES = {mypage: ["マイページ", mypagePage], introduce: ["デッキを紹介する", introducePage]};
 const root = document.getElementById("page");
 let opened = "", turn = 0;
 
-/** URLから、開くページを決める。{key: 同じページかの見分け, title, nav, show} */
+/** URLから、開くページを決める。{key: 同じページかの見分け, title, nav, color: 画面の色を決めるカード, show(今日のカード, 入れ物)} */
 function pageAt() {
   const {pathname} = location, name = location.hash.slice(1);
-  const plain = (key, title, render) => ({key, title, show: () => plainPage(render)});
+  const open = (key, title, page, ...rest) => ({key, title, show: (today, box) => page(box, today, ...rest)});
+  const own = (key, title, page, ...rest) => (currentUser() ? {key, title, show: async (today, box) => { await page(box, today, ...rest); if (!currentUser()) redraw(); }} : {key: `${key}?login`, title: "ログイン", show: (today, box) => loginPage(box, today, redraw)});
   if (!name) {
     const deck = DECK_PATH.exec(pathname), replay = REPLAY_PATH.exec(pathname);
-    if (deck) return plain(pathname, null, (page) => renderDeckPage(page, deck[1]));
-    if (replay) return plain(pathname, "リプレイ", (page) => renderSharedReplayPage(page, replay[1]));
+    if (deck) return {...open(pathname, "デッキ", deckPage, deck[1]), color: () => deckColor(deck[1])};
+    if (replay) return open(pathname, "リプレイ", sharedReplayPage, replay[1]);
   }
-  if (name in PLAIN_PAGES) return plain(`#${name}`, ...PLAIN_PAGES[name]);
+  if (name in OPEN_PAGES) return open(`#${name}`, ...OPEN_PAGES[name]);
+  if (name in OWN_PAGES) return own(`#${name}`, ...OWN_PAGES[name]);
   const mine = REPLAY_HASH.exec(name);
-  if (mine) return plain(`#${name}`, "リプレイ", (page) => renderReplayPage(page, mine[1]));
+  if (mine) return own(`#${name}`, "リプレイ", replayPage, mine[1]);
 
   const day = DAYS[dayKey()], card = BY_ID[CARD_PATH.exec(pathname)?.[1]];
-  if (card) return {key: pathname, title: card.display_name, color: card, show: () => cardPage(root, card)};
+  if (card) return {key: pathname, title: card.display_name, color: () => card, show: () => cardPage(root, card)};
   if (/^\/kage(\.html)?$/.test(pathname) && day?.kage) return {key: "/kage", nav: "/kage", title: "影あて", show: (today) => kagePage(root, today)};
   if (/^\/tome(\.html)?$/.test(pathname) && day?.tome) return {key: "/tome", nav: "/tome", title: "今日の1問", show: (today) => tomePage(root, today)};
   return {key: "/", title: null, show: (today) => topPage(root, today)};
-}
-
-/** 統計・マイページなど、文字と表のページ。 */
-function plainPage(render) {
-  const page = el("div", {class: "page"});
-  root.append(el("div", {class: "plain"}, [page]));
-  return render(page);
 }
 
 function renderAccount() {
@@ -67,7 +58,7 @@ function renderAccount() {
 async function route(y) {
   const mine = ++turn;
   await loadData();
-  const page = pageAt(), color = page.color ?? await todayCard();
+  const page = pageAt(), color = await page.color?.() ?? await todayCard();
   if (mine !== turn) return;
   renderAccount();
   const spot = page.key === "/" ? location.hash.slice(1).replace(/^cards$/, "zukan") : ""; // #cards は前のサイトの入口
@@ -79,7 +70,10 @@ async function route(y) {
     document.documentElement.style.cssText = cssVars(paletteOf(color));
     document.title = page.title ? `${page.title} | ${SITE_NAME}` : SITE_NAME;
     for (const link of document.querySelectorAll(".bar nav a")) link.pathname === page.nav ? link.setAttribute("aria-current", "page") : link.removeAttribute("aria-current");
-    await page.show(color);
+    // 通信を待つページは、この入れ物の中だけに置く(待つあいだに別のページへ移ると、入れ物ごと外れている)
+    const box = document.createElement("div");
+    root.append(box);
+    await page.show(color, box);
     if (mine !== turn) return;
   }
   document.body.classList.add("ready");
@@ -87,7 +81,7 @@ async function route(y) {
   else if (spot) document.getElementById(spot)?.scrollIntoView();
   else scrollTo(0, 0);
 }
-const redraw = () => { opened = ""; route(scrollY); };
+function redraw() { opened = ""; route(scrollY); }
 
 startNav(route);
 // 横長と縦長では組み方が違うので、境を越えたら組み直す
