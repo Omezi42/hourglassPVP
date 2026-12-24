@@ -45,6 +45,5 @@ func _to_dict(card: CardData) -> Dictionary:
 		"is_spell": card.is_spell,
 		"cannot_attack": card.cannot_attack,
 		"pool_index": card.pool_index,
-		"describe": card.describe(),
 		"full_text": CardWords.as_text(card),
 	}

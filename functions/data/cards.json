@@ -3,7 +3,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "効果なし",
 			"display_name": "サンド",
 			"full_text": "効果なし",
 			"id": "sand",
@@ -15,7 +14,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "守護",
 			"display_name": "シールド",
 			"full_text": "守護:相手は、この砂時計しか攻撃できない",
 			"id": "shield",
@@ -27,7 +25,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "疾走",
 			"display_name": "ダッシュ",
 			"full_text": "疾走:出したターンから攻撃できる",
 			"id": "dash",
@@ -39,7 +36,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "硝子",
 			"display_name": "グラス",
 			"full_text": "硝子:はじめに受けるダメージを、1度だけなかったことにする",
 			"id": "glass",
@@ -51,7 +47,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "貫通",
 			"display_name": "ドリル",
 			"full_text": "貫通:砂時計を攻撃して余ったダメージは、相手のHPに入る",
 			"id": "drill",
@@ -63,7 +58,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "与えたダメージぶん自分のHPを回復する",
 			"display_name": "ヴァンプ",
 			"full_text": "ダメージを与えると:そのぶん自分のHPを回復する",
 			"id": "vamp",
@@ -75,7 +69,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:相手プレイヤーに2ダメージ",
 			"display_name": "ソード",
 			"full_text": "出したとき:相手に2ダメージ",
 			"id": "sword",
@@ -87,7 +80,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:カードを1枚引く",
 			"display_name": "エコー",
 			"full_text": "出したとき:カードを1枚引く",
 			"id": "echo",
@@ -99,7 +91,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:相手の砂時計1体の体力と攻撃力を入れ替える",
 			"display_name": "アイ",
 			"full_text": "出したとき:相手の1体の、体力と攻撃力を入れ替える",
 			"id": "eye",
@@ -111,7 +102,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:相手の砂時計1体に4ダメージ",
 			"display_name": "ハンマー",
 			"full_text": "出したとき:相手の1体に4ダメージ",
 			"id": "hammer",
@@ -123,7 +113,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "効果なし",
 			"display_name": "ロック",
 			"full_text": "効果なし",
 			"id": "lock",
@@ -135,7 +124,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "1ターンに2回攻撃できる",
 			"display_name": "ツイン",
 			"full_text": "1ターンに2回攻撃できる",
 			"id": "twin",
@@ -147,7 +135,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "疾走 / 貫通",
 			"display_name": "ランス",
 			"full_text": "疾走:出したターンから攻撃できる\n貫通:砂時計を攻撃して余ったダメージは、相手のHPに入る",
 			"id": "lance",
@@ -159,7 +146,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:相手の砂時計1体につき、相手プレイヤーに1ダメージ",
 			"display_name": "スウォーム",
 			"full_text": "出したとき:相手の砂時計1体につき、相手に1ダメージ",
 			"id": "swarm",
@@ -171,7 +157,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "硝子",
 			"display_name": "ミラー",
 			"full_text": "硝子:はじめに受けるダメージを、1度だけなかったことにする",
 			"id": "mirror",
@@ -183,7 +168,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "守護",
 			"display_name": "ガード",
 			"full_text": "守護:相手は、この砂時計しか攻撃できない",
 			"id": "guard",
@@ -195,7 +179,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "ダメージを与えた砂時計を破壊する",
 			"display_name": "ポイズン",
 			"full_text": "戦ってダメージを与えると:その砂時計をかならず砕く",
 			"id": "poison",
@@ -207,7 +190,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "反転:この砂時計の総量+1",
 			"display_name": "グロウ",
 			"full_text": "反転したとき:体力+1",
 			"id": "glow",
@@ -219,7 +201,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "設置:相手の砂時計すべてに1ダメージ",
 			"display_name": "スイープ",
 			"full_text": "出したとき:相手の砂時計すべてに1ダメージ",
 			"id": "sweep",
@@ -231,7 +212,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 6,
-			"describe": "効果なし",
 			"display_name": "ウォール",
 			"full_text": "効果なし",
 			"id": "wall",
@@ -243,7 +223,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "効果なし",
 			"display_name": "グレイン",
 			"full_text": "効果なし",
 			"id": "grain",
@@ -255,7 +234,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "余砂:相手プレイヤーに2ダメージ",
 			"display_name": "ダスト",
 			"full_text": "砕けたとき:相手に2ダメージ",
 			"id": "dust",
@@ -267,7 +245,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "余砂:カードを1枚引く",
 			"display_name": "スプラウト",
 			"full_text": "砕けたとき:カードを1枚引く",
 			"id": "sprout",
@@ -279,7 +256,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "被弾:カードを1枚引く",
 			"display_name": "クラック",
 			"full_text": "傷ついたとき:カードを1枚引く",
 			"id": "crack",
@@ -291,7 +267,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "被弾:この砂時計の攻撃力+2",
 			"display_name": "テンパー",
 			"full_text": "傷ついたとき:攻撃力+2",
 			"id": "temper",
@@ -303,7 +278,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "被弾:相手プレイヤーに2ダメージ",
 			"display_name": "スパイク",
 			"full_text": "傷ついたとき:相手に2ダメージ",
 			"id": "spike",
@@ -315,7 +289,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "被弾:自分のHPを2回復する",
 			"display_name": "バーム",
 			"full_text": "傷ついたとき:自分のHPを2回復する",
 			"id": "balm",
@@ -327,7 +300,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "被弾:相手の砂時計1体に1ダメージ",
 			"display_name": "バーブ",
 			"full_text": "傷ついたとき:相手の1体に1ダメージ",
 			"id": "barb",
@@ -339,7 +311,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "落砂:相手プレイヤーに1ダメージ",
 			"display_name": "アワー",
 			"full_text": "自分のターンの終わりに:相手に1ダメージ",
 			"id": "hour",
@@ -351,7 +322,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "落砂:カードを1枚引く",
 			"display_name": "メモリー",
 			"full_text": "自分のターンの終わりに:カードを1枚引く",
 			"id": "memory",
@@ -363,7 +333,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "落砂:自分の砂時計すべての砂が1粒落ちる",
 			"display_name": "ドリップ",
 			"full_text": "自分のターンの終わりに:自分の砂時計すべての砂が、もう1粒落ちる(体力-1、攻撃力+1)",
 			"id": "drip",
@@ -375,7 +344,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "落砂:自分の他の砂時計1体の総量+1",
 			"display_name": "ウェル",
 			"full_text": "自分のターンの終わりに:自分のほかの1体の体力+1",
 			"id": "well",
@@ -387,7 +355,6 @@
 		{
 			"cannot_attack": true,
 			"cost": 7,
-			"describe": "攻撃できない / 落砂:相手プレイヤーに2ダメージ",
 			"display_name": "タワー",
 			"full_text": "自分のターンの終わりに:相手に2ダメージ\n攻撃はできない",
 			"id": "tower",
@@ -399,7 +366,6 @@
 		{
 			"cannot_attack": true,
 			"cost": 4,
-			"describe": "攻撃できない / 守護",
 			"display_name": "ゲート",
 			"full_text": "守護:相手は、この砂時計しか攻撃できない\n攻撃はできない",
 			"id": "gate",
@@ -411,7 +377,6 @@
 		{
 			"cannot_attack": true,
 			"cost": 2,
-			"describe": "攻撃できない",
 			"display_name": "ワッチャー",
 			"full_text": "攻撃はできない",
 			"id": "watcher",
@@ -423,7 +388,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "設置:モートを1体出す",
 			"display_name": "ペブル",
 			"full_text": "出したとき:モートを1体出す\nモート:体力2の小さな砂時計",
 			"id": "pebble",
@@ -435,7 +399,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "余砂:モートを1体出す",
 			"display_name": "シェル",
 			"full_text": "砕けたとき:モートを1体出す\nモート:体力2の小さな砂時計",
 			"id": "shell",
@@ -447,7 +410,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "余砂:モートを2体出す",
 			"display_name": "ブルーム",
 			"full_text": "砕けたとき:モートを2体出す\nモート:体力2の小さな砂時計",
 			"id": "bloom",
@@ -459,7 +421,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:自分の他の砂時計1体の総量+2",
 			"display_name": "フォージ",
 			"full_text": "出したとき:自分のほかの1体の体力+2",
 			"id": "forge",
@@ -471,7 +432,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:自分の他の砂時計1体に守護を与える",
 			"display_name": "クラウン",
 			"full_text": "出したとき:自分のほかの1体に守護をつける\n守護:相手は、この砂時計しか攻撃できない",
 			"id": "crown",
@@ -483,7 +443,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:自分の他の砂時計1体に貫通を与える",
 			"display_name": "パイク",
 			"full_text": "出したとき:自分のほかの1体に貫通をつける\n貫通:砂時計を攻撃して余ったダメージは、相手のHPに入る",
 			"id": "pike",
@@ -495,7 +454,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:自分の他の砂時計1体に硝子を与える",
 			"display_name": "ハロー",
 			"full_text": "出したとき:自分のほかの1体に硝子をつける\n硝子:はじめに受けるダメージを、1度だけなかったことにする",
 			"id": "halo",
@@ -507,7 +465,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:相手の砂時計1体の効果とキーワードを消す",
 			"display_name": "ブランク",
 			"full_text": "出したとき:相手の1体の能力をすべて消す",
 			"id": "blank",
@@ -519,7 +476,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "反転:相手プレイヤーに2ダメージ",
 			"display_name": "ホイール",
 			"full_text": "反転したとき:相手に2ダメージ",
 			"id": "wheel",
@@ -531,7 +487,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "反転:カードを1枚引く",
 			"display_name": "ページ",
 			"full_text": "反転したとき:カードを1枚引く",
 			"id": "page",
@@ -543,7 +498,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "余砂:相手の砂時計すべてに1ダメージ",
 			"display_name": "バースト",
 			"full_text": "砕けたとき:相手の砂時計すべてに1ダメージ",
 			"id": "burst",
@@ -555,7 +509,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "余砂:自分の砂時計すべての総量+1",
 			"display_name": "レガシー",
 			"full_text": "砕けたとき:自分の砂時計すべての体力+1",
 			"id": "legacy",
@@ -567,7 +520,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:自分の他の砂時計1体の体力と攻撃力を入れ替え、総量+1",
 			"display_name": "ピボット",
 			"full_text": "出したとき:自分のほかの1体を反転させ、体力+1",
 			"id": "pivot",
@@ -579,7 +531,6 @@
 		{
 			"cannot_attack": true,
 			"cost": 7,
-			"describe": "攻撃できない / 落砂:自分の砂時計すべての総量+1",
 			"display_name": "アンカー",
 			"full_text": "自分のターンの終わりに:自分の砂時計すべての体力+1\n攻撃はできない",
 			"id": "anchor",
@@ -591,7 +542,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "余砂:自分のHPを3回復する",
 			"display_name": "フラスコ",
 			"full_text": "砕けたとき:自分のHPを3回復する",
 			"id": "flask",
@@ -603,7 +553,6 @@
 		{
 			"cannot_attack": true,
 			"cost": 1,
-			"describe": "攻撃できない / 余砂:自分の他の砂時計1体の総量+2",
 			"display_name": "ハスク",
 			"full_text": "砕けたとき:自分のほかの1体の体力+2\n攻撃はできない",
 			"id": "husk",
@@ -615,7 +564,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "余砂:モートを1体出す",
 			"display_name": "シード",
 			"full_text": "砕けたとき:モートを1体出す\nモート:体力2の小さな砂時計",
 			"id": "seed",
@@ -627,7 +575,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "設置:自分の他の砂時計1体の攻撃力+1",
 			"display_name": "ワンド",
 			"full_text": "出したとき:自分のほかの1体の攻撃力+1",
 			"id": "wand",
@@ -639,7 +586,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "被弾:相手プレイヤーに1ダメージ",
 			"display_name": "グリム",
 			"full_text": "傷ついたとき:相手に1ダメージ",
 			"id": "glim",
@@ -651,7 +597,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "反転:相手プレイヤーに1ダメージ",
 			"display_name": "ティック",
 			"full_text": "反転したとき:相手に1ダメージ",
 			"id": "tick",
@@ -663,7 +608,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "落砂:自分の他の砂時計1体の攻撃力+1",
 			"display_name": "ソルト",
 			"full_text": "自分のターンの終わりに:自分のほかの1体の攻撃力+1",
 			"id": "salt",
@@ -675,7 +619,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "設置:自分の砂時計すべての砂が1粒落ちる",
 			"display_name": "ラトル",
 			"full_text": "出したとき:自分の砂時計すべての砂が1粒落ちる(体力-1、攻撃力+1)",
 			"id": "rattle",
@@ -687,7 +630,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 6,
-			"describe": "落砂:相手の砂時計すべてに1ダメージ",
 			"display_name": "オベリスク",
 			"full_text": "自分のターンの終わりに:相手の砂時計すべてに1ダメージ",
 			"id": "obelisk",
@@ -699,7 +641,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "相手プレイヤーに2ダメージ",
 			"display_name": "サンドショット",
 			"full_text": "相手に2ダメージ",
 			"id": "shot",
@@ -711,7 +652,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "自分の砂時計1体の砂が2粒落ち、攻撃力+1",
 			"display_name": "ひとつまみ",
 			"full_text": "自分の1体の砂を2粒落とし、攻撃力+1(砂1粒で体力-1、攻撃力+1)",
 			"id": "pinch",
@@ -723,7 +663,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "自分の砂時計1体を反転させ、総量+1",
 			"display_name": "逆さ砂",
 			"full_text": "自分の1体を反転させ、体力+1",
 			"id": "turn",
@@ -735,7 +674,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "相手の砂時計すべての砂が1粒落ちる",
 			"display_name": "砂嵐",
 			"full_text": "相手の砂時計すべての砂が1粒落ちる(体力-1、攻撃力+1)",
 			"id": "gust",
@@ -747,7 +685,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "相手の砂時計1体の効果とキーワードを消す",
 			"display_name": "封砂",
 			"full_text": "相手の1体の能力をすべて消す",
 			"id": "seal",
@@ -759,7 +696,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "自分の砂時計1体に守護を与え、総量+2",
 			"display_name": "砂の壁",
 			"full_text": "自分の1体に守護をつけ、体力+2\n守護:相手は、この砂時計しか攻撃できない",
 			"id": "bulwark",
@@ -771,7 +707,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "相手の砂時計1体を持ち主の手札へ戻す",
 			"display_name": "砂へ還す",
 			"full_text": "相手の1体を、相手の手札へ戻す",
 			"id": "recall",
@@ -783,7 +718,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "相手の砂時計1体に4ダメージ",
 			"display_name": "砕砂",
 			"full_text": "相手の1体に4ダメージ",
 			"id": "shatter",
@@ -795,7 +729,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "カードを2枚引く",
 			"display_name": "砂の補給",
 			"full_text": "カードを2枚引く",
 			"id": "refill",
@@ -807,7 +740,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "モートを3体出す",
 			"display_name": "砂王の呼び声",
 			"full_text": "モートを3体出す\nモート:体力2の小さな砂時計",
 			"id": "call",
@@ -819,7 +751,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "相手の砂時計すべてに2ダメージ",
 			"display_name": "砂塵嵐",
 			"full_text": "相手の砂時計すべてに2ダメージ",
 			"id": "tempest",
@@ -831,7 +762,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "自分のHPを反転する(残りHPと失ったHPが入れ替わる)",
 			"display_name": "時の逆流",
 			"full_text": "自分の、残っているHPと減ったHPを入れ替える",
 			"id": "reverse",
@@ -843,7 +773,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "反転:カードを1枚引く",
 			"display_name": "チャイム",
 			"full_text": "反転したとき:カードを1枚引く",
 			"id": "chime",
@@ -855,7 +784,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "守護 / 設置:自分の他の砂時計1体の総量+1",
 			"display_name": "ウォード",
 			"full_text": "守護:相手は、この砂時計しか攻撃できない\n出したとき:自分のほかの1体の体力+1",
 			"id": "ward",
@@ -867,7 +795,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "相手の砂時計1体を反転させる",
 			"display_name": "揺さぶりの一手",
 			"full_text": "相手の1体を反転させる",
 			"id": "goad",
@@ -879,7 +806,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "総量が5の間、毒砂を持つ(ダメージを与えた相手を破壊する)",
 			"display_name": "ミドル",
 			"full_text": "体力と攻撃力を足して5のあいだ:戦ってダメージを与えた砂時計をかならず砕く",
 			"id": "middle",
@@ -891,7 +817,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "総量が5の間、戦闘で与えるダメージが2倍になる",
 			"display_name": "フェイズ",
 			"full_text": "体力と攻撃力を足して5のあいだ:戦って与えるダメージが2倍になる",
 			"id": "phase",
@@ -903,7 +828,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:総量が5の自分の砂時計1体を反転させ、総量+3",
 			"display_name": "キー",
 			"full_text": "出したとき:体力と攻撃力を足して5の自分の1体を反転させ、体力+3",
 			"id": "key",
@@ -915,7 +839,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "反転:この砂時計の総量が5なら、自分の砂時計すべての攻撃力+1",
 			"display_name": "サイクル",
 			"full_text": "反転したとき:体力と攻撃力を足して5なら、自分の砂時計すべての攻撃力+1",
 			"id": "cycle",
@@ -927,7 +850,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "設置:総量が5の自分の砂時計がいれば、相手の砂時計1体を破壊する",
 			"display_name": "クレスト",
 			"full_text": "出したとき:体力と攻撃力を足して5の自分の砂時計がいれば、相手の1体を砕く",
 			"id": "crest",
@@ -939,7 +861,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "守護 / 静止",
 			"display_name": "フリーズ",
 			"full_text": "守護:相手は、この砂時計しか攻撃できない\n静止:ターンが終わっても砂が落ちない",
 			"id": "freeze",
@@ -951,7 +872,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "落砂:自分のHPを1回復する",
 			"display_name": "オアシス",
 			"full_text": "自分のターンの終わりに:自分のHPを1回復する",
 			"id": "oasis",
@@ -963,7 +883,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "静止 / 落砂:自分の他の砂時計1体の砂が1粒上へ戻る",
 			"display_name": "スプリング",
 			"full_text": "静止:ターンが終わっても砂が落ちない\n自分のターンの終わりに:自分のほかの1体の砂を1粒上へ戻す(体力+1、攻撃力-1)",
 			"id": "spring",
@@ -975,7 +894,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "被弾:この砂時計の砂が1粒上へ戻る",
 			"display_name": "アンヴィル",
 			"full_text": "傷ついたとき:砂が1粒上へ戻る(体力+1、攻撃力-1)",
 			"id": "anvil",
@@ -987,7 +905,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 7,
-			"describe": "反転できない / 守護",
 			"display_name": "クロノス",
 			"full_text": "守護:相手は、この砂時計しか攻撃できない\n反転はできない(反転権でも)",
 			"id": "chronos",
@@ -999,7 +916,6 @@
 		{
 			"cannot_attack": true,
 			"cost": 7,
-			"describe": "攻撃できない / 落砂:相手プレイヤーに、この砂時計の攻撃力ぶんのダメージ",
 			"display_name": "クロックタワー",
 			"full_text": "自分のターンの終わりに:相手に、この砂時計の攻撃力ぶんのダメージ\n攻撃はできない",
 			"id": "clocktower",
@@ -1011,7 +927,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "自分の砂時計1体の砂が2粒上へ戻り、総量+1",
 			"display_name": "巻き戻し",
 			"full_text": "自分の1体の砂を2粒上へ戻し、体力+1(砂1粒で体力+1、攻撃力-1)",
 			"id": "rewind",
@@ -1023,7 +938,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "相手の砂時計すべての砂が2粒上へ戻る",
 			"display_name": "時間停止",
 			"full_text": "相手の砂時計すべての砂を2粒上へ戻す(体力+2、攻撃力-2)",
 			"id": "stasis",
@@ -1035,7 +949,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "攻撃力が体力より多い相手の砂時計1体を破壊する",
 			"display_name": "時の裁き",
 			"full_text": "攻撃力が体力より多い相手の1体を砕く",
 			"id": "verdict",
@@ -1047,7 +960,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "余砂:このカードを手札に戻す",
 			"display_name": "ドリフト",
 			"full_text": "砕けたとき:手札に戻る",
 			"id": "drift",
@@ -1059,7 +971,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "自分の他の砂時計が破壊されるたび、この砂時計の総量+1",
 			"display_name": "モス",
 			"full_text": "自分のほかの砂時計が砕けるたび:体力+1",
 			"id": "moss",
@@ -1071,7 +982,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "自分の他の砂時計が破壊されるたび、相手プレイヤーに1ダメージ",
 			"display_name": "ヴィジル",
 			"full_text": "自分のほかの砂時計が砕けるたび:相手に1ダメージ",
 			"id": "vigil",
@@ -1083,7 +993,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:自分の墓地の砂時計1体を選び、手札に戻す",
 			"display_name": "レリック",
 			"full_text": "出したとき:自分の墓地の砂時計を1体選んで、手札に戻す",
 			"id": "relic",
@@ -1095,7 +1004,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:自分の墓地の砂時計1体につき、この砂時計の総量+1",
 			"display_name": "ケルン",
 			"full_text": "出したとき:自分の墓地の砂時計1体につき、体力+1",
 			"id": "cairn",
@@ -1107,7 +1015,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "自分の砂時計1体を破壊し、カードを2枚引く",
 			"display_name": "砂葬",
 			"full_text": "自分の1体を砕き、カードを2枚引く",
 			"id": "burial",
@@ -1119,7 +1026,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "自分の墓地の砂時計1体を選び、場に出す",
 			"display_name": "目覚めの砂",
 			"full_text": "自分の墓地の砂時計を1体選んで、場に出す",
 			"id": "awaken",
@@ -1131,7 +1037,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "反転:自分の他の砂時計のうち、攻撃力が体力より多いランダムな1体を反転させる",
 			"display_name": "リバーブ",
 			"full_text": "反転したとき:攻撃力が体力より多い自分のほかの1体も反転させる(ランダム)",
 			"id": "reverb",
@@ -1143,7 +1048,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "落砂:自分の他の砂時計のうち、攻撃力が体力より多いランダムな1体を反転させる",
 			"display_name": "ディレイ",
 			"full_text": "自分のターンの終わりに:攻撃力が体力より多い自分のほかの1体を反転させる(ランダム)",
 			"id": "delay",
@@ -1155,7 +1059,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "設置:このターンすでに反転した自分の砂時計すべてを、もう一度反転できるようにする",
 			"display_name": "リピート",
 			"full_text": "出したとき:このターンに反転した自分の砂時計は、もう一度反転できる",
 			"id": "repeat",
@@ -1167,7 +1070,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "相手の砂時計が反転するたび、自分の他の砂時計のうち、攻撃力が体力より多いランダムな1体を反転させる",
 			"display_name": "レゾナンス",
 			"full_text": "相手の砂時計が反転するたび:攻撃力が体力より多い自分のほかの1体も反転させる(ランダム)",
 			"id": "resonance",
@@ -1179,7 +1081,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:反転権を1回得る",
 			"display_name": "アンコール",
 			"full_text": "出したとき:反転権を1回増やす",
 			"id": "encore",
@@ -1191,7 +1092,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "攻撃力が体力より多い自分の砂時計すべての総量+1し、反転させる",
 			"display_name": "大合唱",
 			"full_text": "攻撃力が体力より多い自分の砂時計をすべて反転させ、体力+1",
 			"id": "chorus",
@@ -1203,7 +1103,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "相手プレイヤーに2ダメージ。このターン自分の砂時計が反転するたび、このダメージ+1",
 			"display_name": "クレッシェンド",
 			"full_text": "相手に2ダメージ\nこのターンに自分が反転するたび:ダメージ+1",
 			"id": "crescendo",
@@ -1215,7 +1114,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "反転:相手の砂時計のうち、攻撃力が体力より多いランダムな1体を反転させる",
 			"display_name": "カノン",
 			"full_text": "反転したとき:攻撃力が体力より多い相手の1体も反転させる(ランダム)",
 			"id": "canon",
@@ -1227,7 +1125,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "設置:相手プレイヤーか相手の砂時計1体に1ダメージ",
 			"display_name": "スリング",
 			"full_text": "出したとき:相手か、相手の1体に1ダメージ",
 			"id": "sling",
@@ -1239,7 +1136,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "相手の砂時計1体に1ダメージ。カードを1枚引く",
 			"display_name": "砂つぶて",
 			"full_text": "相手の1体に1ダメージ。カードを1枚引く",
 			"id": "pelt",
@@ -1251,7 +1147,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:体力が2以下の相手の砂時計1体を破壊する",
 			"display_name": "ボーラ",
 			"full_text": "出したとき:体力が2以下の相手の1体を砕く",
 			"id": "bola",
@@ -1263,7 +1158,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "落砂:体力がいちばん少ない相手の砂時計1体に1ダメージ",
 			"display_name": "ニブル",
 			"full_text": "自分のターンの終わりに:体力がいちばん少ない相手の1体に1ダメージ",
 			"id": "nibble",
@@ -1275,7 +1169,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "守護 / 余砂:カードを1枚引く",
 			"display_name": "ブロック",
 			"full_text": "守護:相手は、この砂時計しか攻撃できない\n砕けたとき:カードを1枚引く",
 			"id": "block",
@@ -1287,7 +1180,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "守護 / 被弾:自分の他の砂時計1体の総量+1",
 			"display_name": "ヴォールト",
 			"full_text": "守護:相手は、この砂時計しか攻撃できない\n傷ついたとき:自分のほかの1体の体力+1",
 			"id": "vault",
@@ -1299,7 +1191,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "被弾:モートを1体出す",
 			"display_name": "ハイヴ",
 			"full_text": "傷ついたとき:モートを1体出す\nモート:体力2の小さな砂時計",
 			"id": "hive",
@@ -1311,7 +1202,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:相手の砂時計1体につき、自分のHPを1回復する",
 			"display_name": "リリーフ",
 			"full_text": "出したとき:相手の砂時計1体につき、自分のHPを1回復する",
 			"id": "relief",
@@ -1323,7 +1213,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "総量が7以上の相手の砂時計1体を破壊する",
 			"display_name": "崩落",
 			"full_text": "体力と攻撃力を足して7以上の相手の1体を砕く",
 			"id": "collapse",
@@ -1335,7 +1224,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:相手の砂時計が自分の他の砂時計より多ければ、モートを2体出す",
 			"display_name": "マーチ",
 			"full_text": "出したとき:相手の砂時計が自分のほかの砂時計より多ければ、モートを2体出す\nモート:体力2の小さな砂時計",
 			"id": "march",
@@ -1347,7 +1235,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "カードを1枚引く。相手の手札にプレゼントを1枚加える",
 			"display_name": "プレゼント",
 			"full_text": "カードを1枚引く。相手の手札にプレゼントを1枚加える",
 			"id": "present",
@@ -1359,7 +1246,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:相手の砂時計が3体以上なら、相手の砂時計すべてに1ダメージ",
 			"display_name": "ゲイル",
 			"full_text": "出したとき:相手の砂時計が3体以上なら、そのすべてに1ダメージ",
 			"id": "gale",
@@ -1371,7 +1257,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "ランダムな相手の砂時計に1ダメージを3回",
 			"display_name": "砂礫の雨",
 			"full_text": "ランダムな相手の1体に1ダメージ。これを3回行う",
 			"id": "grit_rain",
@@ -1383,7 +1268,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "自分の砂時計は守護を無視して攻撃できる",
 			"display_name": "抜け道",
 			"full_text": "自分の砂時計は、守護を無視して攻撃できる",
 			"id": "bypass",
@@ -1395,7 +1279,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "相手が手番の始め以外でカードを引くたび、体力がいちばん少ない相手の砂時計1体に1ダメージ",
 			"display_name": "ハウンド",
 			"full_text": "相手がターンの始め以外で引くたび:体力がいちばん少ない相手の1体に1ダメージ",
 			"id": "hound",
@@ -1407,7 +1290,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 7,
-			"describe": "相手の砂時計1体につき、このカードのコストが1下がる",
 			"display_name": "コロッサス",
 			"full_text": "相手の砂時計1体につき:コスト-1",
 			"id": "colossus",
@@ -1419,7 +1301,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "自分が砂術を使うたび、この砂時計の総量+1",
 			"display_name": "スクライブ",
 			"full_text": "自分が砂術を使うたび:体力+1",
 			"id": "scribe",
@@ -1431,7 +1312,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "山札からランダムな砂術1枚を手札に加える",
 			"display_name": "砂占い",
 			"full_text": "山札のランダムな砂術1枚を、手札に加える",
 			"id": "divine",
@@ -1443,7 +1323,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "自分が砂術を使うたび、相手プレイヤーに1ダメージ",
 			"display_name": "チャント",
 			"full_text": "自分が砂術を使うたび:相手に1ダメージ",
 			"id": "chant",
@@ -1455,7 +1334,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:自分の墓地の砂術1枚を選び、手札に戻す",
 			"display_name": "アーカイブ",
 			"full_text": "出したとき:自分の墓地の砂術を1枚選んで、手札に戻す",
 			"id": "archive",
@@ -1467,7 +1345,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "守護 / 自分が砂術を使うたび、この砂時計の砂が1粒上へ戻る",
 			"display_name": "ウォーデン",
 			"full_text": "守護:相手は、この砂時計しか攻撃できない\n自分が砂術を使うたび:砂が1粒上へ戻る(体力+1、攻撃力-1)",
 			"id": "warden",
@@ -1479,7 +1356,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "自分の墓地でいちばん新しい砂術(写し詠みを除く)を、コストを払わずにもう一度撃つ",
 			"display_name": "写し詠み",
 			"full_text": "自分の墓地のいちばん新しい砂術を、コストを払わずにもう一度使う(写し詠みは除く)",
 			"id": "recite",
@@ -1491,7 +1367,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "自分の砂術のコストが1下がる(1未満にはならない)",
 			"display_name": "セージ",
 			"full_text": "自分の砂術のコスト-1(1より下がらない)",
 			"id": "sage",
@@ -1503,7 +1378,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 6,
-			"describe": "設置:自分の墓地の砂術1枚につき、相手プレイヤーに1ダメージ",
 			"display_name": "グリモア",
 			"full_text": "出したとき:自分の墓地の砂術1枚につき、相手に1ダメージ",
 			"id": "grimoire",
@@ -1515,7 +1389,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "自分の砂時計の反転トリガーは2回発動する",
 			"display_name": "マエストロ",
 			"full_text": "自分の砂時計の「反転したとき」が2回起こる",
 			"id": "maestro",
@@ -1527,7 +1400,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:相手の砂時計が自分より多ければ、その差の数だけ相手の砂時計をランダムに破壊する",
 			"display_name": "イコライザー",
 			"full_text": "出したとき:相手の砂時計が自分より多ければ、その差の数だけランダムに砕く",
 			"id": "equalizer",
@@ -1539,7 +1411,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "自分が砂術を使うたび、相手の砂時計すべての砂が1粒上へ戻る",
 			"display_name": "オラクル",
 			"full_text": "自分が砂術を使うたび:相手の砂時計すべての砂を1粒上へ戻す(体力+1、攻撃力-1)",
 			"id": "oracle",
@@ -1551,7 +1422,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "設置:自分の他の砂時計すべての総量を5にする",
 			"display_name": "クインテット",
 			"full_text": "出したとき:自分のほかの砂時計すべてを、体力と攻撃力を足して5にする(差は体力で合わせる)",
 			"id": "quintet",
@@ -1563,7 +1433,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:相手の砂時計すべての砂を落とし、体力を1にする",
 			"display_name": "ハリケーン",
 			"full_text": "出したとき:相手の砂時計すべての砂を、体力が1になるまで落とす(落ちた砂は攻撃力になる)",
 			"id": "hurricane",
@@ -1575,7 +1444,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 6,
-			"describe": "静止 / 設置:相手の砂時計すべての砂を、残らず上へ戻す",
 			"display_name": "ゼロアワー",
 			"full_text": "静止:ターンが終わっても砂が落ちない\n出したとき:相手の砂時計すべての砂を、残らず上へ戻す(攻撃力が体力になる)",
 			"id": "zero_hour",
@@ -1587,7 +1455,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 7,
-			"describe": "設置:空いている枠すべてに、自分の墓地からランダムな砂時計を出す",
 			"display_name": "ネクロポリス",
 			"full_text": "出したとき:空いているくぼみすべてに、自分の墓地の砂時計をランダムに出す",
 			"id": "necropolis",
@@ -1599,7 +1466,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "設置:他のすべての砂時計(敵味方とも)を反転させる",
 			"display_name": "アイオーン",
 			"full_text": "出したとき:敵味方のほかの砂時計すべてを反転させる",
 			"id": "aeon",
@@ -1611,7 +1477,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "被弾:ダメージを与えた相手の砂時計の砂が1粒上へ戻る",
 			"display_name": "パリィ",
 			"full_text": "傷ついたとき:ダメージを与えた相手の砂を1粒上へ戻す(体力+1、攻撃力-1)",
 			"id": "parry",
@@ -1623,7 +1488,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "余砂:自分の砂時計すべての砂が1粒上へ戻る",
 			"display_name": "ウィック",
 			"full_text": "砕けたとき:自分の砂時計すべての砂が1粒上へ戻る(体力+1、攻撃力-1)",
 			"id": "wick",
@@ -1635,7 +1499,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "落砂:自分のHPが12以下なら、この砂時計の砂がもう1粒落ちる",
 			"display_name": "レイジ",
 			"full_text": "自分のターンの終わりに:自分のHPが12以下なら、砂がもう1粒落ちる(体力-1、攻撃力+1)",
 			"id": "rage",
@@ -1647,7 +1510,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "守護 / 相手の砂時計が自分の砂時計より多いあいだ、静止を持つ",
 			"display_name": "ホールド",
 			"full_text": "守護:相手は、この砂時計しか攻撃できない\n相手の砂時計のほうが多いあいだ:静止を持つ(砂が落ちない)",
 			"id": "hold",
@@ -1659,7 +1521,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "相手の砂時計すべてに1ダメージ。自分のHPが相手より少なければ、かわりに2ダメージ",
 			"display_name": "背水の陣",
 			"full_text": "相手の砂時計すべてに1ダメージ\n自分のHPが相手より少なければ:かわりに2ダメージ",
 			"id": "backwater",
@@ -1671,7 +1532,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:自分のHPが12以下なら、相手の砂時計1体を破壊する",
 			"display_name": "エンバー",
 			"full_text": "出したとき:自分のHPが12以下なら、相手の1体を砕く",
 			"id": "ember",
@@ -1683,7 +1543,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 6,
-			"describe": "守護 / 自分のHPが12以下なら、このカードのコストが3下がる",
 			"display_name": "バスティオン",
 			"full_text": "守護:相手は、この砂時計しか攻撃できない\n自分のHPが12以下のとき:コスト-3",
 			"id": "bastion",
@@ -1695,7 +1554,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "設置:自分のHPが相手より少なければ、その差の半分(切り上げ)だけ自分のHPを回復する",
 			"display_name": "リブラ",
 			"full_text": "出したとき:自分のHPが相手より少なければ、差の半分だけ回復する(端数は切り上げ)",
 			"id": "libra",
@@ -1707,7 +1565,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:自分のHPが相手より少ないぶんだけ、ランダムな相手の砂時計に1ダメージずつ与える",
 			"display_name": "ラストアワー",
 			"full_text": "出したとき:自分のHPが相手より少ない数だけ、ランダムな相手の1体に1ダメージ",
 			"id": "last_hour",
@@ -1719,7 +1576,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "疾走 / 設置:自分のHPを2失う",
 			"display_name": "トーチ",
 			"full_text": "疾走:出したターンから攻撃できる\n出したとき:自分のHPを2失う",
 			"id": "torch",
@@ -1731,7 +1587,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "自分の砂時計1体に疾走を与え、その砂が1粒落ちる",
 			"display_name": "追い風",
 			"full_text": "自分の1体に疾走をつけ、砂を1粒落とす(体力-1、攻撃力+1)\n疾走:出したターンから攻撃できる",
 			"id": "tailwind",
@@ -1743,7 +1598,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "落砂:この砂時計の砂がもう1粒落ちる",
 			"display_name": "ブレイズ",
 			"full_text": "自分のターンの終わりに:砂がもう1粒落ちる(体力-1、攻撃力+1)",
 			"id": "blaze",
@@ -1755,7 +1609,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "攻撃するたび、この砂時計の砂が1粒落ちる",
 			"display_name": "スパーク",
 			"full_text": "攻撃するたび:砂が1粒落ちる(体力-1、攻撃力+1)",
 			"id": "spark",
@@ -1767,7 +1620,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "自分の砂時計すべての砂が1粒落ちる",
 			"display_name": "鬨の声",
 			"full_text": "自分の砂時計すべての砂が1粒落ちる(体力-1、攻撃力+1)",
 			"id": "warcry",
@@ -1779,7 +1631,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:自分のHPを2失い、自分の他の砂時計すべてに疾走を与える",
 			"display_name": "フレア",
 			"full_text": "出したとき:自分のHPを2失い、自分のほかの砂時計すべてに疾走をつける\n疾走:出したターンから攻撃できる",
 			"id": "flare",
@@ -1791,7 +1642,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "相手のHPが12以下のあいだ、疾走を持つ",
 			"display_name": "チェイサー",
 			"full_text": "相手のHPが12以下のあいだ:疾走を持つ(出したターンから攻撃できる)",
 			"id": "chaser",
@@ -1803,7 +1653,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:自分のHPを3失い、手札からランダムなコスト2以下の砂時計を2体まで場に出して疾走を与える",
 			"display_name": "スタンピード",
 			"full_text": "出したとき:自分のHPを3失う。手札からコスト2以下の砂時計をランダムに2体まで出し、疾走をつける\n疾走:出したターンから攻撃できる",
 			"id": "stampede",
@@ -1815,7 +1664,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "疾走 / 自分がHPを失うたび、この砂時計の総量+1",
 			"display_name": "イグニス",
 			"full_text": "疾走:出したターンから攻撃できる\n自分のHPが減るたび:体力+1",
 			"id": "ignis",
@@ -1827,7 +1675,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "設置:最大マナ+1。自分の砂時計すべての砂が1粒落ちる",
 			"display_name": "ベル",
 			"full_text": "出したとき:最大マナ+1。自分の砂時計すべての砂が1粒落ちる",
 			"id": "bell",
@@ -1839,7 +1686,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:場のすべての砂時計(敵味方とも)の砂が1粒落ちる",
 			"display_name": "ゴング",
 			"full_text": "出したとき:敵味方の砂時計すべての砂が1粒落ちる(体力-1、攻撃力+1)",
 			"id": "gong",
@@ -1851,7 +1697,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:次の自分の手番はマナが2少なく始まる",
 			"display_name": "ボイラー",
 			"full_text": "出したとき:次の自分のターンは、マナが2少ない",
 			"id": "boiler",
@@ -1863,7 +1708,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "自分の砂時計1体の砂を2粒落とし、このターンのマナ+1",
 			"display_name": "早回し",
 			"full_text": "自分の1体の砂を2粒落とし、このターンのマナ+1(砂1粒で体力-1、攻撃力+1)",
 			"id": "fastforward",
@@ -1875,7 +1719,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "このターンのマナ+3。次の自分の手番はマナが2少なく始まる",
 			"display_name": "前借り",
 			"full_text": "このターンのマナ+3。次の自分のターンは、マナが2少ない",
 			"id": "borrow",
@@ -1887,7 +1730,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 6,
-			"describe": "自分の最大マナが7なら、このカードのコストが2下がる",
 			"display_name": "カリヨン",
 			"full_text": "自分の最大マナが7のとき:コスト-2",
 			"id": "carillon",
@@ -1899,7 +1741,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:自分の最大マナが7なら、相手の砂時計すべての砂が2粒上へ戻る",
 			"display_name": "アラーム",
 			"full_text": "出したとき:自分の最大マナが7なら、相手の砂時計すべての砂を2粒上へ戻す(体力+2、攻撃力-2)",
 			"id": "alarm",
@@ -1911,7 +1752,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:相手の次の手番、相手のマナは1少なく始まる",
 			"display_name": "サンライズ",
 			"full_text": "出したとき:次の相手のターンは、相手のマナが1少ない",
 			"id": "sunrise",
@@ -1923,7 +1763,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:最大マナを7にする。上がったマナ1につき自分のHPを2失う",
 			"display_name": "ドーン",
 			"full_text": "出したとき:最大マナを7にする。増えた1につき、自分のHPを2失う",
 			"id": "dawn",
@@ -1935,7 +1774,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "余砂:相手の砂時計1体に2ダメージ",
 			"display_name": "フューズ",
 			"full_text": "砕けたとき:相手の1体に2ダメージ",
 			"id": "fuse",
@@ -1947,7 +1785,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "自分の砂時計1体の砂を体力が1になるまで落とし、このターン攻撃できるようにする",
 			"display_name": "刻限",
 			"full_text": "自分の1体の砂を、体力が1になるまで落とす。このターン攻撃できる(落ちた砂は攻撃力になる)",
 			"id": "deadline",
@@ -1959,7 +1796,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "余砂:自分の他の砂時計1体の砂が2粒上へ戻る",
 			"display_name": "キャンドル",
 			"full_text": "砕けたとき:自分のほかの1体の砂を2粒上へ戻す(体力+2、攻撃力-2)",
 			"id": "candle",
@@ -1971,7 +1807,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "被弾:この砂時計の砂が2粒落ちる",
 			"display_name": "ワイヤー",
 			"full_text": "傷ついたとき:砂が2粒落ちる(体力-2、攻撃力+2)",
 			"id": "wire",
@@ -1983,7 +1818,6 @@
 		{
 			"cannot_attack": true,
 			"cost": 5,
-			"describe": "攻撃できない / 攻撃できない。余砂:相手の砂時計すべてと相手プレイヤーに3ダメージ",
 			"display_name": "タイムボム",
 			"full_text": "砕けたとき:相手の砂時計すべてと、相手に3ダメージ\n攻撃はできない",
 			"id": "timebomb",
@@ -1995,7 +1829,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 6,
-			"describe": "効果なし",
 			"display_name": "ミーティア",
 			"full_text": "効果なし",
 			"id": "meteor",
@@ -2007,7 +1840,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "自分の砂時計1体に「余砂:相手の砂時計すべてに1ダメージ」を与える",
 			"display_name": "導火線",
 			"full_text": "自分の1体に、この効果をつける\n砕けたとき:相手の砂時計すべてに1ダメージ",
 			"id": "fuseline",
@@ -2019,7 +1851,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "余砂:相手の砂時計すべてに、この砂時計の攻撃力ぶんのダメージ",
 			"display_name": "ノヴァ",
 			"full_text": "砕けたとき:相手の砂時計すべてに、この砂時計の攻撃力ぶんのダメージ",
 			"id": "nova",
@@ -2031,7 +1862,6 @@
 		{
 			"cannot_attack": true,
 			"cost": 4,
-			"describe": "攻撃できない / 攻撃できない。余砂:場のすべての砂時計を破壊する",
 			"display_name": "カウントダウン",
 			"full_text": "砕けたとき:敵味方の砂時計をすべて砕く\n攻撃はできない",
 			"id": "countdown",
@@ -2043,7 +1873,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "設置:自分の山札の上から3枚を墓地へ置く",
 			"display_name": "シャフト",
 			"full_text": "出したとき:自分の山札の上から3枚を墓地へ置く",
 			"id": "shaft",
@@ -2055,7 +1884,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:山札の一番上を見て、そのままにするか墓地へ置く",
 			"display_name": "スコープ",
 			"full_text": "出したとき:自分の山札の一番上を見て、そのままにするか墓地へ置く",
 			"id": "scope",
@@ -2067,7 +1895,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "山札の上から2枚を見て、1枚を手札に加え、もう1枚を墓地へ置く",
 			"display_name": "予兆",
 			"full_text": "自分の山札の上から2枚を見て、1枚を手札に加え、もう1枚を墓地へ置く",
 			"id": "omen",
@@ -2079,7 +1906,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "設置:山札の一番上を公開し、そのコストの数だけ相手の砂時計1体の砂を上へ戻す",
 			"display_name": "ルーン",
 			"full_text": "出したとき:自分の山札の一番上をめくり、そのコストの数だけ相手の1体の砂を上へ戻す(1粒で体力+1、攻撃力-1)",
 			"id": "rune",
@@ -2091,7 +1917,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "山札の一番上を公開する。コスト3以下の砂時計なら場に出し、それ以外なら手札に加える",
 			"display_name": "未来視",
 			"full_text": "自分の山札の一番上をめくる。コスト3以下の砂時計なら場に出し、ほかなら手札に加える",
 			"id": "foresight",
@@ -2103,7 +1928,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:自分の山札の上から4枚を墓地へ置き、その中でコストがいちばん高い砂時計1枚を手札に加える",
 			"display_name": "ディガー",
 			"full_text": "出したとき:自分の山札の上から4枚を墓地へ置き、その中でいちばんコストの高い砂時計を手札に加える",
 			"id": "digger",
@@ -2115,7 +1939,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "落砂:自分の山札の一番上を墓地へ置く。それが砂術なら相手の砂時計1体に1ダメージ",
 			"display_name": "ホロスコープ",
 			"full_text": "自分のターンの終わりに:自分の山札の一番上を墓地へ置く。砂術なら、ランダムな相手の1体に1ダメージ",
 			"id": "horoscope",
@@ -2127,7 +1950,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "山札の一番上を、コストを払わずに使う",
 			"display_name": "予言",
 			"full_text": "自分の山札の一番上を、コストを払わずに使う",
 			"id": "prophecy",
@@ -2139,7 +1961,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "常在:自分の山札の一番上は公開され、手札と同じように使える",
 			"display_name": "シビル",
 			"full_text": "自分の山札の一番上が見えて、手札と同じように使える",
 			"id": "sibyl",
@@ -2151,7 +1972,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "設置:残りのマナをすべて使い、1につきこの砂時計の総量+1",
 			"display_name": "キャスク",
 			"full_text": "出したとき:残りのマナをすべて使い、1につき体力+1",
 			"id": "cask",
@@ -2163,7 +1983,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "自分の砂時計1体の砂を残らず上へ戻し、総量+1",
 			"display_name": "注ぎ砂",
 			"full_text": "自分の1体の砂をすべて上へ戻し、体力+1(攻撃力が体力になる)",
 			"id": "pour",
@@ -2175,7 +1994,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:自分の他の砂時計1体の総量を2減らし、この砂時計の総量を2増やす",
 			"display_name": "デカンタ",
 			"full_text": "出したとき:自分のほかの1体の体力-2。この砂時計の体力+2(体力が1なら、かわりに攻撃力を減らす)",
 			"id": "decanter",
@@ -2187,7 +2005,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "設置:残りのマナが3以上なら、自分の砂時計すべての総量+1",
 			"display_name": "ラドル",
 			"full_text": "出したとき:残りのマナが3以上なら、自分の砂時計すべての体力+1",
 			"id": "ladle",
@@ -2199,7 +2016,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "常在:自分が砂時計を出すたび、その砂時計の総量+1し、砂が1粒落ちる",
 			"display_name": "ファウンテン",
 			"full_text": "自分が砂時計を出すたび:その砂時計の体力+1。さらに砂が1粒落ちる(体力-1、攻撃力+1)",
 			"id": "fountain",
@@ -2211,7 +2027,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "残りのマナをすべて使い、1につきランダムな相手の砂時計に1ダメージ",
 			"display_name": "溢れ砂",
 			"full_text": "残りのマナをすべて使い、1につきランダムな相手の1体に1ダメージ",
 			"id": "overflow",
@@ -2223,7 +2038,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "落砂:このターン使わずに残したマナ1につき、ランダムな自分の他の砂時計1体の総量+1",
 			"display_name": "リザーバー",
 			"full_text": "自分のターンの終わりに:使わなかったマナ1につき、自分のほかの1体の体力+1(ランダム)",
 			"id": "reservoir",
@@ -2235,7 +2049,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "余砂:砕けた時の攻撃力の数だけ、自分の他の砂時計へ左から順に1ずつ総量を足す(一周したら左から)",
 			"display_name": "アンフォラ",
 			"full_text": "砕けたとき:攻撃力の数だけ、自分のほかの砂時計に左から1ずつ体力を足す",
 			"id": "amphora",
@@ -2247,7 +2060,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "設置:残りのマナをすべて使い、1につき自分の砂時計すべての総量+1",
 			"display_name": "デリュージ",
 			"full_text": "出したとき:残りのマナをすべて使い、1につき自分の砂時計すべての体力+1",
 			"id": "deluge",
@@ -2259,7 +2071,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:自分の山札が0枚なら、対局に勝つ",
 			"display_name": "テルミヌス",
 			"full_text": "出したとき:自分の山札が0枚なら、対局に勝つ",
 			"id": "terminus",
@@ -2271,7 +2082,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:カードを3枚引く。余砂:自分のHPを6失う",
 			"display_name": "プロミス",
 			"full_text": "出したとき:カードを3枚引く\n砕けたとき:自分のHPを6失う",
 			"id": "promise",
@@ -2283,7 +2093,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "常在:自分の最大マナが7のあいだ、自分のカードのコストが1下がる(1未満にはならない)",
 			"display_name": "クロックワーク",
 			"full_text": "自分の最大マナが7のあいだ:自分のカードのコスト-1(1より下がらない)",
 			"id": "clockwork",
@@ -2295,7 +2104,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "自分の砂時計1体を破壊し、その余砂をもう一度発動する(余砂を持たない駒は選べない)",
 			"display_name": "爆心",
 			"full_text": "自分の1体を砕き、その「砕けたとき」を2回起こす(それを持つ砂時計だけ)",
 			"id": "epicenter",
@@ -2307,7 +2115,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "設置:自分の墓地のカードが10枚以上なら、相手の砂時計すべてを破壊する",
 			"display_name": "ヴィジョン",
 			"full_text": "出したとき:自分の墓地が10枚以上なら、相手の砂時計をすべて砕く",
 			"id": "vision",
@@ -2319,7 +2126,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "常在:自分の手番の終わりに残したマナを、次の手番へ持ち越す(上限7)",
 			"display_name": "スルース",
 			"full_text": "自分のターンの終わりに:使わなかったマナを、次の自分のターンへ持ち越す(7まで)",
 			"id": "sluice",
@@ -2331,7 +2137,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "相手の砂時計1体の攻撃力を2抜き、抜けた数だけ自分の砂時計1体の体力を増やす",
 			"display_name": "汲み上げ",
 			"full_text": "相手の1体の攻撃力-2。減ったぶん、自分の1体の体力が増える",
 			"id": "drawup",
@@ -2343,7 +2148,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "常在:戦闘で相手の砂時計にダメージを与えるたび、そのぶんこの砂時計の砂が上へ戻る",
 			"display_name": "リーチ",
 			"full_text": "戦って砂時計を傷つけるたび:ダメージの数だけ砂が上へ戻る(1粒で体力+1、攻撃力-1)",
 			"id": "leech",
@@ -2355,7 +2159,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "落砂:攻撃力がいちばん高い相手の砂時計1体の砂が1粒上へ戻る",
 			"display_name": "ポンプ",
 			"full_text": "自分のターンの終わりに:攻撃力がいちばん高い相手の1体の砂を1粒上へ戻す(体力+1、攻撃力-1)",
 			"id": "pump",
@@ -2367,7 +2170,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "設置:相手の砂時計1体の砂が1粒上へ戻る",
 			"display_name": "バケツ",
 			"full_text": "出したとき:相手の1体の砂を1粒上へ戻す(体力+1、攻撃力-1)",
 			"id": "bucket",
@@ -2379,7 +2181,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:相手の砂時計1体の総量を2減らし、自分の他の砂時計1体の総量を1増やす",
 			"display_name": "サイフォン",
 			"full_text": "出したとき:相手の1体の体力-2。自分のほかの1体の体力+1(体力が1なら、かわりに攻撃力を減らす)",
 			"id": "siphon",
@@ -2391,7 +2192,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "相手の砂時計1体の総量を1減らし、自分の砂時計1体の総量を1増やす",
 			"display_name": "ドレイン",
 			"full_text": "相手の1体の体力-1。自分の1体の体力+1(体力が1なら、かわりに攻撃力を減らす)",
 			"id": "drain",
@@ -2403,7 +2203,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "相手の砂時計1体の攻撃力をすべて抜き、抜けた数だけ自分のHPを回復する",
 			"display_name": "砂盗み",
 			"full_text": "相手の1体の攻撃力を0にする。減ったぶん、自分のHPを回復する",
 			"id": "sandtheft",
@@ -2415,7 +2214,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:相手の砂時計1体と自分の他の砂時計1体の総量を入れ替える(体力と攻撃力の比は保ち、端数は体力へ)",
 			"display_name": "バーター",
 			"full_text": "出したとき:相手の1体と自分のほかの1体の、砂の数を入れ替える(体力と攻撃力の割合はそのまま)",
 			"id": "barter",
@@ -2427,7 +2225,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "常在:相手の砂時計の砂が上へ戻るたび、この砂時計の総量+1",
 			"display_name": "アクイファー",
 			"full_text": "相手の砂時計の砂が上へ戻るたび:体力+1",
 			"id": "aquifer",
@@ -2439,7 +2236,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 6,
-			"describe": "設置:相手の砂時計すべての攻撃力を1ずつ抜き、抜けた数だけこの砂時計の体力を増やす",
 			"display_name": "メイルストロム",
 			"full_text": "出したとき:相手の砂時計すべての攻撃力-1。減ったぶん、この砂時計の体力が増える",
 			"id": "maelstrom",
@@ -2451,7 +2247,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "相手の砂時計1体に、相手の別の砂時計1体を攻撃させる(相打ち)",
 			"display_name": "同士討ち",
 			"full_text": "相手の1体に、相手の別の1体を攻撃させる(どちらもダメージを受ける)",
 			"id": "infight",
@@ -2463,7 +2258,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:総量が3以下の相手の砂時計1体を奪う",
 			"display_name": "チャーム",
 			"full_text": "出したとき:体力と攻撃力を足して3以下の相手の1体を奪う",
 			"id": "charm",
@@ -2475,7 +2269,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "設置:相手の砂時計1体の砂が2粒落ちる",
 			"display_name": "ホイッスル",
 			"full_text": "出したとき:相手の1体の砂を2粒落とす(体力-2、攻撃力+2)",
 			"id": "whistle",
@@ -2487,7 +2280,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:相手の砂時計が自分の砂時計より2体以上多ければ、ランダムな相手の砂時計1体を奪う",
 			"display_name": "ディフェクト",
 			"full_text": "出したとき:相手の砂時計が2体以上多ければ、ランダムな相手の1体を奪う",
 			"id": "defect",
@@ -2499,7 +2291,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "このターンだけ相手の砂時計1体を奪い、攻撃できるようにする。ターン終了時に持ち主へ返す",
 			"display_name": "誘い砂",
 			"full_text": "相手の1体を奪い、攻撃できるようにする。ターンの終わりに相手へ返す",
 			"id": "lure_sand",
@@ -2511,7 +2302,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "設置:総量が4以下の相手の砂時計1体を奪う",
 			"display_name": "ルアー",
 			"full_text": "出したとき:体力と攻撃力を足して4以下の相手の1体を奪う",
 			"id": "lure",
@@ -2523,7 +2313,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "落砂:ランダムな相手の砂時計1体に、相手の別のランダムな砂時計を攻撃させる",
 			"display_name": "マリオネット",
 			"full_text": "自分のターンの終わりに:相手の1体に、相手の別の1体を攻撃させる(どちらもランダム)",
 			"id": "marionette",
@@ -2535,7 +2324,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:総量が6以下の相手の砂時計1体と、この砂時計の持ち主を入れ替える",
 			"display_name": "トレイター",
 			"full_text": "出したとき:体力と攻撃力を足して6以下の相手の1体と、この砂時計を取り替える",
 			"id": "traitor",
@@ -2547,7 +2335,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 6,
-			"describe": "設置:攻撃力が体力より多い相手の砂時計をすべて奪う(空き枠の数まで、攻撃力の高い順)",
 			"display_name": "パイパー",
 			"full_text": "出したとき:攻撃力が体力より多い相手の砂時計を、すべて奪う(場の空きの数まで)",
 			"id": "piper",
@@ -2559,7 +2346,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "自分の砂時計1体の写しを出す。写しの総量は元のカードの総量の半分(切り上げ)",
 			"display_name": "写し砂",
 			"full_text": "自分の1体の写しを出す(砂の数は、もとのカードの半分。端数は切り上げ)",
 			"id": "copysand",
@@ -2571,7 +2357,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "設置:相手の砂時計1体の語と効果を写し取り、自分も持つ",
 			"display_name": "マスク",
 			"full_text": "出したとき:相手の1体を選び、同じ能力を持つ",
 			"id": "mask",
@@ -2583,7 +2368,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "余砂:この砂時計が写しでなければ、この砂時計の写し(総量2)を出す",
 			"display_name": "ポートレイト",
 			"full_text": "砕けたとき:この砂時計の、体力2の写しを1体出す(写しからは出ない)",
 			"id": "portrait",
@@ -2595,7 +2379,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "余砂:相手の砂時計1体の写し(総量1)を自分の場に出す",
 			"display_name": "ドール",
 			"full_text": "砕けたとき:ランダムな相手の1体の、体力1の写しを自分の場に出す",
 			"id": "doll",
@@ -2607,7 +2390,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:相手の砂時計1体を選び、そのカードの総量・語・効果になる(砂はすべて上から)",
 			"display_name": "ミミック",
 			"full_text": "出したとき:相手の1体を選び、それと同じ砂時計になる(砂はすべて上に戻った姿)",
 			"id": "mimic",
@@ -2619,7 +2401,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "相手の砂時計1体をモート(総量1)に変える(余砂は働かない)",
 			"display_name": "砂人形",
 			"full_text": "相手の1体を、体力1のモートに変える(「砕けたとき」は起こらない)",
 			"id": "sanddoll",
@@ -2631,7 +2412,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:この砂時計の写しを出す",
 			"display_name": "ツインズ",
 			"full_text": "出したとき:この砂時計の写しを1体出す",
 			"id": "twins",
@@ -2643,7 +2423,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "自分の砂時計すべての写し(総量1)を出す",
 			"display_name": "パラレル",
 			"full_text": "自分の砂時計すべての、体力1の写しを出す",
 			"id": "parallel",
@@ -2655,7 +2434,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "余砂:戦闘でこの砂時計を砕いた相手の砂時計の写し(総量2)を自分の場に出す",
 			"display_name": "シェード",
 			"full_text": "戦って砕けたとき:砕いた相手の、体力2の写しを自分の場に出す",
 			"id": "shade",
@@ -2667,7 +2445,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "常在:相手が砂時計を出すたび、その写し(総量1)を自分の場に出す",
 			"display_name": "ドッペル",
 			"full_text": "相手が砂時計を出すたび:その体力1の写しを自分の場に出す",
 			"id": "doppel",
@@ -2679,7 +2456,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:相手の砂時計1体に静止を与える(攻撃力がそれ以上伸びない)",
 			"display_name": "スタシス",
 			"full_text": "出したとき:相手の1体に静止をつける\n静止:ターンが終わっても砂が落ちない",
 			"id": "stasis_hold",
@@ -2691,7 +2467,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "設置:相手の砂時計1体は、次の相手の手番に攻撃できない",
 			"display_name": "チェイン",
 			"full_text": "出したとき:相手の1体は、次の相手のターンに攻撃できない",
 			"id": "chain",
@@ -2703,7 +2478,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "相手の砂時計1体の砂を1粒上へ戻し、静止を与える",
 			"display_name": "フロスト",
 			"full_text": "相手の1体の砂を1粒上へ戻し、静止をつける\n静止:ターンが終わっても砂が落ちない",
 			"id": "frost",
@@ -2715,7 +2489,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "設置:相手の砂時計1体は反転できなくなる(反転権でも返せない)",
 			"display_name": "シール",
 			"full_text": "出したとき:相手の1体は、反転できなくなる(反転権でも)",
 			"id": "seal_flip",
@@ -2727,7 +2500,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "常在:相手が出す・使うカードのコストが1上がる",
 			"display_name": "トール",
 			"full_text": "相手のカードのコスト+1",
 			"id": "toll",
@@ -2739,7 +2511,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:相手の砂時計1体は、この砂時計が場にいるあいだ攻撃できない",
 			"display_name": "ケージ",
 			"full_text": "出したとき:相手の1体は、この砂時計がいるあいだ攻撃できない",
 			"id": "cage",
@@ -2751,7 +2522,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "設置:場のすべての砂時計(敵味方とも)に静止を与える",
 			"display_name": "アンバー",
 			"full_text": "出したとき:敵味方の砂時計すべてに静止をつける\n静止:ターンが終わっても砂が落ちない",
 			"id": "amber",
@@ -2763,7 +2533,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "相手の砂時計すべては、次の相手の手番に攻撃できない",
 			"display_name": "タイムロック",
 			"full_text": "相手の砂時計すべては、次の相手のターンに攻撃できない",
 			"id": "timelock",
@@ -2775,7 +2544,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:静止を持つ相手の砂時計をすべて破壊する",
 			"display_name": "シャッター",
 			"full_text": "出したとき:静止を持つ相手の砂時計をすべて砕く(静止は、砂が落ちないこと)",
 			"id": "shatter_still",
@@ -2787,7 +2555,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:次の相手の手番、相手は反転も反転権も使えない",
 			"display_name": "ジェイラー",
 			"full_text": "出したとき:次の相手のターンは、相手は反転できない(反転権でも)",
 			"id": "jailer",
@@ -2799,7 +2566,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "自分の砂時計1体と相手の砂時計1体を戦わせる(相打ち)",
 			"display_name": "果たし合い",
 			"full_text": "自分の1体と相手の1体を戦わせる(どちらもダメージを受ける)",
 			"id": "duel",
@@ -2811,7 +2577,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "攻撃で相手の砂時計を破壊するたび、この砂時計の砂が2粒上へ戻る",
 			"display_name": "デュエリスト",
 			"full_text": "攻撃で相手を砕くたび:砂が2粒上へ戻る(体力+2、攻撃力-2)",
 			"id": "duelist",
@@ -2823,7 +2588,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "攻撃したとき、相手から受ける反撃のダメージが1少ない",
 			"display_name": "フェンサー",
 			"full_text": "攻撃したとき:受ける反撃のダメージ-1",
 			"id": "fencer",
@@ -2835,7 +2599,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "設置:自分の他の砂時計1体は、このターン相手の砂時計にだけ攻撃できる(出したターンでも)",
 			"display_name": "スクワイア",
 			"full_text": "出したとき:自分のほかの1体は、このターンすぐ攻撃できる(相手の砂時計にだけ)",
 			"id": "squire",
@@ -2847,7 +2610,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "攻撃するたび、この砂時計の砂が1粒上へ戻る",
 			"display_name": "グラディエイター",
 			"full_text": "攻撃するたび:砂が1粒上へ戻る(体力+1、攻撃力-1)",
 			"id": "gladiator",
@@ -2859,7 +2621,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "守護 / 攻撃で相手の砂時計を破壊するたび、自分のHPを2回復する",
 			"display_name": "ナイト",
 			"full_text": "守護:相手は、この砂時計しか攻撃できない\n攻撃で相手を砕くたび:自分のHPを2回復する",
 			"id": "knight",
@@ -2871,7 +2632,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "自分の砂時計1体の攻撃力+2。このターン、その砂時計は相手プレイヤーを攻撃できない",
 			"display_name": "籠手",
 			"full_text": "自分の1体の攻撃力+2。このターンは、相手の砂時計しか攻撃できない",
 			"id": "gauntlet",
@@ -2883,7 +2643,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "自分の砂時計1体と相手の砂時計1体を、どちらかが砕けるまで戦わせる",
 			"display_name": "デスマッチ",
 			"full_text": "自分の1体と相手の1体を、どちらかが砕けるまで戦わせる",
 			"id": "deathmatch",
@@ -2895,7 +2654,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "戦闘で砕けずに生き残るたび、この砂時計の総量+2",
 			"display_name": "ベテラン",
 			"full_text": "戦って砕けなかったとき:体力+2",
 			"id": "veteran",
@@ -2907,7 +2665,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 5,
-			"describe": "攻撃で相手の砂時計を破壊するたび、もう一度攻撃できる",
 			"display_name": "チャンピオン",
 			"full_text": "攻撃で相手を砕くたび:もう一度攻撃できる",
 			"id": "champion",
@@ -2919,7 +2676,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "余砂:相手の山札の一番上の写しを手札に加える",
 			"display_name": "ピックポケット",
 			"full_text": "砕けたとき:相手の山札の一番上の写しを、手札に加える",
 			"id": "pickpocket",
@@ -2931,7 +2687,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "常在:相手が砂時計を出すたび、その砂が1粒落ちる",
 			"display_name": "ウォッチマン",
 			"full_text": "相手が砂時計を出すたび:その砂が1粒落ちる(体力-1、攻撃力+1)",
 			"id": "watchman",
@@ -2943,7 +2698,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "設置:相手の山札の一番上を見て、そのままにするか相手の墓地へ置く",
 			"display_name": "スパイ",
 			"full_text": "出したとき:相手の山札の一番上を見て、そのままにするか相手の墓地へ置く",
 			"id": "spy",
@@ -2955,7 +2709,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 1,
-			"describe": "設置:この手番のあいだ、相手の手札を見る",
 			"display_name": "ゴシップ",
 			"full_text": "出したとき:このターンのあいだ、相手の手札が見える",
 			"id": "gossip",
@@ -2967,7 +2720,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:相手の手札からランダムな1枚の写しを手札に加える",
 			"display_name": "シーフ",
 			"full_text": "出したとき:相手の手札のランダムな1枚の写しを、自分の手札に加える",
 			"id": "thief",
@@ -2979,7 +2731,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "常在:相手が砂術を使うたび、その写しを手札に加える",
 			"display_name": "フォージャー",
 			"full_text": "相手が砂術を使うたび:その写しを、手札に加える",
 			"id": "forger",
@@ -2991,7 +2742,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 2,
-			"describe": "常在:相手の山札の一番上は、自分に見える",
 			"display_name": "スカウト",
 			"full_text": "相手の山札の一番上が見える",
 			"id": "scout",
@@ -3003,7 +2753,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 4,
-			"describe": "設置:相手の手札からランダムな1枚を、相手の山札の一番下へ戻す",
 			"display_name": "ドリームイーター",
 			"full_text": "出したとき:相手の手札のランダムな1枚を、相手の山札の一番下へ戻す",
 			"id": "dreameater",
@@ -3015,7 +2764,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 3,
-			"describe": "設置:相手の手札を見て1枚選び、その写しを手札に加える",
 			"display_name": "ファントム",
 			"full_text": "出したとき:相手の手札を見て1枚選び、その写しを自分の手札に加える",
 			"id": "phantom",
@@ -3027,7 +2775,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 7,
-			"describe": "設置:自分の砂時計(ミラージュを除く)が相手より3体以上少なければ、場の砂時計を敵味方すべて入れ替える",
 			"display_name": "ミラージュ",
 			"full_text": "出したとき:自分の砂時計が相手より3体以上少なければ、場の砂時計を敵味方すべて入れ替える(ミラージュは数えない)",
 			"id": "mirage",
@@ -3039,7 +2786,6 @@
 		{
 			"cannot_attack": false,
 			"cost": 7,
-			"describe": "設置:自分と相手のHPを入れ替える",
 			"display_name": "ヤヌス",
 			"full_text": "出したとき:自分と相手のHPを入れ替える",
 			"id": "janus",

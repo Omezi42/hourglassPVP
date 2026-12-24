@@ -72,9 +72,26 @@ def dump(value) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+def card_stats(card: dict) -> str:
+    if card["is_spell"]:
+        return f"コスト{card['cost']}の砂術"
+    attack = card["initial_attack"]
+    return f"コスト{card['cost']} / 攻撃力{attack} / 体力{card['total_sand'] - attack}"
+
+
+# ほかの行に出てくる語(疾走など)の説明の行を落とす。
+def without_word_notes(text: str) -> str:
+    lines = text.split("\n")
+    noted = [line for line in lines if any(line.split(":")[0] in other for other in lines if other is not line)]
+    return "\n".join(line for line in lines if line not in noted)
+
+
 def card_post(card: dict) -> tuple[str, str]:
-    stats = f"コスト{card['cost']}の砂術" if card["is_spell"] else f"コスト{card['cost']} / 総量{card['total_sand']}"
-    body = f"【カード紹介】{card['display_name']}\n{stats}\n{card['describe']}\n\n{FOOTER}\n"
+    head = f"【カード紹介】{card['display_name']}\n{card_stats(card)}\n"
+    tail = f"\n\n{FOOTER}\n"
+    body = head + card["full_text"] + tail
+    if x_weight(body) > X_LIMIT:
+        body = head + without_word_notes(card["full_text"]) + tail
     return with_hashtags(body), f"【カード紹介】{card['display_name']}｜砂時計アリーナ {YOUTUBE_TITLE_HASHTAGS}"
 
 
@@ -95,9 +112,9 @@ def x_weight(text: str) -> int:
 # 効果文の長いカードでも収まるよう、入りきらないハッシュタグは後ろから落とす。
 def with_hashtags(body: str) -> str:
     tags = HASHTAGS.split()
-    while len(tags) > 1 and x_weight(body + " ".join(tags)) > X_LIMIT:
+    while tags and x_weight(body + " ".join(tags)) > X_LIMIT:
         tags.pop()
-    return body + " ".join(tags)
+    return (body + " ".join(tags)).rstrip()
 
 
 def queues(ledger: list) -> dict:

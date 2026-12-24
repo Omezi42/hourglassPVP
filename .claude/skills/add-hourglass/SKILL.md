@@ -104,11 +104,7 @@ description: |
 **カードを1枚足したら、必ず #お知らせ へ紹介を投稿する**(ユーザーの指示)。
 実装だけして黙って終わらせない。手順は次のとおりで、**2通に分ける**。
 
-1. カード画像を作る
-   ```
-   python tools/discord/build_card_image.py --id {id} --label 砂時計紹介
-   ```
-2. 能力の実演動画と `/card` 用の詳細画像を焼き、**コミットする**
+1. 能力の実演動画と、紹介と `/card` に使うカードの絵を焼き、**コミットする**
    ```
    bash tools/discord/build_effect_video.sh {id}
    python tools/build_card_art.py {id}
@@ -116,17 +112,17 @@ description: |
    ```
    出力先の `functions/data/effect_videos/` `card_art/` は `/card` と正午のカードスポットライトが
    jsDelivr経由で読む場所。コミットし忘れるとそのカードの実演・画像がDiscordで出ない
-3. 下書きを `tools/discord/drafts/cards/{id}-1.md` `-2.md` へ書く。
+2. 下書きを `tools/discord/drafts/cards/{id}-1.md` `-2.md` へ書く。
    **文面はすなえるの口調**(一人称「ぼく」・語尾「〜だよ」)で、1通目は
-   `## ⌛ 砂時計紹介 ── {名前}` の見出しとコスト・総量・持っている語、
-   2通目はその語が実際に何をするかを短く。既存の
-   `tools/discord/drafts/cards/` を見本にする
-4. `--dry-run` で確認してから投稿する
+   `## ⌛ 砂時計紹介 ── {名前}` の見出しとコスト・攻撃力・体力・持っている語、
+   2通目はその語が実際に何をするかを短く。効果は札の全文(`full_text`)と同じ言い方で書く。
+   口調は既存の `tools/discord/drafts/cards/` を見本にする
+3. `--dry-run` で確認してから投稿する
    ```
-   python tools/discord/discord_post.py tools/discord/drafts/cards/{id}-1.md --attach tools/discord/out/card_reveal.png
+   python tools/discord/discord_post.py tools/discord/drafts/cards/{id}-1.md --attach functions/data/card_art/{id}.webp
    python tools/discord/discord_post.py tools/discord/drafts/cards/{id}-2.md --attach functions/data/effect_videos/{id}.mp4
    ```
-5. 返ってきた message_id を `tools/discord/posted.json` の
+4. 返ってきた message_id を `tools/discord/posted.json` の
    `announce_webhook_url` へ記録する(あとで文面を直して差し替えられるようにするため)
 
 **カードセットをまとめて足したときは、1枚ずつの2通ではなくセット全体を1通にまとめる**
