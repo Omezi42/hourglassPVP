@@ -49,7 +49,7 @@ UI側に散らさないため、語と enum の対応はここだけが持つ。
 | `rarity` | enum | レアリティ(コモン/レア/エピック/レジェンド)。弾のカードだけが持ち、基本セットは未使用。確率・レートは `PackDefinition` / `RarityTable`(10.8.1節)が持ち、カードには書かない。GameDesign.md 8章 |
 | `keywords` | Array[Keyword] | 常在キーワード。0個でよい(バニラ) |
 | `effects` | Array[CardEffectData] | キーワードで表せない固有効果。0個でよい |
-| `rules_text` | String | 効果の一文(分類名つき)。キーワードだけのカードは空。対局と一覧の札は下の3つを読み、これは Discord の画像・攻略サイト・調整ツールと、文をまだ書いていないカードの代用に使う |
+| `rules_text` | String | 効果の一文(分類名つき)。キーワードだけのカードは空。対局と一覧の札は下の3つを読み、これはお知らせの「砂時計紹介」の画像・ショートの投稿文・調整ツールと、文をまだ書いていないカードの代用に使う |
 | `brief_text` / `board_text` / `full_text` | String | 手札の一言・場の一言・全文(10.25節) |
 | `flavor_text` | String | フレーバーテキスト(GameDesign.md 1章)。対局の処理は読まない。出すのは図鑑(`AlmanacCard`)だけ。空でよい。`Hourglasses.md` へは写さない(書く場所を1つにするため) |
 | `cannot_attack` | bool | 攻撃できない代わりに総量が大きい駒(GameDesign.md 6章)。守護と違い**語にしない**ため `keywords` ではなくフラグで持つ |
