@@ -41,6 +41,9 @@ var portrait := false
 var screen_size := Vector2.ZERO
 ## 地形の姿(`SandPose`)。
 var pose_path := ""
+## プレイマットを敷く台形(左上から時計回り)。
+var own_mat := PackedVector2Array()
+var foe_mat := PackedVector2Array()
 ## 12枠が立つ範囲。まん中を手番の板が横切る。
 var table_rect := Rect2()
 ## 手番の板と、その上の部品。
@@ -169,6 +172,8 @@ static func _make_landscape() -> CardMatchLayout:
 	var l := CardMatchLayout.new()
 	l.screen_size = Vector2(ScreenOrientation.LANDSCAPE_SIZE)
 	l.pose_path = "res://resources/sand_poses/match.tres"
+	l.own_mat = [Vector2(172, 372), Vector2(1108, 372), Vector2(1180, 560), Vector2(100, 560)]
+	l.foe_mat = [Vector2(236, 146), Vector2(1044, 146), Vector2(1108, 304), Vector2(172, 304)]
 	l.rail_rect = Rect2(0, 292, 1280, 58)
 	l.flip_mark_rect = Rect2(0, 292, 372, 58)
 	l.coin_rect = Rect2(396, 302, 124, 34)
@@ -207,6 +212,9 @@ static func _make_portrait() -> CardMatchLayout:
 	l.portrait = true
 	l.screen_size = Vector2(ScreenOrientation.PORTRAIT_SIZE)
 	l.pose_path = "res://resources/sand_poses/match_portrait.tres"
+	# 手前の角は画面の外へ出す(端の駒の名前と一言が、布の左右の帯に掛からないように)。
+	l.own_mat = [Vector2(18, 646), Vector2(702, 646), Vector2(756, 886), Vector2(-36, 886)]
+	l.foe_mat = [Vector2(40, 262), Vector2(680, 262), Vector2(750, 508), Vector2(-30, 508)]
 	l.rail_rect = Rect2(0, 496, 720, 104)
 	l.flip_mark_rect = Rect2(0, 496, 250, 104)
 	l.coin_rect = Rect2(258, 510, 96, 72)

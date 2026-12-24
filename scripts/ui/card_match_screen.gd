@@ -207,8 +207,7 @@ func apply_orientation(portrait: bool) -> void:
 ## **公開メソッドにしない**——このクラスは既に gdlint の上限へ張り付いており、
 ## 切り出した進行役(`CardMatchOnline` 等)は他の私設メンバも直に触っている。
 func _set_playmats(own_id: String, foe_id: String) -> void:
-	_stage.own_mat = own_id if PlaymatLibrary.has(own_id) else PlaymatLibrary.DEFAULT_ID
-	_stage.foe_mat = foe_id if PlaymatLibrary.has(foe_id) else PlaymatLibrary.DEFAULT_ID
+	_stage.lay_mats(own_id, foe_id)
 
 
 func _reset_for_new_match() -> void:

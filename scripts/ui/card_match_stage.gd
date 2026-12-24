@@ -15,6 +15,8 @@ const TURN_SECONDS := 0.5
 ## 自分の番と相手の番で、それぞれの砂丘へ掛ける色。
 const OWN_REST := Color(0.74, 0.70, 0.80)
 const FOE_LIT := Color(1.28, 1.22, 1.14)
+## 相手の砂丘に敷く布は、砂と同じだけ暗く冷やす。
+const FOE_CLOTH := Color(0.60, 0.40, 0.50)
 const FOE_FRONT := 0
 const OWN_FRONT := 1
 
@@ -23,9 +25,6 @@ var rail := MatchRail.new()
 var tools := SandStage.new()
 ## くぼみ・足元の輪・影の層(`CardViewFeet.lay_floor()`)。
 var floor_layer := Control.new()
-## 両者の砂丘に敷くプレイマット(GameDesign.md 9章)。
-var own_mat := PlaymatLibrary.DEFAULT_ID
-var foe_mat := PlaymatLibrary.DEFAULT_ID
 
 var _screen: Control
 var _palette: SandPalette
@@ -34,14 +33,19 @@ var _pose: SandPose
 var _away := 0.0
 var _own_turn := true
 var _tween: Tween
+## 両者の砂丘に敷くプレイマット(GameDesign.md 9章)。
+var _own_mat := SandMat.new()
+var _foe_mat := SandMat.new()
 
 
 func _init(screen: Control) -> void:
 	_screen = screen
+	_foe_mat.shade = FOE_CLOTH
 	tools.grains = SandGrains.new()
 	tools.traces = SandTraces.new()
 	floor_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	screen.add_child(scene)
+	screen.add_child(_own_mat)
 	screen.add_child(floor_layer)
 	screen.add_child(tools.traces)
 	tools.grave = _grave_position
@@ -56,6 +60,7 @@ func place(layout: CardMatchLayout) -> void:
 	_palette = SandPalette.today()
 	_pose = load(layout.pose_path)
 	scene.show_pose(_pose, _palette, layout.screen_size)
+	scene.slip_behind_front(_foe_mat, OWN_FRONT)
 	if rail.get_parent() == null:
 		scene.add_child(rail)
 		scene.move_child(rail, scene.front_layer(OWN_FRONT).get_index())
@@ -63,7 +68,15 @@ func place(layout: CardMatchLayout) -> void:
 	tools.traces.size = layout.screen_size
 	tools.foe = _ground(FOE_FRONT, layout)
 	tools.own = _ground(OWN_FRONT, layout)
+	_own_mat.lay(tools.own, layout.own_mat)
+	_foe_mat.lay(tools.foe, layout.foe_mat)
 	_set_away(_away)
+
+
+## 両者のマットを敷き替える。
+func lay_mats(own_id: String, foe_id: String) -> void:
+	_own_mat.mat_id = own_id if PlaymatLibrary.has(own_id) else PlaymatLibrary.DEFAULT_ID
+	_foe_mat.mat_id = foe_id if PlaymatLibrary.has(foe_id) else PlaymatLibrary.DEFAULT_ID
 
 
 ## 飛んでいる砂粒と、砂の跡を消す(どちらも前の向きの座標に残るため)。
@@ -74,7 +87,8 @@ func sweep() -> void:
 
 ## 揺れの対象にする砂の面。
 func shaken() -> Array[Control]:
-	return [scene.front_layer(FOE_FRONT), scene.front_layer(OWN_FRONT), floor_layer]
+	var fronts: Array[Control] = [scene.front_layer(FOE_FRONT), scene.front_layer(OWN_FRONT)]
+	return fronts + ([_own_mat, _foe_mat, floor_layer] as Array[Control])
 
 
 ## 手番の側を明るくする。`at_once` なら動かさない。
@@ -117,6 +131,8 @@ func _set_away(value: float) -> void:
 	scene.light(OWN_FRONT, own_tint)
 	tools.foe.tint = foe_tint
 	tools.own.tint = own_tint
+	_foe_mat.tone(foe_tint)
+	_own_mat.tone(own_tint)
 	for view: CardView in _screen._foe_slots:
 		view.feet.tone(foe_tint)
 	for view: CardView in _screen._own_slots:

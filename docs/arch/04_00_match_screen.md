@@ -19,7 +19,7 @@
 | `CardUnitFx` | `CardView` の子として重ねる演出のうち盤面の状態を参照しないもの(着地 / 崩落 / 毒砂の溶解 `play_melt()` / 硝子の閃光 / `play_recall()`)。崩落は `CardData` を受け取り絵と矩形をその時点で控える(次の同期で `card` が null になるため) |
 | `CardDragArrow` | 攻撃・対象選びの、駒や札から指先への矢印。狙える相手の上では太くなり先端が駒へ吸い付く。成立せず放したときだけ0.1秒で落とす |
 | `CardMatchHand` / `MatchSurface` / `CardMatchGesture` / `CardMatchPull` / `CardMatchReader` / `CardMatchForecast` | 手札の札・指の受け口・指の動きの読み取り・駒を引く操作・読む札・予測(10.25節) |
-| `PlaymatLibrary` / `PlaymatPaint` | マットの定義 / 描画。**対局とショップの見本で同じ描画関数を通す**。既定は `NONE_ID`(何も敷かない) |
+| `PlaymatLibrary` / `SandMat` | マットの定義 / 描画(10.7.1節)。**対局とショップの見本で同じ描画関数を通す**。既定は `NONE_ID`(何も敷かない) |
 | `CardMatchStage` / `MatchRail` / `MatchTurnEnd` / `MatchClockMark` / `MatchFlipMark` / `MatchCoinMark` | 砂丘2面と演出の道具(`SandStage`)を作り、手番の側を明るくする / 砂丘の境の手番の板と、その上のターン終了・持ち時間・反転権の粒・コイン(10.10.0節) |
 | `MatchInfoBand` / `MatchBandPlan` / `MatchHpMark` / `MatchManaMark` | 片方の情報帯(名札・体力の溝・マナの粒・枚数を、枠なしで空と砂へ直に置く)/ その座標 / 体力 / マナ。`hp_bar_rect()` 等の座標の問い合わせ、`drop_handler`(HPへのドロップ。`targetable` のときだけ受ける)、`show_emote()` を持つ |
 | `CardMatchSelection` | いま選んでいるもの(手札 / 自分の枠 / TARGETING / FLIP_RIGHT / 未選択)と `hover_target`(`NO_HOVER` / `FACE` / 相手の枠) |
@@ -128,8 +128,8 @@
 - `CardTile` の面・字・印は手札と同じ `CardFaceArt.picture()` + `CardFaceInk.paint()`。`name_only` は一言を外して名前を大きくする(縦の一覧)。乗る・押す・首を振るは位置と大きさだけで動かし、描き直さない。`CardSpread` は押せない `CardTile` を敷くだけの並び(「30枚を見る」)
 - `DeckBed` は種類ごとに `DeckPiece` を1つ持ち、`show_deck(deck, moving, coming)` で差分だけを足し引きする。`coming`(飛んでくるカード)は場所だけ空けて待ち、`VesselFlight` が着いたら `land()` で立つ。`seat_rect()` は滑っている途中でも着く先を返す
 - 札を読むのは、対局の外の画面で共通の `CardReader`(`show_card(card, body)` / `leave()`)
-- 絞り込みと検索は `CardDeckFilter` / `CardDeckFilterModal` が `matches(card)` として合成し、画面は `changed` を受けて並べ直す。テーマの条件は `theme_matches(card, theme)`(空=指定なし / `THEME_BASE` / `CardSetLibrary` のid)で、チップは `theme_groups()`(`ShopCatalog.pack_ids()` の弾ごとのテーマ)から作る
-- **`CardDeckShelf` は1つの `Control` が30枠を `_draw()` で描く**(みんなのデッキの中身)。枠の数は `MatchState.DECK_SIZE` から実行時に読む。攻撃力・体力の丸は `CardStatBadge.pair()`(図鑑の `AlmanacEntry` も同じ)
+- 絞り込みと検索は `CardDeckFilter`(窓を兼ねる)が `matches(card)` として合成し、画面は `changed` を受けて並べ直す。テーマの条件は `theme_matches(card, theme)`(空=指定なし / `THEME_BASE` / `CardSetLibrary` のid)で、チップは `theme_groups()`(`ShopCatalog.pack_ids()` の弾ごとのテーマ)から作る
+- **`CardDeckShelf` は1つの `Control` が30枠を `_draw()` で描く**(みんなのデッキの中身)。枠の数は `MatchState.DECK_SIZE` から実行時に読む。攻撃力・体力の丸は `CardStatBadge.pair()`
 - ショップの一覧(`CardShopScreen` の中央)は品のタイル(硝子)を場所の壁の上へ直に並べ、パネルの面を持たない(面の中へ面を入れないため)。選んだ品の枠は水色の線
 - 保存は30枚ちょうどのときだけ。編集画面は必ず一覧から `open(index)`(-1は新規)
 - **テーマ既定の見た目も硝子の言語**(`main_theme.tres`。`CodedButton` / `CodedPanel` を通さない素の `Button` は `img_wide_text_*`、`Panel` / `PanelContainer` は `content_panel.tres`、字は全状態でオフホワイト。素の部品が出ても古い見た目にならないため。TabBar / TabContainer は除く)
@@ -220,7 +220,7 @@ v1.0(位相制)の画面・クラス・`data/hourglasses/*.tres` は削除済み
   - `UiPaint.Emblem` に未使用の紋章(`SWAP_ARROWS` / `BENCH` / `CHECK` / `ADVANCE` / `AWAKEN` / `HEAL` / `STRIKE`)が残るが、**enumの並びは `.tres` が整数で保存する保存データ**のため消さない(11章)
   - `EmblemPlacement.CENTER` の紋章は単位座標 ±0.55 程度に留める(±0.85 まで描くと額縁へ載り上がる)
   - 既存の `.tscn` が参照する `resources/theme/buttons/img_{グループ}_{state}.tres` はパスを維持したまま中身だけコードStyleBoxへ差し替えてある
-- **見出しの書体は `UiFonts.display_font(fallback)`**(Zen Old Mincho のサブセット、約100KB)。タイトルロゴ・共通ヘッダー・`HomeFrame`・砂の画面の決まった見出し(`SandText.title()`)にだけ当てる。**返すフォントへ `fallbacks` を設定する**ため、サブセットに無い文字は静かに本文用へ戻る(豆腐にならない)。サブセットの更新手順は `assets/fonts/LICENSE_ZenOldMincho.txt` 末尾
+- **見出しの書体は `UiFonts.display_font(fallback)`**(Zen Old Mincho のサブセット、約100KB)。タイトルロゴ・共通ヘッダー・砂の画面の決まった見出し(`SandText.title()`)にだけ当てる。**返すフォントへ `fallbacks` を設定する**ため、サブセットに無い文字は静かに本文用へ戻る(豆腐にならない)。サブセットの更新手順は `assets/fonts/LICENSE_ZenOldMincho.txt` 末尾
 - **背景イラストを持たない画面は `ScreenBackdrop`**(場所の壁の上へ夜の藍の幕を掛ける。上下が濃く中ほどが薄い縦のグラデーション + グレイン + 左右の落ち込み)。`Room`(無地 / 書庫 / 記録室 / 控えの間 / 帳場)を1行入れるだけ。部品は `RoomPaint`(static、第1引数 `CanvasItem`)。場所ごとの違いは壁の色味と造作だけ
 - **UIに出す記号は共通フォントが字形を持つものだけ**。使える: `● ○ ◆ ■ ▲ ▼ → ← ↑ ↓ ★ ※ ×(U+00D7) −(U+2212) ＋`。使えない: `▸ ▶ ▷ ► ◀ ✓ ✔ ✕ ▪ ⌛`。エディタ実行では代替されて気づけないため、**`python tools/check_font_glyphs.py` を記号を足したら回す**
 - **共通テーマはボタン3px・ラベル2pxの暗い縁取りを掛けている**。明るい面(紙)へ置く `Control` には `outline_size` を0にする(テーマ側の既定は変えない)

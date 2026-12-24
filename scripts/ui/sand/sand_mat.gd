@@ -3,10 +3,12 @@ extends Control
 ## 砂に敷いたプレイマット(GameDesign.md 9章)。奥へすぼまる1枚の布で、縁の帯に織り柄、地に薄い模様。
 ## 縁へ砂を吹き寄せて、置いただけに見えないようにする。
 ##
-## 地の明るさは、上に載る名前と数字(夜の色の字)が読める範囲に保つ(`PlaymatLibrary` の `cloth`)。
+## 地の明るさは、上に載る名前と数字(夜の色の字)が読める範囲に保つ(`PlaymatLibrary` の `cloth`。Architecture.md 10.7.1節)。
 
-## 布を広げて測った大きさ。模様はこの上に描き、置く台形へ写す。
+## 布を広げて測った大きさ。模様はこの上に描き、置く台形へ写す。奥行きは台形に合わせて伸ばす(`_flat()`)。
 const FLAT := Vector2(1080.0, 230.0)
+## 寝かせた布の奥行きが、画面で縮んで見える割合。
+const LYING_DEPTH := 0.817
 ## 対局の横画面で敷く台形(左上から時計回り)。
 const LYING: Array[Vector2] = [
 	Vector2(172.0, 374.0), Vector2(1108.0, 374.0), Vector2(1180.0, 562.0), Vector2(100.0, 562.0)
@@ -16,12 +18,17 @@ const HEM := 5.0
 const HEM_LINE := 2.0
 const MOTIF_STEP := 27.0
 const MOTIF := 6.5
+## 刺し子の升と、石畳の段の奥行き(布を広げた面で)。
+const STITCH := 45.0
+const COURSE := 36.0
 const FRINGE_STEP := 9.0
 const FRINGE := 13.0
 const FRINGE_WIDTH := 2.6
 const FRINGE_ACROSS := 4.0
 const CORNER := 44.0
 const PATTERN_ALPHA := 0.34
+## 地の上を走る糸の模様。名前と一言の後ろを通るので、帯の柄より薄くする。
+const THREAD_ALPHA := 0.45
 const STEPS := 40
 const SHADOW := Vector2(0.0, 5.0)
 const SHADOW_ALPHA := 0.35
@@ -39,6 +46,8 @@ var mat_id := PlaymatLibrary.DEFAULT_ID:
 		mat_id = value
 		visible = value != PlaymatLibrary.NONE_ID
 		_cloth.repaint()
+## 布だけに掛ける色(相手の砂丘は暗く冷えているため)。
+var shade := Color.WHITE
 var _corners := PackedVector2Array(LYING)
 var _cloth := PaintedShape.new(func(shape: PaintedShape) -> void: paint(shape, mat_id, _corners))
 var _drifts: Array[SandFoot] = []
@@ -61,7 +70,7 @@ func lay(ground: SandGround, corners := PackedVector2Array(LYING)) -> void:
 	var zoom := (corners[2].x - corners[3].x) / FLAT.x
 	var i := 0
 	for spot: Vector2 in DRIFTS:
-		var at := _onto(_corners, spot * FLAT)
+		var at := _onto(_corners, spot * _flat(_corners))
 		_drifts[i].settle(ground, at, at, DRIFTS[spot] * zoom, 1.0)
 		_drifts[i].self_modulate = ground.tint
 		i += 1
@@ -69,7 +78,7 @@ func lay(ground: SandGround, corners := PackedVector2Array(LYING)) -> void:
 
 ## 地形の明るさに合わせる(手番の切り替わり)。
 func tone(color: Color) -> void:
-	_cloth.modulate = color
+	_cloth.modulate = color * shade
 	for drift in _drifts:
 		drift.self_modulate = color
 
@@ -89,12 +98,12 @@ static func paint(canvas: CanvasItem, id: String, corners: PackedVector2Array) -
 		under.append(corner + SHADOW * zoom)
 	UiKit.fill(ci, under, Color(SandPalette.today().plate_low, SHADOW_ALPHA))
 	_fringe(ci, corners, border.lerp(thread, 0.55), zoom)
-	var whole := Rect2(Vector2.ZERO, FLAT)
+	var whole := Rect2(Vector2.ZERO, _flat(corners))
 	_fill(ci, corners, whole, border.lightened(0.04), border.darkened(0.10))
 	var field := whole.grow(-BAND)
 	_fill(ci, corners, field, cloth.darkened(0.05), cloth.lightened(0.05))
 	var ink := Color(cloth.lerp(border, 0.75), PATTERN_ALPHA)
-	_pattern(ci, corners, field, int(mat["weave"]), ink, Color(thread, 0.75), zoom)
+	_pattern(ci, corners, field, int(mat["weave"]), ink, Color(thread, THREAD_ALPHA), zoom)
 	for inset: float in [HEM, BAND - HEM, BAND + HEM]:
 		_outline(ci, corners, whole.grow(-inset), thread, HEM_LINE * zoom)
 	_motifs(ci, corners, thread)
@@ -102,9 +111,15 @@ static func paint(canvas: CanvasItem, id: String, corners: PackedVector2Array) -
 		_corner_pieces(ci, corners, field, border, thread)
 
 
+## この台形に置く布を広げた大きさ。帯と織り柄の太さが、縦横で同じに見えるようにする。
+static func _flat(corners: PackedVector2Array) -> Vector2:
+	var zoom := (corners[2].x - corners[3].x) / FLAT.x
+	return Vector2(FLAT.x, (corners[3].y - corners[0].y) / zoom / LYING_DEPTH)
+
+
 ## 広げた布の上の点を、置いた台形へ写す。
 static func _onto(corners: PackedVector2Array, at: Vector2) -> Vector2:
-	var rate := at / FLAT
+	var rate := at / _flat(corners)
 	return corners[0].lerp(corners[1], rate.x).lerp(corners[3].lerp(corners[2], rate.x), rate.y)
 
 
@@ -143,13 +158,14 @@ static func _outline(
 
 ## 左右の端の房。
 static func _fringe(ci: RID, corners: PackedVector2Array, color: Color, zoom: float) -> void:
+	var flat := _flat(corners)
 	var y := FRINGE_STEP * 0.5
 	var i := 0
-	while y < FLAT.y:
+	while y < flat.y:
 		var sway := FRINGE_ACROSS * (float(i % 3) - 1.0)
 		for side: float in [0.0, 1.0]:
 			var out := FRINGE if side > 0.0 else -FRINGE
-			var root := Vector2(FLAT.x * side, y)
+			var root := Vector2(flat.x * side, y)
 			var line := PackedVector2Array([root, root + Vector2(out, sway)])
 			ShapePaint.polyline(ci, _run(corners, line), color, FRINGE_WIDTH * zoom, true)
 		y += FRINGE_STEP
@@ -158,17 +174,18 @@ static func _fringe(ci: RID, corners: PackedVector2Array, color: Color, zoom: fl
 
 ## 縁の帯に並ぶ菱の織り柄。
 static func _motifs(ci: RID, corners: PackedVector2Array, color: Color) -> void:
+	var flat := _flat(corners)
 	var middle := BAND * 0.5
-	var count := roundi((FLAT.x - BAND) / MOTIF_STEP)
+	var count := roundi((flat.x - BAND) / MOTIF_STEP)
 	for i in count + 1:
-		var x := middle + (FLAT.x - BAND) * i / count
+		var x := middle + (flat.x - BAND) * i / count
 		_diamond(ci, corners, Vector2(x, middle), MOTIF, color)
-		_diamond(ci, corners, Vector2(x, FLAT.y - middle), MOTIF, color)
-	var rows := roundi((FLAT.y - BAND) / MOTIF_STEP)
+		_diamond(ci, corners, Vector2(x, flat.y - middle), MOTIF, color)
+	var rows := roundi((flat.y - BAND) / MOTIF_STEP)
 	for i in range(1, rows):
-		var y := middle + (FLAT.y - BAND) * i / rows
+		var y := middle + (flat.y - BAND) * i / rows
 		_diamond(ci, corners, Vector2(middle, y), MOTIF, color)
-		_diamond(ci, corners, Vector2(FLAT.x - middle, y), MOTIF, color)
+		_diamond(ci, corners, Vector2(flat.x - middle, y), MOTIF, color)
 
 
 static func _diamond(
@@ -244,10 +261,11 @@ static func _ripple(
 static func _stitches(
 	ci: RID, corners: PackedVector2Array, field: Rect2, thread: Color, zoom: float
 ) -> void:
-	var step := field.size.y / 4.0
+	var rows := roundi(field.size.y / STITCH)
+	var step := field.size.y / rows
 	var columns := roundi(field.size.x / step)
 	var pitch := field.size.x / columns
-	for row in 4:
+	for row in rows:
 		for column in columns:
 			var at := field.position + Vector2(column * pitch, row * step)
 			for line: Array in [
@@ -265,7 +283,7 @@ static func _stitches(
 static func _masonry(
 	ci: RID, corners: PackedVector2Array, field: Rect2, ink: Color, zoom: float
 ) -> void:
-	var rows := 5
+	var rows := roundi(field.size.y / COURSE)
 	var tall := field.size.y / rows
 	var wide := tall * 2.2
 	for row in rows:
@@ -304,14 +322,13 @@ static func _stars(
 static func _vines(
 	ci: RID, corners: PackedVector2Array, field: Rect2, thread: Color, zoom: float
 ) -> void:
-	var soft := Color(thread, 0.62)
 	for side: float in [-1.0, 1.0]:
 		var base := field.get_center().y + side * field.size.y * 0.28
 		var points := PackedVector2Array()
 		for i in STEPS * 3 + 1:
 			var x := lerpf(field.position.x + 50.0, field.end.x - 50.0, i / (STEPS * 3.0))
 			points.append(Vector2(x, base + sin(x * 0.042) * 13.0))
-		ShapePaint.polyline(ci, _run(corners, points), soft, 2.4 * zoom, true)
+		ShapePaint.polyline(ci, _run(corners, points), thread, 2.4 * zoom, true)
 		var turn := field.position.x + 50.0 + PI / 0.084
 		var way := 1.0
 		while turn < field.end.x - 50.0:
@@ -321,7 +338,7 @@ static func _vines(
 				var reach := lerpf(15.0, 4.0, i / 14.0)
 				var out := Vector2(sin(angle), way * cos(angle)) * reach
 				curl.append(Vector2(turn, base + way * -4.0) + out)
-			ShapePaint.polyline(ci, _run(corners, curl), soft, 2.0 * zoom, true)
+			ShapePaint.polyline(ci, _run(corners, curl), thread, 2.0 * zoom, true)
 			_diamond(ci, corners, Vector2(turn, base - way * 5.0), 4.0, thread)
 			turn += PI / 0.042
 			way = -way
