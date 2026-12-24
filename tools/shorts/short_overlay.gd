@@ -25,7 +25,7 @@ const BRAND_NOTE_AT := Vector2(314, 1047)
 const CREDIT_AT := Vector2(674, 1047)
 const NOTE_PX := 22
 const CREDIT_PX := 18
-const HP_LABEL := "相手の体力"
+const HP_LABEL := "相手のHP"
 const HP_LABEL_AT := Vector2(48, 322)
 const STOCK_AT := Vector2(582, 310)
 const STOCK_PX := 22
@@ -54,7 +54,7 @@ const CROSS_WIDTH := 18.0
 ## 見出しの行。[字, 大きさ, 強調か]。
 var head: Array = []
 var caption := ""
-## 相手の体力の見出しの濃さ(カードへ寄る間は消す)。
+## 相手のHPの見出しの濃さ(カードへ寄る間は消す)。
 var hp_alpha := 1.0
 ## 使えるマナと反転の残り(とどめ問題だけ)。溝の右へ1行ずつ書く。
 var stock: Array = []

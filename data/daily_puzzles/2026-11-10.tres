@@ -6,7 +6,7 @@
 script = ExtResource("script_puzzle")
 id = "daily_2026-11-10"
 title = "11月10日の問題"
-hint = "このターンで相手の体力をちょうど0にしよう"
+hint = "このターンで相手のHPをちょうど0にしよう"
 order = 0
 foe_hp = 9
 own_hp = 24
