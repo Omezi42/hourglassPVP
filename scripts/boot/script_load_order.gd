@@ -304,6 +304,7 @@ const PATHS: Array[String] = [
 	"res://scripts/ui/shop/shop_pack_facts.gd",
 	"res://scripts/ui/shop/shop_item_facts.gd",
 	"res://scripts/ui/shop/shop_lineup.gd",
+	"res://scripts/ui/shop/good_piece.gd",
 	"res://scripts/ui/shop/shop_good.gd",
 	"res://scripts/ui/shop/shop_shelf.gd",
 	"res://scripts/ui/window/card_grid.gd",

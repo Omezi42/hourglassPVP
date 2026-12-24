@@ -25,7 +25,7 @@
 | `ShopLineup` | 砂の「収録カード」。`AlmanacPiece`(10.27節)を `bare` にして並べ、持っていないものは埋もれた姿。並べるのは絵のある砂時計から、レアリティの高い順 |
 | `ShopExhibit` | 選んだ品の見本。**名札は `MatchInfoBand`、吹き出しは `EmoteBubble.paint()`、布は `SandMat` で、対局と同じ部品を使う**(見本のために別の絵を描くと、買う前と対局とで姿が食い違うため) |
 | `ShopItemFacts` | 名前・説明・価格・購入後の残高 |
-| `ShopShelf` / `ShopGood` | 砂に並ぶ品。横は1段で収まらなければ横へ、縦は段に並べて縦へ送る。暗くするのは `ShopGood` の絵だけ(名前と価格は読めるまま) |
+| `ShopShelf` / `ShopGood`(土台は `GoodPiece`) | 砂に並ぶ品。横は1段で収まらなければ横へ、縦は段に並べて縦へ送る。暗くするのは `ShopGood` の絵だけ(価格は読めるまま)。`GoodPiece` は絵と輪と下の1行だけを持ち、アカウント画面の一覧も同じものを並べる |
 | `ShopMedal` | アイコンの紋章を丸い札として描く |
 | `SandMat` | 砂に敷いた布。広げた1枚(`FLAT`)の上に描いた柄を、置く台形へ写す。色は `PlaymatLibrary` の `cloth` / `border` / `thread` |
 

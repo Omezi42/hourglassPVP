@@ -9,7 +9,7 @@ const AREA := Rect2(44.0, 566.0, 1192.0, 152.0)
 const OWNED_AT := Vector2(56.0, 592.0)
 const OWNED_PX := 16
 const TOP := 34.0
-const PX := 13
+const PX := 15
 const PORTRAIT_AREA := Rect2(16.0, 838.0, 688.0, 442.0)
 const PORTRAIT_OWNED_AT := Vector2(40.0, 868.0)
 const PORTRAIT_OWNED_PX := 24
@@ -23,9 +23,9 @@ const CELL := {
 	ShopCatalog.Kind.PLAYMAT: Vector2(196.0, 112.0),
 }
 const PICTURE := {
-	ShopCatalog.Kind.ICON: Vector2(60.0, 60.0),
-	ShopCatalog.Kind.EMOTE: Vector2(176.0, 56.0),
-	ShopCatalog.Kind.PLAYMAT: Vector2(176.0, 56.0),
+	ShopCatalog.Kind.ICON: Vector2(70.0, 70.0),
+	ShopCatalog.Kind.EMOTE: Vector2(180.0, 68.0),
+	ShopCatalog.Kind.PLAYMAT: Vector2(180.0, 68.0),
 }
 const PORTRAIT_COLUMNS := {
 	ShopCatalog.Kind.ICON: 5,
@@ -37,7 +37,7 @@ const PORTRAIT_PICTURE := {
 	ShopCatalog.Kind.EMOTE: Vector2(306.0, 76.0),
 	ShopCatalog.Kind.PLAYMAT: Vector2(306.0, 86.0),
 }
-const PORTRAIT_ROW_ROOM := 78.0
+const PORTRAIT_ROW_ROOM := 60.0
 
 var _goods: Array[ShopGood] = []
 var _portrait := false

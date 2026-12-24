@@ -3,7 +3,7 @@ extends Control
 ## 選んだ弾の中身(GameDesign.md 21章「パック」)。名前・枚数・テーマ、出る確率の横棒2本、レジェンド確定までの残り。
 ## **出る確率を見せずに引かせない**ため、`PackDefinition` の値をそのまま帯の長さにする。
 
-const COUNTS := "1パック%d枚 全%d種"
+const COUNTS := "1パック%d枚"
 const THEME_TAIL := "の刻"
 const FIRST_SLOTS := "1〜%d枚目"
 const LAST_SLOT := "%d枚目"
@@ -26,11 +26,9 @@ const PITY_PX := Vector2i(16, 20)
 const HEAP_DROP := 22.0
 const HEAP_TALL := 10.0
 
-const PORTRAIT_NAME_AT := Vector2(394.0, 316.0)
-const PORTRAIT_NAME_PX := 56
-const PORTRAIT_COUNTS_AT := Vector2(396.0, 354.0)
+const PORTRAIT_COUNTS_AT := Vector2(396.0, 334.0)
 const PORTRAIT_PX := 22
-const PORTRAIT_THEMES_AT := Vector2(396.0, 394.0)
+const PORTRAIT_THEMES_AT := Vector2(396.0, 378.0)
 const PORTRAIT_ROOM := 300.0
 const PORTRAIT_LEADING := 31.0
 const PORTRAIT_PITY_AT := Vector2(396.0, 536.0)
@@ -93,9 +91,9 @@ func _draw_wide() -> void:
 	_draw_heap(PITY_AT + Vector2(0.0, HEAP_DROP), ODDS_WIDE)
 
 
+## 縦の弾の名前は、弾を選ぶ字が持つ。
 func _draw_tall() -> void:
 	var palette := SandPalette.today()
-	SandText.title(self, _pack.display_name, PORTRAIT_NAME_AT, PORTRAIT_NAME_PX, palette.text)
 	SandText.line(self, _counts(), PORTRAIT_COUNTS_AT, PORTRAIT_PX, palette.soft)
 	var at := PORTRAIT_THEMES_AT
 	for row in SandText.lines(themes(_pack), PORTRAIT_PX, PORTRAIT_ROOM):
@@ -170,7 +168,7 @@ func _left() -> int:
 
 
 func _counts() -> String:
-	return COUNTS % [_pack.cards_per_pack, ShopCatalog.planned_cards(_pack.id)]
+	return COUNTS % _pack.cards_per_pack
 
 
 ## 「五砂 静止 … 詠砂の刻」。公開済みのカードがあるテーマだけを並べる。

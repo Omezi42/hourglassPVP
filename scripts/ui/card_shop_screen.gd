@@ -46,8 +46,9 @@ const MONEY_PX := Vector2i(24, 15)
 const PORTRAIT_MONEY_AT := Vector2(688.0, 64.0)
 const PORTRAIT_MONEY_PX := Vector2i(32, 21)
 const MONEY_GAP := 30.0
-## 弾の字(縦だけ。横は右に立つ器を押す)。
-const PORTRAIT_PACKS_AT := Vector3(396.0, 216.0, 310.0)
+## 弾の字(縦だけ。横は右に立つ器を押す)。選んでいる弾の名前を兼ねる。
+const PORTRAIT_PACKS_AT := Vector3(396.0, 262.0, 316.0)
+const PORTRAIT_PACKS_PX := 32
 
 const MAIN := Rect2(44.0, 456.0, 760.0, 96.0)
 const SIDES: Array[Rect2] = [Rect2(818.0, 456.0, 196.0, 96.0), Rect2(1028.0, 456.0, 212.0, 96.0)]
@@ -220,7 +221,7 @@ func _place_choices() -> void:
 		return
 	var packs := _packs.map(func(pack: PackDefinition) -> String: return pack.display_name)
 	at = PORTRAIT_PACKS_AT
-	_pack_choice = SandChoice.new(packs, _pack, px, at.z)
+	_pack_choice = SandChoice.new(packs, _pack, PORTRAIT_PACKS_PX, at.z)
 	_pack_choice.position = Vector2(at.x, at.y - SandChoice.row() * 0.5)
 	_pack_choice.picked.connect(_pick_pack)
 	face.add_child(_pack_choice)

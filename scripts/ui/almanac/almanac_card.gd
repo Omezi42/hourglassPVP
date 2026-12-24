@@ -5,8 +5,8 @@ extends Control
 
 signal word_pressed(entry: Dictionary)
 
+## 砂術だけに添える(砂時計は、攻撃力と体力があることで分かる)。
 const SPELL := "砂術"
-const GLASS := "砂時計"
 const PLAIN := "能力を持たない砂時計。"
 const FACTS: Array[String] = ["コスト", "攻撃力", "体力"]
 const LINE_PITCH := 1.42
@@ -28,7 +28,6 @@ class Look:
 	var name_at: Vector2
 	var name_px: int
 	var name_room: float
-	var kind_y: float
 	var kind_px: int
 	var fact_y: float
 	var fact_px: int
@@ -46,13 +45,12 @@ class Look:
 		look.name_at = Vector2(356.0, 148.0)
 		look.name_px = 36
 		look.name_room = 224.0
-		look.kind_y = 174.0
-		look.kind_px = 15
-		look.fact_y = 206.0
+		look.kind_px = 18
+		look.fact_y = 180.0
 		look.fact_px = 13
 		look.value_px = 28
 		look.fact_gap = 62.0
-		look.text = Rect2(357.0, 252.0, 186.0, 182.0)
+		look.text = Rect2(357.0, 226.0, 186.0, 208.0)
 		look.text_px = 16
 		look.text_min = 13
 		look.flavor_at = Vector2(56.0, 455.0)
@@ -64,13 +62,12 @@ class Look:
 		look.name_at = Vector2(392.0, 178.0)
 		look.name_px = 50
 		look.name_room = 304.0
-		look.kind_y = 214.0
-		look.kind_px = 22
-		look.fact_y = 256.0
+		look.kind_px = 26
+		look.fact_y = 222.0
 		look.fact_px = 20
 		look.value_px = 40
 		look.fact_gap = 98.0
-		look.text = Rect2(393.0, 312.0, 300.0, 238.0)
+		look.text = Rect2(393.0, 278.0, 300.0, 272.0)
 		look.text_px = 24
 		look.text_min = 20
 		look.flavor_at = Vector2(32.0, 584.0)
@@ -166,16 +163,17 @@ func _draw() -> void:
 		return
 	var palette := SandPalette.today()
 	_draw_name(palette)
-	var at := Vector2(_look.name_at.x, _look.kind_y)
-	SandText.line(self, SPELL if card.is_spell else GLASS, at, _look.kind_px, palette.soft)
 	var values := [card.cost, card.initial_attack, card.initial_health()]
 	var inks := [SandPalette.cost_ink, SandPalette.attack_ink, SandPalette.health_ink]
 	# 砂術は盤面へ出ないので、攻撃力も体力も無い。
 	for i in 1 if card.is_spell else FACTS.size():
-		at = Vector2(_look.name_at.x + _look.fact_gap * i, _look.fact_y)
+		var at := Vector2(_look.name_at.x + _look.fact_gap * i, _look.fact_y)
 		SandText.line(self, FACTS[i], at, _look.fact_px, palette.soft)
 		at.y += _look.value_px * FACT_PITCH
 		SandText.line(self, str(values[i]), at, _look.value_px, inks[i])
+		if card.is_spell:
+			at.x += _look.fact_gap
+			SandText.line(self, SPELL, at, _look.kind_px, palette.soft)
 	for line in _lines:
 		if line["entry"].is_empty():
 			var ink: Color = palette.soft if line["head"] else palette.text
