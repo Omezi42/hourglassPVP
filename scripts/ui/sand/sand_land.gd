@@ -11,7 +11,7 @@ const TRAVEL_SECONDS := 0.3
 
 static var _scene: SandScene
 static var _here := ""
-## 日の場所を画面が決めた姿(「名前」または「名前_portrait」→ 姿の写し)。
+## 日の場所や尾根を画面が決めた姿(「名前」または「名前_portrait」→ 姿の写し)。
 static var _moved: Dictionary = {}
 
 
@@ -46,6 +46,23 @@ static func move_disc(name: String, at: Vector2) -> void:
 	pose.disc_at = at
 	if _here == name:
 		scene().move_disc(at, pose.glow)
+
+
+## `name` の姿の、いちばん手前の砂の尾根を画面が決める(戦績の砂丘)。地形は動かさない。
+static func set_crest(name: String, crest: Array[Vector2]) -> void:
+	var made: SandPose = pose(name).duplicate()
+	var front: SandFront = made.fronts[-1].duplicate()
+	front.crest = crest
+	made.fronts = made.fronts.duplicate()
+	made.fronts[-1] = front
+	_moved[_key(name)] = made
+
+
+## いまの地形が `name` なら、尾根をその場で `crest` の形にする(動かしているあいだ毎コマ呼ぶ)。
+static func mold(name: String, crest: Array[Vector2]) -> void:
+	set_crest(name, crest)
+	if _here == name:
+		scene().mold(pose(name))
 
 
 static func front_of(name: String, front: int) -> SandFront:

@@ -1,8 +1,11 @@
 shader_type canvas_item;
-// 日の中に下から溜まる砂。昇格の場面で段位の徽章の後ろを満たす(Architecture.md 10.16節)。
+// 日の中に下から溜まる砂。昇格の場面で段位の徽章の後ろを満たし(Architecture.md 10.16節)、戦績では勝率を示す(10.7節)。
+#include "res://resources/shaders/sand/disc_level.gdshaderinc"
 
 uniform vec4 lit : source_color;
 uniform vec4 deep : source_color;
+// 溜まっていない所の色(透明なら日のまま)
+uniform vec4 empty : source_color = vec4(0.0);
 // 0〜1。溜まった高さ
 uniform float level = 0.0;
 
@@ -12,10 +15,7 @@ float grain(vec2 p) {
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
-	float swell = level * (1.0 - level) * 4.0;
-	// 溜まりかけの面は中央が盛り、揺れながら上がる
-	float top = 1.06 - 2.12 * level;
-	top += swell * (0.16 * p.x * p.x - 0.08 + 0.03 * sin(p.x * 6.0 + level * 18.0));
+	float top = disc_top(p.x, level);
 	float edge = fwidth(p.y) * 1.5;
 	float inside = smoothstep(1.0, 1.0 - fwidth(length(p)) * 2.0, length(p));
 	float body = smoothstep(top - edge, top + edge, p.y);
@@ -23,5 +23,5 @@ void fragment() {
 	vec3 c = mix(lit.rgb, deep.rgb, depth);
 	c *= 0.95 + 0.1 * grain(UV / fwidth(UV) * 0.5);
 	c = mix(c, vec3(1.0), 0.35 * smoothstep(0.05, 0.0, p.y - top));
-	COLOR = vec4(c, inside * body) * COLOR;
+	COLOR = mix(empty, vec4(c, 1.0), body) * vec4(1.0, 1.0, 1.0, inside) * COLOR;
 }

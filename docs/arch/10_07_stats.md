@@ -3,8 +3,10 @@
 | クラス | 責務 |
 |---|---|
 | `MatchStats`(`scripts/logic/match_stats.gd`, static) | `user://match_stats.json` へ積み上げる。アカウント(uid)ごとに「種別別の通算 / デッキ別」を持つ |
-| `CardStatsScreen`(`scripts/ui/card_stats_screen.gd`) | 横は左に通算(勝率の輪+数字の札)と種類別、右にデッキ別。縦は1本のスクロールに積む(スクロールバーは `SCROLL_MODE_RESERVE` で場所を常に確保して欄の外へ張り出させ、登場の動きは `open()` のときだけ付ける)。共通の `ScreenHeader` を使う。デッキ別は名前を引けない構築を画面側で1行に合算する(保存の形は指紋ごとのまま)。アカウント画面のヘッダーの「戦績」から開き、戻るとアカウント画面へ帰る |
-| `StatsGraphics`(`scripts/ui/stats_graphics.gd`, static) | 戦績の絵の部品(勝率の輪・彫り込みの数字の札・横棒(勝ちは琥珀の砂)・デッキの代表の砂時計。名前を引けない構築は浅い升)。輪の太さ・札の角・棒の高さは大きさに連動する。描くのは開いたときの1回だけ(Web版で描き直すたびにGLの番号を消費するため。Pitfalls.md) |
+| `CardStatsScreen`(`scripts/ui/card_stats_screen.gd`) | 戦績の画面。`SandScreen`(10.24節)。開くたびに `StatsRecord.of()` で数え直し、部品へ渡す。通算と種類別の数字は自分で描く。アカウント画面のヘッダーの「戦績」から開き、戻るとアカウント画面へ帰る |
+| `StatsRecord`(`scripts/ui/stats/stats_record.gd`) | 画面に出す数字。`MatchStats` の記録へ、デッキの名前と頂に立つ砂時計(`lead_of()`)を引く。名前を引けない構築はここで1行に合算する(保存の形は指紋ごとのまま) |
+| `StatsSun`(`scripts/ui/stats/stats_sun.gd`) | 勝率の日。砂の面は昇格の場面と同じ `disc_fill.gdshader`、数字の色は `disc_ink.gdshader` が同じ面の高さ(`disc_level.gdshaderinc`)から決める |
+| `StatsDunes`(`scripts/ui/stats/stats_dunes.gd`) | デッキ別の砂丘。**地形の手前の砂の尾根そのものを勝率から作る**(`SandLand.set_crest()` / 盛り上がるあいだは `mold()`。10.24節)。1度に並べる数 `PER_PAGE` は尾根の点の上限(`SandScene.CRESTS`)から決まる。横へ送るときは、同じ姿への `SandLand.travel()` で画面の移り変わりと同じ動きになる |
 | `CardMatchOutcome`(`scripts/ui/card_match_outcome.gd`) | 終局後の後始末(リプレイの保存・砂金の付与・戦績の記録。初めてのCPU戦の敗北かどうかを、戦績へ入れる前に `MatchStats.totals()` で見て `rules_hint` に残し、結果パネルの「ルール」への導線に使う)。`card_match_screen.gd` が1000行の上限に達したため切り出した |
 
 **リプレイから集計しない。**リプレイは直近30件しか残らないため(GameDesign.md 12章)、

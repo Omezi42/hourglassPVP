@@ -271,6 +271,23 @@ func move_disc(at: Vector2, glow: float) -> void:
 		sky.render()
 
 
+## いちばん手前の砂の尾根だけを、`pose` の形に替える。描く範囲(`SandFront.top`)は変えない。
+func mold(pose: SandPose) -> void:
+	_pose = pose
+	var values := _front_values(pose.fronts[-1])
+	var layer := _layers[-1]
+	for key: String in ["crest", "crest_n"]:
+		if traveling():
+			_ahead[-1][key] = values[key]
+			continue
+		layer.values[key] = values[key]
+		layer.paint.set_shader_parameter(key, values[key])
+	if traveling():
+		return
+	if layer not in _waiting:
+		layer.render()
+
+
 ## 空と手前の砂のあいだへ挟む(日の前に立つ器・砂に埋まる板)。
 func slip_behind_front(layer: Control, front := 0) -> void:
 	if layer.get_parent() != self:
