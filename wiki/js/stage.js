@@ -36,7 +36,10 @@ export function layout(stage, height, build) {
 }
 
 const SLAB = 176, ABOUT_GAP = 22;
-export const effectHtml = (card) => esc(card.describe).replaceAll(" / ", "<br>");
+const NOTE = /\([^)]*\)/g;
+/** 札の全文。段落は [いつ, 何が起こる] で、「|」は折り返してよい文節の切れ目。 */
+export const effectHtml = (card) => card.text.map(([when, what]) =>
+  `<span class="block">${when ? `<small>${esc(when)}</small>` : ""}${esc(what).replaceAll("|", "<wbr>").replace(NOTE, "<span>$&</span>")}</span>`).join("") || "効果なし";
 
 /** そのカードの器が日の前に立つ舞台。slab(黒い板)を渡すとトップの組み方になる。`ready` は、器に触れるようになったら終わる。 */
 export function cardStage(root, card, slab = null) {

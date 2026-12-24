@@ -193,6 +193,14 @@ static func plain(text: String) -> String:
 	return text.replace(FOLD, "")
 
 
+## 全文を、大きさを分けて書けない所へ出す文にする。1行が1段落の「いつ:何が起こる」。
+static func as_text(card: CardData) -> String:
+	var lines: PackedStringArray = []
+	for block: Array in paragraphs(card):
+		lines.append(plain(SPLIT.join(block.filter(func(part: String) -> bool: return part != ""))))
+	return SILENCED if lines.is_empty() else LINE.join(lines)
+
+
 ## 条件つきで持つ能力は、カードの文がその条件ごと書いているため数えない。
 static func _own_keywords(unit: CardInstance) -> Array:
 	var found: Array = unit.data.keywords.duplicate()

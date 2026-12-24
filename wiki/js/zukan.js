@@ -1,6 +1,6 @@
 // 図鑑: 新しい刻ほど上に積もった地層(GameDesign.md 32章「図鑑」)。
 import {drawLayer, drawOnce, drawStamp, loadImage, markUrl} from "./engine.js";
-import {BY_ID, CARDS, ERAS, cardsIn, css, cssVars, eraOf, formOf, healthOf, paletteOf} from "./data.js";
+import {BY_ID, CARDS, ERAS, cardsIn, css, cssVars, eraOf, formOf, healthOf, paletteOf, wordsOf} from "./data.js";
 import {esc, html, narrow, onLeave, still} from "./dom.js";
 import {keepUrl} from "./nav.js";
 import {effectHtml} from "./stage.js";
@@ -8,7 +8,7 @@ import {placed} from "./toy.js";
 
 const TOP_COST = 8, TILE_HEIGHT = 140, STAMP_SIZE = 96, LIP = 44, CALM_FRAMES = 10;
 // 棚の高さの見積もり: 1枚ぶんの幅・1段の高さ・棚の左右に空く幅。SHELF_PAD は棚の余白(css/site.css の .shelf と同じ値)
-const SHELF = {wide: [162, 270, 300], small: [110, 275, 40]}, SHELF_PAD = 8, SHELVES_KEY = "wiki_shelves";
+const SHELF = {wide: [162, 300, 300], small: [110, 305, 40]}, SHELF_PAD = 8, SHELVES_KEY = "wiki_shelves";
 const KINDS = [["all", "すべて"], ["glass", "砂時計"], ["spell", "砂術"]];
 const paleOf = (era) => paletteOf(BY_ID[era.art]);
 
@@ -50,7 +50,7 @@ function writePick({word, costs, kind}) {
   const text = query.toString().replaceAll("%2C", ",");
   keepUrl(text ? `/?${text}#zukan` : `/${location.hash}`);
 }
-const fits = (card, {word, costs, kind}) => (!word || `${card.display_name} ${card.describe}`.toLowerCase().includes(word.toLowerCase())) &&
+const fits = (card, {word, costs, kind}) => (!word || `${card.display_name} ${wordsOf(card)}`.toLowerCase().includes(word.toLowerCase())) &&
   (!costs.size || costs.has(Math.min(card.cost, TOP_COST))) && (kind === "all" || (kind === "spell") === card.is_spell);
 
 /**

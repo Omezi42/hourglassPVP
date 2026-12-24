@@ -61,11 +61,11 @@ function ephemeralMessage(content, embeds) {
 // --- /card -----------------------------------------------------------------
 
 function buildCardEmbeds(card) {
-  const total = card.is_spell ? "術" : String(card.total_sand);
+  const stats = card.is_spell ? "砂術" : `攻撃力 ${card.initial_attack} / 体力 ${card.total_sand - card.initial_attack}`;
   return [
     {
       title: card.display_name,
-      description: `コスト ${card.cost} / 総量 ${total}\n${card.describe}`,
+      description: `コスト ${card.cost} / ${stats}\n${card.full_text}`,
       color: card.is_spell ? 0x4a5a90 : 0xb08a3e,
       image: {url: `${CDN_BASE}/functions/data/card_art/${card.id}.webp`},
     },

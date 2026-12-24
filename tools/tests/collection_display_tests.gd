@@ -54,6 +54,9 @@ func _test_brief_fits_the_face() -> void:
 ## 効果を持つ札が、仮の文(「出したとき 効果」)のまま出ない。文に書いた数が効果の数と合っている。
 func _test_every_card_says_what_it_does() -> void:
 	for card: CardData in CardLibrary.all_cards():
+		var said_out := CardWords.as_text(card)
+		_assert.call(not said_out.is_empty(), "%s はゲームの外へも文を出せる" % card.id)
+		_assert.call(not CardWords.FOLD in said_out, "%s の外へ出す文に折り目が残らない" % card.id)
 		if card.rules_text.is_empty():
 			continue
 		_assert.call(not card.brief_text.is_empty(), "%s の手札の一言がある" % card.id)

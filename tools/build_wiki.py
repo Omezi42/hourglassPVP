@@ -300,6 +300,11 @@ def export_profile():
 # --- ページの入口 ---
 
 
+def words_of(card):
+    """札の全文(段落は [いつ, 何が起こる])を1行にする。"""
+    return " / ".join(":".join(filter(None, block)) for block in card["text"]).replace("|", "") or "効果なし"
+
+
 def write_entries(cards, puzzles, extra_letters):
     """題名と OGP だけが違う入口。中身は app.js がURLを見て選ぶ。"""
     page = (SOURCE / "index.html").read_text(encoding="utf-8")
@@ -330,7 +335,7 @@ def write_entries(cards, puzzles, extra_letters):
         entry("tome", "今日の1問", "この手番で相手のHPを0にする、最初の1手を3つから選ぶ。")
     for card in cards:
         kind = "砂術" if card["is_spell"] else "砂時計"
-        text = "コスト%dの%s。%s" % (card["cost"], kind, card["describe"] or "総量%d" % card["total_sand"])
+        text = "コスト%dの%s。%s" % (card["cost"], kind, words_of(card))
         entry("c/%s" % card["id"], card["display_name"], text, card["id"])
 
 

@@ -2,7 +2,7 @@
 
 | クラス/ファイル | 責務 |
 |---|---|
-| `tools/export_card_data_json.gd` | ヘッドレスで `CardLibrary` を読み、`functions/data/cards.json` へ書き出す |
+| `tools/export_card_data_json.gd` | ヘッドレスで `CardLibrary` を読み、`functions/data/cards.json` へ書き出す。`/card` の文は `full_text`(札の全文。`CardWords.as_text()`)、ショートの投稿文は `describe`(10.20節)を読む |
 | `tools/build_card_art.py` | カードの詳細の絵を `functions/data/card_art/{id}.webp`(1200×630)へ書き出す。下の2つを順に呼び、描くほうは4つに分けて同時に回す。引数にidを並べればそのカードだけ、無ければ全カード(約1分半。いまは無いカードの絵は消える)。文が収まらないカードがあれば止まる。**名前・数字・札の文・器の形・砂の色を変えたカードは書き出し直す**(絵に焼き込まれているため) |
 | `tools/export_card_parts.gd` | 上が呼ぶ。器の絵(砂は攻撃力と体力の数字どおり)・砂術の紋章と、名前・数字・全文(`CardWords.paragraphs()`)・配色を書き出す。共有の画像の `export_share_art.gd`(10.21節)を継ぎ、違う所だけを替える |
 | `functions/card_canvas.js`(Node.js) | 詳細の絵1枚を描く(`tools/draw_card_art.js` が呼ぶ)。空・砂丘・器・書体は共有の画像と同じ部品(`sand_scene.js`・`share_canvas.js`)。文の折り方はゲームの札(`CardFaceType`)と同じ式を書き写している |

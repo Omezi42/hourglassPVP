@@ -48,6 +48,12 @@ h1, h2, h3, .mincho { font-family: var(--mincho); font-weight: 900; line-height:
 .cost i, .mini.cost, .costs i { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .cost i { display: grid; place-items: center; width: 44px; height: 44px; background: var(--cost); color: #fff; font-style: normal; font-size: 21px; line-height: 1; }
 .about .effect { font-size: 20px; line-height: 1.55; max-width: 28em; }
+/* 札の全文。「いつ」は小さく、「何が起こる」は文節の切れ目だけで折る。かっこの補足は、入らなければまとめて次の行へ送る */
+.block { display: block; word-break: keep-all; overflow-wrap: anywhere; }
+.block + .block { margin-top: .35em; }
+.block span { display: inline-block; }
+.block small { display: block; font-size: .72em; line-height: 1.5; color: var(--soft); }
+.shelf .block small { font-size: .85em; color: inherit; }
 .about .flavor { color: var(--soft); max-width: 30em; }
 .say { min-height: 1.6em; font-size: 16px; color: var(--accent); }
 .keys { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -216,7 +222,7 @@ body.ready { background: var(--plateLow); }
   .site { font-size: 19px; }
   .play { padding: 7px 14px; font-size: 15px; }
   .about { left: 0 !important; right: 0; padding-inline: var(--gutter); color: var(--ink); }
-  .about .flavor, .about .cost { color: var(--inkSoft); }
+  .about .flavor, .about .cost, .about .block small { color: var(--inkSoft); }
   .about .say { color: var(--ink); }
   .upright h1 { font-size: 40px; }
   .slab { position: relative; left: 0; right: 0; grid-template-columns: 1fr; margin-top: -40px; }

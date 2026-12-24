@@ -78,7 +78,7 @@ func _card(card: CardData) -> Dictionary:
 		"cannot_attack": card.cannot_attack,
 		"quick": CardEnums.Keyword.QUICK in card.keywords,
 		"pool_index": card.pool_index,
-		"describe": card.describe(),
+		"text": CardWords.paragraphs(card),
 		"flavor": card.flavor_text,
 		"era": _era_of(card),
 		"rarity": card.rarity,

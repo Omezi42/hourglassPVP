@@ -33,7 +33,7 @@ func _run() -> void:
 	quit()
 
 
-## `/card` の表示に要る値だけを持たせる。効果文は describe() の完成品をそのまま渡し、
+## Functions とショートの投稿文に要る値だけを持たせる。文は完成品をそのまま渡し、
 ## Node.js側でキーワード・トリガーの語彙を再現させない(意味の対応表を二重に持たないため)。
 func _to_dict(card: CardData) -> Dictionary:
 	return {
@@ -46,4 +46,5 @@ func _to_dict(card: CardData) -> Dictionary:
 		"cannot_attack": card.cannot_attack,
 		"pool_index": card.pool_index,
 		"describe": card.describe(),
+		"full_text": CardWords.as_text(card),
 	}

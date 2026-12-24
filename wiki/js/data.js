@@ -41,6 +41,8 @@ export const eraOf = (card) => ERAS.find((era) => era.id === card.era);
 export const compareByCost = (a, b) => a.cost - b.cost || a.pool_index - b.pool_index;
 export const cardsIn = (era) => CARDS.filter((card) => card.era === era.id).sort(compareByCost);
 export const healthOf = (card) => card.total_sand - card.initial_attack;
+/** 札の全文を、探すための1行にする。 */
+export const wordsOf = (card) => card.text.flat().join(" ").replaceAll("|", "");
 
 /** 器(砂術は紋章だけ)の形。見えた器のぶんだけ読む。 */
 export function formOf(card) {
