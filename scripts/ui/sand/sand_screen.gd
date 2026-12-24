@@ -50,7 +50,7 @@ func apply_orientation(to_portrait: bool) -> void:
 
 ## 上に載る字と器の濃さ。
 func fade(alpha: float) -> void:
-	middle.modulate.a = alpha
+	_view.fade(alpha)
 	face.modulate.a = alpha
 
 

@@ -66,7 +66,7 @@
 - **設置効果の対象選択**は `CardMatchSelection.TARGETING`。枠まで決めた時点で止め、相手の駒を押すと `play_card()` の `target` へ渡す。相手の場が空ならそのまま出す。案内は行動の列へ出す(盤面へ重ねると対象の駒を隠す)
 - **2段の対象選択**(GameDesign.md 9章): 味方も選ぶ札かは `CardMatchEffectTarget.needs_ally_pick(card)`(移す先を取る汲砂の刻の効果と戦わせる効果)、選べる味方は `ally_candidates()`(設置する枠を除く)が決める。1段目で相手を選ぶと `CardMatchSelection` が相手の枠を控えて2段目(`TARGETING_ALLY`)へ進み、味方を押すと手の `target` に `CardDuelEffects.OWN_SLOT_KEY` を足して `play_card()` / `cast_at()` へ渡す。候補が1体なら2段目を飛ばしてその枠を載せ、0体なら載せない。2段目で他を押す・右クリックは1段目へ戻す。
   表示は `CardView.pinned`(台座の層に金の輪 + 左上の「1」の札)・2段目の味方の上でだけ引く砂粒の弧(盤面の手前の重ね物)・`CardMatchStatus` の案内の段ごとの文言
-- **対局の入口**: `Main._request_battle()` が導線を `Callable` として控え、デッキ選択画面(`CardDeckListScreen` の PICK)で選ばれたら `CardDeckSave.set_selected_index()` を書いてから呼ぶ。保存デッキが無いときだけ選択画面を挟まない。CPU戦は `start_cpu_match()` → `CardMatchCpu` が `Timer`(`CPU_THINK_SECONDS`)→ `CardCpuStrategy.choose_action()` を1手ずつ
+- **対局の入口**: `DeckFlow.pick_then()` が導線を `Callable` として控え、デッキ選択画面(`CardDeckListScreen` の PICK)で選ばれたら `CardDeckSave.set_selected_index()` を書いてから呼ぶ。保存デッキが無いときだけ選択画面を挟まない。CPU戦は `start_cpu_match()` → `CardMatchCpu` が `Timer`(`CPU_THINK_SECONDS`)→ `CardCpuStrategy.choose_action()` を1手ずつ
 
 ## 4.0.3 演出の仕組み
 
@@ -129,10 +129,9 @@
 - `DeckBed` は種類ごとに `DeckPiece` を1つ持ち、`show_deck(deck, moving, coming)` で差分だけを足し引きする。`coming`(飛んでくるカード)は場所だけ空けて待ち、`VesselFlight` が着いたら `land()` で立つ。`seat_rect()` は滑っている途中でも着く先を返す
 - 札を読むのは、対局の外の画面で共通の `CardReader`(`show_card(card, body)` / `leave()`)
 - 絞り込みと検索は `CardDeckFilter`(窓を兼ねる)が `matches(card)` として合成し、画面は `changed` を受けて並べ直す。テーマの条件は `theme_matches(card, theme)`(空=指定なし / `THEME_BASE` / `CardSetLibrary` のid)で、チップは `theme_groups()`(`ShopCatalog.pack_ids()` の弾ごとのテーマ)から作る
-- **`CardDeckShelf` は1つの `Control` が30枠を `_draw()` で描く**(みんなのデッキの中身)。枠の数は `MatchState.DECK_SIZE` から実行時に読む。攻撃力・体力の丸は `CardStatBadge.pair()`
 - ショップの一覧(`CardShopScreen` の中央)は品のタイル(硝子)を場所の壁の上へ直に並べ、パネルの面を持たない(面の中へ面を入れないため)。選んだ品の枠は水色の線
 - 保存は30枚ちょうどのときだけ。編集画面は必ず一覧から `open(index)`(-1は新規)
-- **テーマ既定の見た目も硝子の言語**(`main_theme.tres`。`CodedButton` / `CodedPanel` を通さない素の `Button` は `img_wide_text_*`、`Panel` / `PanelContainer` は `content_panel.tres`、字は全状態でオフホワイト。素の部品が出ても古い見た目にならないため。TabBar / TabContainer は除く)
+- **テーマ既定の見た目も硝子の言語**(`main_theme.tres`。素の `Button` は `img_wide_text_*`、`Panel` / `PanelContainer` は `content_panel.tres`、字は全状態でオフホワイト。素の部品が出ても古い見た目にならないため。TabBar / TabContainer は除く)
 - デッキ一覧・対局前の選択は `CardDeckListScreen` 1つが `Mode`(MANAGE / PICK)で兼ねる(4.5節)
 
 ## 4.0.6 シーン構成
@@ -186,11 +185,7 @@ v1.0(位相制)の画面・クラス・`data/hourglasses/*.tres` は削除済み
 
 ## 4.0.8 共通部品とUIクローム
 
-- `ScreenHeader`(`scenes/screen_header.tscn`):外周余白24px・ヘッダー高88px・コンテンツ開始y=136をここで決める。タイトルの後ろに中央が濃く左右へ消える暗幕、下端に真鍮の細線
 - `PressTracker`:押下→離した位置が要素内かで確定/取消(`CardView` / `ClickArea` が共用)
-- `EmptyState`:空の一覧の見せ方(印・見出し・1行)を1箇所へ
-- `CodedButton`:ボタン生成の集約(画面ごとに `theme_override` を並べない)
-  - 真鍮の面(`filled`)のボタンは字の縁取りを外す(暗い字と暗い縁取りが重なって潰れるため)
 - `NumberPad`(`NumberPad.make(tiles, key_size, columns)`):数字の升(`CodeTiles`)へ添える数字パッド(GameDesign.md 9章)。押した数字は `CodeTiles.type()` でキーボード入力と同じ経路を通す。キーは `FOCUS_NONE`(欄のフォーカスを奪わない)
 - `resources/theme/content_panel.tres`:一覧・詳細・モーダルの汎用パネル
 - **UIクロームはコード描画、4層に分ける**(GameDesign.md 9章「共通のレイアウト規約」の言語): `UiPalette`(色・文字の段・余白の刻み・動きの尺の単一情報源)/ `ShapePaint`(面・線を三角形の primitive で描く。縦グラデーションは `gradient_convex()` が頂点と色の節のyで帯に刻む。頂点色だけでは途中の節が消えるため)/ `UiKit`(static。**面の素材と部品**: `glass()` / `well()` / `brass()` / `sand_bar()` / `paper()` / `gem()` / `seal()` / `round_face()` / `badge()` / `tag()` / `shadow()` / `hairline()` / `rule()`。**第1引数は `ci: RID`**。`StyleBox._draw()` からは `CanvasItem.draw_*` を呼べないため)/ 各 `StyleBox` 派生と `Control._draw()` 側。`UiPaint` は点列(角丸・五角形・円)と紋章を持つ
@@ -199,29 +194,13 @@ v1.0(位相制)の画面・クラス・`data/hourglasses/*.tres` は削除済み
   - **意味を持たない小物の装飾(四隅のネジ・渦巻き)は付けない**。機能を示す形と紋章は積極的に付ける
   - **グループの個性は「外形」と「紋章」と「役割(主・副・取り返せない)」だけ。素材は全グループ共通**
 - `CodedButtonStyle`(`extends StyleBox`):`State`(NORMAL/HOVER/PRESSED/DISABLED。`Variant` は組み込み型と衝突する)/ `Shape`(ROUNDED_RECT/CIRCLE/PILL/CHEVRON_LEFT)/ `Emblem` / `EmblemPlacement`。**面は役割で決まる**: `filled` = 真鍮の面(主)/ 既定 = 硝子の面(副)/ `danger` = 硝子に赤い縁。押せない状態は面を変えず、字と縁だけを沈める。高さ `UiKit.PILL_MAX_HEIGHT` 以下の ROUNDED_RECT は両端を丸める。**乗る・押すの動きは `hover_amount` / `press_amount`(0〜1)で描き分け、`ButtonFeel` がボタンごとの複製へ尺(`UiPalette.DUR_HOVER` / `DUR_PRESS`)でトゥイーンする**(StyleBox の状態の差し替えだけでは一瞬で切り替わり、尺を持てないため)。`.tres` の1行目は `[gd_resource type="StyleBox" script_class="CodedButtonStyle" format=3]`
-- `ButtonFeel`(`scripts/ui/button_feel.gd`, static):`CodedButton.apply_styles()` が呼ぶ。ボタンへ自分専用の `CodedButtonStyle` を1つ持たせ(normal/hover/pressed の3状態に同じものを当てる)、`mouse_entered` / `mouse_exited` / `button_down` / `button_up` で量を動かす。無効の見た目は共有の `.tres` のまま
+- `ButtonFeel`(`scripts/ui/button_feel.gd`, static):`watch_tree()` が、テーマ既定の面を持つ `Button` が木に入るたびに当てる。ボタンへ自分専用の `CodedButtonStyle` を1つ持たせ(normal/hover/pressed の3状態に同じものを当てる)、`mouse_entered` / `mouse_exited` / `button_down` / `button_up` で量を動かす。無効の見た目は共有の `.tres` のまま
 - `CodedPanelStyle`:`surface`(GLASS = 硝子の面 / WELL = 彫り込み)で面を選ぶ。入力欄(`coded_line_edit_*.tres`)は WELL、`content_panel.tres` は GLASS。`highlighted` は縁を照りの色へ、`dimmed` は沈める
-
-| グループ | Shape | Emblem | 使う場所 |
-|---|---|---|---|
-| `back_nav` | CHEVRON_LEFT | NONE | 共通ヘッダーの戻る |
-| `wide_text` | ROUNDED_RECT | NONE | 既定の横長ボタン |
-| `icon_square` | ROUNDED_RECT | NONE | 小さな正方形(字を載せるもの) |
-| `primary_action` | ROUNDED_RECT | NONE | 真鍮の面(`filled`)。画面の主の操作 |
-| `danger_text` | ROUNDED_RECT | NONE | 硝子に赤い縁(`danger`)。削除・投了など取り返せない操作 |
-| `icon_menu` | CIRCLE | MENU(CENTER) | ホームのハンバーガー |
-| `icon_book` | CIRCLE | BOOK(CENTER。`rulebook.png`) | ホームのルールブック(遊び方の入口) |
-| `icon_discord` | CIRCLE | DISCORD(CENTER) | 設定メニューのDiscord導線 |
-| `icon_x` | CIRCLE | X(CENTER) | 設定メニューのX導線 |
-| `icon_youtube` | CIRCLE | YOUTUBE(CENTER) | 設定メニューのYouTube導線 |
-
-  - **`.tres` を増やすときは、それを読む `CodedButton` のグループ定数を必ず同時に足す**(読まれない `.tres` は使っているか判定できなくなる)
-  - `UiPaint.Emblem.HOURGLASS` は多角形ではなく取り込みアイコン(`assets/ui/icons/hourglass.png`)を `UiPaint.draw_icon()` で描く(タイトル・通貨・行動の列・空の案内などすべてがこの1か所を通る)。反転権のボタンも同じ `draw_icon()` を使う
+  - `UiPaint.Emblem.HOURGLASS` は多角形ではなく取り込みアイコン(`assets/ui/icons/hourglass.png`)を `UiPaint.draw_icon()` で描く(すべてがこの1か所を通る)。反転権のボタンも同じ `draw_icon()` を使う
   - `UiPaint.Emblem` に未使用の紋章(`SWAP_ARROWS` / `BENCH` / `CHECK` / `ADVANCE` / `AWAKEN` / `HEAL` / `STRIKE`)が残るが、**enumの並びは `.tres` が整数で保存する保存データ**のため消さない(11章)
   - `EmblemPlacement.CENTER` の紋章は単位座標 ±0.55 程度に留める(±0.85 まで描くと額縁へ載り上がる)
-  - 既存の `.tscn` が参照する `resources/theme/buttons/img_{グループ}_{state}.tres` はパスを維持したまま中身だけコードStyleBoxへ差し替えてある
-- **見出しの書体は `UiFonts.display_font(fallback)`**(Zen Old Mincho のサブセット、約100KB)。タイトルロゴ・共通ヘッダー・砂の画面の決まった見出し(`SandText.title()`)にだけ当てる。**返すフォントへ `fallbacks` を設定する**ため、サブセットに無い文字は静かに本文用へ戻る(豆腐にならない)。サブセットの更新手順は `assets/fonts/LICENSE_ZenOldMincho.txt` 末尾
-- **背景イラストを持たない画面は `ScreenBackdrop`**(場所の壁の上へ夜の藍の幕を掛ける。上下が濃く中ほどが薄い縦のグラデーション + グレイン + 左右の落ち込み)。`Room`(無地 / 書庫 / 記録室 / 控えの間 / 帳場)を1行入れるだけ。部品は `RoomPaint`(static、第1引数 `CanvasItem`)。場所ごとの違いは壁の色味と造作だけ
+  - `.tres` は `resources/theme/buttons/img_wide_text_{state}.tres` の4つだけ(`main_theme.tres` の素の `Button`)。砂の画面のボタンは `SandSlab` / `SandWord` / `SandTap` が自分で描く(10.24節)
+- **見出しの書体は `UiFonts.display_font(fallback)`**(Zen Old Mincho のサブセット、約100KB)。タイトルロゴ・砂の画面の決まった見出し(`SandText.title()`)にだけ当てる。**返すフォントへ `fallbacks` を設定する**ため、サブセットに無い文字は静かに本文用へ戻る(豆腐にならない)。サブセットの更新手順は `assets/fonts/LICENSE_ZenOldMincho.txt` 末尾
 - **UIに出す記号は共通フォントが字形を持つものだけ**。使える: `● ○ ◆ ■ ▲ ▼ → ← ↑ ↓ ★ ※ ×(U+00D7) −(U+2212) ＋`。使えない: `▸ ▶ ▷ ► ◀ ✓ ✔ ✕ ▪ ⌛`。エディタ実行では代替されて気づけないため、**`python tools/check_font_glyphs.py` を記号を足したら回す**
 - **共通テーマはボタン3px・ラベル2pxの暗い縁取りを掛けている**。明るい面(紙)へ置く `Control` には `outline_size` を0にする(テーマ側の既定は変えない)
 - **画像アセットを使う場合は原寸のアスペクト比を保った倍率だけで大きさを決め、`StyleBoxTexture` の `texture_margin_*`(9-slice)は使わない**(角だけ元ピクセルのまま残り縁が太くなる)。コード描画のStyleBoxにはこの制約は無い

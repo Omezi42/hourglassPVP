@@ -77,6 +77,16 @@
 - 紹介の本体は `discord_deck_intro.js` の `postIntro(db, config, {discordUserId, uid, deckIndex, comment})`。Discordのフォームと
   攻略サイトの `wikiDeckIntro`(`wiki_deck_intro.js`)の両方がここを通す
 - ゲームは `DeckIntroService.fetch_recent()` で `created_at` の降順・50件を読む(`FirestoreClient.query_recent_or_null()`。
-  読めなかったときは null を返し、0件と分ける)。画面は `CardDeckIntroScreen` で、デッキ一覧(`CardDeckListScreen`)の
-  ヘッダーの「みんなのデッキ」から一覧の上へ重ねて開く(`main.tscn` の画面を増やさない)。「デッキに追加」は
-  `CardDeckSave.add_deck()`(受け取り箱の受け取りと同じ経路)。読めなかったときは `EmptyState.content_bottom()` の下へ「もう一度読み込む」を置き、押すと `open()` をやり直す
+  読めなかったときは null を返し、0件と分ける)
+- 画面は一覧と1件の2つ(`scripts/ui/intros/`)。どちらも `SandScreen` で、行き来は `DeckFlow` が持つ(地形がつながったまま動くように、重ねずに切り替える)
+
+| 部品 | 役割 |
+|---|---|
+| `IntroListScreen` | 一覧。読み込み・待ち・失敗・0件。1件から戻ったときは読み直さず、送った位置のまま出す |
+| `IntroDunes` | 縦に送る尾根の列。**見えている尾根だけを作る**(50件×5器を全部置くと、絵の控えが端末の記憶を使い切るため)。奥の色と、上へ送った尾根の薄れを、画面の上の高さから決める |
+| `IntroRidge` | 紹介1件(`SandTap`)。奥から 器 → 砂の絵 → 字。押せるのは尾根の線より下と器(次の尾根に隠れた所は、手前の尾根が先に受ける) |
+| `IntroSand` | 尾根の砂の絵。`SandScene.Layer` で形の違う数種と、最後の尾根のための背の高い1枚だけを1度描き、どの尾根もそれを貼る |
+| `IntroDeckScreen` | 1件。`DeckDune` を自分の姿(`intro_deck`)で使い、手前の砂に `DeckSlot` を並べる。「デッキに追加」は `CardDeckSave.add_deck()`(受け取り箱の受け取りと同じ経路)で足してから、`VesselFlight` で器を飛ばす |
+| `IntroLull` | 待ち・失敗・0件の場面。砂丘に `WaitingVessel` が1つ立つ |
+
+- `sand_poses/intros` の砂の面は、尾根の下に敷く冷えた砂と、画面の下に隠した面(デッキ一覧・1件の姿と面の数をそろえるため。尾根が薄れても下の砂が残り、そのまま次の画面の砂丘へ形を変える)

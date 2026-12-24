@@ -82,24 +82,6 @@ var solo_choice: ChoiceScreen:
 				_unless_ranked_wait.bind(_on_cpu_match_deck_requested)
 			)
 		return _solo_choice
-## v5.0のデッキ編集画面。
-var card_deck_editor_screen: CardDeckEditorScreen:
-	get:
-		if _card_deck_editor_screen == null:
-			_card_deck_editor_screen = _add_screen(CardDeckEditorScreen.new())
-			_card_deck_editor_screen.back_pressed.connect(_on_deck_editor_closed)
-			_card_deck_editor_screen.shop_requested.connect(_on_editor_shop_requested)
-		return _card_deck_editor_screen
-## デッキ一覧。管理と、対局前のデッキ選択の両方をこの1画面が兼ねる。
-var card_deck_list_screen: CardDeckListScreen:
-	get:
-		if _card_deck_list_screen == null:
-			_card_deck_list_screen = _add_screen(CardDeckListScreen.new())
-			_card_deck_list_screen.back_pressed.connect(_on_deck_list_back)
-			_card_deck_list_screen.create_requested.connect(_on_deck_create_requested)
-			_card_deck_list_screen.edit_requested.connect(_on_deck_edit_requested)
-			_card_deck_list_screen.deck_picked.connect(_on_deck_picked)
-		return _card_deck_list_screen
 ## v5.0のカード一覧画面(砂時計図鑑)。
 var card_list_screen: CardListScreen:
 	get:
@@ -134,6 +116,8 @@ var puzzle_picker_screen: CardPuzzlePickerScreen:
 		return _puzzle_picker_screen
 ## 関門と今週の主(GameDesign.md 27章)。
 var solo_flow := SoloFlow.new(self)
+## デッキ一覧・編集・みんなのデッキと、対局前のデッキ選び。
+var deck_flow := DeckFlow.new(self)
 ## ショップ(GameDesign.md 21章)。買ったものはホームのヘッダー(残高・アイコン)へすぐ効かせる。
 var shop_screen: CardShopScreen:
 	get:
@@ -180,8 +164,6 @@ var _solo_choice: ChoiceScreen
 var _rule_screen: RuleScreen
 var _screen_guide_screen: ScreenGuideScreen
 var _keyword_dict_screen: KeywordDictScreen
-var _card_deck_editor_screen: CardDeckEditorScreen
-var _card_deck_list_screen: CardDeckListScreen
 var _card_list_screen: CardListScreen
 var _account_screen: AccountScreen
 var _stats_screen: CardStatsScreen
@@ -191,15 +173,8 @@ var _card_room_screen: CardRoomScreen
 var _card_rank_screen: CardRankScreen
 var _card_cpu_difficulty_picker: CardCpuDifficultyPicker
 var _match_return_screen: Control
-## デッキ選択画面で確定するまで待たせている対局の導線(ランダム/CPU)。
-var _pending_battle := Callable()
-## デッキ選択を終えた(または取りやめた)ときの戻り先。ルームマッチの専用画面は
-## デッキを選び直した後もそこへ戻るため、ホーム固定にできない。
-var _deck_pick_return: Control
 ## アカウント画面を閉じたときの戻り先。タイトルから開いた場合だけタイトルへ戻す。
 var _account_return_to_title := false
-## ショップをデッキ編集の導線から開いた。戻るとデッキ編集へ帰す。
-var _shop_from_editor := false
 
 var _screens: Array[Control] = []
 var _warm := Warm.COLD
@@ -276,7 +251,7 @@ func _ready() -> void:
 	home_screen.battle_requested.connect(func() -> void: _show_choice(battle_choice))
 	home_screen.solo_requested.connect(func() -> void: _show_choice(solo_choice))
 	home_screen.day_changed.connect(_on_day_changed)
-	home_screen.deck_list_requested.connect(_on_deck_list_requested)
+	home_screen.deck_list_requested.connect(deck_flow.open_list)
 	home_screen.hourglass_list_requested.connect(_on_hourglass_list_requested)
 	home_screen.spotlight_requested.connect(_on_spotlight_requested)
 	home_screen.shop_requested.connect(_on_shop_requested)
@@ -397,7 +372,7 @@ func warm_up() -> void:
 	# カードを並べる重い画面は、初めて開いたコマで札の飾り・文字を一度に描いて止まる。ここで2回描いておき、
 	# 形の控え(`ShapeCache` は2回目に控える)と文字の下ごしらえを済ませる。
 	# 画面を作る(初めて触れたとき)・開く・描くは、それぞれ別のコマに分ける。
-	var editor := card_deck_editor_screen
+	var editor := deck_flow.editor_screen
 	await get_tree().process_frame
 	editor.open(-1)
 	await _backstage.draw(editor, _is_active)
@@ -486,19 +461,6 @@ func _start_cpu_match(settings: CpuMatchSettings) -> void:
 	_show_only(_match_screen())
 
 
-## 対局を始める前に、保存済みデッキから使うものを選ばせる(GameDesign.md 9章)。
-## **デッキを1つも保存していない場合は選択画面を挟まない**。その場合はプリセットの
-## 「基本」で入る(GameDesign.md 18章)ため、選ぶ対象が存在しない。
-func _request_battle(start: Callable) -> void:
-	if CardDeckSave.list_decks().is_empty():
-		start.call()
-		return
-	_pending_battle = start
-	_deck_pick_return = _hub
-	card_deck_list_screen.open_pick()
-	_show_only(card_deck_list_screen)
-
-
 ## 「対戦する」= ランクマッチ(GameDesign.md 11章・28章)。デッキ選択画面を終えたら
 ## ホームへは戻らず専用画面へ入り、その画面がキューへの参加まで行う。
 func _on_ranked_match_deck_requested() -> void:
@@ -506,7 +468,7 @@ func _on_ranked_match_deck_requested() -> void:
 		_show_only(card_ranked_match_screen)
 		return
 	FunnelService.reach(FunnelService.ONLINE_TRY)
-	_request_battle(func() -> void: _begin_ranked_match())
+	deck_flow.pick_then(func() -> void: _begin_ranked_match())
 
 
 func _begin_ranked_match() -> void:
@@ -531,21 +493,13 @@ func _on_room_match_requested() -> void:
 ## ルームマッチ画面の「変更」。選び終わったらその画面へ戻す。
 func _on_room_deck_change_requested() -> void:
 	if not CardDeckSave.list_decks().is_empty():
-		pick_deck_for(card_room_screen, func() -> void: card_room_screen.open())
-
-
-## `screen` で使うデッキを選び直す。選び終わったら `then` を呼び、選んでもやめても `screen` へ戻る。
-func pick_deck_for(screen: Control, then: Callable) -> void:
-	_pending_battle = then
-	_deck_pick_return = screen
-	card_deck_list_screen.open_pick(CardDeckListScreen.USE)
-	_show_only(card_deck_list_screen)
+		deck_flow.pick_for(card_room_screen, card_room_screen.open)
 
 
 ## デッキ選択の直後に思考レベルの選択(GameDesign.md 13章)を挟んでからCPU戦を始める。
 ## 詳細設定はそのモーダルの「詳細設定」から開く。
 func _on_cpu_match_deck_requested() -> void:
-	_request_battle(func() -> void: card_cpu_difficulty_picker.open())
+	deck_flow.pick_then(func() -> void: card_cpu_difficulty_picker.open())
 
 
 ## 待機画面の「待っている間CPUと対戦する」(GameDesign.md 11章)。CPUのデッキを読む間に
@@ -569,73 +523,17 @@ func _on_waiting_cpu_match_chosen(screen: Control) -> void:
 	screen.resume_waiting()
 
 
-## デッキ選択画面で1つ選んだ。以後の初期値として覚えてから、待たせていた導線へ進む。
-func _on_deck_picked(index: int) -> void:
-	CardDeckSave.set_selected_index(index)
-	var start := _pending_battle
-	_pending_battle = Callable()
-	var back_to: Control = _deck_pick_return if _deck_pick_return != null else home_screen
-	_deck_pick_return = home_screen
-	# 思考レベルのモーダルなどは戻り先の画面に重ねるため、先に戻してから始める。
-	_show_only(back_to)
-	if start.is_valid():
-		start.call()
-
-
-## デッキ一覧の戻る。選ぶ途中で戻った場合は待たせていた導線を捨てる。
-func _on_deck_list_back() -> void:
-	_pending_battle = Callable()
-	_show_only(_deck_pick_return if _deck_pick_return != null else home_screen, true)
-	_deck_pick_return = home_screen
-
-
-func _on_deck_create_requested() -> void:
-	card_deck_editor_screen.open(-1)
-	_show_only(card_deck_editor_screen)
-
-
-## 選ぶ途中で不足のあるデッキを直しに行った場合は、待たせていた導線を捨てる(GameDesign.md 21章)。
-func _on_deck_edit_requested(index: int) -> void:
-	_pending_battle = Callable()
-	_deck_pick_return = home_screen
-	card_deck_editor_screen.open(index)
-	_show_only(card_deck_editor_screen)
-
-
-## 編集画面は一覧からしか開かないため、閉じたら一覧へ戻す。
-func _on_deck_editor_closed() -> void:
-	card_deck_list_screen.open_manage(true)
-	_show_only(card_deck_list_screen, true)
-
-
-## デッキタブの「デッキ編集」。保存済みのデッキを並べた一覧から入る。
-func _on_deck_list_requested() -> void:
-	card_deck_list_screen.open_manage()
-	_show_only(card_deck_list_screen)
-
-
 ## ショップ(GameDesign.md 21章)。残高は購入で動くため、開くたびに読み直す。
 func _on_shop_requested() -> void:
-	_shop_from_editor = false
+	deck_flow.shopping = false
 	shop_screen.open()
-	_show_only(shop_screen)
-
-
-## デッキ編集でロックされたカードを押した先(GameDesign.md 21章)。戻るとデッキ編集へ帰る。
-func _on_editor_shop_requested(set_id: String) -> void:
-	_shop_from_editor = true
-	shop_screen.open(set_id)
 	_show_only(shop_screen)
 
 
 func _on_shop_back() -> void:
 	home_screen.refresh_account()
-	if _shop_from_editor:
-		_shop_from_editor = false
-		card_deck_editor_screen.refresh_ownership()
-		_show_only(card_deck_editor_screen, true)
-		return
-	_show_only(home_screen, true)
+	if not deck_flow.return_from_shop():
+		_show_only(home_screen, true)
 
 
 ## 砂時計一覧はカード一覧(CardListScreen)。所有状況はショップでの購入等で

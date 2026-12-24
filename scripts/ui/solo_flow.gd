@@ -55,4 +55,4 @@ func return_from_match(screen: Control) -> bool:
 
 
 func _pick_deck(screen: ChallengeScreen) -> void:
-	_main.pick_deck_for(screen, screen.open)
+	_main.deck_flow.pick_for(screen, screen.open)

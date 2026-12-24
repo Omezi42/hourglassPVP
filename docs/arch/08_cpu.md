@@ -128,7 +128,7 @@
 
 - **CPU戦のときだけ**、デッキ選択(`CardDeckListScreen.open_pick()`)の直後に `CardCpuDifficultyPicker` を開く。
   `Main._start_cpu_match()` の直前に一度だけ開く(デッキ選択とモーダルの2段を
-  `_pending_battle` の1つのCallableへ畳み込むと分岐が読みにくくなるため、
+  `DeckFlow.pick_then()` へ渡す1つのCallableへ畳み込むと分岐が読みにくくなるため、
   CPU戦の入口関数側で明示的に1段追加する)
 - 思考レベルは `CardCpuDifficultySave`(`user://cpu_difficulty.json`)が持つ(`CardCpuStrategy.resolve_difficulty()` と待っている間のCPU戦が読むため)。
   それ以外の値を `CpuMatchSettings` が持つ。どちらも `CardDeckSave` と同じ「Autoloadを使わずstaticで持つ」流儀

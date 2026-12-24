@@ -47,8 +47,6 @@
 ## タイトル・ホーム・デッキ一覧
 
 - 砂の画面(`SandScreen`): `apply_orientation()` が地形の姿を `{画面}_portrait` へ替え、継ぐ側の `_compose()` が縦横それぞれの位置で組み直す。ホームの位置は `HomeLayout.of(true)`(空の左に今日の砂時計、右にミッションとソロモードを上下に → 板 → 砂に小物3つを上から)、選ぶ画面は板を画面の幅いっぱいにして上から積む
-- `ScreenHeader.apply_orientation()`: 縦で文字と「戻る」を大きくし、`ActionSlot` を `Row` から外してヘッダーの下の行へ置く。
-  内容の上端は `portrait_content_top()`(主アクションの行の有無で変わる)。各画面が自分の `apply_orientation()` から呼ぶ
 - `CardDeckListScreen` / `CardDeckEditorScreen`: 砂の画面なので、部品ごとの `arrange(portrait)` が縦の位置と大きさの組(`PORTRAIT_*`)へ替える。
   縦の一覧は5列で `CardTile` の `name_only`、入れたカードは5列で縦に送る
 
@@ -57,7 +55,6 @@
 - `CardListScreen`: 砂の画面なので、部品ごとの `arrange(portrait)` が縦の位置と大きさの組へ替える(10.27節)。実演は縦では `DemoWindow` で開く
 - `KeywordDictScreen` / `RuleScreen` / `ScreenGuideScreen`: 砂の画面なので、座標の組(`Plan`)ごと替える(4.2節〜4.4節)
 - `MatchPane`(能力の実演・止めた盤面)は、縦では中の対局画面も縦に組み直す(`_turn()`。`CardMatchLayout.current()` は画面全体で1つなので、片方だけ横のままにできない)
-- `EmptyState` は縦で中身を `PORTRAIT_ZOOM`(1.5)倍で描く
 - 画面を縦横で撮るのは `tools/capture_screen_layout`(非ヘッドレス。`class_name` か `.tscn` を並べる)
 
 ## その他の画面

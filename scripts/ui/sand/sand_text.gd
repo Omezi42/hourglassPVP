@@ -125,6 +125,11 @@ static func paragraph(text: String, px: int, room: float) -> PackedStringArray:
 	return made
 
 
+## 文を折った、先頭の `limit` 行。長い文の書き出しだけを出すときに使う(行の長さはそろえない)。
+static func head_rows(text: String, px: int, room: float, limit: int) -> PackedStringArray:
+	return _wrapped(text, px, room).slice(0, limit)
+
+
 ## 語の途中で折れているか。
 static func cuts_word(rows: PackedStringArray) -> bool:
 	for i in range(1, rows.size()):

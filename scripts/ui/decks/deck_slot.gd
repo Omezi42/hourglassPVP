@@ -86,6 +86,8 @@ var last_used := false
 ## 対局に使えない(持っていないカードが入っている)。
 var faded := false
 var is_new := false
+## くぼみに添える字。空なら、くぼみだけを出す。
+var new_label := NEW_LABEL
 var look: Look
 var _lead: CardData
 var _moves: Array[MoveTap] = []
@@ -97,13 +99,17 @@ static func make(deck: Dictionary) -> DeckSlot:
 	slot.deck_name = str(deck.get("name", CardDeckSave.DEFAULT_NAME))
 	slot.cards = deck.get("cards", [])
 	slot.shortage = int(deck.get("shortage", 0))
-	var kinds := DeckDune.kinds_of(slot.cards)
-	for card in kinds:
-		if slot._lead == null and HourglassForms.has_vessel(card.art_key()):
-			slot._lead = card
-	if slot._lead == null and not kinds.is_empty():
-		slot._lead = kinds[0]
+	slot._lead = lead_of(slot.cards)
 	return slot
+
+
+## デッキの顔になる、先頭の砂時計。砂時計が1つも無ければ null。
+static func lead_of(deck: Array) -> CardData:
+	var kinds := DeckDune.kinds_of(deck)
+	for card in kinds:
+		if HourglassForms.has_vessel(card.art_key()):
+			return card
+	return null if kinds.is_empty() else kinds[0]
 
 
 static func make_new() -> DeckSlot:
@@ -121,6 +127,12 @@ func fit(p_look: Look) -> void:
 		var x := look.name_at.x + i * (side + MoveTap.TOUCH.x * 2.0)
 		_moves[i].position = Vector2(x, look.sub_y - side * 0.5 - look.sub_px * BASELINE)
 	queue_redraw()
+
+
+## 器の立つ範囲(親の座標)。
+func vessel_rect() -> Rect2:
+	var wide := look.tall * HourglassForms.BOX.x / HourglassForms.BOX.y
+	return Rect2(position + look.foot - Vector2(wide * 0.5, look.tall), Vector2(wide, look.tall))
 
 
 ## 並び替えの矢印を出す・しまう。
@@ -162,7 +174,7 @@ func _draw() -> void:
 	var soft := palette.ink_soft
 	if is_new:
 		_draw_pit(palette)
-		SandText.line(self, NEW_LABEL, look.name_at, look.name_px, ink)
+		SandText.line(self, new_label, look.name_at, look.name_px, ink)
 		return
 	if faded:
 		ink.a = FADED
