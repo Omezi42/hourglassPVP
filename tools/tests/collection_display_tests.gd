@@ -11,8 +11,6 @@ const NUMBERLESS := [
 ## 手札の一言の1段と、場の一言の1かたまりに入る字の数(CardFaceInk の BRIEF_ROOM と駒の下の幅から)。
 const BRIEF_WIDTH := CardFaceInk.BRIEF_ROOM / CardFaceInk.BRIEF_PX
 const BOARD_WIDTH := 8.1
-## 横の1行。奥の列(幅136px)に、いちばん小さい字(9px)で入る幅。
-const BOARD_LINE_WIDTH := 15.0
 ## 効果を縮めるための言い換え(GameDesign.md 6章「札での書き方」)。
 const COINED := ["運しだい", "届く", "化ける", "封じ", "配る", "ばらまく", "撃ち直", "贈"]
 
@@ -81,11 +79,9 @@ func _test_words_fit_their_places() -> void:
 		for row in card.brief_text.split(CardWords.LINE, false):
 			var wide := CardFaceType.plain_width(row)
 			_assert.call(wide <= BRIEF_WIDTH, "%s の一言「%s」が長い(%.1f字)" % [card.id, row, wide])
-		for part in CardWords.rows(card.board_text):
+		for part in CardFaceType.two_rows(card.board_text):
 			var wide := CardFaceType.plain_width(part)
 			_assert.call(wide <= BOARD_WIDTH, "%s の場の一言「%s」が長い(%.1f字)" % [card.id, part, wide])
-		var line := CardFaceType.plain_width(CardWords.plain(card.board_text))
-		_assert.call(line <= BOARD_LINE_WIDTH, "%s の場の一言が横の1行に長い(%.1f字)" % [card.id, line])
 
 
 func _test_words_are_not_coined() -> void:

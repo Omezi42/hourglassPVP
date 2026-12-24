@@ -1,6 +1,7 @@
 class_name CardViewText
 extends RefCounted
-## 場の駒の下の文字(名前と、場の一言)。幅に収まるまで字を縮め、場の一言は縦では2段に折る。
+## 場の駒の下の文字(名前と、場の一言)。場の一言は1行に入らなければ2段に折り、
+## それでも入らなければ字を縮める。
 ## 状態(`label_scale` / `note_hidden`)は `CardView` に残し、ここは描画だけを持つ。
 
 const MIN_FONT_SIZE := 9
@@ -42,8 +43,10 @@ static func labels_bottom(view: CardView) -> float:
 	var note := CardWords.standing(view.unit) if view.unit != null else ""
 	if note.is_empty():
 		return name_row_bottom(view)
-	var rows := CardWords.rows(note).size() if CardMatchLayout.current().portrait else 1
-	return name_row_bottom(view) + rows * NAME_FONT_SIZE * view.label_scale * NOTE_PITCH
+	return (
+		name_row_bottom(view)
+		+ _rows(view, note).size() * NAME_FONT_SIZE * view.label_scale * NOTE_PITCH
+	)
 
 
 ## 名前の行の半分の幅と字の大きさ。
@@ -93,11 +96,22 @@ static func _width(view: CardView, text: String, px: int) -> float:
 	return view._font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 
-## 場の一言。縦では2段に折る(1行に収めると縮んで読めないため)。
+static func _note_font(view: CardView) -> int:
+	var size_px := NOTE_FONT_SIZE.y if CardMatchLayout.current().portrait else NOTE_FONT_SIZE.x
+	return roundi(size_px * view.label_scale)
+
+
+## 縮めずに1行へ入ればそのまま、入らなければ2段。
+static func _rows(view: CardView, note: String) -> PackedStringArray:
+	var line := CardWords.plain(note)
+	if _width(view, line, _note_font(view)) <= view.label_room:
+		return PackedStringArray([line])
+	return CardFaceType.two_rows(note)
+
+
 static func _note(view: CardView, note: String, color: Color) -> void:
-	var portrait := CardMatchLayout.current().portrait
-	var lines := CardWords.rows(note) if portrait else PackedStringArray([CardWords.plain(note)])
-	var px := roundi((NOTE_FONT_SIZE.y if portrait else NOTE_FONT_SIZE.x) * view.label_scale)
+	var lines := _rows(view, note)
+	var px := _note_font(view)
 	for line in lines:
 		while px > MIN_FONT_SIZE and _width(view, line, px) > view.label_room:
 			px -= 1

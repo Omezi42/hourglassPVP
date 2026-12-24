@@ -90,7 +90,7 @@ static func brief(card: CardData) -> PackedStringArray:
 	return text.split(LINE, false).slice(0, BRIEF_ROWS)
 
 
-## 場の一言。これから起こることだけを、いまの駒の状態で言う。縦の段は `rows()` で分ける。
+## 場の一言。これから起こることだけを、いまの駒の状態で言う。空白と `FOLD` が、2段に折ってよい所。
 static func standing(unit: CardInstance) -> String:
 	if unit.silenced:
 		return SILENCED
@@ -105,11 +105,6 @@ static func standing(unit: CardInstance) -> String:
 		if not effect.shown_board.is_empty() and not words.has(effect.shown_board):
 			words.append(effect.shown_board)
 	return " ".join(words)
-
-
-## 場の一言を縦の段に分ける。`FOLD` があればそこだけで、無ければ空白で折る。
-static func rows(note: String) -> PackedStringArray:
-	return note.split(FOLD if FOLD in note else " ")
 
 
 ## 札の全文。

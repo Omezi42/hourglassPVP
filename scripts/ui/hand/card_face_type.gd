@@ -40,6 +40,21 @@ static func _wrap_phrases(parts: PackedStringArray, room: float) -> PackedString
 	return best
 
 
+## 場の一言を2段に折る。空白か `CardWords.FOLD` のうち、長いほうの段が最も短くなる所で切る。切れ目が無ければ1段。
+static func two_rows(note: String) -> PackedStringArray:
+	var best := PackedStringArray([CardWords.plain(note)])
+	var least := INF
+	for i in note.length():
+		if note[i] != " " and note[i] != CardWords.FOLD:
+			continue
+		var halves := [CardWords.plain(note.left(i)), CardWords.plain(note.substr(i + 1))]
+		var longer := maxf(plain_width(halves[0]), plain_width(halves[1]))
+		if longer < least:
+			least = longer
+			best = PackedStringArray(halves)
+	return best
+
+
 static func _pack(parts: PackedStringArray, goal: float) -> PackedStringArray:
 	var lines := PackedStringArray()
 	var line := ""
