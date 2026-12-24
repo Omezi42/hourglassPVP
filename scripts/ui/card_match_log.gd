@@ -106,10 +106,7 @@ func set_perspective(my_side: int) -> void:
 
 func watch(state: MatchState) -> void:
 	_state = state
-	_last_hp = {
-		MatchState.Side.A: state.hp[MatchState.Side.A],
-		MatchState.Side.B: state.hp[MatchState.Side.B]
-	}
+	adopt_hp()
 	state.turn_started.connect(_on_turn_started)
 	state.unit_played.connect(_on_unit_played)
 	state.spell_cast.connect(_on_spell_cast)
@@ -121,6 +118,14 @@ func watch(state: MatchState) -> void:
 	state.hp_changed.connect(_on_hp_changed)
 	state.turn_forfeited.connect(_on_turn_forfeited)
 	state.match_ended.connect(_on_match_ended)
+
+
+## いまの体力を始まりの値として覚え直す(始まってから体力を書き換える対局が呼ぶ。`CardMatchReset.adopt_hp()`)。
+func adopt_hp() -> void:
+	_last_hp = {
+		MatchState.Side.A: _state.hp[MatchState.Side.A],
+		MatchState.Side.B: _state.hp[MatchState.Side.B]
+	}
 
 
 ## 前の対局の行を捨てる。対局をまたいでログが積み重なるのを防ぐ。

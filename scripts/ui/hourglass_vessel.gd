@@ -122,6 +122,11 @@ func pour_stats(health: float, attack: float, total: int, turn := 0.0, flow := 0
 	pour(maxf(health, 0.0) / full, maxf(attack, 0.0) / full, turn, flow)
 
 
+## ガラスの中の空気の色を替える(既定は夜の暗がり)。`show_form()` の後に呼ぶ。
+func tint_air(color: Color) -> void:
+	_glass_material.set_shader_parameter("deep", _rgb(color))
+
+
 func _set_skin(key: String, value: Variant) -> void:
 	for part: TextureRect in [_back, _front]:
 		(part.material as ShaderMaterial).set_shader_parameter(key, value)

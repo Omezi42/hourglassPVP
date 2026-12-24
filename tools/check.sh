@@ -116,7 +116,7 @@ queue flow --script $TESTS/tutorial_flow_smoke.gd
 for side in landscape portrait; do
   queue "gesture_$side" --script $TESTS/match_gesture_smoke.gd -- $side
 done
-for screen in wait room rank stats almanac shop account puzzle rule dict; do
+for screen in wait room rank stats almanac shop account puzzle rule dict tutorial; do
   for side in landscape portrait; do
     queue "${screen}_$side" --script $TESTS/${screen}_ui_audit.gd -- $side
   done
@@ -124,18 +124,20 @@ done
 for screen in solo deck window; do
   queue "${screen}_ui" --script $TESTS/${screen}_ui_audit.gd
 done
+queue tutorial_large --script $TESTS/tutorial_ui_audit.gd -- landscape large
 queue first --script $TESTS/first_launch_smoke.gd
 queue learn --script $TESTS/learn_path_smoke.gd
 queue boot --script $TESTS/boot_smoke.gd
 queue smoke --quit-after 60
 wait
 report flow "tutorial flow passed"
+report tutorial_large "tutorial ui audit passed"
 report first "first launch passed"
 report learn "learn path passed"
 report boot "boot smoke passed"
 for side in landscape portrait; do
   report "gesture_$side" "match gesture passed"
-  for screen in wait room rank stats almanac shop account puzzle rule dict; do
+  for screen in wait room rank stats almanac shop account puzzle rule dict tutorial; do
     report "${screen}_$side" "$screen ui audit passed"
   done
 done

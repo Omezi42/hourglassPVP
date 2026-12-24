@@ -73,9 +73,7 @@ func _apply_hp(settings: CpuMatchSettings) -> void:
 	for pair in [[s.my_side, settings.own_hp], [foe, settings.foe_hp]]:
 		s.state.hp_max[pair[0]] = pair[1]
 		s.state.hp[pair[0]] = pair[1]
-	# 帯は `_begin_state()` で一度24を出している。戻してから出し直し、差を被弾の演出にしない。
-	s._own_bar.reset()
-	s._foe_bar.reset()
+	CardMatchReset.adopt_hp(s)
 	s.refresh()
 
 
@@ -108,7 +106,7 @@ func _open_without_mulligan() -> void:
 	)
 
 
-## 考える間を置いてから指させる。誘導対局では帯の予告文を読める長さまで延びる。
+## 考える間を置いてから指させる。誘導対局ではすなえるの予告を読める長さまで延びる。
 func schedule(delay_scale := 1.0) -> void:
 	if _screen._cpu_settings != null:
 		delay_scale *= _screen._cpu_settings.speed_scale()

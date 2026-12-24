@@ -125,9 +125,7 @@ func _begin_battle() -> void:
 	_rules = SoloBattleRules.new()
 	_rules.progressed.connect(_plaque.refresh)
 	_rules.apply(_screen.state, _screen.my_side, _challenge)
-	# 帯は `_begin_state()` で一度24を出している。戻してから出し直し、差を被弾の演出にしない。
-	_screen._own_bar.reset()
-	_screen._foe_bar.reset()
+	CardMatchReset.adopt_hp(_screen)
 	_screen._cpu_ctl.begin_mulligan()
 	# `_begin_state()` は自分の呼び出しの中で一度 `refresh()` しているが、その後の
 	# `apply()` がHP・盤面を上書きするため、これが無いと差し替え後の

@@ -116,7 +116,7 @@ func _on_unit_played(side: int, slot: int) -> void:
 	if trip != null:
 		job.bring = hand.deliver.bind(trip)
 	job.face_scale = _screen.layout.hand_scale
-	job.center = _screen.layout.reveal_center
+	job.center = _screen._tutorial.reveal_center(_screen.layout.reveal_center)
 	var entrance := SignatureLibrary.entrance(data)
 	var voiced := (
 		entrance != null and SignatureFxPlayer.voices(entrance, _seen_entrances.has(data.id))

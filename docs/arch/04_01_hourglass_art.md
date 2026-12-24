@@ -103,28 +103,20 @@ pckから除外した後も true を返すことがあり、有無の判定に�
 |---|---|
 | `CardPresetDecks`(`scripts/logic/card_preset_decks.gd`, static) | プリセット3つを「idと枚数の表」として持つ。30枚に足りない場合はコストの安い順に埋めるため、**表が古くなっても対局へ入れなくなることはない** |
 | `CardPresetPicker`(`scripts/ui/card_preset_picker.gd`) | プリセットを選ぶモーダル。名前だけでは何のデッキか分からないため、狙いの一文を必ず添える |
-| `CardMatchTutorial`(`scripts/ui/card_match_tutorial.gd`) | 誘導対局の台本の進行そのもの。台本の手を1つずつ`MatchState`のシグナルで達成を判定し、関門(`gate_*()`)・CPUの手(`cpu_action()`)の入口もここが持つ(判定の中身は `TutorialMoves`)。手順の番号(`_funnel_number()`)は、`auto` の手を直前の手順へ畳んだ番号で、ファネルとスキップの記録に使う。`auto` のプレイヤーのターン終了は読み終えた後に `_auto_end_turn()` が指す。**帯の中身(すなえる・文・「つぎへ」)は `_band` という1つの `Control` の子として相対座標で持つ**。マリガン中だけ帯を下げるため、動かすのが `_band.position` の1箇所で済む。**「閉じる」は持たない**——台本は最後の一撃で勝って終わり、自由に続ける段が無いため。勝って終わったときは最後の手の `done` を締めの一言として残し、自分を親の最前面へ移して結果パネルより手前に出す。CPUの間合いは `cpu_delay()` が答え、`CardMatchScreen` はCPUのタイマーをこれで始める(帯の予告文の長さに比例) |
-| `TutorialSkip`(`scripts/ui/tutorial_skip.gd`) | 画面の左下に固定して出す「スキップ」(GameDesign.md 18章)。押すと `ConfirmModal` で確かめ、`FunnelService` へ `tutorial_skip` を送ってから対局画面の「ホームへ戻る」と同じ経路で抜ける。`tutorial_done` は立てない。`card_match_tutorial.gd` が行数の上限に近いため別に持ち、`CardMatchTutorial` の子として画面座標へ置く(帯の子にすると、マリガン中に帯ごと動く)。誘導対局の間は `CardMatchScreen` が投了のボタンを出さない |
-| `TutorialFocus`(`scripts/ui/tutorial_focus.gd`) | 誘導対局で光らせる場所(操作を求める輪郭・話題の数字)を、台本の1手から対局画面の矩形へ写す。**いつ光らせるか**(説明を読んでいる間は消す等)は `CardMatchTutorial` が決め、ここは場所だけを答える。`watch()` のたびに作り直す |
-| `TutorialFacts`(`scripts/ui/tutorial_facts.gd`) | 段階を終えたときの一言へ差し込む実際の数値の文。台本の参照名 → `CardInstance` の表から組むだけの static。攻撃の結果だけは信号を数える必要があるため `CardMatchTutorial` に残す |
+| `CardMatchTutorial`(`scripts/ui/card_match_tutorial.gd`) | 誘導対局の台本の進行そのもの。台本の手を1つずつ`MatchState`のシグナルで達成を判定し、関門(`gate_*()`)・CPUの手(`cpu_action()`)の入口もここが持つ(判定の中身は `TutorialMoves`)。手順の番号(`_funnel_number()`)は、`auto` の手を直前の手順へ畳んだ番号で、ファネルとスキップの記録に使う。`auto` のプレイヤーのターン終了は読み終えた後に `_auto_end_turn()` が指す。**言葉・印・スキップは子の部品へ任せ、ここは「いつ・何を」だけを決める**。文が替わると `_refresh()` が印を付け、`_process()` が攻撃と設置の演出の終わり(`strike_busy()` / `effects.placing()`)を待って `_speak()` する。勝って終わると `ResultScene.settled` を待ち、`Place.RESULT` で最後の手の `done` を話す。相手の使わないくぼみは `_level_pits()` が平らにし、`reset_for_new_match()` で戻す。CPUの間合いは `cpu_delay()` が答え、`CardMatchScreen` はCPUのタイマーをこれで始める(予告の文の長さに比例) |
+| `TutorialVoice`(`scripts/ui/tutorial/tutorial_voice.gd`) | すなえると、その言葉・「つぎへ」・進み具合の点。枠を持たず `SandText` で直に書く。置き方は場所(`Place` = 引き直し / 対局中 / 結果)と向きから `plan_for()` が答え、決まった幅と高さに収まるまで字を縮める(`_fits()`)。何を言うかは知らない |
+| `TutorialMarks`(`scripts/ui/tutorial/tutorial_marks.gd`) | 押す所の水色の線と波・話題の数字の砂色の線・指の通り道の砂粒(`SandGrains.stream()`)。足元の輪だけは `ground`(`CardMatchStage.floor_layer` の子)へ置き、駒より下に敷く |
+| `TutorialFocus`(`scripts/ui/tutorial/tutorial_focus.gd`) | 台本の1手から、示す場所(`Spot`。足元 / 面 / ターン終了 / 丸 / 線)と指の通り道を答える。**いつ示すか**は `CardMatchTutorial` が決める。`watch()` のたびに作り直す |
+| `Sunaeru`(`scripts/ui/tutorial/sunaeru.gd`) | すなえる本人。`HourglassVessel` の「サンド」に羽・輪・目を描き足した `Node2D`(原点は足元の中央)。`look_at_spot()`・`talk()`・`cheer()`。まばたき・浮き沈み・羽ばたきは位置と拡大と回転だけで動かし、描き直さない(毎コマの描き直しはWebでGLの番号を使い捨てるため) |
+| `TutorialSkip`(`scripts/ui/tutorial/tutorial_skip.gd`) | 画面の左下の字「スキップ」(`SandWord`)。押すと `ConfirmModal` で確かめ、`FunnelService` へ `tutorial_skip` を送ってから対局画面の「ホームへ戻る」と同じ経路で抜ける。`tutorial_done` は立てない。縦では隠し、メニューの項目(`CardMatchMenu.skip_item`)が `request_skip()` を呼ぶ。誘導対局の間は `CardMatchScreen` が投了のボタンを出さない |
+| `TutorialFacts`(`scripts/ui/tutorial/tutorial_facts.gd`) | 段階を終えたときの一言へ差し込む実際の数値の文。台本の参照名 → `CardInstance` の表から組むだけの static。攻撃の結果だけは信号を数える必要があるため `CardMatchTutorial` に残す |
 | `TutorialMoves`(`scripts/logic/tutorial_moves.gd`) | 台本の1手を盤面の実際の駒・手札へ結びつける。台本の参照名 → `CardInstance` の表(`CardMatchTutorial._refs` と共有)から、CPUの手(`cpu_action()`)・関門の判定(`allows_*()`)・出来事が台本の手の達成か(`played_unit()` / `matches_*()`)を答える。進行は持たない。`watch()` のたびに作り直す |
 | `TutorialCpuStrategy`(`scripts/logic/tutorial_cpu_strategy.gd`) | `CardCpuStrategy`を継承するが貪欲法は呼ばず、`CardMatchTutorial.cpu_action()`へ委譲するだけの台本用の代役 |
-| `SunaeruPortrait`(`scripts/ui/sunaeru_portrait.gd`) | 指示の帯の左端に置くすなえるの立ち絵。**絵を持つだけのノード**にし、何を言うかは `CardMatchTutorial` が持つ |
-| `HomeSunaeruHint`(`scripts/ui/home_sunaeru_hint.gd`) | 誘導対局を飛ばした人の最初のホームに出す吹き出し(立ち絵 + 1行)。指す先(ルールブックのボタン)の真下へ置き、三角の先端を `ShapePaint` で描く。`HomeScreen.offer_sunaeru_hint()` が作り、出すかどうかは `Main._show_only()` が「ホームを開く前の `UiState.has_seen_home()` が偽で `has_done_tutorial()` も偽」から決める(別の控えは持たない)。ルールブックの押下・吹き出しの押下・ホームが隠れたときに消える |
+| `HomeSunaeruHint`(`scripts/ui/home_sunaeru_hint.gd`) | 誘導対局を飛ばした人の最初のホームで、小さな板の上から1行だけ話す `Sunaeru`。指す先(ルールブックのボタン)の真下へ飛んでくる。`HomeScreen.offer_sunaeru_hint()` が作り、出すかどうかは `Main._show_only()` が「ホームを開く前の `UiState.has_seen_home()` が偽で `has_done_tutorial()` も偽」から決める(別の控えは持たない)。ルールブックの押下・板の押下・ホームが隠れたときに消える |
 
-**誘導対局の結果の画面の出口。**`CardMatchResult` が誘導対局のときだけ「ログ」「ホームへ」を隠し、主ボタンを `expedition_pressed` にする。`CardMatchBuild` が `CardMatchScreen.expedition_pressed` へ中継し、`Main._on_tutorial_expedition_requested()` が対局を捨てて `UiState.mark_home_seen()` のうえ `solo_map_screen.open_in(false)` を出す。誘導対局へ入った日(`UiState.first_play_date()`)は `Main._on_title_start_requested()` が初回だけ控える。
+**誘導対局の結果の画面の出口。**`CardMatchResult` が誘導対局のときだけ「ログ」「ホームへ」を隠し、板を「最初の関門へ」にする。押すと `CardMatchScreen.gate_pressed` が出て、`Main._on_tutorial_gate_requested()` が対局を捨てて関門の画面へ進む。誘導対局へ入った日(`UiState.first_play_date()`)は `Main._on_title_start_requested()` が初回だけ控える。
 
-**指示は「文」だけでなく「いま触るもの」も示す**(GameDesign.md 18章)。`CardMatchTutorial`
-は `watch()` で対局画面そのものを受け取り、段階ごとの対象(出せる手札 / ターン終了ボタン /
-攻撃できる駒 / 反転できる駒)を脈打つ枠で囲む。`mouse_filter` は IGNORE のままで枠だけを
-描くため、**手を塞がない**という方針(GameDesign.md 18章)と両立する。
-
-**囲むのは「いま出せる手札」だけで、空き枠は囲まない。**両方を光らせると盤面の大半が
-枠だらけになり、どれを押せばよいのか却って分からなくなる(実際に描画して確認した)。
-押した後に空き枠が光るのは通常の操作のとおり。
-
-**出せる札が1枚も無い間は、代わりにターン終了を示す**(GameDesign.md 18章)。マナは手番の
-始めに増えるため、`_process()` で毎フレーム見て**状態が切り替わったときだけ**文を組み直す。
+**始まりの体力を24から書き換える対局は、書き換えた直後に `CardMatchReset.adopt_hp()` を呼ぶ**(誘導対局・ソロモード・CPU戦の設定。パズルは `CardMatchLog.adopt_hp()` だけ)。情報帯とログは `_begin_state()` の中で一度24を見ており、覚え直させないと差を被弾として出す。
 
 **段階を終えたときの一言には、その場の実際の数値を差し込む。**駒の名前・砂の前後・
 相打ちで双方が削れた量を `MatchState` から読んで前置きにする。
@@ -151,36 +143,21 @@ flip_right/end_turn/mulligan)・指示の文・終えたときの説明・光ら
   それぞれの入口で `CardMatchTutorial.gate_*()`(関門)を呼び、誘導対局の間だけ答えを返す。
   通常の対局(`_active == false`)では常にtrueを返す
 - マリガンは札を選べず「このままで開始」だけを受け付ける(`CardMatchMulligan.picking_disabled`)
-- **手番の切り替わりの「あなたの番」は出さない**(GameDesign.md 9章)。`CardMatchScreen._on_turn_started()`
-  が `is_tutorial` を見て `_feed.announce_turn()` を呼ばないぶんだけ分岐する。手番の流れはすなえるの帯が
-  案内するため、実況と二重に出す必要がない
-- 光らせるのは台本の次の手が指す1か所(駒を選んで相手を押す手は、選ぶ前は自分の駒・選んだ後は相手)。
-  説明中の数字の光は `CardMatchGeometry` から位置を取り、輪郭とは色を分ける
+- **相手の手の実況は出さない**。`CardMatchTurnFeed` が `CardMatchTutorial.visible` を見て黙る(すなえるが先に同じことを言うため)。
+  相手の札が開く場所も `CardMatchTutorial.reveal_center()` が左のくぼみの上へずらす
 - 成立は `tools/tests/tutorial_script_tests.gd` が確かめる(台本の手を順に `MatchState` へ直接適用し、
   すべて合法で、要所の数値が合っていて、最後の手でプレイヤーが勝つ)
 
-**指示は手を塞がない**(`mouse_filter` は IGNORE)。従わない操作を禁止すると
-「言われた通りにしか動かせない」体験になるため(GameDesign.md 18章)。
+**画面の合格基準は `tools/tests/tutorial_ui_audit.gd` が見る**(台本を最後まで指しながら、言葉が替わるたびに字の大きさ・重なり・見切れ・
+相手の駒への掛かりを測る。途中で向きを替えて戻す)。通しで勝てることは `tutorial_flow_smoke.gd` が見る。
 
-**途中で閉じるボタンは持たない**(GameDesign.md 18章)。`close()` は締めの一文の
-「とじる」からしか呼ばない。一度閉じると以降の段階の案内が二度と読めなくなるため。
+**`assets/mascot/mascot_avatar.png` はアカウントのアイコンとゲームの外(Discord・X)で使う絵**。誘導対局とホームは `Sunaeru` が描く。
+生成元は `assets/mascot/sources/` に置き `.gdignore` で管理外にする。
 
-**すなえるの絵は `assets/mascot/mascot_avatar.png` 1枚だけを実行時に読む**(GameDesign.md 18章)。
-生成元(`tools/build_mascot.py` の出力する原寸とDiscord用のプレビュー)は
-`assets/mascot/sources/` へ移し `.gdignore` で管理外に置く。表示は96px程度のため、
-取り込みは非可逆(WebP)にする(4.1.6節)。
+**表情の差分は持たない**(口を描かないため。GameDesign.md 18章)。気持ちは跳ねる動きと目の向きで見せる。
 
-**表情の差分は持たない。**口を描かない設計(GameDesign.md 18章)のため差分を作る余地が薄く、
-1枚で足りる。段階が進んだときの反応は、絵の差し替えではなく**跳ねる動き**で見せる。
-
-**指示の置き場所は卓の上端へ渡した帯**(`BAND_RECT`)。画面の最上段へ敷くと相手のHP・マナ・
-山札を覆い、攻撃や反転の判断に要る情報が誘導対局の間ずっと読めなくなる(実際に描いて確認した)。
-**縦だけは帯を相手のマナの行と直前の手の列へ重ね(HPは覆わない)、面を不透明にする**。縦の卓の上端へ渡すと相手の列をほぼ覆い、押す相手の駒と輪が帯の下に入るため(GameDesign.md 9章「縦の対局画面」)。縦のマリガン中は画面の上端へ置く。
-
-**マリガンの間だけ帯を確定ボタンの下(`MULLIGAN_BAND_TOP`)へ下げ、`_tutorial` を `_mulligan` より
-後に `add_child()` する**(GameDesign.md 18章)。暗幕の下に敷くと読めず、マリガン中は帯ごと
-隠すと**いちばん案内が要る最初の画面が無言になる**。マリガン画面は見出し・手札・確定ボタンで y=66〜432 を使うため、下げる先はその下しかない。
+**すなえるの言葉は相手の砂丘の右側へ書く**(`TutorialVoice._plan_board()`)。台本で相手が使うのは枠0と1だけで、そこより右には何も立たない。
+引き直しの間は見出しの場所で話すため、`_tutorial` を `_mulligan` より後に `add_child()` し、暗幕より手前へ出す。
 
 **段階を終えたときの説明は `Timer` で流さず「つぎへ」を押すまで残す**(GameDesign.md 18章)。
-1秒程度で自動的に切り替えると読み切る前に消え、**案内が最初の1回しか出ていないように見える**。段階をすべて終えたら締めの一文
-(`OUTRO_TEXT`)を出し、そのボタンが「とじる」に変わってから閉じる。
+1秒程度で自動的に切り替えると読み切る前に消え、**案内が最初の1回しか出ていないように見える**。

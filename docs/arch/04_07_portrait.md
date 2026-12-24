@@ -28,19 +28,19 @@
 - `CardMatchActionHistory.set_layout()`: 縦では3件を横1列に並べ、1.3倍で置く(積むのは常に4件)
 - 縦の反転権とコインはレールの左端(右端のターン終了と対)、対象選択の案内はレールの中央
 - `button_scale`(縦=1.4)は反転権・粒・コイン・メニューのボタン、`text_scale`(縦=1.5)は反転ボタン・対象選択の案内・実況の文字・
-  エモートの選択肢・墓地の一覧に掛ける。`CardMatchBuild.center_on()` は縮尺を通して中心を合わせる。誘導対局の帯は縦で画面幅いっぱい・1.4倍
+  エモートの選択肢・墓地の一覧に掛ける。`CardMatchBuild.center_on()` は縮尺を通して中心を合わせる
 - `CardMatchMenu`: 縦のときだけ出す「メニュー」ボタン(紋章 `MENU`)と、ログ・エモート・投了・スキップの横長のボタンを縦に並べたパネル。横では出さない。
   項目は押したら行動の列のボタンと同じ関数を呼ぶだけで、出す・押せる・エモートの残り秒は開くたびに元のボタン(`_log_button` など)から写す。
   スキップは `CardMatchTutorial.request_skip()` を通し、縦では `TutorialSkip` を隠す。エモートの選択肢はメニューの項目の脇へ開く(`anchor_popup()`)
 - マリガン(`apply_layout()`)は見出し〜確定ボタンの一群を縦の中央へ置き、札を `PORTRAIT_COLUMNS`(2)列・`PORTRAIT_CARD_SCALE`(2.0)倍で折り返す。
-  一群の高さは `content_height()` が初期手札の最大枚数から出す(先手・後手で一群が動かないように)。誘導対局の帯はマリガンの確定ボタンの下端から位置を決める
+  一群の高さは `content_height()` が初期手札の最大枚数から出す(先手・後手で一群が動かないように)
 - 結果パネル(`CardMatchResult.apply_layout()`)は縦で `PORTRAIT_PANEL_SIZE`(幅 `PortraitModal.WIDTH`)に組み、`PortraitModal.SCALE` 倍にする。入場の拡大はこの倍率へ戻す
 - ログ(`CardMatchLog.apply_layout()`)は縦で画面をほぼ覆い(`log_panel_size`)、中身を1.4倍(`log_scale`)にする。詳細パネルは横と同じ詰めた表示のまま
 - 再生の操作(`CardMatchReplay.apply_layout()`)は縦で `CardMatchLayout.replay_center` を中心に3列2段。拡大せず、板の見えている高さに収まる大きさと字へ持ち替える。
   遅れて作るため、作った直後にも `apply_layout()` を呼ぶ
 - 関門の札: `CardMatchArrange.place_history()` が直前の手の列を置き、縦のソロモードでは `set_layout(layout, 1)` で末尾の1件を空け、
   `SoloMatchPlaque.apply_layout()` がその場所へ同じ縮尺で置く(`_compact` で2行に詰め、説明は札の下へ出す)。ソロモードの対局の開始・終了でも呼ぶ
-- 誘導対局が光らせる駒・手札の輪郭は `CardMatchGeometry.view_rect()`(縮尺を通した見た目の矩形)で取る
+- 誘導対局の置き方は `TutorialVoice.plan_for(place, portrait)` が縦横とも持つ。示す場所は `CardMatchGeometry.view_rect()`(縮尺を通した見た目の矩形)で取る
 - メニューのボタンは直前の手の列の直後へ並べ替え、マリガン・結果パネル・ログの暗幕より背面に置く(パネルと幕は最前面)
 - 横と縦の見た目は `tools/capture_match_layout`(非ヘッドレス)で撮る
 

@@ -76,7 +76,7 @@
 
 ## ゲームの外へ渡す画像
 
-攻略サイト(10.21節)・Discord(10.14節)・ショート動画(10.20節)・すなえるの立ち絵は画像が要るため、`tools/export_discord_card_art.gd` が
+攻略サイト(10.21節)・Discord(10.14節)・ショート動画(10.20節)は画像が要るため、`tools/export_discord_card_art.gd` が
 `HourglassArt` の絵を PNG へ書き出す。ゲームは書き出した絵を読まない。
 
 ## 廃止したカードスキン(GameDesign.md 21章)

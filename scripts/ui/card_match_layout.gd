@@ -31,9 +31,6 @@ const PORTRAIT_DETAIL_SCALE := 1.6
 const PORTRAIT_TEXT_SCALE := 1.5
 ## 選んだ手札の札を飛び出させる量。
 const PORTRAIT_HAND_SELECT_LIFT := 40.0
-## 誘導対局の帯: 相手のHPの行の下(相手のマナの行と直前の手の列)へ重ねる。
-const PORTRAIT_TUTORIAL_SCALE := 1.5
-const PORTRAIT_TUTORIAL_BAND := Rect2(8.0, 108.0, 704.0, 112.0)
 const PORTRAIT_LOG_SCALE := 1.4
 
 static var _landscape: CardMatchLayout
@@ -80,10 +77,6 @@ var hand_scale := 1.0
 var detail_scale := 1.0
 var text_scale := 1.0
 var hand_select_lift := 0.0
-## 誘導対局の帯(画面座標の位置と、縮尺を掛ける前の大きさ)と縮尺。
-var tutorial_band_position := Vector2.ZERO
-var tutorial_band_size := Vector2.ZERO
-var tutorial_scale := 1.0
 ## 直前の手の1件目の字の左下と、次の1件への送り。
 var history_position := Vector2.ZERO
 var history_step := Vector2.ZERO
@@ -200,8 +193,6 @@ static func _make_landscape() -> CardMatchLayout:
 	l.menu_rect = Rect2(1136, 676, 88, 32)
 	l.version_position = Vector2(1124, 698)
 	l.version_right = true
-	l.tutorial_band_position = CardMatchTutorial.BAND_RECT.position
-	l.tutorial_band_size = CardMatchTutorial.BAND_RECT.size
 	l.replay_center = Vector2(middle, 319.0)
 	l.replay_columns = CardMatchReplay.CONTROLS
 	l.mulligan_top = 110.0
@@ -257,11 +248,6 @@ static func _make_portrait() -> CardMatchLayout:
 	l.version_font = 18
 	l.prompt_font = 26
 	l.prompt_small_font = 20
-	l.tutorial_scale = PORTRAIT_TUTORIAL_SCALE
-	l.tutorial_band_position = PORTRAIT_TUTORIAL_BAND.position
-	l.tutorial_band_size = Vector2(
-		PORTRAIT_TUTORIAL_BAND.size.x / PORTRAIT_TUTORIAL_SCALE, PORTRAIT_TUTORIAL_BAND.size.y
-	)
 	l.replay_center = Vector2(482, 543)
 	l.replay_columns = 3
 	# 縦は一群を画面のちょうど中央へ。札は2列に折り返す。

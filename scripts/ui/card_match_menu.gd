@@ -113,7 +113,8 @@ func toggle() -> void:
 	if _panel.visible:
 		close()
 		return
-	skip_item.visible = _screen._tutorial.visible
+	# 横では画面の左下に出ている(GameDesign.md 18章)。
+	skip_item.visible = _screen._tutorial.visible and _screen.layout.portrait
 	_arrange_items()
 	_panel.visible = true
 	_blocker.visible = true

@@ -191,8 +191,7 @@ static func start_tutorial(screen: Control) -> void:
 	screen.start_cpu_match(script.deck_a(), script.deck_b(), -1, true, script)
 	# 相手(CPU)の開始HPだけ台本の値へ差し替える(GameDesign.md 18章「相手のHPは4から」)。
 	screen.state.hp[MatchState.other_side(screen.my_side)] = script.foe_start_hp
-	# 帯は一度24を出している。戻してから出し直し、差を被弾の演出にしない。
-	screen._foe_bar.reset()
+	CardMatchReset.adopt_hp(screen)
 	screen.refresh()
 	screen._tutorial.watch(screen, screen.state, screen.my_side)
 

@@ -628,8 +628,11 @@ func _refresh(animate: bool = true) -> void:
 		_button.disabled = true
 		_set_button_text("確定しました")
 		return
-	var hint := "すなえるの指示に従って、そのまま開始してください" if picking_disabled else "選んだカードは山札へ戻し、同じ枚数を引き直します"
-	_set_texts("引き直すカードを選んでください", hint, animate)
+	if picking_disabled:
+		# 誘導対局。見出しの場所では、すなえるが話す(GameDesign.md 18章)。
+		_set_texts("", "", animate)
+	else:
+		_set_texts("引き直すカードを選んでください", "選んだカードは山札へ戻し、同じ枚数を引き直します", animate)
 	_button.disabled = false
 	_set_button_text("このままで開始" if count == 0 else "%d枚を引き直す" % count)
 

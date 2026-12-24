@@ -8,6 +8,14 @@ extends RefCounted
 ## 切り出した他の進行役と同じく、画面の私設メンバを直に触る。
 
 
+## 始まりの体力を24から書き換えた対局(誘導対局・ソロモード・CPU戦の設定・パズル)が、書き換えた直後に呼ぶ。
+## 情報帯とログは一度24を見ている。覚え直させ、差を被弾や回復として出さない。
+static func adopt_hp(screen: Control) -> void:
+	screen._own_bar.reset()
+	screen._foe_bar.reset()
+	screen._log.adopt_hp()
+
+
 static func run(screen: Control) -> void:
 	# **リプレイは既定のマット**(棋譜はマットを記録しない。GameDesign.md 9章)。
 	# 対局へ入る側がこの後で敷き替える。

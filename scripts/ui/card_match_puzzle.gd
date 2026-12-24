@@ -191,6 +191,7 @@ func _apply(target: PuzzleStageData) -> void:
 	var foe: int = MatchState.other_side(mine)
 	state.hp[mine] = target.own_hp
 	state.hp[foe] = target.foe_hp
+	_screen._log.adopt_hp()
 	state.max_mana[mine] = target.mana
 	state.mana[mine] = target.mana
 	state.coin_available[mine] = false

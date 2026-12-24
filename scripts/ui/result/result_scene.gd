@@ -7,6 +7,9 @@ extends Control
 ## 順番は「日が動く・器が立つ → 勝敗 → 内訳 → 受け取ったもの → 板」。**板が上がりきるまで押せない**
 ## (読む前に板へ手が行かないため)。
 
+## 板が上がりきって、押せるようになった。
+signal settled
+
 const SUN_DELAY := 0.10
 const SUN_SECONDS := 0.90
 ## 日が隠れる深さ(半径に対する比)。
@@ -544,6 +547,8 @@ func _let_press(on: bool) -> void:
 		slab.mouse_filter = filter
 	if link != null:
 		link.mouse_filter = filter
+	if on:
+		settled.emit()
 
 
 ## 出しきった形。

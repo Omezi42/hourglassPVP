@@ -7,9 +7,9 @@ const MIN_PX := 12
 const CHEVRON_WIDTH := 0.3
 const CHEVRON_WIDTH_MIN := 2.0
 ## 折り返しで、行の頭に置かない字。
-const NO_HEAD := "、。・」』)!?ー〜ぁぃぅぇぉっゃゅょァィゥェォッャュョ"
+const NO_HEAD := "、。・」』)）!?！？ー〜ぁぃぅぇぉっゃゅょァィゥェォッャュョ"
 ## 必ずその後ろで折ってよい字。
-const ALWAYS_TAIL := "、。を"
+const ALWAYS_TAIL := "、。!?！？を"
 ## 折ってよい所の間が、行の幅のこの割合より短くなるなら、字の途中でも折る。
 const SHORTEST_ROW := 0.6
 ## 縦書きで、右上へ寄せて書く小さな仮名。
