@@ -109,6 +109,11 @@ for ((i = 0; i < CHAIN_SHARDS; i++)); do PARTS="$PARTS chain$i"; done
 
 # 誘導対局の通し / 対局の操作(引く・押す・取り消す)/ 初回起動の直行 / 遊び方からの行き来 / 起動シーン / 各画面の合格基準 / 起動スモーク。
 
+# 長いものから流す(最後に1本だけ残ると、その間ほかのスレッドが空くため)。
+queue tutorial_large --script $TESTS/tutorial_ui_audit.gd -- landscape large
+queue first --script $TESTS/first_launch_smoke.gd
+queue learn --script $TESTS/learn_path_smoke.gd
+queue boot --script $TESTS/boot_smoke.gd
 queue flow --script $TESTS/tutorial_flow_smoke.gd
 for side in landscape portrait; do
   queue "gesture_$side" --script $TESTS/match_gesture_smoke.gd -- $side
@@ -121,10 +126,6 @@ done
 for screen in solo deck window; do
   queue "${screen}_ui" --script $TESTS/${screen}_ui_audit.gd
 done
-queue tutorial_large --script $TESTS/tutorial_ui_audit.gd -- landscape large
-queue first --script $TESTS/first_launch_smoke.gd
-queue learn --script $TESTS/learn_path_smoke.gd
-queue boot --script $TESTS/boot_smoke.gd
 queue smoke --quit-after 60
 wait
 echo "== headless tests"
