@@ -467,7 +467,9 @@ class Form:
             return self._svg(self._mark, HEIGHT)
         side = HEIGHT / 2
         hole = G(-side, 0, side, 0, side, HEIGHT, -side, HEIGHT) + " " + self.glass_outline()
-        clip = f'<defs><clipPath id="hole"><path d="{hole}" clip-rule="evenodd"/></clipPath></defs>'
+        # ゲームの描画(ThorVG)は clip-rule を読まず fill-rule だけを見る。ブラウザは clip-rule を見る。
+        rule = 'fill-rule="evenodd" clip-rule="evenodd"'
+        clip = f'<defs><clipPath id="hole"><path d="{hole}" {rule}/></clipPath></defs>'
         return self._svg([clip, '<g clip-path="url(#hole)">', *self._mark, "</g>"], HEIGHT)
 
     def glass_outline(self):

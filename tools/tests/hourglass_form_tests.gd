@@ -6,6 +6,8 @@ extends RefCounted
 const PENDING_ALLOWED := true
 const SPELL_DIR := "res://assets/spells"
 const HALF_BOX := 220.0
+## 紋章の抜けを見るときの大きさ。1画素が設計図の10目盛り。
+const MARK_SCALE := 0.1
 ## 表の補間で出る面の高さのずれの上限(設計図の長さ。場の駒では1画素が約5)。
 const LEVEL_TOLERANCE := 6.0
 const CHECK_RATES: Array[float] = [0.08, 0.27, 0.5, 0.73, 0.95]
@@ -59,6 +61,15 @@ func _check_vessel(id: String, form: HourglassFormData) -> void:
 	var fits := form.neck.y - form.room_height > 0.0
 	fits = fits and form.neck.y + form.room_height < HourglassForms.FOOT_Y
 	_assert.call(fits, "%s のガラスが上下の枠に収まる" % id)
+	_assert.call(_mark_is_cut(form), "%s の紋章がガラスの形に抜けている" % id)
+
+
+## 紋章の、上の部屋のまん中が透けているか。
+func _mark_is_cut(form: HourglassFormData) -> bool:
+	var image := Image.new()
+	image.load_svg_from_string(form.svg(HourglassForms.MARK), MARK_SCALE)
+	var room := form.neck + Vector2(HourglassForms.MARK_SIDE * 0.5, -form.room_height * 0.5)
+	return is_zero_approx(image.get_pixelv(Vector2i(room * MARK_SCALE)).a)
 
 
 ## 表を引いた面の高さが、点を並べて数えた答えと合うか。砂と液を1種ずつ。
