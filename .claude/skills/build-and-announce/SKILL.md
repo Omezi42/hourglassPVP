@@ -1,10 +1,10 @@
 ---
 name: build-and-announce
 description: |
-  砂時計アリーナをWeb(unityroom)向けにビルドし、その内容を更新のお知らせとして
+  砂時計アリーナをWeb(unityroom)向けにビルドしてunityroomへ上げ、その内容を更新のお知らせとして
   Discordの #お知らせ へ投稿するまでの手順。「ビルドして」「書き出して」
   「unityroom用に出して」といった指示があった場合に使用する。
-  ビルドはpckができた時点では終わりではなく、お知らせの投稿までが1回ぶんの作業。
+  ビルドはpckができた時点では終わりではなく、アップロードとお知らせの投稿までが1回ぶんの作業。
 ---
 
 # build-and-announce Skill
@@ -16,7 +16,7 @@ description: |
 カードを1枚足したときの「砂時計紹介」(`add-hourglass` Skill)と対になる工程で、
 こちらは**ビルド1回ぶんの変更をまとめて知らせる**。
 
-投稿してよいか毎回確認を取る必要はない。
+unityroomへ上げてよいか・投稿してよいかを毎回確認する必要はない。
 
 ---
 
@@ -144,7 +144,65 @@ python tools/discord/build_spotlight.py \
 - 出力先は `tools/discord/out/`。**`assets/` の下へ出さない**(4章と同じ理由)
 - **生成したら必ず目で確かめる**(カードが重なっていないか・文字が切れていないか)
 
-### 6. 投稿する
+### 6. unityroomへ上げる
+
+**Claude in Chrome(ユーザーのログイン済みChrome)で上げる。**先に `anthropic-skills:chrome-browser` を読む。
+お知らせより先に上げる(告知を見て来た人が古い版を開かないようにするため)。お知らせを出さない回も上げる。
+
+1. 手元のpckのハッシュの先頭16桁を控える
+
+   ```
+   sha256sum build/web/index.pck | cut -c1-16
+   ```
+
+2. 新しいタブで `https://unityroom.com/games/sunadokei_arena/settings/webgl_upload` を**URLで直接開く**
+   (ゲームページの「編集」リンクからは全画面広告が挟まる)
+3. そのページの中で、「4. ビルドする」でCloudflare Pagesへ上げた同じpckを取り寄せる
+   (Chromeの `file_upload` は合計10MBまでで、約20MBのpckは渡せない)。`{build_id}` は `project.godot` の `config/build_id`
+
+   ```js
+   const r = await fetch('https://sunadokei-arena.pages.dev/index-{build_id}.pck');
+   const b = await r.arrayBuffer();
+   const h = await crypto.subtle.digest('SHA-256', b);
+   window.__pck = new File([b], 'index.pck', {type: 'application/octet-stream'});
+   ({status: r.status, size: b.byteLength,
+     head: [...new Uint8Array(h)].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('')})
+   ```
+
+4. **`head` が手元のハッシュと同じときだけ**ファイル欄へ入れる。違うときは上げずに、「4. ビルドする」のデプロイを見直す。
+   **入れた時点でアップロードが始まり、公開中の版が置き換わる**(確認のボタンは無い)
+
+   ```js
+   const i = document.querySelector('input[type=file]');
+   const dt = new DataTransfer();
+   dt.items.add(window.__pck);
+   i.files = dt.files;
+   i.dispatchEvent(new Event('input', {bubbles: true}));
+   i.dispatchEvent(new Event('change', {bubbles: true}));
+   ```
+
+5. 「アップロード完了しました。」が出て、一覧の Build.pck の更新日時(UTC表示)が今になったことを見る
+6. 公開中の版を確かめる。`https://unityroom.com/games/sunadokei_arena` の iframe(`*.play.unityroom.com`)の
+   `src` へ移り(公開ページのままだと広告でスクリーンショットが灰色になる)、タイトル画面が出ることと、
+   配信中の Build.pck のハッシュが手元と同じことを見る。起動は1分以上かかることがある
+
+   ```js
+   const p = performance.getEntriesByType('resource').find(x => /Build\.pck/i.test(x.name)).name;
+   const b = await (await fetch(p)).arrayBuffer();
+   const h = await crypto.subtle.digest('SHA-256', b);
+   [...new Uint8Array(h)].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('')
+   ```
+
+7. 開いたタブを閉じる
+
+- **Chromeにつながらない・unityroomからログアウトしているとき**は、ログインやアップロードをユーザーに頼み、
+  上がったのを確かめてから「7. 投稿する」へ進む(パスワードは入力しない)
+- **「CORS policyでブロックされました」「upload failed: pck」は、pckの破損ではなく署名切れ。**ページを開き直して
+  pckの取り寄せからやり直す。unityroomはブラウザからConoHaのオブジェクトストレージへ署名付きURLでPUTする方式で、
+  署名はページを開いた時点から数時間で切れる。切れた署名への403には `Access-Control-Allow-Origin` が
+  付かないためこの表示になる。URLの `expires=` をUnix時刻として読めば判定できる
+
+### 7. 投稿する
 
 ```
 python tools/discord/discord_post.py tools/discord/drafts/update-{バージョン}.md \
@@ -157,7 +215,7 @@ python tools/discord/discord_post.py tools/discord/drafts/update-{バージョ�
 
 既定の宛先が #お知らせ。**必ず `--dry-run` で1度確認してから投稿する。**
 
-### 7. 記録する
+### 8. 記録する
 
 ```
 bash tools/discord/since_last_announce.sh --mark
@@ -174,14 +232,5 @@ bash tools/discord/since_last_announce.sh --mark
 
 - **unityroomへ上げるのは `build/web/index.pck` だけ**。index.htmlの隣へ置く
   追加ファイルは配信されない(BGMをCDNから取りに行くのはこのため)
-- アップロード自体はユーザーの手作業。こちらはpckを用意してお知らせを出すところまで
-- **アップロードは、unityroomの編集ページを開き直してから行う。**unityroomはブラウザから
-  ConoHaのオブジェクトストレージへ署名付きURLでPUTする方式で、**この署名はページを
-  開いた時点から数時間で切れる**。切れた署名にPUTすると403が返るが、その応答には
-  `Access-Control-Allow-Origin` が付かないため、**ブラウザのコンソールには
-  「CORS policyでブロックされました」「upload failed: pck」としか出ない**。
-  実際にこれで「pckが壊れているのでは」と疑ったことがある。URLの `expires=` を
-  Unix時刻として読めば、署名切れかどうかはその場で判定できる。リトライしても
-  同じ古い署名を使い続けるため通らない
 - お知らせにバージョン番号を書く場合は `project.godot` の `config/version`
   (日付方式)を使う。マッチングに使うビルドIDとは別物

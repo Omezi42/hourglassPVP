@@ -33,7 +33,7 @@
 
 ## 更新のお知らせの流れ(build-and-announce Skill)
 
-下書きを仕上げる → `python tools/discord/sync_announcements.py` で `.tres` を作り直す → ビルド → 投稿、の順にする。
+下書きを仕上げる → `python tools/discord/sync_announcements.py` で `.tres` を作り直す → ビルド → unityroomへ上げる → 投稿、の順にする。
 ビルドの後に下書きを書くと、その回のお知らせがその回のpckに入らない。
 
 ## 相手の手札へカードを加える効果(プレゼント。GameDesign.md 6章)
