@@ -1,4 +1,4 @@
-"""砂塵嵐(砂術)"""
+"""砂塵嵐"""
 
 from form_lib import *
 

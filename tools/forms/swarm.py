@@ -1,4 +1,4 @@
-"""小さな大軍"""
+"""スウォーム"""
 
 from form_lib import *
 

@@ -1,4 +1,4 @@
-"""鏡写し"""
+"""ミラー"""
 
 from form_lib import *
 

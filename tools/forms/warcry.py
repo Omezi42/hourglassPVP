@@ -1,4 +1,4 @@
-"""鬨の声(砂術)"""
+"""鬨の声"""
 
 from form_lib import *
 

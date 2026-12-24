@@ -2,8 +2,6 @@ extends RefCounted
 ## 器の形のデータとカードの結びつきの検証(Architecture.md 10.19節)。
 ## 記述を直して作り直し忘れたものは `tools/check_forms.py` が見る。
 
-## 形がまだ無いカードを許す。全カードの形がそろったら false にする(公開版へ出す条件)。
-const PENDING_ALLOWED := true
 const SPELL_DIR := "res://assets/spells"
 const HALF_BOX := 220.0
 ## 紋章の抜けを見るときの大きさ。1画素が設計図の10目盛り。
@@ -27,14 +25,12 @@ func run(assert_true: Callable) -> void:
 
 	var cards := CardLibrary.all_cards()
 	_assert.call(cards.size() > 0, "カードが読める")
-	var pending := 0
 	for card in cards:
 		var key := card.art_key()
 		_assert.call(key == card.id, "%s が他のカードの絵を借りていない(%s)" % [card.id, key])
 		var form := HourglassForms.form(key)
+		_assert.call(form != null, "%s の形がある" % card.id)
 		if form == null:
-			pending += 1
-			_assert.call(PENDING_ALLOWED, "%s の形がある" % card.id)
 			continue
 		_assert.call(table.has(key), "%s の砂の色が表にある" % card.id)
 		_assert.call(form.is_vessel() != card.is_spell, "%s が器と砂術を取り違えていない" % card.id)
@@ -45,7 +41,6 @@ func run(assert_true: Callable) -> void:
 		else:
 			_check_vessel(card.id, form)
 	_check_levels()
-	print("形がまだ無いカード: %d 枚" % pending)
 
 
 func _check_vessel(id: String, form: HourglassFormData) -> void:

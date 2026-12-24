@@ -317,18 +317,44 @@ def bulb_widths(bulb):
 # --- 器 -------------------------------------------------------------------
 
 
+def rod(x1, y1, x2, y2, w):
+    """太さ w のまっすぐな帯。ほかの形と1つの d につなげると、そこが切り込みになる。"""
+    r = math.hypot(x2 - x1, y2 - y1) or 1
+    u, v = (y2 - y1) / r * w / 2, (x1 - x2) / r * w / 2
+    return G(x1 + u, y1 + v, x2 + u, y2 + v, x2 - u, y2 - v, x1 - u, y1 - v)
+
+
+def vessel(x, y, h, w):
+    """砂術の模様に使う小さな砂時計の影(h = 高さの半分、w = 幅の半分)。"""
+    t, b, n, top = h * 0.16, w * 0.82, w * 0.14, h * 0.79
+    curve = "C%g,%g %g,%g %g,%g "
+    body = (
+        "M%g,%g " % (x - b, y - top)
+        + curve % (x - b, y - h * 0.3, x - n, y - h * 0.28, x - n, y)
+        + curve % (x - n, y + h * 0.28, x - b, y + h * 0.3, x - b, y + top)
+        + "L%g,%g " % (x + b, y + top)
+        + curve % (x + b, y + h * 0.3, x + n, y + h * 0.28, x + n, y)
+        + curve % (x + n, y - h * 0.28, x + b, y - h * 0.3, x + b, y - top)
+        + "Z"
+    )
+    caps = [R(x - w, edge, 2 * w, t, t / 2) for edge in (y - h, y + h - t)]
+    return " ".join([body, *caps])
+
+
 class Form:
     """器1つ。`back()` / `front()` で描く層を選び、`p` / `bar` / `flat` で面を足していく。
 
     どれも自分を返すので、つないで書ける。`two('p', ...)` は左右に1つずつ置く。
+    fit は、枠からはみ出す絵を足元を動かさずに縮めて収める倍率。ガラスも一緒に縮む。
     """
 
-    def __init__(self, sand, bulb="round", gy=CENTER_Y, H=150, gx=0, rings=None):
+    def __init__(self, sand, bulb="round", gy=CENTER_Y, H=150, gx=0, rings=None, fit=1):
         self.sand = sand
         self.bulb = bulb
-        self.gx = gx
-        self.gy = gy
-        self.H = H
+        self.fit = fit
+        self.gx = gx * fit
+        self.gy = HEIGHT - (HEIGHT - gy) * fit
+        self.H = H * fit
         self._back = []
         self._front = []
         self._mark = []
@@ -451,29 +477,39 @@ class Form:
             f'width="{width}" height="{HEIGHT}">' + "".join(shapes) + "</svg>"
         )
 
+    def _fitted(self, shapes):
+        if self.fit == 1:
+            return shapes
+        move = f"translate(0,{HEIGHT * (1 - self.fit):g}) scale({self.fit:g})"
+        return [f'<g transform="{move}">', *shapes, "</g>"]
+
+    def widths(self):
+        """首から部屋の端までの、ガラスの半分の幅。"""
+        return [w * self.fit for w in bulb_widths(self.bulb)]
+
     def back_svg(self):
-        return self._svg(self._back)
+        return self._svg(self._fitted(self._back))
 
     def front_svg(self):
-        return self._svg(self._front)
+        return self._svg(self._fitted(self._front))
 
     def pattern_svg(self):
         """塗りつぶした影。砂術の模様はこれをそのまま使う。"""
-        return self._svg(self._mark)
+        return self._svg(self._fitted(self._mark))
 
     def mark_svg(self, hollow):
         """紋章。正方形に収め、器(hollow)はガラスの形を抜く。"""
         if not hollow:
-            return self._svg(self._mark, HEIGHT)
+            return self._svg(self._fitted(self._mark), HEIGHT)
         side = HEIGHT / 2
         hole = G(-side, 0, side, 0, side, HEIGHT, -side, HEIGHT) + " " + self.glass_outline()
         # ゲームの描画(ThorVG)は clip-rule を読まず fill-rule だけを見る。ブラウザは clip-rule を見る。
         rule = 'fill-rule="evenodd" clip-rule="evenodd"'
         clip = f'<defs><clipPath id="hole"><path d="{hole}" {rule}/></clipPath></defs>'
-        return self._svg([clip, '<g clip-path="url(#hole)">', *self._mark, "</g>"], HEIGHT)
+        return self._svg([clip, '<g clip-path="url(#hole)">', *self._fitted(self._mark), "</g>"], HEIGHT)
 
     def glass_outline(self):
-        widths = bulb_widths(self.bulb)
+        widths = self.widths()
         steps = range(-WIDTH_STEPS, WIDTH_STEPS + 1, 4)
         right = [(self.gx + widths[abs(i)], self.gy + self.H * i / WIDTH_STEPS) for i in steps]
         left = [(2 * self.gx - x, y) for x, y in reversed(right)]

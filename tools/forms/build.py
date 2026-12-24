@@ -132,7 +132,7 @@ def heap_slope(rate, turn, liquid):
 
 def level_table(form, liquid):
     """上の部屋[傾き][量] → 下の部屋[傾き][量] → 流れているあいだの上の部屋[量] の順に並べる。"""
-    room = _room_points(form_lib.bulb_widths(form.bulb), form.H)
+    room = _room_points(form.widths(), form.H)
     rates = [i / (RATES - 1) for i in range(RATES)]
     turns = [math.radians(t) for t in TURNS]
     values = []
@@ -165,7 +165,7 @@ def write_form(card_id, form, is_vessel):
     fields = {"mark": _packed_svg(form.mark_svg(is_vessel))}
     if is_vessel:
         liquid = sand_row(card_id)[2] == "liquid"
-        widths = ", ".join("%g" % w for w in form_lib.bulb_widths(form.bulb))
+        widths = ", ".join("%g" % w for w in form.widths())
         fields["back"] = _packed_svg(form.back_svg())
         fields["front"] = _packed_svg(form.front_svg())
         fields["glass_widths"] = "PackedFloat32Array(%s)" % widths

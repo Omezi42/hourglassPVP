@@ -20,7 +20,7 @@
 | 場所 | 中身 |
 |---|---|
 | `tools/forms/{id}.py` | そのカードの形の記述。**カードを足すときはこれを1つ書く** |
-| `tools/forms/form_lib.py` | 形を書く道具(鏡映し・楕円・角丸・歯車・回転・材質の色・明と陰の2面への割り方・ガラスの形9種) |
+| `tools/forms/form_lib.py` | 形を書く道具(鏡映し・楕円・角丸・歯車・回転・材質の色・明と陰の2面への割り方・ガラスの形9種・砂術の模様に使う小さな砂時計と切り込み)。`GLASS` の `fit` は、枠からはみ出す絵を足元を動かさずガラスごと縮めて収める倍率(縁で平らに切れて見えるのを防ぐ) |
 | `tools/forms/build.py` | 記述 → `data/hourglass_forms/{id}.tres`。`build.py {id}` で1種だけ。紋章のSVGと、砂術の模様の距離の絵も同時に出す |
 | `data/hourglass_forms/{id}.tres` | `HourglassFormData`。`back` / `front` / `mark`(紋章)は gzip した SVG(1種 約5KB)。ほかにガラスの幅の並び・首の位置・部屋の高さ・面の先計算の表(下記)。砂術は `mark` だけを持つ。`.tres` で持つのは、書き出しのフィルタに頼らず必ずpckへ入るため |
 | `assets/spells/{id}.png` | 砂術の模様の距離の絵(SDF)。札の面と、撃ったときに相手の砂へ刻む浮き彫りが同じ1枚を読む |
