@@ -74,7 +74,6 @@ echo "== hourglass forms"
 python tools/check_forms.py || status=1
 
 # 以下は互いに関わらないので、組ごとに user:// を分けて同時に回す(順に回すと6分かかるため)。
-# 一度に走らせるのは CPU の数までに抑え、2回に分ける。
 run_apart() {
   local name=$1; shift
   local home="$ROOT/logs/user_$name"
@@ -90,28 +89,26 @@ report() {
   if grep -qE "FAILED|SCRIPT ERROR|Parse Error|Parent node is busy" "$log"; then status=1; fi
 }
 
-# 効果の連鎖の総当たりだけで3分かかるため、出すカードで組に分ける(全組で全部になる)。
-CHAIN_SHARDS=4
-TESTS=res://tools/tests
-echo "== headless tests"
-PARTS="rules screens online"
-for part in $PARTS; do run_apart "tests_$part" --script $TESTS/run_tests.gd -- --part="$part" & done
-for ((i = 0; i < CHAIN_SHARDS; i++)); do
-  PARTS="$PARTS chain$i"
-  run_apart "tests_chain$i" --script $TESTS/run_tests.gd -- --part=chain --shard="$i/$CHAIN_SHARDS" &
-done
-wait
-for part in $PARTS; do report "tests_$part" "tests passed"; done
-
-# 誘導対局の通し / 対局の操作(引く・押す・取り消す)/ 初回起動の直行 / 遊び方からの行き来 / 起動シーン / 各画面の合格基準 / 起動スモーク。
-# 監査は、待つ時間を実時間で測る。CPUのスレッドより多くを同時に走らせると遅れて落ちるので、`SLOTS` 本ずつ順に流す。
+# 長いテストの組を先に、画面の検査をその後ろへ続けて、1つの列に `SLOTS` 本ずつ流す。
+# 監査は待つ時間を実時間で測るため、CPUのスレッドより多くを同時に走らせると遅れて落ちる。
 SLOTS=8
 queue() {
   while [ "$(jobs -rp | wc -l)" -ge $SLOTS ]; do wait -n; done
   run_apart "$@" &
 }
 
-echo "== screens"
+# 効果の連鎖の総当たりだけで3分かかるため、出すカードで組に分ける(全組で全部になる)。
+CHAIN_SHARDS=4
+TESTS=res://tools/tests
+PARTS="rules screens online"
+for ((i = 0; i < CHAIN_SHARDS; i++)); do
+  queue "tests_chain$i" --script $TESTS/run_tests.gd -- --part=chain --shard="$i/$CHAIN_SHARDS"
+done
+for part in $PARTS; do queue "tests_$part" --script $TESTS/run_tests.gd -- --part="$part"; done
+for ((i = 0; i < CHAIN_SHARDS; i++)); do PARTS="$PARTS chain$i"; done
+
+# 誘導対局の通し / 対局の操作(引く・押す・取り消す)/ 初回起動の直行 / 遊び方からの行き来 / 起動シーン / 各画面の合格基準 / 起動スモーク。
+
 queue flow --script $TESTS/tutorial_flow_smoke.gd
 for side in landscape portrait; do
   queue "gesture_$side" --script $TESTS/match_gesture_smoke.gd -- $side
@@ -130,6 +127,9 @@ queue learn --script $TESTS/learn_path_smoke.gd
 queue boot --script $TESTS/boot_smoke.gd
 queue smoke --quit-after 60
 wait
+echo "== headless tests"
+for part in $PARTS; do report "tests_$part" "tests passed"; done
+echo "== screens"
 report flow "tutorial flow passed"
 report tutorial_large "tutorial ui audit passed"
 report first "first launch passed"

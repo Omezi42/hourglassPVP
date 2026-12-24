@@ -1,6 +1,6 @@
 extends RefCounted
 ## 収集の表示(GameDesign.md 9章・24章・27章)の検証。
-## デッキ編集の絞り込みのテーマ / 図鑑のテーマ順の見出し / 今日の1問の連続日数。
+## デッキ編集の絞り込みのテーマ / 図鑑のテーマ順の見出し / 今日の1問の連続日数 / 札の一言の段数。
 
 var _assert: Callable
 
@@ -12,6 +12,7 @@ func run(assert_true: Callable) -> void:
 	_test_almanac_groups_put_base_first_and_count_owned()
 	_test_streak_counts_consecutive_days()
 	_test_streak_note_hides_short_runs()
+	_test_brief_fits_the_face()
 
 
 func _test_theme_filter_matches_by_set_id() -> void:
@@ -25,6 +26,17 @@ func _test_theme_filter_matches_by_set_id() -> void:
 	)
 	_assert.call(CardDeckFilter.theme_matches(themed, themed.set_id), "a card passes its own theme")
 	_assert.call(not CardDeckFilter.theme_matches(base, themed.set_id), "base fails a theme")
+
+
+## 手札の一言は2段まで。語の一言を並べて3段になるカードは、文が途中で切れるので `brief_text` を書く。
+func _test_brief_fits_the_face() -> void:
+	for card: CardData in CardLibrary.all_cards():
+		var text := card.brief_text
+		if text.is_empty():
+			var words := card.keywords.map(func(k: int) -> String: return CardWords.BRIEF[k])
+			text = CardWords.LINE.join(words)
+		var rows := text.split(CardWords.LINE, false).size()
+		_assert.call(rows <= CardWords.BRIEF_ROWS, "%s の手札の一言が2段に収まる" % card.id)
 
 
 func _test_theme_groups_follow_packs() -> void:
