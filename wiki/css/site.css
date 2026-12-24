@@ -2,12 +2,12 @@
    --text などを使う(GameDesign.md 32章「見た目」) */
 :root {
   color-scheme: dark;
-  --mincho: "Zen Old Mincho", "Yu Mincho", serif;
+  --mincho: "Arena Mincho", "Zen Old Mincho", "Yu Mincho", serif;
   --gutter: clamp(16px, 4.4vw, 56px);
 }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 76px; }
-body { margin: 0; background: var(--skyTop); color: var(--text); font: 700 16px/1.6 "Zen Kaku Gothic New", "Yu Gothic", sans-serif; overflow-x: clip; }
+body { margin: 0; background: var(--skyTop); color: var(--text); font: 700 16px/1.6 "Arena Gothic", "Zen Kaku Gothic New", "Yu Gothic", sans-serif; overflow-x: clip; }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 a { color: inherit; }
@@ -93,6 +93,10 @@ h1, h2, h3, .mincho { font-family: var(--mincho); font-weight: 900; line-height:
 .era h3 { flex: none; font-size: 36px; letter-spacing: .08em; }
 .era header p { font-size: 14px; color: var(--inkSoft); letter-spacing: .06em; padding-top: 4px; }
 .shelf { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 26px 12px; }
+/* 画面から遠い棚は、近づくまで配置を計算しない。余白は、棚の外へ少しはみ出す器が切れないため */
+.era .shelf { content-visibility: auto; contain-intrinsic-height: auto var(--tall); margin: -8px; padding: 8px; }
+/* 絞り込み中は枚数が減って見積もりが合わないので、本当の配置で組む */
+.sifted .shelf { content-visibility: visible; contain-intrinsic-height: none; }
 .shelf li[hidden] { display: none; }
 .shelf a { display: grid; justify-items: center; align-content: start; text-decoration: none; height: 100%; padding-bottom: 6px; }
 .shelf .art { position: relative; display: grid; place-items: end center; height: 156px; width: 100%; transition: transform .16s; }

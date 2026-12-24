@@ -190,28 +190,34 @@ void main(){vec2 p=box.xy+UV*box.zw;float top=topOf(p.x);vec2 q=p+vec2(seed*331.
 // WebGL は1枚だけ開き、できた絵を各所の2Dの canvas へ写す(開ける数に上限があるため)
 const glCanvas = document.createElement("canvas");
 const gl = glCanvas.getContext("webgl2", {alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true});
+const SOURCES = {sky: SKY, front: FRONT, skin: SKIN, glass: GLASS};
 let programs = {};
-function program(name, source) {
-  if (programs[name]) return programs[name];
-  const made = gl.createProgram();
-  for (const [type, code] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, source]]) {
+/** 組み立てを頼むだけで、終わりは確かめない(確かめると、できるまで画面が止まる)。 */
+function order(source) {
+  const made = gl.createProgram(), shaders = [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, source]].map(([type, code]) => {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, code);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(name + ": " + gl.getShaderInfoLog(shader));
     gl.attachShader(made, shader);
-  }
+    return shader;
+  });
   gl.bindAttribLocation(made, 0, "a");
   gl.linkProgram(made);
-  const uniforms = {};
+  return {made, shaders, uniforms: null};
+}
+function program(name) {
+  const entry = programs[name], {made} = entry;
+  if (entry.uniforms) return entry;
+  if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error([name, ...entry.shaders.map((shader) => gl.getShaderInfoLog(shader)), gl.getProgramInfoLog(made)].join(": "));
+  entry.uniforms = {};
   for (let i = 0; i < gl.getProgramParameter(made, gl.ACTIVE_UNIFORMS); i++) {
     const info = gl.getActiveUniform(made, i);
-    uniforms[info.name.replace("[0]", "")] = [gl.getUniformLocation(made, info.name), info.type];
+    entry.uniforms[info.name.replace("[0]", "")] = [gl.getUniformLocation(made, info.name), info.type];
   }
-  return (programs[name] = {made, uniforms});
+  return entry;
 }
 function setUp() {
-  programs = {};
+  programs = Object.fromEntries(Object.entries(SOURCES).map(([name, source]) => [name, order(source)]));
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
@@ -232,8 +238,8 @@ function begin(width, height) {
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
 }
-function paint(name, source, values) {
-  const {made, uniforms} = program(name, source);
+function paint(name, values) {
+  const {made, uniforms} = program(name);
   gl.useProgram(made);
   let unit = 0;
   for (const [key, value] of Object.entries(values)) {
@@ -329,10 +335,10 @@ export async function vessel(card, canvas, height, {buried = true, feet = 0.62, 
     const {health, attack, turn = 0, flow = 0, crumble = 0, flash = 0} = state;
     const full = Math.max(card.total_sand, health + attack, 1), up = Math.max(health, 0) / full, low = Math.max(attack, 0) / full;
     begin(w, h);
-    paint("skin", SKIN, {...skin, tex: back, over_tex: front, over: 1, glass_at: [form.neck[0], form.neck[1], 96, form.room], crumble, flash});
-    if (crumble <= 0) paint("glass", GLASS, {...base, rect: box, box, turn, widths: form.widths, neck: form.neck, room: form.room, sand: card.sand,
+    paint("skin", {...skin, tex: back, over_tex: front, over: 1, glass_at: [form.neck[0], form.neck[1], 96, form.room], crumble, flash});
+    if (crumble <= 0) paint("glass", {...base, rect: box, box, turn, widths: form.widths, neck: form.neck, room: form.room, sand: card.sand,
       sky: tones.sky, deep: tones.deep, kind: card.kind, flow, flash, upper: upperSand(form, up, turn, flow), lower: lowerSand(form, low, turn, card.kind === 2), TIME: performance.now() / 1000 % 1000});
-    paint("skin", SKIN, {...skin, tex: front, over_tex: front, over: 0, glass_at: [0, 0, 1, 1], crumble, flash});
+    paint("skin", {...skin, tex: front, over_tex: front, over: 0, glass_at: [0, 0, 1, 1], crumble, flash});
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = "source-over";
     g.clearRect(0, 0, canvas.width, canvas.height);
@@ -366,10 +372,10 @@ export function drawScene(canvas, width, height, p, pose) {
   const ratio = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(width * ratio), h = Math.round(height * ratio);
   const box = [0, 0, width, height], base = {view: box, rect: box, pivot: [0, 0], turn: 0, box, scale: pose.scale ?? 1};
   begin(w, h);
-  if (!pose.bare) paint("sky", SKY, {...base, ...p, disc_at: pose.disc, disc_r: pose.r, disc_fill: pose.fill ?? -1, horizon: pose.horizon, dune_a: pose.dunes[0], dune_b: pose.dunes[1], dune_c: pose.dunes[2]});
+  if (!pose.bare) paint("sky", {...base, ...p, disc_at: pose.disc, disc_r: pose.r, disc_fill: pose.fill ?? -1, horizon: pose.horizon, dune_a: pose.dunes[0], dune_b: pose.dunes[1], dune_c: pose.dunes[2]});
   for (const f of pose.fronts) {
     const drift = [...f.drift, ...Array(6 - f.drift.length).fill([0, 0, 0])], line = f.crest ?? [];
-    paint("front", FRONT, {...base, sandHi: f.cold ? p.coldHi : p.sandHi, sandMid: f.cold ? p.coldMid : p.sandMid, sandLow: f.cold ? p.coldLow : p.sandLow, front_y: f.top, bottom_y: f.bottom, seed: f.seed ?? 0, spark: f.cold ? 0.1 : 0.4, drift,
+    paint("front", {...base, sandHi: f.cold ? p.coldHi : p.sandHi, sandMid: f.cold ? p.coldMid : p.sandMid, sandLow: f.cold ? p.coldLow : p.sandLow, front_y: f.top, bottom_y: f.bottom, seed: f.seed ?? 0, spark: f.cold ? 0.1 : 0.4, drift,
       crest: [...line.flat(), ...Array((CRESTS - line.length) * 2).fill(0)], crest_n: line.length});
   }
   canvas.width = w; canvas.height = h;
@@ -400,7 +406,7 @@ export function drawLayer(canvas, width, height, p, seed, lip) {
   begin(Math.round(width * ratio), Math.round(height * ratio));
   const at = (n) => ((seed * 97.3 + n * 41.7) % 100) / 100;
   const drift = [[width * at(1), lip * 0.5, width * 0.34], [width * at(2), lip * 0.4, width * 0.24]];
-  paint("front", FRONT, {view: box, rect: box, pivot: [0, 0], turn: 0, box, scale: 1, sandHi: p.sandHi, sandMid: p.sandMid, sandLow: p.sandLow, crest_n: 0, front_y: lip, bottom_y: height, seed, spark: 0.4, drift: [...drift, ...Array(4).fill([0, 0, 0])]});
+  paint("front", {view: box, rect: box, pivot: [0, 0], turn: 0, box, scale: 1, sandHi: p.sandHi, sandMid: p.sandMid, sandLow: p.sandLow, crest_n: 0, front_y: lip, bottom_y: height, seed, spark: 0.4, drift: [...drift, ...Array(4).fill([0, 0, 0])]});
   canvas.width = glCanvas.width; canvas.height = glCanvas.height;
   canvas.getContext("2d").drawImage(glCanvas, 0, 0);
 }

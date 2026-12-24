@@ -11,6 +11,7 @@ import argparse
 import base64
 import hashlib
 import html
+import io
 import json
 import os
 import random
@@ -18,10 +19,13 @@ import re
 import shutil
 import subprocess
 import sys
+import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from fontTools import subset
+from fontTools.ttLib import TTFont
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,6 +71,14 @@ TOME_WORKERS = 4
 PREVIEW_PUZZLES = 3
 JST = timezone(timedelta(hours=9))
 BASE_CARD = "sand"
+# サイトの書体。ゲームと同じものから、サイトで使う字だけを抜き出して配る
+FONTS = ROOT / "assets" / "fonts"
+GOTHIC, MINCHO = "ZenKakuGothicNew-Bold", "ZenOldMincho-Display"
+FONT_LICENSES = ["LICENSE_ZenKakuGothicNew.txt", "LICENSE_ZenOldMincho.txt"]
+# どのページでも使いうる字(英数・記号・かな)
+BASIC_LETTERS = {chr(code) for area in ((0x20, 0x7F), (0x3000, 0x3100)) for code in range(*area)}
+# 行ぜんぶのコメントと、行の終わりのコメント(字を数えるときに除く)
+COMMENT = re.compile(r"^\s*(?://|/?\*).*$|\s//[^\"'`\n]*$", re.MULTILINE)
 COLOR_NAMES = {"cost": "cost", "attack": "atk", "health": "hp", "select": "select", "foe": "foe", "good": "good"}
 
 
@@ -92,10 +104,10 @@ def build(sample_dir, allow_missing):
     fill_forms([card for card in cards if card["id"] not in drawn])
     write_json(OUT / "data" / "days.json", plan_days(cards, drawn, puzzles, today, keep=not allow_missing))
     write_colors()
-    write_entries(cards, puzzles)
     export_art(cards)
     export_icons()
     export_profile()
+    write_entries(cards, puzzles, write_fonts(cards))
     if sample_dir:
         shutil.copytree(sample_dir, OUT / "sample")
     print("wiki built: %d cards, %d puzzles -> %s" % (len(cards), len(puzzles), OUT))
@@ -221,6 +233,38 @@ def write_colors():
     (OUT / "css" / "colors.css").write_text(":root {\n  %s\n}\n" % "\n  ".join(lines), encoding="utf-8")
 
 
+def cut_font(source, name, weight, letters):
+    """書体から字を抜き出して fonts/ へ置き、@font-face と、その書体に無かった字を返す。"""
+    font = TTFont(FONTS / ("%s.ttf" % source), recalcTimestamp=False)
+    known = {chr(code) for code in font.getBestCmap()}
+    cutter = subset.Subsetter(subset.Options(hinting=False))
+    cutter.populate(text="".join(letters))
+    cutter.subset(font)
+    font.flavor = "woff2"
+    made = io.BytesIO()
+    font.save(made)
+    # 中身が変わるとURLも変わるので、ずっと控えてよい(wiki/_headers)
+    file = "%s-%s.woff2" % (source, hashlib.sha256(made.getvalue()).hexdigest()[:8])
+    (OUT / "fonts" / file).write_bytes(made.getvalue())
+    face = '@font-face { font-family: "%s"; font-weight: %d; font-display: swap; src: url("../fonts/%s") format("woff2"); }'
+    return face % (name, weight, file), letters - known
+
+
+def write_fonts(cards):
+    """本文はサイトに出る字ぜんぶ、見出しは画面の言葉と名前の字。見出しの書体に無い字は Google Fonts からその字だけを取る。"""
+    (OUT / "fonts").mkdir()
+    for name in FONT_LICENSES:
+        shutil.copy(FONTS / name, OUT / "fonts")
+    spoken = COMMENT.sub("", "\n".join(path.read_text(encoding="utf-8") for path in [OUT / "index.html", *(OUT / "js").glob("*.js")]))
+    names = "".join(card["display_name"] for card in cards) + "".join(era["name"] for era in read_json(DATA / "eras.json"))
+    written = "".join(path.read_text(encoding="utf-8") for path in [DATA / "cards.json", DATA / "eras.json", OUT / "data" / "profile.json", *(DATA / "tome").glob("*.json")])
+    plain = lambda text: {letter for letter in text if letter.isprintable()}
+    gothic, _ = cut_font(GOTHIC, "Arena Gothic", 700, plain(spoken + written) | BASIC_LETTERS)
+    mincho, lacking = cut_font(MINCHO, "Arena Mincho", 900, plain(spoken + names))
+    (OUT / "css" / "fonts.css").write_text("%s\n%s\n" % (gothic, mincho), encoding="utf-8")
+    return "https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@900&display=swap&text=" + urllib.parse.quote("".join(sorted(lacking)))
+
+
 def art_of(card_id):
     return CARD_ART / ("%s.png" % card_id)
 
@@ -258,9 +302,13 @@ def export_profile():
 # --- ページの入口 ---
 
 
-def write_entries(cards, puzzles):
+def write_entries(cards, puzzles, extra_letters):
     """題名と OGP だけが違う入口。中身は app.js がURLを見て選ぶ。"""
     page = (SOURCE / "index.html").read_text(encoding="utf-8")
+    # app.js から順にたどって読むと、段の数だけ往復を待つ。使う部品をまとめて頼む
+    parts = ['<link rel="modulepreload" href="js/%s">' % path.name for path in sorted((SOURCE / "js").glob("*.js")) if path.name != "app.js"]
+    parts.append('<link rel="stylesheet" href="%s" media="print" onload="this.media=\'all\'">' % html.escape(extra_letters))
+    page = page.replace("<!--PRELOAD-->", "\n  ".join(parts))
     about = re.search(r'<meta name="description" content="([^"]*)">', page).group(1)
 
     def entry(path, title, text, art=BASE_CARD):
@@ -272,6 +320,8 @@ def write_entries(cards, puzzles):
         tags.append('<meta name="twitter:card" content="summary_large_image">')
         made = page.replace("<!--OGP-->", "\n  ".join(tags)).replace("<title>%s</title>" % SITE_NAME, "<title>%s</title>" % html.escape(full))
         made = made.replace('content="%s">' % about, 'content="%s">' % html.escape(text), 1)
+        if path.startswith("c/"):
+            made = made.replace("</head>", '  <link rel="preload" href="data/forms/%s.json" as="fetch" crossorigin>\n</head>' % art)
         target = OUT / ("%s.html" % (path or "index"))
         target.parent.mkdir(exist_ok=True)
         target.write_text(made, encoding="utf-8")

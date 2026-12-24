@@ -3,7 +3,7 @@
 import {currentUser, idToken} from "./auth.js";
 import {paletteOf} from "./data.js";
 import {drawScene} from "./engine.js";
-import {copyKey, esc, html, narrow, onLeave} from "./dom.js";
+import {allLetters, copyKey, esc, html, narrow, onLeave} from "./dom.js";
 import {UNREADABLE, notice, waitFor, when} from "./dunes.js";
 import {authedBatchGet, authedDoc} from "./firestore.js";
 import {KIND_LABELS} from "./mypage_stats.js";
@@ -125,6 +125,7 @@ function shareKeys(matchId) {
 
 /** 自分の対局(マイページの一覧から開く)。 */
 export async function replayPage(root, today, matchId) {
+  allLetters();
   const p = paletteOf(today), {uid} = currentUser(), found = await waitFor(root, p, TITLE, authedDoc(`match_records/${matchId}`).then(async (record) => {
     const view = record?.player_a === uid ? "a" : record?.player_b === uid ? "b" : "";
     return record && {record, view, names: view ? await profiles([record.player_a, record.player_b]) : {}};
@@ -141,6 +142,7 @@ export async function replayPage(root, today, matchId) {
 
 /** 共有リンク /r/{id}。ログインせずに再生できる。 */
 export async function sharedReplayPage(root, today, shareId) {
+  allLetters();
   const p = paletteOf(today), replay = await waitFor(root, p, TITLE, fetch(`/r/${shareId}.json`, {cache: "no-store"}).then((response) => (response.ok ? response.json() : null))).catch(() => undefined);
   if (!replay) { notice(root, p, TITLE, replay === null ? NOT_FOUND : UNREADABLE); return; }
   theater(root, p, {

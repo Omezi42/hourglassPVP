@@ -1,12 +1,14 @@
 // 図鑑: 新しい刻ほど上に積もった地層(GameDesign.md 32章「図鑑」)。
 import {drawLayer, drawOnce, drawStamp, loadImage, markUrl} from "./engine.js";
 import {BY_ID, CARDS, ERAS, cardsIn, css, cssVars, eraOf, formOf, healthOf, paletteOf} from "./data.js";
-import {esc, html, onLeave, still} from "./dom.js";
+import {esc, html, narrow, onLeave, still} from "./dom.js";
 import {keepUrl} from "./nav.js";
 import {effectHtml} from "./stage.js";
 import {placed} from "./toy.js";
 
-const TOP_COST = 8, TILE_HEIGHT = 140, STAMP_SIZE = 96, LIP = 44;
+const TOP_COST = 8, TILE_HEIGHT = 140, STAMP_SIZE = 96, LIP = 44, CALM_FRAMES = 10;
+// 棚の高さの見積もり: 1枚ぶんの幅・1段の高さ・棚の左右に空く幅。SHELF_PAD は棚の余白(css/site.css の .shelf と同じ値)
+const SHELF = {wide: [162, 270, 300], small: [110, 275, 40]}, SHELF_PAD = 8, SHELVES_KEY = "wiki_shelves";
 const KINDS = [["all", "すべて"], ["glass", "砂時計"], ["spell", "砂術"]];
 const paleOf = (era) => paletteOf(BY_ID[era.art]);
 
@@ -51,8 +53,25 @@ function writePick({word, costs, kind}) {
 const fits = (card, {word, costs, kind}) => (!word || `${card.display_name} ${card.describe}`.toLowerCase().includes(word.toLowerCase())) &&
   (!costs.size || costs.has(Math.min(card.cost, TOP_COST))) && (kind === "all" || (kind === "spell") === card.is_spell);
 
+/**
+ * 棚の高さ。遠い棚は配置を計算しない(css/site.css の content-visibility)ので、代わりの高さを渡す。
+ * 前に見たときの高さが残っていればそれを使う(戻ったときの位置がずれないように)。
+ */
+function shelfHeights() {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(SHELVES_KEY));
+    if (kept?.width === innerWidth && kept.heights.length === ERAS.length) return kept.heights;
+  } catch { /* 控えが壊れていれば見積もる */ }
+  const [tileWidth, rowHeight, around] = narrow() ? SHELF.small : SHELF.wide, columns = Math.max(Math.floor((document.documentElement.clientWidth - around) / tileWidth), 1);
+  return ERAS.map((era) => Math.ceil(cardsIn(era).length / columns) * rowHeight);
+}
+function keepShelves(shelves) {
+  const heights = shelves.map((shelf) => shelf.offsetHeight - SHELF_PAD * 2);
+  try { sessionStorage.setItem(SHELVES_KEY, JSON.stringify({width: innerWidth, heights})); } catch { /* 控えられなくても出せる */ }
+}
+
 export function zukan(ready) {
-  const pick = readPick();
+  const pick = readPick(), talls = shelfHeights();
   const box = html(`<section class="zukan" id="zukan">
     <div class="finder">
       <input id="find" type="search" placeholder="名前や効果で探す" aria-label="カードを探す" value="${esc(pick.word)}">
@@ -61,7 +80,7 @@ export function zukan(ready) {
       <span class="count" aria-live="polite"></span></div>
     ${ERAS.map((era, i) => `<section class="era" id="era-${i}" data-at="${i}" style="${cssVars(paleOf(era))}"><canvas aria-hidden="true"></canvas>
       <header><h3>${esc(era.name)}</h3><p>${[era.wave, era.about].filter(Boolean).map(esc).join("　")}</p></header>
-      <ul class="shelf">${cardsIn(era).map(tile).join("")}</ul></section>`).join("")}
+      <ul class="shelf" style="--tall:${talls[i]}px">${cardsIn(era).map(tile).join("")}</ul></section>`).join("")}
     <p class="none" hidden>この条件のカードは無い。語を短くするか、コストの印を外すと見つかる。</p>
     <nav class="core" aria-label="刻へ移る">${ERAS.map((era, i) => `<a href="#era-${i}" data-to="era-${i}" style="--n:${cardsIn(era).length};--sandMid:${css(paleOf(era).sandMid)}"><span>${esc(era.name)}</span></a>`).join("")}</nav>
   </section>`);
@@ -96,12 +115,29 @@ export function zukan(ready) {
     for (const link of core.children) link.dataset.to === at?.id ? link.setAttribute("aria-current", "true") : link.removeAttribute("aria-current");
   };
   addEventListener("scroll", follow, {passive: true});
-  onLeave(() => { watch.disconnect(); resized.disconnect(); removeEventListener("scroll", follow); });
+  const keep = () => { if (!box.classList.contains("sifted")) keepShelves(layers.map((layer) => layer.querySelector(".shelf"))); };
+  addEventListener("pagehide", keep);
+  // 刻へ送る。途中の棚は近づいてから高さが決まるので、止まったところで合わせ直す(人が送り始めたらやめる)
+  let landing = 0;
+  const land = (layer) => {
+    const own = ++landing;
+    let last = scrollY, calm = 0;
+    const look = () => {
+      if (own !== landing) return;
+      calm = scrollY === last ? calm + 1 : 0;
+      last = scrollY;
+      calm < CALM_FRAMES ? requestAnimationFrame(look) : layer.scrollIntoView();
+    };
+    layer.scrollIntoView({behavior: still ? "auto" : "smooth"});
+    requestAnimationFrame(look);
+  };
+  for (const type of ["wheel", "touchstart", "keydown"]) box.addEventListener(type, () => { landing++; }, {passive: true});
+  onLeave(() => { keep(); landing++; watch.disconnect(); resized.disconnect(); removeEventListener("scroll", follow); removeEventListener("pagehide", keep); });
   core.addEventListener("click", (event) => {
     const link = event.target.closest("a");
     if (!link) return;
     event.preventDefault();
-    box.querySelector(`#${link.dataset.to}`).scrollIntoView({behavior: still ? "auto" : "smooth"});
+    land(box.querySelector(`#${link.dataset.to}`));
   });
 
   const sift = () => {
@@ -115,6 +151,7 @@ export function zukan(ready) {
     }
     box.querySelector(".none").hidden = shown > 0;
     core.hidden = !shown;
+    box.classList.toggle("sifted", shown < CARDS.length);
     count.textContent = shown === CARDS.length ? `${CARDS.length}枚` : `${CARDS.length}枚のうち${shown}枚`;
     if (box.isConnected) follow();
   };

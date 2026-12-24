@@ -2,7 +2,7 @@
 import {currentUser} from "./auth.js";
 import {BY_ID, compareByCost, paletteOf} from "./data.js";
 import {drawScene} from "./engine.js";
-import {esc, html, narrow} from "./dom.js";
+import {allLetters, esc, html, narrow} from "./dom.js";
 import {UNREADABLE, chip, drawRidge, ends, facts, fillChips, ground, leaderOf, notice, percent, plant, rateRow, ridge, share, unroll, waitFor, when} from "./dunes.js";
 import {authedBatchGet, authedDoc, authedQuery} from "./firestore.js";
 import {CPU_KIND_KEY, KIND_LABELS, RECORD_FIELDS, analyze, deckKey, toMyGame} from "./mypage_stats.js";
@@ -49,6 +49,7 @@ function deckNamer(player) {
 }
 
 export async function mypagePage(root, today) {
+  allLetters();
   const p = paletteOf(today), found = await waitFor(root, p, TITLE, readMine(currentUser().uid)).catch(() => null);
   if (!found) { notice(root, p, TITLE, UNREADABLE); return; }
   const {games, player, names} = found, nameOf = deckNamer(player), result = analyze(games), cpu = player.stats_kinds?.[CPU_KIND_KEY] ?? {};

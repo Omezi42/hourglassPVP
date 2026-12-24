@@ -72,6 +72,9 @@ Open Goldberg Variations と Open Well-Tempered Clavier は、いずれも Kimik
 (表示が本文書体へ静かに戻るだけ)。サブセット手順は
 `assets/fonts/LICENSE_ZenOldMincho.txt` の末尾に記す。
 
+攻略サイトは、この2書体からサイトで使う字だけを抜き出したものを、それぞれの `LICENSE_*.txt` と一緒に
+`fonts/` で配る(`tools/build_wiki.py`)。
+
 ---
 
 ## 外部サービスのマーク(`assets/ui/brands/`)

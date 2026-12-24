@@ -2,7 +2,7 @@
 import {currentUser} from "./auth.js";
 import {BY_ID, compareByCost, formOf, healthOf, paletteOf} from "./data.js";
 import {drawOnce, drawScene, drawStamp, loadImage, markUrl} from "./engine.js";
-import {copyKey, esc, html, narrow, onLeave} from "./dom.js";
+import {allLetters, copyKey, esc, html, narrow, onLeave} from "./dom.js";
 import {UNREADABLE, drawRidge, ground, leaderOf, notice, plant, ridge} from "./dunes.js";
 import {authedRequest} from "./firestore.js";
 import {goToLogin} from "./login.js";
@@ -51,6 +51,7 @@ async function sendToGame(deck) {
 }
 
 export async function deckPage(root, color, code) {
+  allLetters();
   const p = paletteOf(color), deck = await deckOf(code).catch(() => undefined);
   if (!deck) { notice(root, p, "デッキ", deck === null ? "見つかりませんでした" : UNREADABLE); return; }
   const {entries} = deck, total = entries.reduce((sum, {count}) => sum + count, 0), columns = Array.from({length: TOP_COST + 1}, () => []);

@@ -1,7 +1,7 @@
 // ランキング(GameDesign.md 32章)。ゲーム内のランキング(28章)と同じ上位30人を、段位の坂に立つ旗と表で出す。
 import {paletteOf} from "./data.js";
 import {drawScene} from "./engine.js";
-import {esc, html, narrow} from "./dom.js";
+import {allLetters, esc, html, narrow} from "./dom.js";
 import {UNREADABLE, drawRidge, ground, notice, waitFor, when} from "./dunes.js";
 import {readPublicStats} from "./firestore.js";
 import {layout, poseOf} from "./stage.js";
@@ -21,6 +21,7 @@ const medal = (tier, dim = false) => `<span class="medal ${tier.metal}${dim ? " 
 const face = (row) => `<img src="/icons/${encodeURIComponent(row.icon)}.webp" alt="">`;
 
 export async function rankingPage(root, today) {
+  allLetters();
   const p = paletteOf(today), titlesRead = fetch("/data/profile.json").then((response) => response.json()).catch(() => ({titles: {}}));
   const found = await waitFor(root, p, TITLE, Promise.all([readPublicStats("wiki_ranking"), titlesRead])).catch(() => null);
   if (!found) { notice(root, p, TITLE, UNREADABLE); return; }

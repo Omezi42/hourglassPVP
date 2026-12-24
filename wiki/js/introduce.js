@@ -1,7 +1,7 @@
 // デッキを紹介する(GameDesign.md 32章 / Architecture.md 10.21節)。送るのは Cloud Functions の wikiDeckIntro。
 import {currentUser, idToken} from "./auth.js";
 import {paletteOf} from "./data.js";
-import {esc, html} from "./dom.js";
+import {allLetters, esc, html} from "./dom.js";
 import {UNREADABLE, chip, deskStage, fillChips, ground, leaderOf, notice, waitFor} from "./dunes.js";
 import {authedDoc, authedQuery} from "./firestore.js";
 
@@ -36,6 +36,7 @@ async function send(index, comment) {
 }
 
 export async function introducePage(root, today) {
+  allLetters();
   const p = paletteOf(today), {uid} = currentUser();
   const [linked, player] = await waitFor(root, p, TITLE, Promise.all([isLinked(uid), authedDoc(`players/${uid}`)])).catch(() => [null, null]);
   if (linked === null || !player) { notice(root, p, TITLE, UNREADABLE); return; }

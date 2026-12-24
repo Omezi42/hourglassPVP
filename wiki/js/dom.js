@@ -23,6 +23,13 @@ export function copyKey(label, text, tone = "quiet") {
   return key;
 }
 
+const ALL_LETTERS = "https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700&family=Zen+Old+Mincho:wght@900&display=swap";
+/** 利用者が付けた名前を出すページで呼ぶ。サイトの書体(css/fonts.css)に入れていない字も、同じ書体で出す。 */
+export function allLetters() {
+  if (document.querySelector(`link[href="${ALL_LETTERS}"]`)) return;
+  document.head.append(Object.assign(document.createElement("link"), {rel: "stylesheet", href: ALL_LETTERS}));
+}
+
 /** 横長と縦長で組み方が替わる境(css/site.css の @media と同じ値)。 */
 export const NARROW = matchMedia("(max-width: 860px)");
 export const narrow = () => NARROW.matches;

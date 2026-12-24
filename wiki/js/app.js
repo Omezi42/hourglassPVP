@@ -1,7 +1,7 @@
 // ページの切り替え(Architecture.md 10.21節「ページの入口」)。
 import {currentUser, signOut} from "./auth.js";
 import {cardPage} from "./card.js";
-import {BY_ID, DAYS, cssVars, dayKey, loadData, paletteOf, todayCard} from "./data.js";
+import {BY_ID, DAYS, askToday, cssVars, dayKey, loadData, paletteOf, todayCard} from "./data.js";
 import {DECK_PATH, deckColor, deckPage} from "./deck.js";
 import {NARROW, html, leave} from "./dom.js";
 import {releaseTextures} from "./engine.js";
@@ -84,6 +84,7 @@ async function route(y) {
 function redraw() { opened = ""; route(scrollY); }
 
 startNav(route);
+if (!CARD_PATH.test(location.pathname)) askToday();
 // 横長と縦長では組み方が違うので、境を越えたら組み直す
 NARROW.addEventListener("change", redraw);
 addEventListener("wiki-redraw", redraw);

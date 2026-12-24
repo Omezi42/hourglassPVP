@@ -53,19 +53,36 @@ export const dayKey = (hours = 0) => new Date(Date.now() + (JST_HOURS + hours) *
 
 export const dayLabel = (key) => { const [, month, day] = key.split("-").map(Number); return `${month}月${day}日`; };
 
-/** 今日のカード。正午に替わる。読めない・砂術・知らないidのときはサンド。 */
-export async function todayCard() {
-  await loadData();
+/** 今日のカードのid。{id, day: そのカードの日, kept: 控えから読んだか}。読めなければ null。 */
+async function findSpotlight() {
   const day = dayKey(-SPOTLIGHT_HOUR);
   try {
     const kept = JSON.parse(localStorage.getItem(SPOTLIGHT_KEY));
-    if (kept?.day === day && BY_ID[kept.id]) return BY_ID[kept.id];
+    if (kept?.day === day) return {...kept, kept: true};
   } catch { /* 控えが壊れていれば読み直す */ }
   const wait = new Promise((done) => setTimeout(done, SPOTLIGHT_WAIT_MS));
   const found = await Promise.race([readPublicStats("card_spotlight").catch(() => null), wait]);
-  const card = BY_ID[found?.card_id];
+  return found && {id: found.card_id, day: found.date, kept: false};
+}
+let spotlight = null, askedDay = "";
+/** 今日のカードを調べる。カードの一覧を待たずに始められるよう、器の形もここで頼む。 */
+export function askToday() {
+  const day = dayKey(-SPOTLIGHT_HOUR);
+  if (!spotlight || askedDay !== day) {
+    askedDay = day;
+    spotlight = findSpotlight();
+    spotlight.then((found) => {
+      if (!found) spotlight = null; // 次に開いたとき調べ直す
+      return formOf({id: found?.id ?? DEFAULT_CARD});
+    }).catch(() => {});
+  }
+  return spotlight;
+}
+/** 今日のカード。正午に替わる。読めない・砂術・知らないidのときはサンド。 */
+export async function todayCard() {
+  const [found] = await Promise.all([askToday(), loadData()]), card = BY_ID[found?.id];
   if (!card || card.is_spell) return BY_ID[DEFAULT_CARD];
   // 正午を過ぎても投稿がまだのときは、前の日の1枚を出すだけにして控えない
-  if (found.date === day) try { localStorage.setItem(SPOTLIGHT_KEY, JSON.stringify({day, id: card.id})); } catch { /* 控えられなくても出せる */ }
+  if (!found.kept && found.day === dayKey(-SPOTLIGHT_HOUR)) try { localStorage.setItem(SPOTLIGHT_KEY, JSON.stringify({day: found.day, id: card.id})); } catch { /* 控えられなくても出せる */ }
   return card;
 }
