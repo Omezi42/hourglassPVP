@@ -45,8 +45,8 @@ func _short_fx(assert_true: Callable) -> void:
 		"off keeps the repeat rate"
 	)
 	assert_true.call(
-		is_equal_approx(HpVesselFx.shatter_seconds(), HpVesselFx.SHATTER_DURATION),
-		"off keeps the vessel shatter length"
+		is_equal_approx(SandGroove.break_seconds(), SandGroove.BREAK_SECONDS),
+		"off keeps the breaking length of the health groove"
 	)
 
 	ShortFx.set_for_test(true)
@@ -59,8 +59,8 @@ func _short_fx(assert_true: Callable) -> void:
 		"on halves the repeat signature fx too"
 	)
 	assert_true.call(
-		is_equal_approx(HpVesselFx.shatter_seconds(), HpVesselFx.SHATTER_DURATION * 0.5),
-		"on halves the vessel shatter"
+		is_equal_approx(SandGroove.break_seconds(), SandGroove.BREAK_SECONDS * 0.5),
+		"on halves the breaking of the health groove"
 	)
 
 	ShortFx.set_for_test(false)

@@ -8,6 +8,8 @@ const CHEVRON_WIDTH := 0.3
 const CHEVRON_WIDTH_MIN := 2.0
 ## 折り返しで、行の頭に置かない字。
 const NO_HEAD := "、。・」』)!?ー〜ぁぃぅぇぉっゃゅょァィゥェォッャュョ"
+## 必ずその後ろで折ってよい字。
+const ALWAYS_TAIL := "、。を"
 ## 折ってよい所の間が、行の幅のこの割合より短くなるなら、字の途中でも折る。
 const SHORTEST_ROW := 0.6
 ## 縦書きで、右上へ寄せて書く小さな仮名。
@@ -104,7 +106,7 @@ static func lines(text: String, px: int, room: float) -> PackedStringArray:
 	return made
 
 
-## 文を幅へ収まる行に分ける。区切り(、。)か、ひらがなの後の漢字・カタカナ・数字の前で折り、
+## 文を幅へ収まる行に分ける。区切り(、。)か「を」、ひらがなの後の漢字・カタカナ・数字の前で折り、
 ## 最後の行だけが短く残らないよう、行の数を増やさない範囲で行の長さをそろえる。
 static func paragraph(text: String, px: int, room: float) -> PackedStringArray:
 	var made := _wrapped(text, px, room)
@@ -115,15 +117,16 @@ static func paragraph(text: String, px: int, room: float) -> PackedStringArray:
 		if tighter.size() > made.size():
 			break
 		made = tighter
-	if _cuts_word(made):
+	if cuts_word(made):
 		# 行の長さがそろうことより、語が途中で切れないことを取る。
 		var whole := _wrapped(text, px, room, 0.0)
-		if whole.size() == made.size() and not _cuts_word(whole):
+		if whole.size() == made.size() and not cuts_word(whole):
 			return whole
 	return made
 
 
-static func _cuts_word(rows: PackedStringArray) -> bool:
+## 語の途中で折れているか。
+static func cuts_word(rows: PackedStringArray) -> bool:
 	for i in range(1, rows.size()):
 		if not _may_break(rows[i - 1][-1], rows[i][0]):
 			return true
@@ -155,7 +158,7 @@ static func _wrapped(
 static func _may_break(before: String, after: String) -> bool:
 	if after in NO_HEAD:
 		return false
-	return before in "、。" or (_is_hiragana(before) and not _is_hiragana(after))
+	return before in ALWAYS_TAIL or (_is_hiragana(before) and not _is_hiragana(after))
 
 
 static func _is_hiragana(glyph: String) -> bool:

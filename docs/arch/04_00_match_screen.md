@@ -19,9 +19,9 @@
 | `CardUnitFx` | `CardView` の子として重ねる演出のうち盤面の状態を参照しないもの(着地 / 崩落 / 毒砂の溶解 `play_melt()` / 硝子の閃光 / `play_recall()`)。崩落は `CardData` を受け取り絵と矩形をその時点で控える(次の同期で `card` が null になるため) |
 | `CardDragArrow` | 攻撃・対象選びの、駒や札から指先への矢印。狙える相手の上では太くなり先端が駒へ吸い付く。成立せず放したときだけ0.1秒で落とす |
 | `CardMatchHand` / `MatchSurface` / `CardMatchGesture` / `CardMatchPull` / `CardMatchReader` / `CardMatchForecast` | 手札の札・指の受け口・指の動きの読み取り・駒を引く操作・読む札・予測(10.25節) |
-| `BoardTable` / `PlaymatLibrary` / `PlaymatPaint` | 卓(木の額 / マット2枚 / レール)。マットは `clip_contents` の子層(`MatLayer`)として敷く(模様が卓の外へ漏れる)。**卓とショップの見本で同じ描画関数を通す**。既定は `NONE_ID`(何も敷かない) |
+| `PlaymatLibrary` / `PlaymatPaint` | マットの定義 / 描画。**対局とショップの見本で同じ描画関数を通す**。既定は `NONE_ID`(何も敷かない) |
 | `CardMatchStage` / `MatchRail` / `MatchTurnEnd` / `MatchClockMark` / `MatchFlipMark` / `MatchCoinMark` | 砂丘2面と演出の道具(`SandStage`)を作り、手番の側を明るくする / 砂丘の境の手番の板と、その上のターン終了・持ち時間・反転権の粒・コイン(10.10.0節) |
-| `MatchInfoBand` / `MatchBandPlan` / `MatchHpMark` / `MatchManaMark` | 片方の情報帯(名札・体力の溝・マナの粒・枚数を、枠なしで空と砂へ直に置く)/ その座標 / 体力 / マナ。`hp_bar_rect()` 等の座標の問い合わせ、`drop_handler`(HPへのドロップ。`targetable` のときだけ受ける)、`show_emote()` を持つ。`PlayerInfoBar` はルールの図など対局画面の外の置き場所だけで使う |
+| `MatchInfoBand` / `MatchBandPlan` / `MatchHpMark` / `MatchManaMark` | 片方の情報帯(名札・体力の溝・マナの粒・枚数を、枠なしで空と砂へ直に置く)/ その座標 / 体力 / マナ。`hp_bar_rect()` 等の座標の問い合わせ、`drop_handler`(HPへのドロップ。`targetable` のときだけ受ける)、`show_emote()` を持つ |
 | `CardMatchSelection` | いま選んでいるもの(手札 / 自分の枠 / TARGETING / FLIP_RIGHT / 未選択)と `hover_target`(`NO_HOVER` / `FACE` / 相手の枠) |
 | `CardMatchPointer` | 右クリック / Esc での選択の取り消し(`cancel_selection()`)と Space = ターン終了。右クリックと Space は `CardMatchScreen._input()` から、Escはモーダルの「閉じる」を先に通すため `_unhandled_input()` から、何もない所の押下は駒や札やボタンに受け止められなかったものだけが届く `_gui_input()` から受ける。Spaceは対局中は必ず使い切る(フォーカスを持ったボタン=最後に押した投了などへ届かせないため)。相手の体力の溝を狙っているかの切り替え(`set_hover_target()`)もここが持つ |
 | `CardMatchTouch` | 枠・駒・相手の体力を押して決める分岐と、攻撃の適用。引いて決める操作(`CardMatchGesture` / `CardMatchPull`)も最後はここを通す。適用は `MatchState`、段取りは `CardMatchSpell` / `CardMatchEffectTarget` / `CardMatchFlipRight` へ渡す |

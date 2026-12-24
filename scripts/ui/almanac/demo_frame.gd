@@ -3,8 +3,9 @@ extends Control
 ## 能力の実演(`CardEffectPreview`)を、夜の色の縁に収めて置く(GameDesign.md 9章「能力の実演」)。
 ## 図鑑の左下・実演の窓・語の窓で同じものを使う。
 
-## 切り抜く盤面の縦横比(幅 / 高さ)。縦の画面でも、実演は横の盤面で見せる。
+## 切り抜く盤面の縦横比(幅 / 高さ)。縦の画面では、対局と同じ縦の盤面で見せる。
 const SHAPE := 1280.0 / 692.0
+const PORTRAIT_SHAPE := 720.0 / 976.0
 const LIP := 3.0
 ## 次の実演が始まるまで、前の実演の最後の1コマを薄く残す(選ぶたびに枠が真っ暗にならないように)。
 const REST_ALPHA := 0.4
@@ -21,7 +22,7 @@ func _init() -> void:
 
 ## 幅 `wide` の枠の高さ。
 static func tall(wide: float) -> float:
-	return roundf(wide / SHAPE)
+	return roundf(wide / (PORTRAIT_SHAPE if ScreenOrientation.is_portrait() else SHAPE))
 
 
 func fit(wide: float) -> void:

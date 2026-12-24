@@ -27,8 +27,6 @@ const HOLLOW_LIP := 2.0
 ## くぼみを頂から下げる量。
 const HOLLOW_DROP := 9.0
 const LEADING := 1.25
-## 横へ送るのに要る指の動き。
-const SWIPE := 60.0
 
 var page := 0
 var _plan := Plan.new()
@@ -42,7 +40,7 @@ var _hollow := PaintedShape.new(_paint_hollow)
 ## 砂丘ごとの盛り上がり(0〜1)。
 var _grown: Array[float] = []
 var _tween: Tween
-var _pressed_x := NAN
+var _swipe := SandSwipe.new(true)
 
 
 ## 横と縦の座標の組。
@@ -336,20 +334,9 @@ func _paint_half_line(shape: PaintedShape) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	var button := event as InputEventMouseButton
-	if button == null or page_count() < 2:
+	if not event is InputEventMouseButton or page_count() < 2:
 		return
-	if button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-		turn(1)
-	elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_UP:
-		turn(-1)
-	elif button.button_index != MOUSE_BUTTON_LEFT:
-		return
-	elif button.pressed:
-		_pressed_x = button.position.x
-	elif not is_nan(_pressed_x):
-		var moved := button.position.x - _pressed_x
-		_pressed_x = NAN
-		if absf(moved) >= SWIPE:
-			turn(-1 if moved > 0.0 else 1)
+	var way := _swipe.feed(event)
+	if way != 0:
+		turn(way)
 	accept_event()

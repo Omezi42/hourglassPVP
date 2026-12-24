@@ -112,7 +112,8 @@ func _draw() -> void:
 		SandText.line(self, label, at, px, color)
 	if chosen:
 		var tall := CHOSEN_LINE * px / UiPalette.T_BODY
-		draw_rect(Rect2(at.x, at.y + CHOSEN_DROP, _text_width(), tall), palette.accent)
+		var mark := palette.ink if on == On.SAND else palette.accent
+		draw_rect(Rect2(at.x, at.y + CHOSEN_DROP, _text_width(), tall), mark)
 		return
 	var drawn := 1.0 if underlined else _hover
 	if disabled:

@@ -52,11 +52,11 @@
 - `CardDeckListScreen` / `CardDeckEditorScreen`: 砂の画面なので、部品ごとの `arrange(portrait)` が縦の位置と大きさの組(`PORTRAIT_*`)へ替える。
   縦の一覧は5列で `CardTile` の `name_only`、入れたカードは5列で縦に送る
 
-## 砂時計図鑑・辞書・ルール・画面の見かた・一覧
+## 砂時計図鑑・辞書・遊び方・画面の見かた・一覧
 
 - `CardListScreen`: 砂の画面なので、部品ごとの `arrange(portrait)` が縦の位置と大きさの組へ替える(10.27節)。実演は縦では `DemoWindow` で開く
-- `KeywordEntryView.set_layout()` が実演の幅と文字の大きさを持ち替える
-- `KeywordDictScreen` は縦で語のボタンを `VBox` から分類ごとの `GridContainer`(3列)へ移す。`RuleScreen` / `ScreenGuideScreen` は縦横の矩形を `apply_orientation()` で置き直し、盤面は `RuleStage._fit()` が枠に合わせる
+- `KeywordDictScreen` / `RuleScreen` / `ScreenGuideScreen`: 砂の画面なので、座標の組(`Plan`)ごと替える(4.2節〜4.4節)
+- `MatchPane`(能力の実演・止めた盤面)は、縦では中の対局画面も縦に組み直す(`_turn()`。`CardMatchLayout.current()` は画面全体で1つなので、片方だけ横のままにできない)
 - `EmptyState` は縦で中身を `PORTRAIT_ZOOM`(1.5)倍で描く
 - 画面を縦横で撮るのは `tools/capture_screen_layout`(非ヘッドレス。`class_name` か `.tscn` を並べる)
 

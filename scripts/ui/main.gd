@@ -26,19 +26,33 @@ var rule_screen: RuleScreen:
 	get:
 		if _rule_screen == null:
 			_rule_screen = _add_screen(RuleScreen.new())
-			_rule_screen.back_pressed.connect(_show_hub_back)
+			_rule_screen.back_pressed.connect(_step_back)
+			_rule_screen.guide_requested.connect(
+				func() -> void: _step_into(screen_guide_screen, screen_guide_screen.open)
+			)
+			_rule_screen.words_requested.connect(
+				func() -> void: _step_into(keyword_dict_screen, keyword_dict_screen.open)
+			)
 		return _rule_screen
 var screen_guide_screen: ScreenGuideScreen:
 	get:
 		if _screen_guide_screen == null:
 			_screen_guide_screen = _add_screen(ScreenGuideScreen.new())
-			_screen_guide_screen.back_pressed.connect(_show_hub_back)
+			_screen_guide_screen.back_pressed.connect(_step_back)
+			_screen_guide_screen.rules_requested.connect(
+				func() -> void: _step_into(rule_screen, rule_screen.open)
+			)
 		return _screen_guide_screen
 var keyword_dict_screen: KeywordDictScreen:
 	get:
 		if _keyword_dict_screen == null:
 			_keyword_dict_screen = _add_screen(KeywordDictScreen.new())
-			_keyword_dict_screen.back_pressed.connect(_show_hub_back)
+			_keyword_dict_screen.back_pressed.connect(_step_back)
+			_keyword_dict_screen.card_requested.connect(
+				func(card: CardData) -> void:
+					_step_into(card_list_screen, card_list_screen.open)
+					card_list_screen.show_card(card)
+			)
 		return _keyword_dict_screen
 ## 対局の種類を選ぶ画面(GameDesign.md 9章)。
 var battle_choice: ChoiceScreen:
@@ -91,7 +105,7 @@ var card_list_screen: CardListScreen:
 	get:
 		if _card_list_screen == null:
 			_card_list_screen = _add_screen(CardListScreen.new())
-			_card_list_screen.back_pressed.connect(_show_hub_back)
+			_card_list_screen.back_pressed.connect(_step_back)
 		return _card_list_screen
 ## アカウント画面。タイトルとホームの両方から開く(GameDesign.md 14章)。
 var account_screen: AccountScreen:
@@ -194,6 +208,8 @@ var _backstage := Backstage.new()
 var _start_waiting := false
 ## 最後に出した入口の画面(ホームか、選ぶ画面)。そこから入った先の「戻る」が帰る場所。
 var _hub: SandScreen
+## 遊び方・画面の見かた・辞書・図鑑の間を渡ってきた道(古い順)。
+var _trail: Array[Control] = []
 ## 読めた今日のカードの絵のキー。地形の画面を出しているとき(か、次に出すとき)に色へ効かせる。
 var _new_day := ""
 var _active_screen: Control = null
@@ -267,7 +283,9 @@ func _ready() -> void:
 	home_screen.tutorial_requested.connect(_unless_ranked_wait.bind(_on_tutorial_requested))
 	home_screen.rules_requested.connect(_on_rules_requested)
 	home_screen.screen_guide_requested.connect(_on_screen_guide_requested)
-	home_screen.keyword_dict_requested.connect(func() -> void: _show_only(keyword_dict_screen))
+	home_screen.keyword_dict_requested.connect(
+		func() -> void: _step_into(keyword_dict_screen, keyword_dict_screen.open)
+	)
 	NetSession.ensure_ready(self)
 	home_screen.look_up_today()
 	# 攻略サイトから開いた再生は来訪として数えない(GameDesign.md 22章の通過数は遊びに来た人のため)。
@@ -633,7 +651,6 @@ func _on_spotlight_requested(card: CardData) -> void:
 	card_list_screen.show_card(card)
 
 
-## ルール(遊び方)。進捗は保存せず、開くたび先頭のページから始める。
 ## 誘導対局(GameDesign.md 18章)。通常のCPU戦と同じ画面へ入り、指示だけが重なる。
 func _on_tutorial_requested() -> void:
 	FunnelService.reach(FunnelService.TUTORIAL_START)
@@ -642,14 +659,16 @@ func _on_tutorial_requested() -> void:
 	_show_only(_match_screen())
 
 
+## ルール(遊び方)。進捗は保存せず、開くたび先頭のページから始める。
 func _on_rules_requested() -> void:
-	rule_screen.restart()
+	_trail.clear()
+	rule_screen.open()
 	_show_only(rule_screen)
 
 
 ## 画面の見かた(GameDesign.md 20章)。進捗は保存しないため、開くたび先頭へ戻す。
 func _on_screen_guide_requested() -> void:
-	screen_guide_screen.restart()
+	screen_guide_screen.open()
 	_show_only(screen_guide_screen)
 
 
@@ -817,6 +836,28 @@ func _show_home_back() -> void:
 
 
 ## 入ってきた入口の画面へ戻る。ソロモードの進み具合・今日の1問の結果も、ここで読み直して映す。
+## 遊び方・画面の見かた・辞書から、その先の画面へ渡る(GameDesign.md 16章)。通ってきた画面へ渡るときは、
+## 新しく開かずにそこまで戻る(行き来を繰り返しても「戻る」が往復しないように)。
+func _step_into(screen: Control, opener: Callable) -> void:
+	var before := _trail.find(screen)
+	if before >= 0:
+		_trail.resize(before)
+		_show_only(screen, true)
+		return
+	if _active_screen != _hub:
+		_trail.append(_active_screen)
+	opener.call()
+	_show_only(screen)
+
+
+## 渡ってきた画面の、開いていたページへ戻る。無ければホームへ。
+func _step_back() -> void:
+	if _trail.is_empty():
+		_show_hub_back()
+	else:
+		_show_only(_trail.pop_back(), true)
+
+
 func _show_hub_back() -> void:
 	if _hub == home_screen:
 		_show_home_back()
@@ -878,6 +919,7 @@ func _show_only(screen: Control, going_back: bool = false) -> void:
 			home_screen.offer_sunaeru_hint()
 	if screen == home_screen or screen is ChoiceScreen:
 		_hub = screen
+		_trail.clear()
 
 	for s in _screens:
 		if s != previous and s != screen:

@@ -85,9 +85,9 @@ run_apart() {
 # 通ったと書いてあり、エラーが1つも無いことを見る。
 report() {
   local name=$1 passed=$2 log="logs/check_$1.log"
-  echo "$name: $(grep -E "$passed|FAILED|SCRIPT ERROR|Parse Error" "$log" | head -20)"
+  echo "$name: $(grep -E "$passed|FAILED|SCRIPT ERROR|Parse Error|Parent node is busy" "$log" | head -20)"
   grep -q "$passed" "$log" || status=1
-  if grep -qE "FAILED|SCRIPT ERROR|Parse Error" "$log"; then status=1; fi
+  if grep -qE "FAILED|SCRIPT ERROR|Parse Error|Parent node is busy" "$log"; then status=1; fi
 }
 
 # 効果の連鎖の総当たりだけで3分かかるため、出すカードで組に分ける(全組で全部になる)。
@@ -103,7 +103,7 @@ done
 wait
 for part in $PARTS; do report "tests_$part" "tests passed"; done
 
-# 誘導対局の通し / 対局の操作(引く・押す・取り消す)/ 初回起動の直行 / 起動シーン / 各画面の合格基準 / 起動スモーク。
+# 誘導対局の通し / 対局の操作(引く・押す・取り消す)/ 初回起動の直行 / 遊び方からの行き来 / 起動シーン / 各画面の合格基準 / 起動スモーク。
 # 監査は、待つ時間を実時間で測る。CPUのスレッドより多くを同時に走らせると遅れて落ちるので、`SLOTS` 本ずつ順に流す。
 SLOTS=8
 queue() {
@@ -116,7 +116,7 @@ queue flow --script $TESTS/tutorial_flow_smoke.gd
 for side in landscape portrait; do
   queue "gesture_$side" --script $TESTS/match_gesture_smoke.gd -- $side
 done
-for screen in wait room rank stats almanac shop account puzzle; do
+for screen in wait room rank stats almanac shop account puzzle rule dict; do
   for side in landscape portrait; do
     queue "${screen}_$side" --script $TESTS/${screen}_ui_audit.gd -- $side
   done
@@ -125,15 +125,17 @@ for screen in solo deck window; do
   queue "${screen}_ui" --script $TESTS/${screen}_ui_audit.gd
 done
 queue first --script $TESTS/first_launch_smoke.gd
+queue learn --script $TESTS/learn_path_smoke.gd
 queue boot --script $TESTS/boot_smoke.gd
 queue smoke --quit-after 60
 wait
 report flow "tutorial flow passed"
 report first "first launch passed"
+report learn "learn path passed"
 report boot "boot smoke passed"
 for side in landscape portrait; do
   report "gesture_$side" "match gesture passed"
-  for screen in wait room rank stats almanac shop account puzzle; do
+  for screen in wait room rank stats almanac shop account puzzle rule dict; do
     report "${screen}_$side" "$screen ui audit passed"
   done
 done

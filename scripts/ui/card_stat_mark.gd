@@ -13,6 +13,8 @@ const HIDE_SECONDS := 0.06
 
 var color := Color.WHITE
 var radius := 0.0
+## 数字を焼く細かさ(`CardView.sharpness()`)。
+var sharpness := 0.0
 
 var _value := 0
 var _next := 0
@@ -122,4 +124,6 @@ func _paint_disc(shape: PaintedShape) -> void:
 func _paint_digits(shape: PaintedShape) -> void:
 	if radius <= 0.0:
 		return
-	SandMarks.digits(shape, TextGlyphs.ui_font(), Vector2.ZERO, radius, _value)
+	SandMarks.digits(
+		shape, TextGlyphs.ui_font(), Vector2.ZERO, radius, _value, Color.WHITE, sharpness
+	)

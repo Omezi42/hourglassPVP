@@ -6,24 +6,7 @@ extends Control
 signal picked(card: CardData)
 
 const POSE := "book"
-## 砂の縁より下。左右の余りはスクロールの棒のぶん。
-const AREA := Rect2(604.0, 112.0, 668.0, 608.0)
-const PORTRAIT_AREA := Rect2(6.0, 716.0, 708.0, 564.0)
 const BAR_ROOM := 12.0
-const COLUMNS := 7
-const PORTRAIT_COLUMNS := 5
-const PITCH := 128.0
-const PORTRAIT_PITCH := 152.0
-const TALL := 90.0
-const PORTRAIT_TALL := 104.0
-const NAME_PX := 14
-const PORTRAIT_NAME_PX := 20
-const NAME_DROP := 20.0
-const PORTRAIT_NAME_DROP := 26.0
-const HEADING := 44.0
-const PORTRAIT_HEADING := 62.0
-const HEADING_PX := 18
-const PORTRAIT_HEADING_PX := 26
 const BOTTOM_PAD := 24.0
 ## 器1つに要る幅(高さに対する比)。
 const BODY_ROOM := 0.80
@@ -43,6 +26,20 @@ const DUST_SPREAD := Vector2(110.0, 60.0)
 const DUST_LIFE := 0.5
 
 
+## 並べ方の組。既定は図鑑の横。
+class Plan:
+	extends RefCounted
+	## 砂の縁より下。左右の余りはスクロールの棒のぶん。
+	var area := Rect2(604.0, 112.0, 668.0, 608.0)
+	var columns := 7
+	var pitch := 128.0
+	var tall := 90.0
+	var name_px := 14
+	var name_drop := 20.0
+	var heading := 44.0
+	var heading_px := 18
+
+
 ## 一覧の1段。見出しの段は `cards` が空。
 class Row:
 	extends RefCounted
@@ -58,7 +55,8 @@ class Row:
 
 ## 持っているかの問い合わせ: `func(card: CardData) -> bool`。撮影では全部を持っていることにする。
 var owned := func(card: CardData) -> bool: return AccountService.card_count(card.id) > 0
-var _portrait := false
+var _pose := ""
+var _plan := Plan.new()
 var _sections: Array[Dictionary] = []
 var _rows: Array[Row] = []
 var _pieces: Dictionary[CardData, AlmanacPiece] = {}
@@ -70,7 +68,8 @@ var _field := Control.new()
 var _grains := SandGrains.new()
 
 
-func _init() -> void:
+func _init(pose := POSE) -> void:
+	_pose = pose
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	# 尾根に立つ器の頭は、砂の縁より上へ出る。
@@ -83,13 +82,26 @@ func _init() -> void:
 	_scroll.get_v_scroll_bar().value_changed.connect(func(_value: float) -> void: _sync(false))
 
 
-func arrange(portrait: bool) -> void:
-	_portrait = portrait
-	var area := PORTRAIT_AREA if portrait else AREA
-	position = area.position
-	size = area.size
-	_scroll.size = area.size
-	_ground = SandLand.ground_of(POSE)
+## 縦の並べ方。`area` は砂の縁より下。
+static func upright(area: Rect2) -> Plan:
+	var plan := Plan.new()
+	plan.area = area
+	plan.columns = 5
+	plan.pitch = 152.0
+	plan.tall = 104.0
+	plan.name_px = 20
+	plan.name_drop = 26.0
+	plan.heading = 62.0
+	plan.heading_px = 26
+	return plan
+
+
+func arrange(plan: Plan) -> void:
+	_plan = plan
+	position = plan.area.position
+	size = plan.area.size
+	_scroll.size = size
+	_ground = SandLand.ground_of(_pose)
 	SandScroll.dress(_scroll)
 	for card: CardData in _pieces.keys():
 		_put_away(card)
@@ -134,14 +146,6 @@ func reveal(card: CardData) -> void:
 			return
 
 
-func _columns() -> int:
-	return PORTRAIT_COLUMNS if _portrait else COLUMNS
-
-
-func _tall() -> float:
-	return PORTRAIT_TALL if _portrait else TALL
-
-
 func _build(moving: bool) -> void:
 	for row in _rows:
 		if row.heading != null:
@@ -153,21 +157,20 @@ func _build(moving: bool) -> void:
 		if section.has("name"):
 			var head := Row.new()
 			head.top = top
-			head.tall = PORTRAIT_HEADING if _portrait else HEADING
+			head.tall = _plan.heading
 			head.heading = AlmanacHeading.new(section["name"], section["note"])
 			_field.add_child(head.heading)
-			var px := PORTRAIT_HEADING_PX if _portrait else HEADING_PX
 			head.heading.position = Vector2(0.0, top)
-			head.heading.fit(Vector2(size.x - BAR_ROOM, head.tall), px)
+			head.heading.fit(Vector2(size.x - BAR_ROOM, head.tall), _plan.heading_px)
 			_rows.append(head)
 			top += head.tall
 		var cards: Array[CardData] = section["cards"]
-		for at in range(0, cards.size(), _columns()):
+		for at in range(0, cards.size(), _plan.columns):
 			var row := Row.new()
 			row.top = top
-			row.tall = PORTRAIT_PITCH if _portrait else PITCH
+			row.tall = _plan.pitch
 			row.first = number + at
-			row.cards = cards.slice(at, at + _columns())
+			row.cards = cards.slice(at, at + _plan.columns)
 			_measure(row)
 			_rows.append(row)
 			top += row.tall
@@ -180,7 +183,7 @@ func _sync(moving: bool) -> void:
 	if size.y <= 0.0 or _ground == null:
 		return
 	var offset := float(_scroll.scroll_vertical)
-	var room := (PORTRAIT_PITCH if _portrait else PITCH) * SPARE_ROWS
+	var room := _plan.pitch * SPARE_ROWS
 	var wanted: Dictionary[CardData, bool] = {}
 	var shown: Array[Row] = []
 	for row in _rows:
@@ -212,13 +215,13 @@ func _sync(moving: bool) -> void:
 
 ## 名前の長いカードへ、同じ段の短いカードから幅を回す(どの名前も同じ大きさで読めるように)。
 func _measure(row: Row) -> void:
-	var pitch := (size.x - BAR_ROOM) / _columns()
-	var px := PORTRAIT_NAME_PX if _portrait else NAME_PX
+	var pitch := (size.x - BAR_ROOM) / _plan.columns
+	var px := _plan.name_px
 	var needs := PackedFloat32Array()
 	for card in row.cards:
 		var wide := SandText.width_of(card.display_name, px) + AlmanacPiece.NAME_GAP
-		needs.append(maxf(wide if owned.call(card) else 0.0, _tall() * BODY_ROOM))
-	while needs.size() < _columns():
+		needs.append(maxf(wide if owned.call(card) else 0.0, _plan.tall * BODY_ROOM))
+	while needs.size() < _plan.columns:
 		needs.append(0.0)
 	row.widths = DeckBed.share(needs, pitch)
 	var left := 0.0
@@ -253,9 +256,8 @@ func _bring(card: CardData, number: int, at: Vector2, wide: float) -> void:
 
 
 func _fit(piece: AlmanacPiece, wide: float) -> void:
-	var shape := Vector2(wide, PORTRAIT_PITCH if _portrait else PITCH)
-	var px := PORTRAIT_NAME_PX if _portrait else NAME_PX
-	piece.fit(shape, _tall(), px, PORTRAIT_NAME_DROP if _portrait else NAME_DROP)
+	var shape := Vector2(wide, _plan.pitch)
+	piece.fit(shape, _plan.tall, _plan.name_px, _plan.name_drop)
 
 
 func _put_away(card: CardData) -> void:
@@ -277,11 +279,11 @@ func _follow(offset: float) -> void:
 		piece.modulate.a = _shade(piece.goal.y + piece.foot().y - offset)
 	for row in _rows:
 		if row.heading != null:
-			row.heading.modulate.a = _shade(row.top + row.tall - offset + _tall() * FADE.x)
+			row.heading.modulate.a = _shade(row.top + row.tall - offset + _plan.tall * FADE.x)
 
 
 func _shade(from_crest: float) -> float:
-	return smoothstep(FADE.x * _tall(), FADE.y * _tall(), from_crest)
+	return smoothstep(FADE.x * _plan.tall, FADE.y * _plan.tall, from_crest)
 
 
 func _blow(at: Vector2) -> void:

@@ -3,23 +3,14 @@
 | クラス | 責務 |
 |---|---|
 | `ScreenGuideEntries`(`scripts/ui/screen_guide_entries.gd`, static) | 項目の表(光らせる場所の名前・見出し・説明)。**9章で決めた表示の約束を引き写す**だけの場所で、新しい取り決めを作らない |
-| `ScreenGuideStage`(`scripts/ui/screen_guide_stage.gd`, `extends RuleStage`) | 見せる盤面。`RuleStage._compose_board()` に手札・行動の列・駒の状態を足し、**光らせる場所を組み立てながら控える** |
-| `ScreenGuideScreen`(`scripts/ui/screen_guide_screen.gd`) | 左=項目の一覧 / 中央=盤面 / 下=説明。共通の `ScreenHeader` を使う |
+| `ScreenGuideScreen`(`scripts/ui/screen_guide_screen.gd`, `LearnPager`) | 盤面(`GuideBoard`)と、見出し・説明・板・項目の字。送り方は遊び方と同じ土台(4.2節) |
 
-**`RuleStage` を継承して盤面を共有する。**ルール画面(4.2節)と同じく
-「専用の説明図を作らない」ことが要件のため、情報帯・卓・12枠の組み立ては
-`_compose_board()` として切り出して両者で使う。
+**盤面は、止めた本物の対局画面(`GuideBoard`)。**部品を並べ直した説明図を持つと、対局画面の配置を替えるたびに直すことになるため。
+局面は `GuideScene.whole()` が `MatchState` へ流し込み、時計とCPUは動かさない。
 
-**光らせる場所は表に持たず、組み立てながら `_mark()` で控える。**座標を別の表に
-書くと、配置を変えたときに黙ってずれる。`region()` が `_content` の座標を
-拡縮後の位置へ移して返す。
+- **光らせる場所は表に座標を持たず、本物の部品から読む**(`GuideBoard._region(key)`)。座標を別の表に書くと、配置を変えたときに黙ってずれる
+- **寄るのは `SubViewport.canvas_transform` で行う。**対局画面の配置には触らない。字は `oversampling_override` で寄ったあとの細かさに焼く
+- 暗幕は、光らせる矩形を抜いた1枚(`PaintedShape`)。動くあいだだけ描き直す
+- 予測の数字と「反転」のボタンは、その項目のときだけ駒を選んだ姿にして出す(`_pose_for()`)
 
-**光る枠は盤面より手前の独立したオーバーレイに描く**(`Control._draw()` は自分の子より
-背面に描かれるため。11章)。**周りを暗幕で落とす案は採らない**。光らせる場所は
-「上下2本の情報帯」のように離れて複数あることがあり、その外側だけを塗るには盤面を
-格子状に走査することになる(毎フレーム数千の矩形を描くことになり割に合わない)。
-代わりに外へ広がる輪を3重に重ねる。
-
-**教材の盤面では、最初の `PlayerInfoBar.show_state()` を被弾として演出しない。**
-初期値30から教材用のHPへ差し替えるため、そのままだと開いた瞬間に「-6」が浮く
-(ルール画面の第7章でも同じことが起きていた)。
+合格基準は `tools/tests/rule_ui_audit.gd` が遊び方と一緒に見る。

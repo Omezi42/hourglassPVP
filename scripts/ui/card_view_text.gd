@@ -37,28 +37,55 @@ static func name_row_bottom(view: CardView) -> float:
 	return name_baseline(view) + view._font.get_descent(roundi(NAME_FONT_SIZE * view.label_scale))
 
 
+## 名前と場の一言の下端(枠の中の高さ)。
+static func labels_bottom(view: CardView) -> float:
+	var note := CardWords.standing(view.unit) if view.unit != null else ""
+	if note.is_empty():
+		return name_row_bottom(view)
+	var rows := note.split(" ").size() if CardMatchLayout.current().portrait else 1
+	return name_row_bottom(view) + rows * NAME_FONT_SIZE * view.label_scale * NOTE_PITCH
+
+
 ## 名前の行の半分の幅と字の大きさ。
 static func name_row_half(view: CardView) -> float:
 	var px := name_font(view)
-	return _width(view, view.card.display_name, px) * 0.5
+	return _width(view, _title(view), px) * 0.5
 
 
 static func name_font(view: CardView) -> int:
 	var px := roundi(NAME_FONT_SIZE * view.label_scale)
-	while _width(view, view.card.display_name, px) > view.label_room:
+	while _width(view, _title(view), px) > view.label_room:
 		if px <= MIN_FONT_SIZE:
 			break
 		px -= 1
 	return px
 
 
+static func _title(view: CardView) -> String:
+	return view.caption if not view.caption.is_empty() else view.card.display_name
+
+
 static func _name(view: CardView, color: Color) -> void:
-	var text := view.card.display_name
+	var text := _title(view)
 	var px := name_font(view)
 	var left := view.size.x * 0.5 - name_row_half(view)
 	var baseline := name_baseline(view)
+	_write(view, text, Vector2(left, baseline), px, color)
+
+
+static func _write(view: CardView, text: String, at: Vector2, px: int, color: Color) -> void:
 	view.draw_string(
-		view._font, Vector2(left, baseline), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color
+		view._font,
+		at,
+		text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		px,
+		color,
+		TextServer.JUSTIFICATION_NONE,
+		TextServer.DIRECTION_AUTO,
+		TextServer.ORIENTATION_HORIZONTAL,
+		view.sharpness()
 	)
 
 
@@ -77,7 +104,5 @@ static func _note(view: CardView, note: String, color: Color) -> void:
 	var baseline := note_baseline(view)
 	for line in lines:
 		var left := (view.size.x - _width(view, line, px)) * 0.5
-		view.draw_string(
-			view._font, Vector2(left, baseline), line, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color
-		)
+		_write(view, line, Vector2(left, baseline), px, color)
 		baseline += px * NOTE_LINE_PITCH

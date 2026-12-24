@@ -5,9 +5,8 @@
 | クラス | 責務 |
 |---|---|
 | `CardMatchAlert`(`scripts/ui/card_match_alert.gd`) | タイムリミット演出(焦燥演出)。残り15秒以下で脈動・警告表示 |
-| `CardMatchDamageAssist`(`scripts/ui/card_match_damage_assist.gd`) | 盤面総攻撃力(直接攻撃打点)の算出とアシスト表示。相手の `PlayerInfoBar.hp_bar_rect()` の右隣へ `_ready()` で位置を決め、枠を描かない |
+| `CardMatchDamageAssist`(`scripts/ui/card_match_damage_assist.gd`) | 盤面総攻撃力(直接攻撃打点)の算出とアシスト表示。相手の `MatchInfoBand.hp_bar_rect()` の右隣へ `_ready()` で位置を決め、枠を描かない |
 | `CardMatchActionHistory`(`scripts/ui/card_match_action_history.gd`) | 直前の手の列。`watch(state)` で `MatchState` の `unit_played` / `spell_cast` / `attack_performed` / `unit_flipped` / `flip_right_used` を受けて積む(自分・CPU・オンラインのどの適用経路でも同じ信号が出るため、経路ごとに積まない)。`_begin_state()` が `_effects.watch()` の隣で呼ぶ。板の上だけでカーソルを受け(`_has_point`)、`CardMatchReader.hover_card()` で詳細を出す。結果パネル・ログより背面へ足す |
-| `BoardTable`(`scripts/ui/board_table.gd`) | 卓上装飾のインタラクティブトイ(クリック時の歯車・砂埃アニメーション) |
 
 - **タイムリミット演出**: `CardMatchClock` の残り時間を監視し、残り15秒を切ると警告パルス(アンバー〜赤)と微細な揺れを付与する。
 - **打点アシスト**: 自陣の攻撃可能ユニットの攻撃力合計、および相手の守護を考慮した直接打点を算出して控えめに表示。
@@ -60,7 +59,7 @@
 | 取り消しの「戻る」 | `CardMatchSelection.clear()` を受けた画面側が `CardView.play_unselect()`(0.1秒で縮めて消す) |
 | 取り消しで予測の丸・「反転」ボタンを畳む | `CardViewPreviewFade`(`CardView.preview_health` のセッターが 0以上→-1 を見て、最後に描いた値を残して係数 1→0・倍率 1→`UNSELECT_SHRINK` を `UNSELECT_DURATION` で動かす。描くのは `CardViewPaint.preview()`)/ `ButtonFold`(`_refresh_buttons()` が `_flip_button` へ `set_shown()`。消すときは `modulate:a` を落としてから非表示にし、畳んでいる間は `mouse_filter` を無視) |
 | 選択の輪が締まって出る | `CardViewRing`(`selected` の false→true をフレーム末に1度だけ見て `play_select()`。`CardView.select_amount` を 0→1、`CardViewPaint.pedestal_ring()` が `SELECT_RING_START_SCALE` / `SELECT_RING_START_ALPHA` から補間。取り消しの `play_unselect()` と守護の明滅 `blink_guard()` も同じ補助が持つ) |
-| HP帯を狙う返事 | `PlayerInfoBar.aimed`(`CardMatchPointer.set_hover_target()` が `FACE` のとき立てる。ホバーもドラッグも同じ経路)が `PlayerInfoBarFx.aimed` へ渡り、縁の太さ(`RIM_AIM_WIDTH`)と脈の速さ(`CardView.BRACE_PULSE_SPEED`)を変える。矢印の先端は `hp_badge_global_center()` へ吸着(`CardMatchGesture`) |
+| HP帯を狙う返事 | `MatchInfoBand.aimed`(`CardMatchPointer.set_hover_target()` が `FACE` のとき立てる。ホバーもドラッグも同じ経路)が体力の溝 `SandGroove.aimed` へ渡り、脈の速さ(`CardView.BRACE_PULSE_SPEED`)を変える。矢印の先端は `hp_badge_global_center()` へ吸着(`CardMatchGesture`) |
 | マリガン中の手札の扇・結果のボタンの出 | `CardMatchMulligan.fan_requested` を `CardMatchHand.fade()` が受ける(扇の `modulate.a` を `OVERLAY_DIM_FADE` で動かす)/ `CardMatchResult._set_buttons_shown()` が `_process` の行の出と同じ時計で、最後の行の後に `BUTTON_FADE` で出す |
 | 守護で狙えない駒の「だめ」 | `CardMatchTouch._refuse_target()` が `RefuseShake.play_in_place(view)`(`RefuseShake.SWINGS` / `STEP`)と、守護の駒の `CardView.blink_guard()` を呼ぶ。音は無い |
 | 札がほどけて器になる / 相手の札を見せる | `CardPlaceFx`(`scripts/ui/card_place_fx.gd`。画面の子のオーバーレイ)。`CardMatchEffects._on_unit_played()` が `play(view, card, from, reveal, face_scale, center, land)` を呼ぶ。手元で出した札は `queue_drop_origin()` の控えから、控えが無い手(相手・リプレイ・観戦)は手札の山から卓の中央で開いてから台座へ。1枚ずつ順に見せ、見せている間は `CardMatchEffects.placing()` が真で `CardMatchEffectStrike._queue()` が紋章を持ち越し、`finished` で `flush()` する。盤面の描き直しは設置効果の演出が終わるまで待たされるため、出た駒だけ `show_unit()` で先に映す |
@@ -75,7 +74,7 @@
 |---|---|
 | 終局の受け口 | `CardMatchFinale.on_match_ended()`。`MatchState.match_ended` は手の適用中に出るため、ここでは後始末(`CardMatchOutcome.finish()`)だけを即座に済ませ、見せる側は `_pending` に積む。`CardMatchScreen.on_strike_finished()` と、演出の無い経路のための `call_deferred` の両方から `_try_start()` を呼び、**攻撃・紋章の演出が終わっていればそこで始める**(1度だけ) |
 | 決着の一撃の時間の流れ | `CardMatchFinale.on_impact()`。`CardMatchStrike` / `CardMatchEffectStrike` の当たった瞬間から呼び、終局していてHP0の側があれば `Engine.time_scale` を下げ、`ignore_time_scale` のタイマーで戻す。`CardMatchReset` と画面を離れる経路でも1.0へ戻す |
-| 器の砕け・ひび・鼓動 | `HpVesselFx`(`PlayerInfoBar` の子のオーバーレイ)。ひびの本数はHPから毎回決め(状態を持たない)、砕けは `play_shatter()` の進捗だけを持つ。砕けた後は空の器とひびを残し、`PlayerInfoBar.reset()` で消す |
+| 溝の割れ・ひび・鼓動 | `SandGroove`(体力の溝)。ひびの本数はHPから毎回決め(`cracks`)、割れは `play_break()` の進捗だけを持つ。割れた後は空の溝とひびを残し、`MatchInfoBand.reset()` で消す |
 | 「決着可能」の光 | `CardMatchDamageAssist.sync()` が前回の判定を控え、偽→真に変わった瞬間だけ光らせる |
 | 毒砂 | `MatchState.unit_poisoned(side, slot)` を毒砂が体力を0にした瞬間に出す。`CardMatchEffects` が枠を控え、続く `unit_destroyed` で `play_break()` の代わりに `CardView.play_melt()` を呼ぶ |
 | 「つぎはここ」(GameDesign.md 18章) | `NextMark`(入口の子。縁と札は1度だけ描き、脈は濃さだけを動かす)。どの入口に付けるかは `NextStep.current()` が戦績の対局数・関門に挑んだことがあるか(`SoloProgress`)・今日の1問を解いたか(`PuzzleProgress`)から決め、読み直すたびに掛け直す |

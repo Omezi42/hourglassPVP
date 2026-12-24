@@ -4,11 +4,11 @@ extends SandWindow
 ## ここから辞書へ移る導線は置かない。
 
 const WIDE := 700.0
-const OWNERS := "この能力を持つカード %d種"
-const NOBODY := "この能力を持つカードは、まだありません"
+const OWNERS := "この能力を持つ砂時計 %d種"
+const NOBODY := "この能力を持つ砂時計は、まだありません"
 const START_SECONDS := 0.3
 const DEMO_WIDE := 372.0
-const PORTRAIT_DEMO_WIDE := 560.0
+const PORTRAIT_DEMO_WIDE := 340.0
 const COLUMNS := 8
 const PORTRAIT_COLUMNS := 5
 ## 札の一覧の高さの上限。超えるぶんは中で送る。

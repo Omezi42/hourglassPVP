@@ -35,6 +35,7 @@ const PORTRAIT_GLASS_FOOT := Vector2(180.0, 506.0)
 const PORTRAIT_GLASS_TALL := 340.0
 const DEMO_AT := Vector2(56.0, 478.0)
 const DEMO_WIDE := 384.0
+const PORTRAIT_DUNE := Rect2(6.0, 716.0, 708.0, 564.0)
 ## 選んだ1枚にできることの字。
 const CRAFT_AT := Vector2(440.0, 455.0)
 const WORD_PX := 17
@@ -110,7 +111,7 @@ func _compose() -> void:
 		PORTRAIT_BACK_AT if portrait else BACK_AT, PORTRAIT_BACK_PX if portrait else BACK_PX
 	)
 	_place_order()
-	_dune.arrange(portrait)
+	_dune.arrange(AlmanacDune.upright(PORTRAIT_DUNE) if portrait else AlmanacDune.Plan.new())
 	_card.arrange(portrait)
 	if portrait:
 		_glass.arrange(PORTRAIT_GLASS_FOOT, PORTRAIT_GLASS_TALL)

@@ -146,7 +146,7 @@ func _show_vessel() -> void:
 		add_child(_vessel)
 	var key := _view.card.art_key()
 	if _vessel.art_key != key:
-		_vessel.show_form(key, CardView.BOARD_ART_SIDE, CardView.board_art_pixels())
+		_vessel.show_form(key, CardView.BOARD_ART_SIDE, _pixels())
 	_vessel.visible = true
 	_vessel.modulate = _view.tint()
 	_place_vessel()
@@ -158,6 +158,11 @@ func _show_vessel() -> void:
 	if _film != null:
 		_film.visible = glassy
 		move_child(_film, -1)
+
+
+## 器の高さの画素。拡大して立てるときは、そのぶん細かく焼く。
+func _pixels() -> float:
+	return CardView.board_art_pixels() * maxf(_view.base_scale, 1.0)
 
 
 func _hide_vessel() -> void:

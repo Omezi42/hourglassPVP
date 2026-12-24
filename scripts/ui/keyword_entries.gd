@@ -20,7 +20,7 @@ const DESCRIPTIONS := {
 	CardEnums.Keyword.GLASS: "はじめに受けるダメージを、1度だけなかったことにする。",
 	CardEnums.Keyword.PIERCE: "砂時計を攻撃して余ったぶんのダメージが、相手プレイヤーに届く。",
 	CardEnums.Keyword.QUICK: "出したターンから攻撃できる。",
-	CardEnums.Keyword.STILL: "ターンが終わっても砂が落ちない。体力が減らないかわりに、攻撃力も増えない。",
+	CardEnums.Keyword.STILL: "ターンが終わっても砂が落ちない。体力が減らないぶん、攻撃力も増えない。",
 	CardEnums.Keyword.POISON: "戦ってダメージを与えると、その砂時計をかならず砕く。",
 	CardEnums.Keyword.LIFESTEAL: "ダメージを与えると、そのぶん自分のHPを回復する。",
 	CardEnums.Keyword.DOUBLE_STRIKE: "1ターンに2回攻撃できる。",
@@ -42,9 +42,9 @@ const ORDER: Array[Array] = [
 	[Kind.KEYWORD, CardEnums.Keyword.PIERCE],
 	[Kind.KEYWORD, CardEnums.Keyword.QUICK],
 	[Kind.KEYWORD, CardEnums.Keyword.STILL],
+	[Kind.KEYWORD, CardEnums.Keyword.DOUBLE_STRIKE],
 	[Kind.KEYWORD, CardEnums.Keyword.POISON],
 	[Kind.KEYWORD, CardEnums.Keyword.LIFESTEAL],
-	[Kind.KEYWORD, CardEnums.Keyword.DOUBLE_STRIKE],
 	[Kind.TRIGGER, CardEnums.Trigger.ON_PLAY],
 	[Kind.TRIGGER, CardEnums.Trigger.ON_FLIP],
 	[Kind.TRIGGER, CardEnums.Trigger.ON_DEATH],
@@ -132,7 +132,7 @@ static func demo(entry: Dictionary) -> Dictionary:
 	return {"card": best, "kind": kind}
 
 
-## その語を持つ砂時計。定義済みの全カードから毎回集めるため、
+## その語を持つ砂時計。砂術は札に「出したとき」と書かないので数えない。全カードから毎回集めるため、
 ## カードを追加したときに辞書側を書き換える必要がない。
 static func cards_with(entry: Dictionary) -> Array[CardData]:
 	var found: Array[CardData] = []
@@ -140,7 +140,7 @@ static func cards_with(entry: Dictionary) -> Array[CardData]:
 	var is_trigger: bool = int(entry["kind"]) == Kind.TRIGGER
 	for card in CardLibrary.all_cards():
 		if is_trigger:
-			if _has_trigger(card, value):
+			if not card.is_spell and _has_trigger(card, value):
 				found.append(card)
 		elif card.has_keyword(value):
 			found.append(card)

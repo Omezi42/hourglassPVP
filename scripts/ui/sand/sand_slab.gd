@@ -69,6 +69,9 @@ var font_size := UiPalette.T_BODY
 var tracking := MAIN_TRACKING
 ## 主の板に添える1行を置く、板の左端からの位置。負なら字のすぐ右。
 var note_x := -1.0
+## 主の板の右端へ添える字(「3/11」)。空なら出さない。
+var tail := ""
+var tail_font := UiPalette.T_BODY
 
 
 static func make(text: String, face: Vector2, px: int, role := Kind.SMALL) -> SandSlab:
@@ -192,6 +195,11 @@ func _draw_main_text(face: Rect2, color: Color, note_color: Color) -> void:
 		rows = SandText.lines(note, note_font, face.size.x - MAIN_INDENT * 2.0)
 		at.y -= note_font * (NOTE_DROP + (rows.size() - 1) * NOTE_LEADING * 0.5)
 	var width := SandText.title(self, label, at, font_size, color, tracking)
+	if not tail.is_empty():
+		var middle := face.position.y + face.size.y * 0.5 + tail_font * BASELINE
+		var end := Vector2(face.end.x - MAIN_INDENT, middle)
+		var soft := SandPalette.today().soft
+		SandText.line(self, tail, end, tail_font, soft, HORIZONTAL_ALIGNMENT_RIGHT)
 	if note.is_empty():
 		return
 	if below:

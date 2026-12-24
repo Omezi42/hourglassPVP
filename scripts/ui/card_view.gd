@@ -171,6 +171,8 @@ var label_scale := 1.0:
 	set(value):
 		label_scale = value
 		queue_redraw()
+## 名前の代わりに書く字(遊び方の「自分」「相手」)。空なら名前。
+var caption := ""
 ## 名前・場の一言に使える幅(枠の中の寸法)。隣の駒の名前に触れない広さ。
 var label_room := BOARD_SIZE_PX.x:
 	set(value):
@@ -548,6 +550,11 @@ func shown_pixels(length: float) -> float:
 	var outside := get_parent() as CanvasItem
 	var around := outside.get_global_transform().get_scale().x if outside != null else 1.0
 	return length * around * base_scale * swell * ScreenOrientation.pixel_scale()
+
+
+## 拡大して立てた駒の字を焼く細かさ。0なら画面の細かさのまま。
+func sharpness() -> float:
+	return base_scale * ScreenOrientation.pixel_scale() if base_scale > 1.0 else 0.0
 
 
 static func board_art_pixels() -> float:

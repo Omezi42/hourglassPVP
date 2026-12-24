@@ -84,6 +84,8 @@ func write(lively: bool) -> void:
 
 func place() -> void:
 	var radius := CardView.STAT_RADIUS * _view.stat_scale
+	_attack_mark.sharpness = _view.sharpness()
+	_health_mark.sharpness = _view.sharpness()
 	_attack_mark.place(at(false), radius)
 	_health_mark.place(at(true), radius)
 

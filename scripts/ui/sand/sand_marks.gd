@@ -64,7 +64,13 @@ static func disc(
 
 
 static func digits(
-	canvas: CanvasItem, font: Font, at: Vector2, radius: float, value: int, tint := Color.WHITE
+	canvas: CanvasItem,
+	font: Font,
+	at: Vector2,
+	radius: float,
+	value: int,
+	tint := Color.WHITE,
+	sharpness := 0.0
 ) -> void:
 	var font_size := int(radius * NUMBER_FONT)
 	var text := str(value)
@@ -76,7 +82,11 @@ static func digits(
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1,
 		font_size,
-		Color.WHITE * tint
+		Color.WHITE * tint,
+		TextServer.JUSTIFICATION_NONE,
+		TextServer.DIRECTION_AUTO,
+		TextServer.ORIENTATION_HORIZONTAL,
+		sharpness
 	)
 
 
