@@ -11,6 +11,22 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 mkdir -p logs
 
+# 同じフォルダで2本が同時に走ると、logs/ を取り合って結果を読み違え、CPU も二重に使う。前の1本が終わるまで待つ。
+LOCK=logs/check.lock
+waited=""
+until mkdir "$LOCK" 2>/dev/null; do
+  owner=$(cat "$LOCK/pid" 2>/dev/null)
+  if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then
+    rm -rf "$LOCK"
+    continue
+  fi
+  [ -n "$waited" ] || echo "== 別の check.sh が終わるのを待っている (pid $owner)"
+  waited=1
+  sleep 2
+done
+echo $$ > "$LOCK/pid"
+trap 'rm -rf "$LOCK"' EXIT
+
 if [ "${1:-}" = "--all" ]; then
   FILES=$(git ls-files 'scripts/*.gd' 'tools/*.gd' 'tools/**/*.gd')
 else
