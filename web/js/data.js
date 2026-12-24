@@ -134,14 +134,10 @@ const ALL_HOURGLASS_IDS = Object.keys(HOURGLASS_DEFINITIONS);
 /**
  * 砂時計の画像パスを解決
  */
-function getHourglassImagePath(id, state = HourglassState.UPRIGHT) {
-  let file = 'state_full.png';
-  if (state === HourglassState.FALLING) {
-    file = 'state_falling.png';
-  } else if (state === HourglassState.FALLEN) {
-    file = 'state_empty.png';
-  }
-  return `../assets/hourglasses/processed/${id}/${file}`;
+function getHourglassImagePath(id) {
+  // いまのゲームに無い2枚は、近い器の絵で出す
+  const art = { king: 'crown', judge: 'libra' }[id] || id;
+  return `../functions/data/share_art/${art}.webp`;
 }
 
 /**

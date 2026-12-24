@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/hammer.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_hammer_0"]
 script = ExtResource("script_effect")
@@ -24,4 +23,3 @@ rules_text = "設置:相手の砂時計1体に4ダメージ"
 brief_text = "1体に\n4ダメージ"
 full_text = "出したとき:相手の1体に|4ダメージ"
 flavor_text = "振り下ろせばたいてい片がつく。"
-emblem = ExtResource("emblem")

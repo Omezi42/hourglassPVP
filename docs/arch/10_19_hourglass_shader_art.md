@@ -46,7 +46,7 @@
 | `StillBaker`(`scripts/logic/still_baker.gd`, staticのみ) | 動かない絵を1コマに1枚ずつ作って控える。**中身が空の絵をその場で返し、できたら同じ絵の中身だけを入れ替える**ので、描いた側は描き直さなくてよい。いま要る絵(`Rank.NOW`)を、先に頼んだ絵(`LATER`)より先に作る。画像を撮る道具は `finish()` を待つ |
 | `HourglassForms`(`scripts/logic/hourglass_forms.gd`, staticのみ) | `form(id)`・砂の色と質感・紋章(`mark()`)と、形 × 層 × 大きさの段ごとにラスタ化した絵。`request()` でまとめて頼む |
 | `HourglassSandLevels`(`scripts/logic/hourglass_sand_levels.gd`, staticのみ) | 砂の量と傾きから、ガラスのシェーダーへ渡す砂の面を出す。定数と式は `build.py` と対 |
-| `HourglassArt`(`scripts/logic/hourglass_art.gd`, staticのみ) | 器を1枚の動かない絵(3状態)として使うところの窓口。形がまだ無いカードは、暗い丸に紋章の影の仮の絵を返す |
+| `HourglassArt`(`scripts/logic/hourglass_art.gd`, staticのみ) | 器を1枚の動かない絵(3状態)として使うところの窓口。砂術は null |
 | `HourglassVessel`(`scripts/ui/hourglass_vessel.gd`) | 器1つの Control。後ろ・ガラス・前の3枚を重ね、砂の量・ガラスの回転・崩れの進みを受け取る。原点は足元の中央 |
 | `CardFaceArt`(`scripts/ui/card_face_art.gd`) | 札の面(空・日・砂丘・縁の線)と、その上の器か砂術の模様を1枚の絵にする。カードの裏も同じ道具で作る |
 | `HandCardPaint` / `SandMarks`(`scripts/ui/hand_card_paint.gd`, `scripts/ui/sand/sand_marks.gd`) | 面の絵の上へ、対局中に変わるもの(名前・キーワード・数字・紋章・菱形・選択の縁)を描く |
@@ -76,8 +76,14 @@
 
 ## ゲームの外へ渡す画像
 
-攻略サイト(10.21節)・Discord(10.14節)・ショート動画(10.20節)は画像が要るため、`tools/export_discord_card_art.gd` が
-`HourglassArt` の絵を PNG へ書き出す。共有リンクの画像が使う透けた器は `tools/build_share_art.py`(10.21節)。ゲームは書き出した絵を読まない。
+Discord(10.14節)と攻略サイト(10.21節)は画像が要るため、ゲームの描画を撮って書き出す。ゲームは書き出した絵を読まない。
+
+| 書き出した絵 | 作る道具 | 使う所 |
+|---|---|---|
+| `functions/data/card_art/{id}.png` | `tools/export_discord_card_art.gd`(10.14節) | Discord の `/card`・#カード紹介、攻略サイトの詳細 |
+| `functions/data/share_art/{id}.webp` | `tools/build_share_art.py`(10.21節) | 共有リンクの画像・Discord の `/deck`・告知の画像の道具(`tools/discord/`) |
+
+すなえるの絵の土台は `assets/mascot/sources/body.png` に1枚で持つ(サンドの器を直しても、すなえるの姿は変えないため)。
 
 ## 廃止したカードスキン(GameDesign.md 21章)
 

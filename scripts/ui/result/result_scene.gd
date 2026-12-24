@@ -240,7 +240,7 @@ func _slab(from: Action, rect: Rect2, px: int, kind: SandSlab.Kind) -> SandSlab:
 	return slab
 
 
-## 器と、板に落ちる影。形のまだ無いカードは紋章の丸。
+## 器と、板に落ちる影。砂術は紋章の丸。
 func _make_figure() -> void:
 	var height := _layout.vessel_height
 	_figure = Control.new()

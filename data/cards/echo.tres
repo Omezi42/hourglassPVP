@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/echo.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_echo_0"]
 script = ExtResource("script_effect")
@@ -24,4 +23,3 @@ rules_text = "設置:カードを1枚引く"
 brief_text = "カードを\n1枚引く"
 full_text = "出したとき:カードを|1枚引く"
 flavor_text = "呼んだ声が遠くから返ってくる。"
-emblem = ExtResource("emblem")

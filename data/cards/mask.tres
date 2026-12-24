@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/mask.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_mask_0"]
 script = ExtResource("script_effect")
@@ -28,4 +27,3 @@ full_text = "出したとき:相手の1体の|能力を写し取り、|自分も
 flavor_text = "顔だけでなく癖まで写す"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")

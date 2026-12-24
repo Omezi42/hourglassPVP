@@ -1,7 +1,6 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/phase.png" id="emblem"]
 
 [resource]
 script = ExtResource("script_card")
@@ -21,6 +20,5 @@ full_text = "体力と攻撃力を足して5のあいだ:戦って与える|ダ�
 flavor_text = "月が半分のときだけ光が強くなる。"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")
 conditional_keyword = 7
 conditional_keyword_total = 5

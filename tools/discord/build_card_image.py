@@ -18,7 +18,7 @@ from PIL import Image, ImageDraw, ImageFont
 SIZE = (420, 600)
 FONT = Path("assets/fonts/ZenKakuGothicNew-Bold.ttf")
 CARDS = Path("data/cards")
-ART = Path("assets/hourglasses/processed")
+ART = Path("functions/data/share_art")  # tools/build_share_art.py が書き出した、透けた地の器と砂術の影
 
 SLATE_TOP = (26, 28, 36)
 SLATE_BOTTOM = (61, 66, 79)
@@ -52,8 +52,7 @@ def read_card(card_id: str) -> dict:
             if x
         ),
         "keywords": [int(v) for v in kw.group(1).split(",") if v.strip()] if kw else [],
-        # 別のカードの絵を借りるカード(art_id)は、その絵を使う
-        "art": field("art_id") or card_id,
+        "art": card_id,
     }
 
 
@@ -95,7 +94,7 @@ def main() -> None:
             card[key] = getattr(args, key)
 
     image = panel()
-    art = Image.open(ART / card["art"] / "state_full.png").convert("RGBA")
+    art = Image.open(ART / f"{card['art']}.webp").convert("RGBA")
     scale = 280 / art.height
     art = art.resize((int(art.width * scale), 280), Image.LANCZOS)
     image.alpha_composite(art, ((SIZE[0] - art.width) // 2, 104))

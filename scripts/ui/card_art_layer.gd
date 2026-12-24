@@ -128,14 +128,8 @@ func _draw() -> void:
 		if _view.mode == CardView.Mode.BOARD:
 			CardViewPaint.ground(_view, self)
 		return
-	if not stands:
+	if not stands or not HourglassForms.has_vessel(_view.card.art_key()):
 		_hide_vessel()
-		return
-	if not HourglassForms.has_vessel(_view.card.art_key()):
-		_hide_vessel()
-		var middle := foot() - Vector2(0.0, CardView.BOARD_ART_SIDE * 0.5)
-		var radius := CardView.BOARD_ART_SIDE * HourglassArt.STAND_IN_RATIO * 0.75
-		SandMarks.seal(self, middle, radius, _view.card, _view.tint())
 		return
 	_show_vessel()
 

@@ -63,7 +63,6 @@
 ## その他の画面
 
 - `CardRankScreen`・`CardStatsScreen`・`AccountScreen`・`CardPuzzlePickerScreen`: 砂の画面なので、部品ごとの `compose(portrait)` が縦の座標の組(`Plan`)へ替える(10.16節・10.7節・10.5節・10.12節)
-- `LabProposalCard.set_portrait()`: 拡大の層を押し込みの層(`_face`)の親に分けて置く。`LabThemeBand.set_portrait()` は締切・票の段をお題の下へ移す
 - `CardMatchFastForward`: 向きが変わったとき、有限の Tween を終わりまで進めてから並べ直す(終わりの無い Tween には触らない)。タイマーで待つ演出は打ち切らない
 
 ## モーダル

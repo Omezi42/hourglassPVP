@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/crest.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_crest_0"]
 script = ExtResource("script_effect")
@@ -32,4 +31,3 @@ full_text = "出したとき:体力と攻撃力を|足して5の|自分の砂時
 flavor_text = "五粒の砂を紋章に刻んだ家がある。"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")

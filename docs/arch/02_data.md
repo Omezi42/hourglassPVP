@@ -56,12 +56,12 @@ UI側に散らさないため、語と enum の対応はここだけが持つ。
 | `ally_flip_triggers_twice` | bool | 場にいる間、自分の砂時計の `ON_FLIP` を2回解決させる(マエストロ。GameDesign.md 6章)。語にしないためフラグで持つ。`CardInstance.doubles_flip_triggers()`(効果を消されると偽)で読む |
 | `is_token` | bool | 効果で場に出る砂時計。**`CardLibrary.all_cards()` が返さない**ため、デッキ編集にも一覧にも現れない |
 | `is_spell` | bool | 砂術(GameDesign.md 6章)。**盤面へ出ず、効果だけを起こして墓地へ行く**。true のとき `total_sand` / `keywords` / `cannot_attack` は使わない |
-| `icon_upright` / `icon_falling` / `icon_fallen` | Texture2D | 体力が多い/半々/攻撃力に偏った状態のイラスト |
-| `emblem` | Texture2D | そのカードだけの紋章(モチーフのアイコン)。白のシルエットで持ち、色は描画側が決める |
+| `icon_upright` | Texture2D(計算) | 体力が満ちた器の絵(`HourglassArt`)。砂術は null |
+| `emblem` | Texture2D(計算) | そのカードだけの紋章。器の影(砂術は模様の影)から作った白のシルエットで(`HourglassForms.mark()`)、色は描画側が決める |
 
 **棚・リスト・直前の手のような小さな表示では絵の飾りまで読めないため、そこでカードを見分けるのは
 `emblem` である**(GameDesign.md 9章)。紋章は能力の分類ではなくカードのモチーフを表すので、
-`keywords` や `effects` から導出せず、`.tres` が1枚ずつ持つ。
+`keywords` や `effects` から導出しない。
 
 `describe()` が「キーワード名 / 固有効果の文」を組み立てるため、UI側は表示文字列を
 自分で作らない。

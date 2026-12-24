@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/repeat.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_repeat_0"]
 script = ExtResource("script_effect")
@@ -33,4 +32,3 @@ full_text = "出したとき:このターンに|反転した|自分の砂時計�
 flavor_text = "同じ小節を飽きるまで繰り返す。"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")

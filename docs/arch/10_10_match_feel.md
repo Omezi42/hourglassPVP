@@ -113,7 +113,7 @@
 | 絵が矩形から矩形へ飛ぶ(一覧⇄棚 / 品⇄砂金チップ / ミッション受取) | `CardFlightFx.play(texture_or_control, from_rect, to_rect, duration)` の1メソッド。画面ごとに専用クラスを作らない。**演出の完了を待たずに配列操作は即座に行い、見た目だけが追いかける** |
 | ホームのタブの横滑り | `_select_tab()` のフェードへ、タブの並び順で符号を決めた横移動を足す |
 | 砂の画面の入口に触れる・押す / 状態の光り | `SandTap`(乗る・押すの進み 0〜1 を持つ土台。板・小物・字だけの入口・今日の砂時計が継ぐ)/ `HomeProp.show_note()` が前と違う文になったときだけ光らせる |
-| 砂金チップの着地 | `DailyMissionPanel` が `CardFlightFx` で飛ばしてから `CurrencyChip.bump()` |
+| 砂金チップの着地 | `HomeScreen._fly_reward()` が `CardFlightFx` で飛ばしてから `SandMoney.bump()` |
 | デッキ編集の出し入れ | `VesselFlight.fly()` が器を弧で飛ばし、着いたら `DeckBed.land()`。入らない札は `CardTile.refuse()`(首振りは `RefuseShake` と同じ値)と `DeckPlank.punch()` |
 | デッキ編集の枚数の跳ね / 30枚の光り | `CardTile.punch()`・`DeckPiece.set_count()` / `DeckPlank.show_count()` が30に達した回だけ `SandGroove.flash` |
 | 図鑑の選び替え / ホバー傾き / 並び替えのスライド | `AlmanacGlass.leave()` → `VesselFlight.fly_shape()` → `arrive()` / `AlmanacGlass` の `felt` / `AlmanacPiece.glide()` |

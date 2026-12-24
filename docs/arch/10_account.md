@@ -90,7 +90,7 @@ GameDesign.md 14章(アカウント)・15章(通貨)の実装方針。認証は 
   オンライン対局の開始経路に対局種別を1つ足して伝える
 - ローカル対戦(pass&play)・リプレイ再生は報酬の対象外。いずれも「自分が
   1人のプレイヤーとして対局した」とは言えないため
-- 判定は終局時に1度だけ行い、結果を `MatchResultPresenter` が結果パネルへ
+- 判定は終局時に1度だけ行い、結果(`MatchReward`)を `CardMatchResult` が結果の画面へ
   1行として出す(GameDesign.md 9章)
 - **1日3勝ボーナス**は `evaluate()` に今日のボーナス済み勝ち数(`AccountService.bonus_win_count_today()`)を
   渡して判定し、結果に `bonus`(何勝目か。0なら無し)を返す。日曜の倍率はボーナスを足す前の額にだけ掛ける。
@@ -108,4 +108,4 @@ GameDesign.md 14章(アカウント)・15章(通貨)の実装方針。認証は 
   上限より後ろを消す。これに伴い `FirestoreClient.query_finished_matches_oldest_first()` は
   参照0件になったため削除した
 - 相手の表示名は `AccountService.fetch_display_name()` が `players/{uid}` から引き、
-  uidごとにキャッシュする。対局画面のHPバー(`PlayerStatusBar.setup()`)が使う。未設定・取得失敗なら「自分」「相手」に落とす
+  uidごとにキャッシュする。対局画面の情報帯(`MatchInfoBand`)が使う。未設定・取得失敗なら「自分」「相手」に落とす

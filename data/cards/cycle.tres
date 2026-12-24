@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/cycle.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_cycle_0"]
 script = ExtResource("script_effect")
@@ -33,4 +32,3 @@ full_text = "反転したとき:体力と攻撃力を|足して5なら、|自分
 flavor_text = "五つ数えたら返す。それを何度でも。"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")

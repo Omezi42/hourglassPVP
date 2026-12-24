@@ -9,24 +9,12 @@ enum State { UPRIGHT, FALLING, FALLEN }
 const STATE_SAND: Array[Vector2] = [Vector2(1.0, 0.0), Vector2(0.5, 0.5), Vector2(0.12, 0.88)]
 ## 設計図の何倍で焼くか。
 const STILL_SCALE := 0.5
-## 形がまだ無いカードを仮に示す紋章の半径(絵の幅に対する比)。
-const STAND_IN_RATIO := 0.4
 
 
-## その器の1状態。砂術は null。形がまだ無いカードは紋章で仮に出す。
+## その器の1状態。砂術は null。
 static func texture(art_id: String, state: int, rank := StillBaker.Rank.NOW) -> Texture2D:
-	if HourglassForms.has_vessel(art_id):
-		return _still(art_id, state, rank)
-	var card := CardLibrary.find_by_id(art_id)
-	return _stand_in(card, rank) if card != null and not card.is_spell else null
-
-
-## その器の砂の色。
-static func accent_color(art_id: String) -> Color:
-	return HourglassForms.sand_color(art_id)
-
-
-static func _still(art_id: String, state: int, rank: StillBaker.Rank) -> Texture2D:
+	if not HourglassForms.has_vessel(art_id):
+		return null
 	var pixels := HourglassForms.BOX * STILL_SCALE
 	return StillBaker.render(
 		"still|%s|%d" % [art_id, state],
@@ -41,15 +29,6 @@ static func _still(art_id: String, state: int, rank: StillBaker.Rank) -> Texture
 	)
 
 
-static func _stand_in(card: CardData, rank: StillBaker.Rank) -> Texture2D:
-	var pixels := HourglassForms.BOX * STILL_SCALE
-	return StillBaker.render(
-		"stand_in|%s" % card.id,
-		Vector2i(pixels),
-		func() -> Control:
-			var seal := Control.new()
-			var radius := pixels.x * STAND_IN_RATIO
-			seal.draw.connect(SandMarks.seal.bind(seal, pixels * 0.5, radius, card))
-			return seal,
-		rank
-	)
+## その器の砂の色。
+static func accent_color(art_id: String) -> Color:
+	return HourglassForms.sand_color(art_id)

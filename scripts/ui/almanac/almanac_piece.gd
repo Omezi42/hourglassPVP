@@ -11,10 +11,9 @@ const SINK := 0.04
 const STAND_SECONDS := 0.2
 const GLIDE_SECONDS := 0.24
 const RING_SECONDS := 0.12
-## 砂に隠れている割合。器・形の無い仮の紋章・砂術の札。
+## 砂に隠れている割合。器・砂術の札。
 const FOOT := 0.02
 const BURIED_VESSEL := 0.63
-const BURIED_SEAL := 0.5
 const BURIED_SPELL := 0.6
 ## 埋もれている間は、触れるとわずかに動く。
 const STIR := 0.05
@@ -181,9 +180,7 @@ func _lay() -> void:
 func _sunk() -> float:
 	if card == null:
 		return 0.0
-	if card.is_spell:
-		return BURIED_SPELL
-	return BURIED_VESSEL if HourglassForms.has_vessel(card.art_key()) else BURIED_SEAL
+	return BURIED_SPELL if card.is_spell else BURIED_VESSEL
 
 
 func _tone() -> Color:

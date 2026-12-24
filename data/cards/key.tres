@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/key.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_key_0"]
 script = ExtResource("script_effect")
@@ -43,4 +42,3 @@ full_text = "出したとき:体力と攻撃力を|足して5の|自分の1体�
 flavor_text = "五つ目の刻みに合う鍵がひとつだけある。"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")

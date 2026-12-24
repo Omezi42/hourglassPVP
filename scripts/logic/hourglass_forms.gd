@@ -33,7 +33,7 @@ static var _forms: Dictionary = {}
 static var _layers: Dictionary = {}
 
 
-## 形がまだ描かれていないカードは null。
+## そのカードの形。カードに無い id は null。
 static func form(art_key: String) -> HourglassFormData:
 	if not _forms.has(art_key):
 		var path := "%s/%s.tres" % [FORM_DIR, art_key]
@@ -41,7 +41,7 @@ static func form(art_key: String) -> HourglassFormData:
 	return _forms[art_key]
 
 
-## 器として描けるか(砂術と、形の無いカードは false)。
+## 器として描けるか(砂術は false)。
 static func has_vessel(art_key: String) -> bool:
 	var found := form(art_key)
 	return found != null and found.is_vessel()
@@ -56,7 +56,7 @@ static func sand_kind(art_key: String) -> int:
 	return maxi(KINDS.find(_sands().texture_of(art_key)), 0)
 
 
-## カード固有の紋章(白い影)。形の無いカードは null。
+## カード固有の紋章(白い影)。
 static func mark(art_key: String) -> Texture2D:
 	var found := form(art_key)
 	if found == null:

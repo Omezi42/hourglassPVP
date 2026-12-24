@@ -135,7 +135,7 @@ static func tag(canvas: CanvasItem, at: Vector2, text: String, px: int) -> void:
 
 
 ## 絵の入らない小さな表示に置く、そのカードの姿。器を `height` の高さで `foot`(足元の中央)に立てる。
-## 砂術と、形がまだ無いカードは紋章。
+## 砂術は紋章。
 static func likeness(
 	canvas: CanvasItem, foot: Vector2, height: float, card: CardData, tint := Color.WHITE
 ) -> void:

@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/recall.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_recall_0"]
 script = ExtResource("script_effect")
@@ -27,4 +26,3 @@ flavor_text = "もう一度はじめから待ちなさい。"
 cannot_attack = false
 is_token = false
 is_spell = true
-emblem = ExtResource("emblem")

@@ -9,7 +9,7 @@ unityroom向けのWeb配信ではpckのサイズがそのままロード時間�
 |---|---|---|
 | `data/hourglass_forms/{id}.tres` | **器の形・紋章・ガラスの寸法**(10.19節) | リソース |
 | `assets/spells/{id}.png` | 砂術の模様の距離の絵 | インポートする |
-| `assets/hourglasses/exported/` | ゲームの外へ渡す画像(攻略サイト・Discord・動画・すなえる)。**実行時には読まない** | `.gdignore` で無視 |
+| `assets/hourglasses/emblems/{id}.png` | カードのモチーフの白い影。プロフィールのアイコンと、固有演出の砂の像(`SandShape`)が使う。カードの紋章(`CardData.emblem`)は器の影から作るので、これを読まない | インポートする |
 
 | クラス | 責務 |
 |---|---|
@@ -24,7 +24,7 @@ unityroom向けのWeb配信ではpckのサイズがそのままロード時間�
 
 | ディレクトリ | 内容 |
 |---|---|
-| `assets/hourglasses/sources/` `processed/` `processed_backup/` `incoming/` | 砂時計が画像の絵だった頃の元データ |
+| `assets/hourglasses/sources/` `processed_backup/` `incoming/` | 砂時計が画像の絵だった頃の元データ。手元にだけあり、リポジトリには含めない(`.gitignore`) |
 | `assets/backgrounds/incoming/` | 背景の生成元 |
 | `assets/ui/incoming/` | UIパーツの生成元シート(フェーズ12でコード描画へ移行済み) |
 | `assets/buttons/incoming/` | ボタンの生成元シート(同上) |

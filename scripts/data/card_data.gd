@@ -93,30 +93,17 @@ extends Resource
 ## true のとき total_sand / keywords / cannot_attack は使わない。
 @export var is_spell: bool = false
 
-@export_group("Icons")
 ## そのカードだけの紋章(モチーフのアイコン)。絵の飾りまで読めない小さな表示では、
 ## **どのカードかを見分けているのはこの紋章**になる(GameDesign.md 9章)。白のシルエットで持ち、色は描画側が決める。
-## 器の影(砂術は模様の影)から作る。持たせた絵を使うのは、形がまだ無いカードだけ。
-@export var emblem: Texture2D:
+## 器の影(砂術は模様の影)から作る。
+var emblem: Texture2D:
 	get:
-		var mark := HourglassForms.mark(art_key())
-		return mark if mark != null else emblem
+		return HourglassForms.mark(art_key())
 
-## 3状態のイラスト。
-## 体力が満ちている(=場に出た直後に近い)状態のイラスト。
+## 体力が満ちた(=場に出た直後の)器の絵。砂術は null。
 var icon_upright: Texture2D:
 	get:
 		return HourglassArt.texture(art_key(), HourglassArt.State.UPRIGHT)
-
-## 砂が落ちている途中の状態のイラスト。
-var icon_falling: Texture2D:
-	get:
-		return HourglassArt.texture(art_key(), HourglassArt.State.FALLING)
-
-## 攻撃力に偏った(=砂が落ちきりに近い)状態のイラスト。
-var icon_fallen: Texture2D:
-	get:
-		return HourglassArt.texture(art_key(), HourglassArt.State.FALLEN)
 
 
 ## 形・砂の色・模様を引く名前。絵は1枚ごとに固有で、他のカードと共有しない。

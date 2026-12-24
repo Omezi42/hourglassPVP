@@ -66,14 +66,11 @@ func show_pack(pack: PackDefinition, portrait: bool, moving: bool) -> void:
 	queue_redraw()
 
 
-## 並べて見せるカード。絵のある砂時計を、レアリティの高いほうから。並び順は、同じ色が続かないよう混ぜる。
+## 並べて見せるカード。砂時計を、レアリティの高いほうから。並び順は、同じ色が続かないよう混ぜる。
 static func picks(cards: Array[CardData], count: int) -> Array[CardData]:
 	var sorted := cards.duplicate()
 	sorted.sort_custom(
 		func(a: CardData, b: CardData) -> bool:
-			var drawn := HourglassForms.has_vessel(a.art_key())
-			if drawn != HourglassForms.has_vessel(b.art_key()):
-				return drawn
 			if a.is_spell != b.is_spell:
 				return b.is_spell
 			if a.rarity != b.rarity:

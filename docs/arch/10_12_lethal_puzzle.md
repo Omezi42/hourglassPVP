@@ -8,7 +8,6 @@
 | `CardMatchPuzzle`(`scripts/ui/card_match_puzzle.gd`, RefCounted) | 局面の差し替えと正誤の判定。`CardMatchOnline` と同じ `_screen` 参照の切り出し |
 | `CardChallengeResult`(`scripts/ui/card_challenge_result.gd`) | ソロモード(10.15節)と共用の結果パネル。中身は呼び出し側が `CardChallengeResult.Outcome` に詰めて渡し、パネルは並べ方とボタンの主従(GameDesign.md 24章の表)だけを持つ。高さは中身に合わせて1コマ後に決める(折り返す説明文の高さがそれまで確定しないため) |
 | `StageReward`(`scripts/logic/stage_reward.gd`) | 初回クリアで渡したもの(砂金・控えたか・カードセット・アイコン・解き直しか)。結果パネルが札にして並べるため、文ではなく中身で返す |
-| `ResultPanelFrame` / `ResultSandFall`(`scripts/ui/`) | 結果パネルの質感と舞い落ちる砂。`CardMatchResult` と `CardChallengeResult` が共有する |
 | `CardPuzzlePickerScreen`(`scripts/ui/card_puzzle_picker_screen.gd`) | 問題を選ぶ画面。`SandScreen`(10.24節。姿は `puzzle`)。選んでいる問題・板・ヘッダーを持つ。**`open()` は解く前の姿で出し、出し終えた `opened()` で解いたぶんの砂を落とす**(関門の画面と同じ流れ。`Main._show_only()` が呼ぶ) |
 | `PuzzleBrief`(`scripts/ui/puzzle/puzzle_brief.gd`) | 空の1問。題名・ヒントと、日の中の相手のHP(替わるときは数えて移る) |
 | `PuzzleRack` / `PuzzleGlass`(`scripts/ui/puzzle/`) | 砂に立つ問題の並びと入力(触れる・押す・なぞるを1つの面で受ける)/ 砂時計1つ |
@@ -16,7 +15,7 @@
 
 `tools/tests/puzzle_ui_audit.gd` が、全問の題名と板・触れたときの空・解いて戻る流れ・一覧の窓を縦横で見る。
 
-**専用の対局画面(`CardPuzzleScreen`)は作らない。**盤面・手札・演出・ログはすべて
+**専用の対局画面は作らない。**盤面・手札・演出・ログはすべて
 `CardMatchScreen` のものをそのまま使い、パズル側は「固定の局面を作る」「解けたかを見る」
 だけを持つ。誘導対局(4.1.5節)と同じ理由で、**専用モードを作ると対局のルールが2箇所へ
 分かれて食い違う余地が生まれる**。

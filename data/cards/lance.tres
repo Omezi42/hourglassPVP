@@ -1,7 +1,6 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/lance.png" id="emblem"]
 
 [resource]
 script = ExtResource("script_card")
@@ -16,4 +15,3 @@ effects = Array[Resource]([])
 rules_text = ""
 brief_text = "すぐ攻撃できる\n余りが届く"
 flavor_text = "合図より先に槍が届いていた。"
-emblem = ExtResource("emblem")

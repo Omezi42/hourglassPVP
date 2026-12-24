@@ -180,14 +180,6 @@ func _lay_parts() -> void:
 		shape.position = (corner + spot.at) * u
 		shape.scale = Vector2.ONE * u * spot.zoom / float(_densities[part])
 		shape.modulate = Color(shade, shade, shade, alpha)
-	if look.card.is_spell or not _parts.has(CardFaceInk.Part.STAND_IN):
-		return
-	# 形がまだ無いカードは、仮の印が器の代わりに立つ。
-	var mark: PaintedShape = _parts[CardFaceInk.Part.STAND_IN]
-	var to := _foot_here() - Vector2(0.0, stand_height * 0.5 + stand_lift)
-	mark.visible = true
-	mark.modulate.a = 1.0
-	mark.position = mark.position.lerp(to, smoothstep(0.0, 1.0, melt))
 
 
 ## 字を描く細かさ。育つ途中は育ちきった大きさ、止まっている間はいまの大きさで描く。

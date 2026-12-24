@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""マスコットの絵を、既存の砂時計のイラストへ描き足して作る。
+"""マスコットの絵を、砂時計1つの絵へ描き足して作る。
 
-新しく絵を起こさず `assets/hourglasses/processed/sand/state_full.png` を土台に
-使うため、ゲーム内の見た目とマスコットが必ず一致する。描き足すのは
+土台は `assets/mascot/sources/body.png`。描き足すのは
 「羽・天使の輪・顔」の3つだけで、いずれも手続き的に描く(UIをコードで描く
 方針と同じ考え方)。
 
@@ -15,7 +14,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-BASE = Path("assets/hourglasses/processed/sand/state_full.png")
+BASE = Path("assets/mascot/sources/body.png")
 OUT_DIR = Path("assets/mascot")
 
 # 描画はアンチエイリアスのため4倍で行い、最後に縮小する(PILの描画にAAが無いため)

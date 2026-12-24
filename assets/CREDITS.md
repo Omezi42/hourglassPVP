@@ -50,9 +50,9 @@ Open Goldberg Variations と Open Well-Tempered Clavier は、いずれも Kimik
 見合わないため。再エンコードはしていないので音質は元のまま。切り口は`MusicPlayer`側の
 末尾フェードアウトで滑らかにしている。
 
-## 砂時計イラスト・背景イラスト
+## 背景イラスト・すなえるの絵の土台
 
-`assets/hourglasses/` と `assets/backgrounds/` の画像は、nanobanana(Gemini画像生成)で
+`assets/backgrounds/` と `assets/mascot/sources/body.png` の画像は、nanobanana(Gemini画像生成)で
 このプロジェクトのために生成したもの。生成手順は `docs/AssetPromptTemplate.md` を参照。
 
 ## フォント

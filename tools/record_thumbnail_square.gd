@@ -76,7 +76,7 @@ const BURST_GRAINS := 18
 const STREAM_GRAINS := 6
 
 var _t := 0.0
-## [state_full, state_falling, state_empty]
+## `HourglassArt.State` の並び(満ちた・落ちている・落ちきり)。
 var _art: Array[Texture2D] = []
 var _font: Font
 

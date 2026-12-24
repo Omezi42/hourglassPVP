@@ -335,7 +335,7 @@ func _make_emblems(cards: Array) -> Control:
 	distinct.sort_custom(func(a: CardData, b: CardData) -> bool: return a.cost > b.cost)
 	for card: CardData in distinct.slice(0, EMBLEM_COUNT):
 		var icon := TextureRect.new()
-		icon.texture = card.emblem if card.emblem != null else card.icon_upright
+		icon.texture = card.emblem
 		icon.custom_minimum_size = PORTRAIT_EMBLEM_SIZE if _portrait else EMBLEM_SIZE
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
