@@ -42,7 +42,7 @@ static func labels_bottom(view: CardView) -> float:
 	var note := CardWords.standing(view.unit) if view.unit != null else ""
 	if note.is_empty():
 		return name_row_bottom(view)
-	var rows := note.split(" ").size() if CardMatchLayout.current().portrait else 1
+	var rows := CardWords.rows(note).size() if CardMatchLayout.current().portrait else 1
 	return name_row_bottom(view) + rows * NAME_FONT_SIZE * view.label_scale * NOTE_PITCH
 
 
@@ -93,10 +93,10 @@ static func _width(view: CardView, text: String, px: int) -> float:
 	return view._font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 
-## 場の一言。縦では空白のところで2段に折る(1行に収めると縮んで読めないため)。
+## 場の一言。縦では2段に折る(1行に収めると縮んで読めないため)。
 static func _note(view: CardView, note: String, color: Color) -> void:
 	var portrait := CardMatchLayout.current().portrait
-	var lines := note.split(" ") if portrait else PackedStringArray([note])
+	var lines := CardWords.rows(note) if portrait else PackedStringArray([CardWords.plain(note)])
 	var px := roundi((NOTE_FONT_SIZE.y if portrait else NOTE_FONT_SIZE.x) * view.label_scale)
 	for line in lines:
 		while px > MIN_FONT_SIZE and _width(view, line, px) > view.label_room:

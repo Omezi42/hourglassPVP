@@ -83,7 +83,7 @@ static func portrait_plan() -> Plan:
 	plan.kind_at = Vector2(40.0, 162.0)
 	plan.kind_px = 20
 	plan.word_x = 136.0
-	plan.word_end = 696.0
+	plan.word_end = 700.0
 	plan.word_px = 23
 	plan.word_gap = 26.0
 	plan.word_step = 72.0

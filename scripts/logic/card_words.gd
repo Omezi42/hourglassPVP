@@ -15,13 +15,13 @@ const NO_FLIP := "反転はできない|(反転権でも)"
 ## 効果で出てくる小さな砂時計は一覧にもデッキにも無いので、出すカードの側で中身を言う。
 const TOKEN := "攻撃力%d、|体力%dの|小さな|砂時計"
 const TOKEN_WEAK := "体力%dの|小さな|砂時計"
-const RECAST := "いま撃ち直すのは|%s"
+const RECAST := "いま使うと|%s"
 
 ## 語の説明(段落)。
 const MEANING := {
 	CardEnums.Keyword.GUARD: ["守護", "相手は、|この砂時計しか|攻撃できない"],
 	CardEnums.Keyword.GLASS: ["硝子", "はじめに受ける|ダメージを、|1度だけ|なかったことにする"],
-	CardEnums.Keyword.PIERCE: ["貫通", "砂時計を|攻撃して|余ったぶんの|ダメージが、|相手に届く"],
+	CardEnums.Keyword.PIERCE: ["貫通", "砂時計を|攻撃して|余った|ダメージは、|相手のHPに入る"],
 	CardEnums.Keyword.QUICK: ["疾走", "出したターンから|攻撃できる"],
 	CardEnums.Keyword.STILL: ["静止", "ターンが終わっても|砂が落ちない"],
 	CardEnums.Keyword.POISON: ["戦ってダメージを与えると", "その砂時計を|かならず砕く"],
@@ -32,25 +32,25 @@ const MEANING := {
 ## 語だけのカードの手札の一言。
 const BRIEF := {
 	CardEnums.Keyword.GUARD: "守護",
-	CardEnums.Keyword.GLASS: "1度だけ\nダメージを防ぐ",
-	CardEnums.Keyword.PIERCE: "余ったダメージが\n相手に届く",
-	CardEnums.Keyword.QUICK: "すぐ攻撃できる",
-	CardEnums.Keyword.STILL: "砂が落ちない",
+	CardEnums.Keyword.GLASS: "硝子\nダメージを1度防ぐ",
+	CardEnums.Keyword.PIERCE: "貫通 余ったダメージは\n相手のHPへ",
+	CardEnums.Keyword.QUICK: "疾走\nすぐ攻撃できる",
+	CardEnums.Keyword.STILL: "静止\n砂が落ちない",
 	CardEnums.Keyword.POISON: "傷つけた相手を\nかならず砕く",
-	CardEnums.Keyword.LIFESTEAL: "与えたぶん\nHPを回復",
+	CardEnums.Keyword.LIFESTEAL: "ダメージぶん\nHPを回復",
 	CardEnums.Keyword.DOUBLE_STRIKE: "2回攻撃できる",
-	CardEnums.Keyword.DAMAGE_BOOST: "攻撃が2倍",
+	CardEnums.Keyword.DAMAGE_BOOST: "攻撃のダメージが\n2倍",
 }
 ## 場の一言。出したターンにしか働かない疾走は、もう済んでいるので出さない。
 const STANDING := {
 	CardEnums.Keyword.GUARD: "守護",
-	CardEnums.Keyword.GLASS: "1度だけ防ぐ",
-	CardEnums.Keyword.PIERCE: "余りが届く",
-	CardEnums.Keyword.STILL: "砂が落ちない",
+	CardEnums.Keyword.GLASS: "硝子",
+	CardEnums.Keyword.PIERCE: "貫通",
+	CardEnums.Keyword.STILL: "静止",
 	CardEnums.Keyword.POISON: "傷つけると砕く",
-	CardEnums.Keyword.LIFESTEAL: "与えたぶん回復",
+	CardEnums.Keyword.LIFESTEAL: "ダメージぶん HPを回復",
 	CardEnums.Keyword.DOUBLE_STRIKE: "2回攻撃",
-	CardEnums.Keyword.DAMAGE_BOOST: "攻撃2倍",
+	CardEnums.Keyword.DAMAGE_BOOST: "ダメージ2倍",
 }
 ## `rules_text` の分類の名前と、札での言い方。文をまだ書いていないカードの代用に使う。
 const WHEN := {
@@ -90,7 +90,7 @@ static func brief(card: CardData) -> PackedStringArray:
 	return text.split(LINE, false).slice(0, BRIEF_ROWS)
 
 
-## 場の一言。これから起こることだけを、いまの駒の状態で言う。空白は縦で折ってよい所。
+## 場の一言。これから起こることだけを、いまの駒の状態で言う。縦の段は `rows()` で分ける。
 static func standing(unit: CardInstance) -> String:
 	if unit.silenced:
 		return SILENCED
@@ -105,6 +105,11 @@ static func standing(unit: CardInstance) -> String:
 		if not effect.shown_board.is_empty() and not words.has(effect.shown_board):
 			words.append(effect.shown_board)
 	return " ".join(words)
+
+
+## 場の一言を縦の段に分ける。`FOLD` があればそこだけで、無ければ空白で折る。
+static func rows(note: String) -> PackedStringArray:
+	return note.split(FOLD if FOLD in note else " ")
 
 
 ## 札の全文。

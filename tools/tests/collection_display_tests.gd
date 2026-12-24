@@ -9,8 +9,12 @@ const NUMBERLESS := [
 	CardEnums.EffectType.REFRESH_ATTACK,
 ]
 ## 手札の一言の1段と、場の一言の1かたまりに入る字の数(CardFaceInk の BRIEF_ROOM と駒の下の幅から)。
-const BRIEF_WIDTH := 9.4
-const BOARD_WIDTH := 7.0
+const BRIEF_WIDTH := CardFaceInk.BRIEF_ROOM / CardFaceInk.BRIEF_PX
+const BOARD_WIDTH := 8.1
+## 横の1行。奥の列(幅136px)に、いちばん小さい字(9px)で入る幅。
+const BOARD_LINE_WIDTH := 15.0
+## 効果を縮めるための言い換え(GameDesign.md 6章「札での書き方」)。
+const COINED := ["運しだい", "届く", "化ける", "封じ", "配る", "ばらまく", "撃ち直", "贈"]
 
 var _assert: Callable
 
@@ -25,6 +29,7 @@ func run(assert_true: Callable) -> void:
 	_test_brief_fits_the_face()
 	_test_every_card_says_what_it_does()
 	_test_words_fit_their_places()
+	_test_words_are_not_coined()
 
 
 func _test_theme_filter_matches_by_set_id() -> void:
@@ -76,9 +81,20 @@ func _test_words_fit_their_places() -> void:
 		for row in card.brief_text.split(CardWords.LINE, false):
 			var wide := CardFaceType.plain_width(row)
 			_assert.call(wide <= BRIEF_WIDTH, "%s の一言「%s」が長い(%.1f字)" % [card.id, row, wide])
-		for part in card.board_text.split(" ", false):
+		for part in CardWords.rows(card.board_text):
 			var wide := CardFaceType.plain_width(part)
 			_assert.call(wide <= BOARD_WIDTH, "%s の場の一言「%s」が長い(%.1f字)" % [card.id, part, wide])
+		var line := CardFaceType.plain_width(CardWords.plain(card.board_text))
+		_assert.call(line <= BOARD_LINE_WIDTH, "%s の場の一言が横の1行に長い(%.1f字)" % [card.id, line])
+
+
+func _test_words_are_not_coined() -> void:
+	var said := {"語の説明": str([CardWords.MEANING, CardWords.BRIEF, CardWords.STANDING])}
+	for card: CardData in CardLibrary.all_cards():
+		said[card.id] = card.brief_text + card.board_text + CardWords.plain(card.full_text)
+	for id: String in said:
+		for word: String in COINED:
+			_assert.call(not word in said[id], "%s の文に「%s」がある" % [id, word])
 
 
 func _test_theme_groups_follow_packs() -> void:

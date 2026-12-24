@@ -18,7 +18,7 @@ const CATEGORY_NAMES := {Kind.KEYWORD: "常在", Kind.TRIGGER: "きっかけ"}
 const DESCRIPTIONS := {
 	CardEnums.Keyword.GUARD: "相手は、この砂時計しか攻撃できない。ほかの砂時計もプレイヤーも狙えなくなる。",
 	CardEnums.Keyword.GLASS: "はじめに受けるダメージを、1度だけなかったことにする。",
-	CardEnums.Keyword.PIERCE: "砂時計を攻撃して余ったぶんのダメージが、相手プレイヤーに届く。",
+	CardEnums.Keyword.PIERCE: "砂時計を攻撃して余ったダメージは、相手のHPに入る。",
 	CardEnums.Keyword.QUICK: "出したターンから攻撃できる。",
 	CardEnums.Keyword.STILL: "ターンが終わっても砂が落ちない。体力が減らないぶん、攻撃力も増えない。",
 	CardEnums.Keyword.POISON: "戦ってダメージを与えると、その砂時計をかならず砕く。",

@@ -12,5 +12,4 @@ pool_index = 15
 keywords = Array[int]([1])
 effects = Array[Resource]([])
 rules_text = ""
-brief_text = "1度だけ\nダメージを防ぐ"
 flavor_text = "鏡に映った刃は届かない。"

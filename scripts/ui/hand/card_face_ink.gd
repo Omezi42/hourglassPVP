@@ -38,7 +38,7 @@ const BRIEF_PX := 11.6
 const BRIEF_ONE := 33.5
 const BRIEF_TWO := 31.0
 const BRIEF_PITCH := 13.4
-const BRIEF_ROOM := WIDTH - 9.0
+const BRIEF_ROOM := WIDTH - 7.8
 ## 文字の大きさ「大」で行の間を広げる上限(手札の砂地に2段が収まるところまで)。
 const LARGE_PITCH := 1.14
 
