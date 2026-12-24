@@ -1,239 +1,208 @@
 class_name CardPuzzlePickerScreen
-extends Control
-## リーサルパズルのステージ選択(GameDesign.md 24章)。
-## 共通のレイアウト規約(GameDesign.md 9章)に従い、`ScreenHeader` と横2列のグリッドで組む。
+extends SandScreen
+## リーサルパズルの問題を選ぶ画面(GameDesign.md 24章 / Architecture.md 10.12節)。
+## 空に選んだ1問(`PuzzleBrief`)、板に「挑戦する」と今日の1問・エンドレス、砂に問題の並び(`PuzzleRack`)。
 
 signal back_pressed
 signal stage_selected(stage: PuzzleStageData)
-## エンドレス(GameDesign.md 24章)の入口が押された。出題は呼び出し側
-## (`Main`)が `EndlessPuzzles.next()` で行う——この画面は
-## 固定の問題の一覧と入口を並べる責務だけを持つ。
+## エンドレスが押された。出題は呼び出し側(`Main`)が `EndlessPuzzles.next()` で行う。
 signal endless_selected
 
-const HEADER_SCENE := "res://scenes/screen_header.tscn"
-const PANEL_STYLE := "res://resources/theme/content_panel.tres"
-const GRID_RECT := Rect2(24, ScreenHeader.CONTENT_TOP, 1232, ScreenHeader.CONTENT_HEIGHT)
-const COLUMNS := 2
-## 1問ぶんの札。**高さは全問そろえる**——ヒントが2行になる問題だけ背が高いと、
-## 2列のグリッドで行ごとに段差が出て、並びが落ち着かない。
-## 2行のヒントが収まる高さを最初から取り、1行の問題は下が空くに任せる。
-const CARD_SIZE := Vector2(596, 132)
-## ヒントの折り返し幅を決めるため、「挑戦」と余白を引いた値を見出しへ渡す。
-const ACTION_SIZE := Vector2(132, 52)
-const ROW_SEPARATION := 12
-const TITLE_FONT := UiPalette.T_LEAD
-const HINT_FONT := UiPalette.T_SMALL
-## 縦画面(GameDesign.md 9章「縦画面」)。1列にし、札の幅を画面いっぱいに、文字とボタンを目安まで大きくする。
-const PORTRAIT_CARD_HEIGHT := 168.0
-const PORTRAIT_ACTION_SIZE := Vector2(132, 72)
-const PORTRAIT_TITLE_FONT := 28
-const PORTRAIT_HINT_FONT := 24
-## 縦の札の幅 = スクロール領域の幅 - この値(縦バー8 + 札との間8)。右の余白を左(24)にそろえる。
-const SCROLLBAR_GUTTER := 16.0
-## 解いた札の右上に描く星の半径。
-const CLEAR_MARK_RADIUS := 7.0
-const PORTRAIT_CLEAR_MARK_RADIUS := 10.0
-## ヘッダーの右に出す、固定の問題の進み具合の文字。
-const PROGRESS_FONT := UiPalette.T_LEAD
-const PORTRAIT_PROGRESS_FONT := 28
-## ヒントを句読点で折る改行。
-const HINT_BREAK := "\n"
-## 今日の1問を解いたあと、添える文の後ろ半分(ホームの「今日の1問 クリア済み」と同じ言い方)。
-const CLEARED_NOTE := "クリア済み"
+const TITLE := "リーサルパズル"
+const INDEX := "一覧"
+const SOLVED := "%d/%d 解いた"
+const GO := "挑戦する"
+const AGAIN := "もう一度解く"
+const PRIZE := "初めて解くと %d砂金"
+const DAILY := "今日の1問"
+const DAILY_DONE := "クリア済み"
+const ENDLESS := "エンドレス"
+const ENDLESS_NOTE := "報酬なしの腕試し"
 
-var _grid: GridContainer
-var _header: ScreenHeader
-var _scroll: ScrollContainer
-var _progress: Label
-var _portrait := false
+var _plan := Plan.new()
+var _uid := ""
+var _stage: PuzzleStageData
+var _daily: PuzzleStageData
+## 画面に出してある、解いた問題のid。解いて戻ったときに、ここからの差を見せる。
+var _shown: Dictionary = {}
+var _loaded := false
+var _back := SandWord.make_back(TITLE)
+var _index_word := SandWord.make(INDEX, SandWord.On.NIGHT)
+var _count := PaintedShape.new(_paint_count)
+var _brief := PuzzleBrief.new()
+var _rack := PuzzleRack.new()
+var _go := SandSlab.make(GO, Vector2.ZERO, UiPalette.T_BODY, SandSlab.Kind.MAIN)
+var _daily_slab := SandSlab.make(DAILY, Vector2.ZERO, UiPalette.T_BODY, SandSlab.Kind.SIDE)
+var _endless_slab := SandSlab.make(ENDLESS, Vector2.ZERO, UiPalette.T_BODY, SandSlab.Kind.SIDE)
+var _index := PuzzleIndex.new()
+
+
+## 横と縦の座標の組。字の位置は足元の線。
+class Plan:
+	extends RefCounted
+	var back_at := Vector2(56.0, 60.0)
+	var back_px := 34
+	var count_at := Vector2(1224.0, 54.0)
+	var count_px := 19
+	var index_gap := 40.0
+	var reach := SandWord.REACH
+	var go := Rect2(44.0, 372.0, 664.0, 96.0)
+	var go_px := 46
+	var note_px := 17
+	var daily := Rect2(722.0, 372.0, 252.0, 96.0)
+	var endless := Rect2(988.0, 372.0, 252.0, 96.0)
+	var side_px := 22
+	var side_note_px := 15
+
+
+static func _portrait_plan() -> Plan:
+	var plan := Plan.new()
+	plan.back_at = Vector2(30.0, 80.0)
+	plan.back_px = 44
+	plan.count_at = Vector2(688.0, 74.0)
+	plan.count_px = 25
+	plan.index_gap = 30.0
+	plan.reach = Vector2(14.0, 26.0)
+	plan.go = Rect2(24.0, 500.0, 672.0, 122.0)
+	plan.go_px = 54
+	plan.note_px = 23
+	plan.daily = Rect2(24.0, 640.0, 329.0, 92.0)
+	plan.endless = Rect2(367.0, 640.0, 329.0, 92.0)
+	plan.side_px = 28
+	plan.side_note_px = 21
+	return plan
+
+
+func _init() -> void:
+	super(PuzzleBrief.POSE)
+	visible = false
+	for slab: SandSlab in [_go, _daily_slab, _endless_slab]:
+		_view.ledge(0).add_child(slab)
+	for part: CanvasItem in [_brief, _rack, _count, _index_word, _back]:
+		face.add_child(part)
+	# 窓は最後の子へ置く(後から足した子ほど手前に描かれる)。
+	add_child(_index)
 
 
 func _ready() -> void:
-	_build()
+	EscClose.attach(self, back_pressed.emit)
+	_back.pressed.connect(back_pressed.emit)
+	_index_word.pressed.connect(func() -> void: _index.open(_solved(), _stage))
+	_index.picked.connect(_choose)
+	_rack.chosen.connect(_choose)
+	_rack.touched.connect(_preview)
+	_rack.drained.connect(_on_drained)
+	_go.pressed.connect(func() -> void: stage_selected.emit(_stage))
+	_daily_slab.pressed.connect(func() -> void: stage_selected.emit(_daily))
+	_daily_slab.mouse_entered.connect(func() -> void: _preview(_daily))
+	_daily_slab.mouse_exited.connect(_preview.bind(null))
+	_endless_slab.pressed.connect(endless_selected.emit)
+	apply_orientation(ScreenOrientation.is_portrait())
 
 
+## 開くたびに `Main` が呼ぶ。解いて戻ったときは、解く前の姿で出しておく(続きは `opened()`)。
 func open() -> void:
-	_refresh()
+	var uid := StageReward.current_uid()
+	if not _loaded or uid != _uid:
+		_loaded = true
+		_uid = uid
+		_shown = _solved()
+		_stage = null
+	_daily = DailyPuzzle.today()
+	_rack.show_solved(_shown)
+	_choose(_stage if _stage != null else _next_stage(), false)
+	_compose()
 
 
-func _build() -> void:
-	var backdrop := ScreenBackdrop.new()
-	backdrop.room = ScreenBackdrop.Room.HALL
-	add_child(backdrop)
-	var header: ScreenHeader = load(HEADER_SCENE).instantiate()
-	add_child(header)
-	_header = header
-	header.set_title("リーサルパズル")
-	header.back_pressed.connect(func() -> void: back_pressed.emit())
-	_progress = Label.new()
-	_progress.anchor_left = 1.0
-	_progress.anchor_right = 1.0
-	_progress.anchor_bottom = 1.0
-	_progress.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_progress.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_progress.add_theme_color_override("font_color", UiPalette.IVORY)
-	header.add_child(_progress)
-
-	var scroll := ScrollContainer.new()
-	scroll.position = GRID_RECT.position
-	scroll.size = GRID_RECT.size
-	scroll.custom_minimum_size = GRID_RECT.size
-	TouchScroll.enable(scroll)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
-	_scroll = scroll
-
-	_grid = GridContainer.new()
-	_grid.columns = COLUMNS
-	_grid.add_theme_constant_override("h_separation", 16)
-	_grid.add_theme_constant_override("v_separation", 16)
-	scroll.add_child(_grid)
+## 出し終えたとき(`Main` が呼ぶ)。解いた問題の砂が落ちきり、次のまだの問題へ移る。
+func opened() -> void:
+	_rack.celebrate(_solved(), func() -> void: _choose(_next_stage()))
 
 
-## 縦横が変わったときに `Main` から呼ばれる(Architecture.md 4.7節)。札は大きさが変わるため作り直す。
-func apply_orientation(portrait: bool) -> void:
-	_portrait = portrait
-	if _header == null:
+## まだ解いていない、いちばん前の問題。全部解いていれば、いまの問題のまま。
+func _next_stage() -> PuzzleStageData:
+	for stage in PuzzleLibrary.all_stages():
+		if not PuzzleProgress.is_cleared(_uid, stage.id):
+			return stage
+	return _stage if _stage != null else PuzzleLibrary.all_stages()[0]
+
+
+func _solved() -> Dictionary:
+	var solved := {}
+	for stage in PuzzleLibrary.all_stages():
+		if PuzzleProgress.is_cleared(_uid, stage.id):
+			solved[stage.id] = true
+	return solved
+
+
+func _choose(stage: PuzzleStageData, moving := true) -> void:
+	_stage = stage
+	_rack.choose(stage, moving)
+	_brief.show_stage(stage, moving)
+	_show_go()
+
+
+## 触れている問題を空で読めるようにする。離れたら、選んでいる問題へ戻す。
+func _preview(stage: PuzzleStageData) -> void:
+	_brief.show_stage(stage if stage != null else _stage)
+
+
+func _on_drained(stage: PuzzleStageData) -> void:
+	_shown[stage.id] = true
+	_count.repaint()
+	_show_go()
+
+
+func _show_go() -> void:
+	var done := _shown.has(_stage.id)
+	_go.label = AGAIN if done else GO
+	_go.note = "" if done else PRIZE % PuzzleProgress.CLEAR_REWARD
+	_go.queue_redraw()
+
+
+func _compose() -> void:
+	if not is_node_ready():
 		return
-	_header.apply_orientation(portrait)
-	var rect := _header.portrait_content_rect() if portrait else GRID_RECT
-	_scroll.position = rect.position
-	_scroll.custom_minimum_size = rect.size
-	_scroll.size = rect.size
-	_grid.columns = 1 if portrait else COLUMNS
-	_progress.add_theme_font_size_override(
-		"font_size", PORTRAIT_PROGRESS_FONT if portrait else PROGRESS_FONT
-	)
-	_refresh()
+	_plan = _portrait_plan() if portrait else Plan.new()
+	_back.place(_plan.back_at, _plan.back_px)
+	var room := SandText.width_of(_count_text(), _plan.count_px)
+	var index_at := _plan.count_at - Vector2(room + _plan.index_gap, 0.0)
+	_index_word.place(index_at, _plan.count_px, HORIZONTAL_ALIGNMENT_RIGHT, _plan.reach)
+	_brief.compose(portrait)
+	_rack.compose(portrait, SandLand.ground_of(_pose_name, 1))
+	_count.repaint()
+	var go := _plan.go
+	_daily_slab.visible = _daily != null
+	if _daily == null and not portrait:
+		go.size.x = _plan.daily.end.x - go.position.x
+	_place(_go, go, _plan.go_px, _plan.note_px)
+	_go.note_below = portrait
+	_place(_daily_slab, _plan.daily, _plan.side_px, _plan.side_note_px)
+	var endless := _plan.endless
+	if _daily == null and portrait:
+		endless = endless.merge(_plan.daily)
+	_place(_endless_slab, endless, _plan.side_px, _plan.side_note_px)
+	_endless_slab.note = ENDLESS_NOTE
+	if _daily != null:
+		var done := PuzzleProgress.is_cleared(_uid, _daily.id)
+		_daily_slab.note = DAILY_DONE if done else PRIZE % PuzzleProgress.CLEAR_REWARD
+	for slab: SandSlab in [_go, _daily_slab, _endless_slab]:
+		slab.queue_redraw()
 
 
-func _refresh() -> void:
-	# 外してから消す。残したままだと、消える前の札までグリッドの升目と登場演出に数えられる。
-	for child in _grid.get_children():
-		_grid.remove_child(child)
-		child.queue_free()
-	var uid := _uid()
-	# 今日の1問が先頭、エンドレスがその次(GameDesign.md 24章)。どちらも固定の問題とは別枠。
-	var daily := DailyPuzzle.today()
-	if daily != null:
-		_grid.add_child(_make_daily_card(daily, PuzzleProgress.is_cleared(uid, daily.id)))
-	_grid.add_child(_make_endless_card())
-	var stages := PuzzleLibrary.all_stages()
-	var solved := 0
-	for stage in stages:
-		var cleared := PuzzleProgress.is_cleared(uid, stage.id)
-		solved += 1 if cleared else 0
-		_grid.add_child(_make_card(stage, cleared))
-	# 今日の1問とエンドレスは数えない(固定の問題の進み具合)。
-	_progress.text = "%d / %d" % [solved, stages.size()]
-	ListRevealFx.stagger(_grid.get_children())
+static func _place(slab: SandSlab, area: Rect2, px: int, note_px: int) -> void:
+	slab.position = area.position
+	slab.custom_minimum_size = area.size
+	slab.size = area.size
+	slab.font_size = px
+	slab.note_font = note_px
 
 
-func _make_daily_card(stage: PuzzleStageData, cleared: bool) -> Control:
-	var note := CLEARED_NOTE if cleared else "初回クリアで%d砂金" % PuzzleProgress.CLEAR_REWARD
-	return _make_entry_card(
-		"今日の1問",
-		"%s ・ %s" % [stage.title, note],
-		func() -> void: stage_selected.emit(stage),
-		cleared
-	)
+func _count_text() -> String:
+	return SOLVED % [_shown.size(), PuzzleLibrary.all_stages().size()]
 
 
-## エンドレスの入口。固定の問題と同じ札の形を使い、狙いを1行添える
-## (GameDesign.md 9章「いまの状態を1行添えた札」と同じ考え方)。
-func _make_endless_card() -> Control:
-	return _make_entry_card(
-		"エンドレス", "次々に問題が出る。腕試し専用(報酬なし)", func() -> void: endless_selected.emit(), false
-	)
-
-
-## 1問ぶんの横長カード。**クリア済みは印だけで示す**——解けた問題を暗くして
-## 選びにくくすると、解き直して確かめることができなくなる。
-func _make_card(stage: PuzzleStageData, cleared: bool) -> Control:
-	return _make_entry_card(
-		stage.title, stage.hint, func() -> void: stage_selected.emit(stage), cleared
-	)
-
-
-func _make_entry_card(
-	title_text: String, hint_text: String, on_pressed: Callable, cleared: bool
-) -> Control:
-	var card_size := CARD_SIZE
-	var action_size := ACTION_SIZE
-	if _portrait:
-		card_size = Vector2(_scroll.size.x - SCROLLBAR_GUTTER, PORTRAIT_CARD_HEIGHT)
-		action_size = PORTRAIT_ACTION_SIZE
-	var panel := PuzzleEntryCard.new()
-	panel.custom_minimum_size = card_size
-	panel.tapped.connect(on_pressed)
-	panel.cleared = cleared
-	panel.mark_radius = PORTRAIT_CLEAR_MARK_RADIUS if _portrait else CLEAR_MARK_RADIUS
-	var style: StyleBox = load(PANEL_STYLE)
-	var inner_width := card_size.x
-	if style != null:
-		panel.add_theme_stylebox_override("panel", style)
-		inner_width -= style.get_margin(SIDE_LEFT) + style.get_margin(SIDE_RIGHT)
-
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", ROW_SEPARATION)
-	panel.add_child(row)
-
-	# 見出しとヒントは上へ寄せる。中央揃えのままだと、1行の問題と2行の問題で
-	# 見出しの高さがそろわない。
-	var column := VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(column)
-	var title := Label.new()
-	title.text = title_text
-	title.clip_text = true
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var title_font := PORTRAIT_TITLE_FONT if _portrait else TITLE_FONT
-	title.add_theme_font_size_override("font_size", title_font)
-	column.add_child(title)
-	var hint := Label.new()
-	var hint_font := PORTRAIT_HINT_FONT if _portrait else HINT_FONT
-	# 折り返す幅を先に決める。幅0のまま高さを見積もると1文字ずつ折り返した高さになり、
-	# グリッドの行が縦に伸びて2行目以降が画面の外へ押し出される。
-	var hint_width := inner_width - action_size.x - ROW_SEPARATION
-	hint.custom_minimum_size.x = hint_width
-	hint.text = _break_hint(hint_text, hint.get_theme_font("font"), hint_font, hint_width)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.add_theme_font_size_override("font_size", hint_font)
-	hint.add_theme_color_override("font_color", UiPalette.MUTED)
-	column.add_child(hint)
-
-	var button := CodedButton.make("挑戦", action_size)
-	if _portrait:
-		button.add_theme_font_size_override("font_size", ScreenHeader.PORTRAIT_BUTTON_FONT)
-	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	panel.bind_button(button)
-	row.add_child(button)
-	return panel
-
-
-## 1行に収まらないヒントは、「、」「。」の直後で折る(語の途中で折れないように)。
-## 前半・後半の両方が `width` に収まる最後の句読点を選び、見つからなければ自動の折り返しに任せる。
-static func _break_hint(text: String, font: Font, font_size: int, width: float) -> String:
-	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= width:
-		return text
-	for i in range(text.length() - 2, -1, -1):
-		if text[i] != "、" and text[i] != "。":
-			continue
-		var head := text.substr(0, i + 1)
-		var tail := text.substr(i + 1)
-		var head_width := font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		var tail_width := font.get_string_size(tail, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		if head_width <= width and tail_width <= width:
-			return head + HINT_BREAK + tail
-	return text
-
-
-func _uid() -> String:
-	if NetSession.client == null or NetSession.client.auth == null:
-		return ""
-	return NetSession.client.auth.uid
+func _paint_count(shape: PaintedShape) -> void:
+	var right := HORIZONTAL_ALIGNMENT_RIGHT
+	var soft := SandPalette.today().soft
+	SandText.line(shape, _count_text(), _plan.count_at, _plan.count_px, soft, right)

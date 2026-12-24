@@ -902,7 +902,7 @@ func _show_only(screen: Control, going_back: bool = false) -> void:
 	# (Architecture.md 9章)。対局が終わって結果パネルが出ている間は対局画面が止める。
 	MusicPlayer.play(_track_for(screen))
 	_refresh_wait_banner()
-	if screen == home_screen or screen is ChallengeScreen:
+	if screen is ChallengeScreen or screen in [home_screen, _puzzle_picker_screen]:
 		screen.opened()
 
 
