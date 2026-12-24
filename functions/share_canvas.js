@@ -28,9 +28,11 @@ const BASE_CARD = "sand";
 const VESSEL_RATIO = 440 / 560;
 const FOOT = 540 / 560;
 
-/** 器1つの砂の色から作った配色。各色は 0〜1 の [r, g, b]。 */
-function paletteOf(id) {
-  const colors = palettes.cards[id] || palettes.cards[BASE_CARD];
+/** 器1つの砂の色から作った配色。 */
+const paletteOf = (id) => paletteFrom(palettes.cards[id] || palettes.cards[BASE_CARD]);
+
+/** 「名前 → #色」の表を、各色が 0〜1 の [r, g, b] の表にする。 */
+function paletteFrom(colors) {
   return Object.fromEntries(Object.entries(colors).map(([key, hex]) =>
     [key, [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)]));
 }
@@ -139,6 +141,6 @@ function costGem(ctx, x, y, size, cost) {
 }
 
 module.exports = {
-  WIDTH, HEIGHT, TITLE, JPEG_QUALITY, WHITE, BASE_CARD, MINCHO,
-  paletteOf, css, loadArt, mainVessels, plantVessel, carveMark, write, costGem,
+  WIDTH, HEIGHT, TITLE, JPEG_QUALITY, WHITE, BASE_CARD, GOTHIC, MINCHO,
+  paletteOf, paletteFrom, css, loadArt, mainVessels, plantVessel, carveMark, write, costGem,
 };

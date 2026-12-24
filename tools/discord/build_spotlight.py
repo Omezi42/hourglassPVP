@@ -2,7 +2,7 @@
 """更新のお知らせに添える「目玉コンテンツ紹介」画像を作る。
 
 そのビルドで最も伝えたい追加コンテンツ(新カードセット・新ステージ等)を、
-実際のカード画像(functions/data/card_art/{id}.png)と一緒に見せるための画像。
+実際のカード画像(functions/data/card_art/{id}.webp)と一緒に見せるための画像。
 バナー(update_banner.png)が「何のバージョンか」を示すのに対し、
 こちらは「具体的に何が増えたか」を見せる役目を持つ。両方を1回のお知らせに添える。
 
@@ -18,8 +18,8 @@
 文字だけの告知は目に留まりにくい)。
 
 色は scripts/ui/styles/ui_palette.gd と同じ値を使い、build_update_banner.py と
-地続きの見た目にする。カード画像は tools/export_discord_card_art.gd
-(非ヘッドレス実行が必要)が焼くもので、無ければ先にそちらを実行すること。
+地続きの見た目にする。カード画像は tools/build_card_art.py
+が書き出すもので、無ければ先にそちらを実行すること。
 """
 
 import argparse
@@ -39,7 +39,7 @@ BRASS_DARK = (84, 56, 41)
 TEXT_OFFWHITE = (245, 240, 227)
 GLOW_AMBER = (217, 158, 56)
 
-CARD_SIZE = (300, 167)  # 720x400を5/12に縮小
+CARD_SIZE = (300, 158)  # 1200x630を1/4に縮小
 CARD_GAP = 18
 MARGIN = 36
 HEADER_HEIGHT = 144
@@ -85,14 +85,14 @@ def main() -> None:
     art_paths = []
     missing = []
     for card_id in cards:
-        p = CARD_ART_DIR / f"{card_id}.png"
+        p = CARD_ART_DIR / f"{card_id}.webp"
         if p.exists():
             art_paths.append((card_id, p))
         else:
             missing.append(card_id)
     if missing:
         print(f"警告: カード画像が見つからない ({', '.join(missing)})。"
-              f" 先に tools/export_discord_card_art.gd を実行すること")
+              f" 先に tools/build_card_art.py を実行すること")
 
     cols = (4 if len(art_paths) > 6 else min(len(art_paths), 3)) if art_paths else 1
     rows = -(-len(art_paths) // cols) if art_paths else 0

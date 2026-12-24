@@ -292,7 +292,6 @@ export function releaseTextures() {
 
 export const FOOT = 540;
 const SKIN_DEEP = [0.12, 0.06, 0.14];
-const THUMB_RATIO = 222 / 290;
 
 /** 1度だけ描いて、部品をすぐ手放す(図鑑の1枚)。 */
 export async function drawOnce(card, canvas, height, state) {
@@ -303,14 +302,14 @@ export async function drawOnce(card, canvas, height, state) {
 
 /** WebGL2 の無いブラウザの代わりの絵。砂は動かない。 */
 async function flatVessel(card, canvas, height) {
-  const image = await loadImage(`/art/${card.id}_thumb.webp`).catch(() => null), width = height * 440 / 560, side = width * 0.22;
+  const image = await loadImage(`/art/${card.id}_vessel.webp`).catch(() => null), width = height * 440 / 560, side = width * 0.22;
   canvas.width = Math.round(width + side * 2); canvas.height = Math.round(height * 1.12);
   canvas.style.width = `${canvas.width}px`; canvas.style.height = `${canvas.height}px`;
   const g = canvas.getContext("2d");
   return ({crumble = 0}) => {
     g.clearRect(0, 0, canvas.width, canvas.height);
     g.globalAlpha = 1 - Math.min(crumble, 1);
-    if (image) g.drawImage(image, side + (width - height * THUMB_RATIO) / 2, 0, height * THUMB_RATIO, height * FOOT / 560);
+    if (image) g.drawImage(image, side, 0, width, height);
   };
 }
 

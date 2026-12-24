@@ -2,7 +2,7 @@ class_name CardStatBadge
 extends RefCounted
 ## カードを並べる画面(デッキ編集の棚・リスト・工房の在庫棚・図鑑の一覧)の攻撃力と体力の丸
 ## (GameDesign.md 9章)。数値は場に出た時点のもの。4画面で別々に描くと必ず片方だけ古くなるので、
-## ここへ集める(`EmblemSeal` と同じ流儀で第1引数に `CanvasItem` を取る)。丸は `UiKit.gem()`。
+## ここへ集める(第1引数に `CanvasItem` を取る)。丸は `UiKit.gem()`。
 ## **砂術は攻撃力・体力を持たないため、体力の位置へ「術」だけを出す**(空欄だと0と見分けが付かない)。
 
 const SPELL_TOP := Color(0.72, 0.80, 1.0)

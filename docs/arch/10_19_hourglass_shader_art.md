@@ -76,12 +76,12 @@
 
 ## ゲームの外へ渡す画像
 
-Discord(10.14節)と攻略サイト(10.21節)は画像が要るため、ゲームの描画を撮って書き出す。ゲームは書き出した絵を読まない。
+Discord(10.14節)と攻略サイト(10.21節)は画像が要るため、ゲームの描画を撮って絵の部品にする。ゲームは書き出した絵を読まない。
 
 | 書き出した絵 | 作る道具 | 使う所 |
 |---|---|---|
-| `functions/data/card_art/{id}.png` | `tools/export_discord_card_art.gd`(10.14節) | Discord の `/card`・#カード紹介、攻略サイトの詳細 |
-| `functions/data/share_art/{id}.webp` | `tools/build_share_art.py`(10.21節) | 共有リンクの画像・Discord の `/deck`・告知の画像の道具(`tools/discord/`) |
+| `functions/data/card_art/{id}.webp` | `tools/build_card_art.py`(10.14節) | Discord の `/card`・#カード紹介、攻略サイトの詳細 |
+| `functions/data/share_art/{id}.webp` | `tools/build_share_art.py`(10.21節) | 共有リンクの画像・攻略サイト(WebGL2の使えないとき)・Discord の `/deck`・告知の画像の道具(`tools/discord/`) |
 
 すなえるの絵の土台は `assets/mascot/sources/body.png` に1枚で持つ(サンドの器を直しても、すなえるの姿は変えないため)。
 

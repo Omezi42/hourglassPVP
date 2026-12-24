@@ -111,7 +111,7 @@ description: |
 2. 能力の実演動画と `/card` 用の詳細画像を焼き、**コミットする**
    ```
    bash tools/discord/build_effect_video.sh {id}
-   "C:\Users\omezi\Documents\Godot_v4.6.2-stable_win64_console.exe" --path . --script tools/export_discord_card_art.gd
+   python tools/build_card_art.py {id}
    python tools/build_share_art.py
    ```
    出力先の `functions/data/effect_videos/` `card_art/` は `/card` と正午のカードスポットライトが

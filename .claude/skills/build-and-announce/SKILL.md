@@ -120,12 +120,10 @@ python tools/discord/build_update_banner.py {バージョン} --subtitle "..."
 目に留まりにくいため、**画像を伴わない回を作らない**。
 
 対象がカード(セット)の追加であれば、まずDiscord用のカード画像を用意する
-(`functions/data/card_art/{id}.png` に無ければ、非ヘッドレスで1度焼く。
-GPU描画が要るため `--headless` は付けない)。
+(`functions/data/card_art/{id}.webp` に無ければ書き出す)。
 
 ```
-"C:\Users\omezi\Documents\Godot_v4.6.2-stable_win64_console.exe" --path . \
-    --script tools/export_discord_card_art.gd
+python tools/build_card_art.py {id}
 ```
 
 そのうえで紹介画像を組み立てる。

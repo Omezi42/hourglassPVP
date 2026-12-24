@@ -57,8 +57,6 @@ FIREBASE_CONFIG = ROOT / "data" / "firebase_config.tres"
 PROFILE_LIBRARY = ROOT / "scripts" / "data" / "user_profile_library.gd"
 TITLE_ENTRY = re.compile(r'"(\w+)":\s*\{\s*"name":\s*"[^"]*",\s*"display":\s*"([^"]*)"')
 ICON_ENTRY = re.compile(r'"(\w+)":\s*\{\s*"name":\s*"[^"]*",\s*"path":\s*"res://([^"]+)"')
-# card_art(720x400)のうち、砂時計・砂術の絵が描かれている左の枠。
-THUMB_BOX = (28, 86, 250, 376)
 WEBP_QUALITY = 82
 # 影あての割り振り。日付 → カードのid
 SHADOW_DAYS = ROOT / "tools" / "wiki_shadow_days.json"
@@ -137,7 +135,7 @@ def check_complete(cards, drawn):
     """そろっていないものを公開しないための確かめ。作りかけを残さないよう、build/wiki/ に触る前に呼ぶ。"""
     shapes = [card["id"] for card in cards if card["id"] not in drawn]
     pictures = [card["id"] for card in cards if not art_of(card["id"]).exists()]
-    shared = [card["id"] for card in cards if not (SHARE_ART / ("%s.webp" % card["id"])).exists()]
+    shared = [card["id"] for card in cards if not shared_art_of(card["id"]).exists()]
     if shapes or pictures or shared:
         sys.exit("公開できない: 器の形が%d枚、カードの詳細の絵が%d枚、共有の画像の絵が%d枚足りない(手元で見るだけなら --allow-missing)" % (len(shapes), len(pictures), len(shared)))
 
@@ -268,22 +266,20 @@ def write_fonts(cards):
 
 
 def art_of(card_id):
-    return CARD_ART / ("%s.png" % card_id)
+    return CARD_ART / ("%s.webp" % card_id)
+
+
+def shared_art_of(card_id):
+    return SHARE_ART / ("%s.webp" % card_id)
 
 
 def export_art(cards):
     folder = OUT / "art"
     folder.mkdir()
-
-    def shrink(card):
-        source = art_of(card["id"])
-        with Image.open(source if source.exists() else art_of(BASE_CARD)) as image:
-            image = image.convert("RGB")
-            image.save(folder / ("%s.webp" % card["id"]), quality=WEBP_QUALITY)
-            image.crop(THUMB_BOX).save(folder / ("%s_thumb.webp" % card["id"]), quality=WEBP_QUALITY)
-
-    with ThreadPoolExecutor(TOME_WORKERS) as pool:
-        list(pool.map(shrink, cards))
+    for card in cards:
+        for source_of, name in [(art_of, "%s.webp"), (shared_art_of, "%s_vessel.webp")]:
+            source = source_of(card["id"])
+            shutil.copy(source if source.exists() else source_of(BASE_CARD), folder / (name % card["id"]))
 
 
 def export_icons():

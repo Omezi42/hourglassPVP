@@ -67,7 +67,7 @@ function buildCardEmbeds(card) {
       title: card.display_name,
       description: `コスト ${card.cost} / 総量 ${total}\n${card.describe}`,
       color: card.is_spell ? 0x4a5a90 : 0xb08a3e,
-      image: {url: `${CDN_BASE}/functions/data/card_art/${card.id}.png`},
+      image: {url: `${CDN_BASE}/functions/data/card_art/${card.id}.webp`},
     },
   ];
 }

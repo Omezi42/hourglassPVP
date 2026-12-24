@@ -29,17 +29,17 @@ def main():
         shutil.rmtree(SHARE_ART, ignore_errors=True)
         (SHARE_ART / "icons").mkdir(parents=True)
         for shot in sorted(shots.glob("*.png")):
-            save_straight(shot, SHARE_ART / (shot.stem + ".webp"))
+            save_straight(shot, SHARE_ART / (shot.stem + ".webp"), quality=WEBP_QUALITY)
         shutil.copy(shots / "palettes.json", SHARE_ART)
     write_icons()
     print(report[0])
 
 
-def save_straight(source, target):
+def save_straight(source, target, **options):
     """透けた地へ描いた画素は、色に不透明度が掛かっている。そのまま貼ると縁が黒ずむので割り戻す。"""
     with Image.open(source) as image:
         pixels = Image.frombytes("RGBa", image.size, image.convert("RGBA").tobytes())
-    pixels.convert("RGBA").save(target, quality=WEBP_QUALITY)
+    pixels.convert("RGBA").save(target, **options)
 
 
 def write_icons():
