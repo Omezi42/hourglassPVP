@@ -128,6 +128,7 @@ func _result_outcome() -> CardMatchResult.Outcome:
 	outcome.reward = _reward
 	outcome.names = ["あなた", _screen.foe_bar.display_name]
 	outcome.rules_hint = _screen._outcome.rules_hint
+	outcome.rank = _screen._outcome.rank
 	if _screen._tutorial.ran_this_match:
 		outcome.next = CardMatchResult.Next.GATE
 	elif _screen._match_kind == CurrencyRules.MatchKind.CPU:

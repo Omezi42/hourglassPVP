@@ -23,6 +23,10 @@ static var foe := lch(0.62, 0.19, 25.0)
 static var danger := lch(0.76, 0.12, 25.0)
 static var mana := lch(0.62, 0.13, 250.0)
 static var good := lch(0.80, 0.13, 150.0)
+## 暗い空に直に書く、コスト・攻撃力・体力の数字。
+static var cost_ink := lch(0.76, 0.10, 250.0)
+static var attack_ink := lch(0.80, 0.12, 74.0)
+static var health_ink := lch(0.74, 0.14, 24.0)
 static var _made := {}
 static var _today: SandPalette
 static var _today_key := DEFAULT_KEY

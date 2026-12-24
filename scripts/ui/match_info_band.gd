@@ -124,6 +124,11 @@ func show_state(state: MatchState, side: int, max_hp: int = MatchState.INITIAL_H
 	queue_redraw()
 
 
+## 体力だけを満ちた姿で出す(ショップとアカウントの見本)。
+func show_full_hp() -> void:
+	_hp.show_hp(MatchState.INITIAL_HP, MatchState.INITIAL_HP)
+
+
 ## マナだけを取り込む。支払ったぶんは、効果の演出を待たずに減らす。
 func show_mana(state: MatchState, side: int) -> void:
 	_mana.show_mana(

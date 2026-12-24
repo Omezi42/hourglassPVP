@@ -106,8 +106,14 @@ enum Sfx {
 	MANA_5,
 	MANA_6,
 	MANA_7,
+	PACK_OPEN,
+	LEGEND_RISE,
+	LEGEND,
 	## 器の鳴り。素材と上の砂の割合ごとにファイルが分かれるため、`play_vessel()` で鳴らす。
 	VESSEL,
+	STAR,
+	RANK_FILL,
+	RANK_UP,
 }
 
 const SETTINGS_PATH := "user://sound_settings.json"
@@ -216,6 +222,12 @@ const SFX_PATHS := {
 	Sfx.MANA_5: "res://assets/sfx/mana_5.wav",
 	Sfx.MANA_6: "res://assets/sfx/mana_6.wav",
 	Sfx.MANA_7: "res://assets/sfx/mana_7.wav",
+	Sfx.PACK_OPEN: "res://assets/sfx/pack_open.wav",
+	Sfx.STAR: "res://assets/sfx/star.wav",
+	Sfx.RANK_FILL: "res://assets/sfx/rank_fill.wav",
+	Sfx.RANK_UP: "res://assets/sfx/rank_up.wav",
+	Sfx.LEGEND_RISE: "res://assets/sfx/legend_rise.wav",
+	Sfx.LEGEND: "res://assets/sfx/legend.wav",
 	Sfx.VESSEL: "res://assets/sfx/vessel_glass_1.wav",
 }
 ## 奥の丘(相手側)で鳴る版を持つ音。ファイル名の末尾に `FAR_SUFFIX` が付く。

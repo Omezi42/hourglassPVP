@@ -31,10 +31,8 @@ func _ready() -> void:
 func measure() -> void:
 	if _font == null or text.is_empty():
 		return
-	var text_size := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-	var bubble_size := text_size + BUBBLE_PADDING * 2.0
-	custom_minimum_size = bubble_size
-	size = bubble_size
+	custom_minimum_size = area_of(text, font_size)
+	size = custom_minimum_size
 
 
 func _start_animation() -> void:
@@ -60,23 +58,29 @@ func _start_animation() -> void:
 
 
 func _draw() -> void:
-	if text.is_empty():
-		return
+	if not text.is_empty():
+		paint(self, Rect2(Vector2.ZERO, size), text, font_size)
+
+
+static func area_of(words: String, px: int) -> Vector2:
+	var font := TextGlyphs.ui_font()
+	return font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px) + BUBBLE_PADDING * 2.0
+
+
+## 吹き出しの面と文字。ショップの品の絵も、同じものを描く。
+static func paint(canvas: CanvasItem, rect: Rect2, words: String, px: int) -> void:
 	var palette := SandPalette.today()
-	var ci := get_canvas_item()
-	var rect := Rect2(Vector2.ZERO, size)
+	var ci := canvas.get_canvas_item()
 	var cast := Rect2(rect.position + SHADOW_SHIFT, rect.size)
 	UiKit.fill(ci, UiKit.rr(cast, CORNER), Color(palette.plate_low, 0.35))
 	UiKit.vgrad(
 		ci, UiKit.rr(rect, CORNER), [[0.0, palette.plate_hi], [1.0, palette.plate_low]], true
 	)
-	var baseline := size.y * 0.5 + font_size * SandSlab.BASELINE
-	draw_string(
-		_font,
-		Vector2(BUBBLE_PADDING.x, baseline),
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		font_size,
-		palette.text
+	var rows := SandText.paragraph(words, px, rect.size.x - BUBBLE_PADDING.x)
+	var step := px * SandSlab.NOTE_LEADING
+	var at := (
+		rect.get_center() + Vector2(0.0, px * SandSlab.BASELINE - step * (rows.size() - 1) * 0.5)
 	)
+	for row in rows:
+		SandText.line(canvas, row, at, px, palette.text, HORIZONTAL_ALIGNMENT_CENTER)
+		at.y += step

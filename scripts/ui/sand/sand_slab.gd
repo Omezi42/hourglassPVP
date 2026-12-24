@@ -5,7 +5,7 @@ extends SandTap
 enum Kind {
 	## その画面でいちばん大事な1手。明朝の大きな字。
 	MAIN,
-	## 主の板と並ぶ、同じ造りの小さな板。
+	## 主の板と並ぶ、同じ造りの小さな板。`note` は字の下の中央へ添える。
 	SIDE,
 	## 砂の上へ置いた小さな板。
 	SMALL,
@@ -37,6 +37,8 @@ const NOTE_GAP := 30.0
 const NOTE_LIFT := 0.10
 const NOTE_DROP := 0.74
 const NOTE_LEADING := 1.3
+## 小さな板で、字と添える1行のあいだ(字の大きさに対する比)。
+const SIDE_NOTE_GAP := 0.45
 
 var kind := Kind.SMALL
 var label := "":
@@ -171,6 +173,14 @@ func _draw_label(face: Rect2, color: Color) -> void:
 		px -= 1
 		width = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var at := face.get_center() + Vector2(-width * 0.5, px * BASELINE)
+	if not note.is_empty():
+		at.y -= note_font * (1.0 + SIDE_NOTE_GAP) * 0.5
+		var soft := SandPalette.today().soft
+		if disabled and not note_is_reason:
+			soft.a = DISABLED_TEXT_ALPHA
+		var foot := Vector2(face.get_center().x, at.y + note_font * (1.0 + SIDE_NOTE_GAP))
+		var room := size.x - SIDE_PADDING
+		SandText.line(self, note, foot, note_font, soft, HORIZONTAL_ALIGNMENT_CENTER, room)
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 

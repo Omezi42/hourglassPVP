@@ -1,6 +1,6 @@
 // みんなの統計(GameDesign.md 32章)。public_stats/ の集計を版と対局の種別で絞って出す。
 import {el} from "./dom.js";
-import {loadCards, openCardDialog, thumbUrl} from "./cards.js";
+import {loadCards, openCard, thumbUrl} from "./cards.js";
 import {readPublicStats} from "./firestore.js";
 
 // これより少ない局数の勝率は数字を出さない(GameDesign.md 32章)。
@@ -98,7 +98,7 @@ function cardTable(stats, cards, sort, onSort) {
   };
   const body = el("tbody", {}, rows.map((row) => {
     const name = el("button", {type: "button", text: row.card.display_name});
-    name.addEventListener("click", () => openCardDialog(row.card));
+    name.addEventListener("click", () => openCard(row.card));
     return el("tr", row.g < MIN_GAMES ? {class: "few"} : {}, [
       el("td", {}, [el("span", {class: "name-cell"}, [el("img", {src: thumbUrl(row.card), alt: "", loading: "lazy"}), name])]),
       el("td", {class: "num", text: percent(row.g, sides)}),

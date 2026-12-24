@@ -54,11 +54,8 @@
 
 ## 砂時計図鑑・辞書・ルール・画面の見かた・一覧
 
-- `CardListScreen.apply_orientation()`: `AlmanacBook.portrait` で1ページの本(`PORTRAIT_BOOK` / `PORTRAIT_PAGE`)を描き、`_select_tab()` で一覧と解説の片方だけを出す。
-  一覧は `_stack`(`VBoxContainer`)の中に「テーマ順の見出し(`AlmanacThemeHeading`。`zoom` を札と同じ1.6倍にする)+ `GridContainer`」を並べる(コスト順・追加順は見出しなしの1束)。束の分け方と「所持 n / m」の数えは `AlmanacGroups`(`scripts/logic/almanac_groups.gd`, static)。
-  `AlmanacEntry.zoom`(縦=1.6)は `WorkshopStockItem` と同じく `CELL_SIZE` の座標のまま拡大して描く。
-  `AlmanacPage.set_page(size, scale)` はページを細く組み直して `scale` を掛ける(めくりの `scale:x` はこの倍率へ戻す。データ欄の間隔は紙の幅から決め、文は幅で折り返して実演をその下へ続けて置く)
-- `KeywordPopup` は開くたびと向きの変化で `_fit()` し、`PortraitModal` の幅で組んで拡大する。`KeywordEntryView.set_layout()` が実演の幅と文字の大きさを持ち替える
+- `CardListScreen`: 砂の画面なので、部品ごとの `arrange(portrait)` が縦の位置と大きさの組へ替える(10.27節)。実演は縦では `DemoWindow` で開く
+- `KeywordEntryView.set_layout()` が実演の幅と文字の大きさを持ち替える
 - `KeywordDictScreen` は縦で語のボタンを `VBox` から分類ごとの `GridContainer`(3列)へ移す。`RuleScreen` / `ScreenGuideScreen` は縦横の矩形を `apply_orientation()` で置き直し、盤面は `RuleStage._fit()` が枠に合わせる
 - 一覧の画面(`CardPuzzlePickerScreen`)は縦で1列。内容の矩形は `ScreenHeader.portrait_content_rect()`。パズルの札は向きの変化で作り直す
 - `EmptyState` は縦で中身を `PORTRAIT_ZOOM`(1.5)倍で描く
@@ -66,25 +63,22 @@
 
 ## その他の画面
 
-- `PortraitTabs`(static): 縦で2つの面を切り替えるボタン。ヘッダーの主アクションの行に置く(ランク・ショップ)
-- `RankOwnPanel.zoom`・`RankBoardRow.set_portrait()`: 段位は中身ごと拡大、ランキングの行は2段に積んで拡大して描く
+- `CardRankScreen`: 砂の画面なので、部品ごとの `compose(portrait)` が縦の座標の組(`Plan`)へ替える(10.16節)
 - `CardStatsScreen`: 縦では2つの欄を1本のスクロールへ移して積む
-- `CardShopScreen`: 一覧と詳細のパネルを拡大して置く(`_place_scaled`)。`ShopKindTab.portrait` で文字を大きくする。
 - `AccountScreen`: 2つのパネルを `PortraitModal.SCALE` 倍で上下に置く(上は中身の高さ)。`AccountLooksTabs.set_portrait()` で列数を変える
-- `CardRoomArrange`(static): ルームマッチ画面の縦横の置き場所(1000行の上限のための切り出し)
 - `LabProposalCard.set_portrait()`: 拡大の層を押し込みの層(`_face`)の親に分けて置く。`LabThemeBand.set_portrait()` は締切・票の段をお題の下へ移す
 - `CardMatchFastForward`: 向きが変わったとき、有限の Tween を終わりまで進めてから並べ直す(終わりの無い Tween には触らない)。タイマーで待つ演出は打ち切らない
 
 ## モーダル
 
 - `PortraitModal`(static のみ): 縦ではパネルを論理幅 `WIDTH`(480)で組み、`fit()` で `SCALE`(1.4)倍に中心から拡大する。
-  使うのは語のポップ(`KeywordPopup`)・対局ログなど、`SandWindow`(10.26節。長さを `unit` 倍で組む)でないものだけ。
+  使うのは対局ログなど、`SandWindow`(10.26節。長さを `unit` 倍で組む)でないものだけ。
   **コンテナの子は渡さない**(コンテナが `scale` を1へ戻す)。`CenterContainer` で中央へ置くモーダルはその箱ごと渡す
 - **縦のパネルの中身は最小幅が論理幅(480)からパネルの余白を引いた幅に収める。**収まらないと `size` は最小幅へ広がり、拡大後に画面の右端を越える(コンテナの外のパネルは縮まない)。横幅を持つ行(ボタン・タブ・説明の最小幅)は縦で幅を詰め、折り返す文には最小幅を与える
 - `ModalMotion`(`scripts/ui/modal_motion.gd`、static のみ): モーダルの出入りの共通部品。`show(root, panel)` / `hide(root, panel, on_done)` が `root` を透かして出し入れし、`panel` の倍率を「基準の倍率(縦の `fit()` の1.4)× 0.96→1」で毎フレーム書く。閉じ始めに `mouse_behavior_recursive` を切って下の画面を押せるようにする。`CardDeckPeek`・`CardMatchLog` がつなぐ。暗幕の色は `UiPalette.MODAL_DIM`
 - モーダルは画面ではないため `Main` から呼ばれない。開くたびに組み直し、開いている間の向きの変化は `PortraitModal.watch()` が受ける(状態は保つ。木から外れている間は受けない)
 - 全面に置く `CenterContainer` は `size` を代入せずアンカーで張る(代入するとその時点の最小幅で広がったまま縮まない。Pitfalls.md)
-- 対象: `KeywordPopup`・`CardChallengeResult`。拡大しても目安に足りない文字だけ縦の大きさを持つ
+- 対象: `CardChallengeResult`。拡大しても目安に足りない文字だけ縦の大きさを持つ
 - 縦で横幅に入らない並びは組み替える: `CardChallengeResult` は余白とボタンを詰めて3つを1行に収める
 - 出てくる演出の途中で向きが変わったら演出を打ち切って組み直す(`CardChallengeResult` は出し直す)
 - `PortraitModal.fit_width()`: 中身の幅をそろえて持つモーダル用。横で最小幅が同じ子孫を、縦では論理幅へ合わせる

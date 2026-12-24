@@ -12,19 +12,26 @@ extends RefCounted
 ## 項目の種類。常在の能力とトリガーは別々の enum のため、値を1つの整数へ混ぜない。
 enum Kind { KEYWORD, TRIGGER }
 
-const CATEGORY_NAMES := {Kind.KEYWORD: "常在", Kind.TRIGGER: "トリガー"}
+const CATEGORY_NAMES := {Kind.KEYWORD: "常在", Kind.TRIGGER: "きっかけ"}
 
-## 繰り返し発動するトリガーの説明。1行に収まらないため定数へ出している。
-const TURN_END_TEXT := "自分のターンの終わりに、砂が1粒落ちる直前へ発動する。場に残っているかぎり毎ターン発動する。"
-const DAMAGED_TEXT := "ダメージを受けたときに発動する。硝子で無効にした場合と、砕けた場合は発動しない。"
-
-## トリガーの説明。`CardEnums` はトリガーの表示名しか持たないため、ここで文を添える。
+## 語の説明。札の全文(`CardWords.MEANING`)より詳しく、起こらない場合まで書く。
+const DESCRIPTIONS := {
+	CardEnums.Keyword.GUARD: "相手は、この砂時計しか攻撃できない。ほかの砂時計もプレイヤーも狙えなくなる。",
+	CardEnums.Keyword.GLASS: "はじめに受けるダメージを、1度だけなかったことにする。",
+	CardEnums.Keyword.PIERCE: "砂時計を攻撃して余ったぶんのダメージが、相手プレイヤーに届く。",
+	CardEnums.Keyword.QUICK: "出したターンから攻撃できる。",
+	CardEnums.Keyword.STILL: "ターンが終わっても砂が落ちない。体力が減らないかわりに、攻撃力も増えない。",
+	CardEnums.Keyword.POISON: "戦ってダメージを与えると、その砂時計をかならず砕く。",
+	CardEnums.Keyword.LIFESTEAL: "ダメージを与えると、そのぶん自分のHPを回復する。",
+	CardEnums.Keyword.DOUBLE_STRIKE: "1ターンに2回攻撃できる。",
+	CardEnums.Keyword.DAMAGE_BOOST: "戦って与えるダメージが2倍になる。",
+}
 const TRIGGER_DESCRIPTIONS := {
-	CardEnums.Trigger.ON_PLAY: "手札から場に出したときに効果が発動する。",
-	CardEnums.Trigger.ON_FLIP: "反転したときに効果が発動する。反転は毎ターン行えるため、何度でも発動する。",
-	CardEnums.Trigger.ON_DEATH: "破壊されたときに効果が発動する。",
-	CardEnums.Trigger.ON_TURN_END: TURN_END_TEXT,
-	CardEnums.Trigger.ON_DAMAGED: DAMAGED_TEXT,
+	CardEnums.Trigger.ON_PLAY: "手札から場に出したときに、1度だけ起こる。",
+	CardEnums.Trigger.ON_FLIP: "反転するたびに起こる。反転は毎ターンできるので、何度でも起こせる。",
+	CardEnums.Trigger.ON_DEATH: "この砂時計が砕けたときに起こる。",
+	CardEnums.Trigger.ON_TURN_END: "自分のターンの終わり、砂が1粒落ちる直前に起こる。場にいるあいだ、毎ターン起こる。",
+	CardEnums.Trigger.ON_DAMAGED: "ダメージを受けたときに起こる。硝子で防いだときと、そのまま砕けたときは起こらない。",
 }
 
 ## 語にする5種 → 語にしない3種 → トリガー5種の順に並べる。
@@ -62,23 +69,36 @@ static func trigger_entry(trigger: int) -> Dictionary:
 	return {"kind": Kind.TRIGGER, "value": trigger}
 
 
-## 見出しに出す語。**語にしない能力(毒砂・吸命・連撃)は、カードの面と同じ短い
-## 言い換え**(「破壊」など)を出す。カードに出ていない語をここだけで見せると、
-## 盤面と辞書で呼び名が食い違うため(GameDesign.md 6章)。
+## 見出しに出す語。札に書かれているとおりの言い方にする(札に無い語をここだけで見せると、
+## 同じ能力の呼び名が2つになるため。GameDesign.md 17章)。
 static func title(entry: Dictionary) -> String:
 	var value: int = int(entry["value"])
 	if int(entry["kind"]) == Kind.TRIGGER:
-		return CardEnums.trigger_name(value)
+		return str(CardWords.WHEN[CardEnums.trigger_name(value)])
 	if CardEnums.is_named(value):
 		return CardEnums.keyword_name(value)
-	return CardEnums.keyword_short_text(value)
+	return str(CardWords.BRIEF[value]).replace(CardWords.LINE, "")
 
 
 static func description(entry: Dictionary) -> String:
 	var value: int = int(entry["value"])
 	if int(entry["kind"]) == Kind.TRIGGER:
 		return str(TRIGGER_DESCRIPTIONS.get(value, ""))
-	return CardEnums.keyword_description(value)
+	return str(DESCRIPTIONS.get(value, ""))
+
+
+## 札の全文の「いつ」に書かれた言葉(「守護」「砕けたとき」)が指す項目。引けない言葉なら空。
+static func entry_of_words(head: String) -> Dictionary:
+	for pair in ORDER:
+		var value: int = pair[1]
+		var words: String = (
+			CardWords.WHEN[CardEnums.trigger_name(value)]
+			if pair[0] == Kind.TRIGGER
+			else CardWords.MEANING[value][0]
+		)
+		if words == head:
+			return {"kind": pair[0], "value": value}
+	return {}
 
 
 static func category(entry: Dictionary) -> String:

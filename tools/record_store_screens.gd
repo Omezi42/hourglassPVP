@@ -95,10 +95,9 @@ func _shot_almanac() -> void:
 	_show_only(list_screen)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	for view in list_screen._views:
-		view.locked = false
-		view.queue_redraw()
-	list_screen._select(_card(ALMANAC_CARD_ID))
+	list_screen._dune.owned = func(_card: CardData) -> bool: return true
+	list_screen._dune.refresh()
+	list_screen._stand(_card(ALMANAC_CARD_ID))
 	await _wait(SETTLE_SECONDS)
 	await _save("04_almanac.png")
 

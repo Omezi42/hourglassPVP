@@ -9,7 +9,7 @@ export function goToLogin() {
   try {
     sessionStorage.setItem(RETURN_KEY, location.pathname + location.hash);
   } catch (error) {
-    // 覚えられなければ、ログインの後はカード辞典へ戻る。
+    // 覚えられなければ、ログインの後はトップへ戻る。
   }
   location.href = "/#login";
 }
@@ -18,9 +18,9 @@ function takeReturnPath() {
   try {
     const path = sessionStorage.getItem(RETURN_KEY);
     sessionStorage.removeItem(RETURN_KEY);
-    return path && path.startsWith("/") ? path : "/#cards";
+    return path && path.startsWith("/") ? path : "/";
   } catch (error) {
-    return "/#cards";
+    return "/";
   }
 }
 

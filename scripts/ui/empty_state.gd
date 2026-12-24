@@ -182,7 +182,7 @@ func _set_emblem_transform(zoom: float, center: Vector2, angle: float) -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY.scaled(Vector2.ONE * zoom) * local)
 
 
-## くびれから底へ向かって砂の粒を重力で加速させながら落とす。ルームの空席(`FallingSand`)も同じ砂を描く。
+## くびれから底へ向かって砂の粒を重力で加速させながら落とす。
 static func draw_falling_sand(ci: RID, emblem_rect: Rect2, color: Color, time: float) -> void:
 	var neck := emblem_rect.get_center()
 	var drop := emblem_rect.size.y * SAND_DROP_RATIO

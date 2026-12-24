@@ -28,20 +28,20 @@ static func scene() -> SandScene:
 ## いまの地形を動かさずに `name` の姿にする。
 static func settle(name: String) -> void:
 	_here = name
-	scene().show_pose(_pose(name), SandPalette.today(), _area())
+	scene().show_pose(pose(name), SandPalette.today(), _area())
 
 
 ## `name` の姿へ動く。`way` は 1 で進む、-1 で戻る、0 でその場のまま(色だけが替わるとき)。
 static func travel(name: String, way: int) -> void:
 	_here = name
-	scene().travel(_pose(name), SandPalette.today(), _area(), way, TRAVEL_SECONDS)
+	scene().travel(pose(name), SandPalette.today(), _area(), way, TRAVEL_SECONDS)
 
 
 ## `name` の姿の日を `at` へ置く。いまの地形なら、その場で動く。
 static func move_disc(name: String, at: Vector2) -> void:
 	var key := _key(name)
 	if not _moved.has(key):
-		_moved[key] = _pose(name).duplicate()
+		_moved[key] = pose(name).duplicate()
 	var pose: SandPose = _moved[key]
 	pose.disc_at = at
 	if _here == name:
@@ -49,15 +49,19 @@ static func move_disc(name: String, at: Vector2) -> void:
 
 
 static func front_of(name: String, front: int) -> SandFront:
-	return _pose(name).fronts[front]
+	return pose(name).fronts[front]
 
 
 static func disc_of(name: String) -> Vector2:
-	return _pose(name).disc_at
+	return pose(name).disc_at
+
+
+static func disc_radius_of(name: String) -> float:
+	return pose(name).disc_radius
 
 
 static func front_count(name: String) -> int:
-	return _pose(name).fronts.size()
+	return pose(name).fronts.size()
 
 
 ## いま地形を使っている画面。
@@ -66,13 +70,13 @@ static func here() -> String:
 
 
 ## `name` の姿の、いちばん手前の砂(足元へ砂を寄せる物が使う)。
-static func ground_of(name: String) -> SandGround:
-	var pose := _pose(name)
-	var front: SandFront = pose.fronts.back()
-	return SandGround.of(front, SandPalette.today(), _area().y, pose.pattern_scale)
+static func ground_of(name: String, front := -1) -> SandGround:
+	var pose := pose(name)
+	return SandGround.of(pose.fronts[front], SandPalette.today(), _area().y, pose.pattern_scale)
 
 
-static func _pose(name: String) -> SandPose:
+## `name` の姿。いまの向きのもの。
+static func pose(name: String) -> SandPose:
 	var key := _key(name)
 	return _moved[key] if _moved.has(key) else load(POSE_PATH % key)
 

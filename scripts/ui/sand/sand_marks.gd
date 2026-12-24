@@ -14,6 +14,11 @@ const SEAL_RIM := 1.14
 const SEAL_ICON := 1.65
 ## 器の代わりに紋章を置くときの半径(器の高さに対する比)。
 const LIKENESS_SEAL := 0.38
+## 立っている器に添える数字(器の高さに対する比)。コストは左肩、攻撃力と体力は足元の左右。
+const COST_AT := Vector2(-0.33, -0.90)
+const STAT_AT := Vector2(0.32, -0.15)
+const STAND_RADIUS := 0.125
+const STAND_RADIUS_MIN := 9.0
 ## 砂の山(進み)。罫の太さ・濃さと、高さに対する いちばん短い山・左の低さ・右の裾。
 const HEAP_LINE := 2.0
 const HEAP_LINE_ALPHA := 0.26
@@ -130,6 +135,20 @@ static func likeness(
 	var picture := HourglassArt.texture(card.art_key(), HourglassArt.State.FALLING)
 	var box := HourglassForms.BOX * (height / HourglassForms.FOOT_Y)
 	canvas.draw_texture_rect(picture, Rect2(foot - Vector2(box.x * 0.5, height), box), false, tint)
+
+
+## 足元が原点、高さ `tall` の器に添えるコスト・攻撃力・体力。
+static func numbers(canvas: CanvasItem, tall: float, card: CardData) -> void:
+	var font := TextGlyphs.ui_font()
+	var plate := SandPalette.today().plate_low
+	var radius := maxf(tall * STAND_RADIUS, STAND_RADIUS_MIN)
+	number(canvas, font, COST_AT * tall, radius, card.cost, SandPalette.cost, plate, true)
+	if card.is_spell:
+		return
+	var at := STAT_AT * tall
+	number(canvas, font, at, radius, card.initial_health(), SandPalette.health, plate)
+	at.x = -at.x
+	number(canvas, font, at, radius, card.initial_attack, SandPalette.attack, plate)
 
 
 ## レアリティの菱形。左上の面だけを明るくして、金属の塊に見せる。

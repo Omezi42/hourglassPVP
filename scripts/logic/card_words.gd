@@ -12,6 +12,9 @@ const SPLIT := ":"
 const SILENCED := "効果なし"
 const NO_ATTACK := "攻撃はできない"
 const NO_FLIP := "反転はできない|(反転権でも)"
+## 効果で出てくる小さな砂時計は一覧にもデッキにも無いので、出すカードの側で中身を言う。
+const TOKEN := "攻撃力%d、|体力%dの|小さな|砂時計"
+const TOKEN_WEAK := "体力%dの|小さな|砂時計"
 const RECAST := "いま撃ち直すのは|%s"
 
 ## 語の説明(段落)。
@@ -119,7 +122,34 @@ static func paragraphs(card: CardData) -> Array:
 		var granted: Array = MEANING[effect.keyword]
 		if not found.has(granted) and str(granted[0]) in said:
 			found.append(granted)
+	for token in _tokens(card):
+		found.append(token)
 	return found
+
+
+## 効果で出す砂時計の中身。カードの文が自分で説明しているものは足さない。
+static func _tokens(card: CardData) -> Array:
+	var made := []
+	var said := card.full_text.split(LINE, false)
+	for effect in card.effects:
+		if effect.effect_type != CardEnums.EffectType.SUMMON:
+			continue
+		var token := CardLibrary.find_by_id(effect.card_id)
+		if (
+			token == null
+			or Array(said).any(
+				func(t: String) -> bool: return t.begins_with(token.display_name + SPLIT)
+			)
+		):
+			continue
+		var health := token.initial_health()
+		var about := TOKEN_WEAK % health
+		if token.initial_attack > 0:
+			about = TOKEN % [token.initial_attack, health]
+		var block := [token.display_name, about]
+		if not made.has(block):
+			made.append(block)
+	return made
 
 
 ## 対局中の手札の全文。盤面しだいで変わる量は、いまの値で見せる(数えながら遊ばせないため)。

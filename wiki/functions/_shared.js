@@ -1,5 +1,7 @@
 // Pages Functions の共通部品(Architecture.md 10.21節)。
 
+export const SITE_NAME = "砂時計アリーナ図鑑";
+
 // 共有リンクの中身は変わらないため、Cloudflare のキャッシュへ長く残す。
 const CACHE_SECONDS = 365 * 24 * 60 * 60;
 

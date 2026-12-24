@@ -13,9 +13,10 @@ extends Control
 
 const DIAMETER := 22.0
 const MARK := "!"
-const MARK_FONT_SIZE := UiPalette.T_BODY
-## 円の中で「!」が上寄りに見えるため、視覚的な中心へ寄せる下駄。
-const MARK_BASELINE_RATIO := 0.72
+const PORTRAIT_DIAMETER := 30.0
+const RIM := 1.5
+## 「!」の大きさ(円の直径に対する比)。
+const MARK_RATIO := 0.72
 ## 触れて反応する範囲を、描く円の外へ広げる幅。
 const TOUCH_SLOP := 12.0
 ## 印の下端から説明の上端まで。
@@ -30,8 +31,7 @@ var _note_label: Label
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(DIAMETER, DIAMETER)
-	size = custom_minimum_size
+	fit(false)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_entered.connect(_on_hover_changed.bind(true))
 	mouse_exited.connect(_on_hover_changed.bind(false))
@@ -49,6 +49,13 @@ func _ready() -> void:
 	_note.add_child(_note_label)
 	add_child(_note)
 	set_process_input(false)
+
+
+func fit(portrait: bool) -> void:
+	custom_minimum_size = Vector2.ONE * (PORTRAIT_DIAMETER if portrait else DIAMETER)
+	size = custom_minimum_size
+	hide_touch_note()
+	queue_redraw()
 
 
 ## 印を出し、カーソルを乗せたときに出す説明を差し替える。
@@ -72,7 +79,7 @@ func hide_touch_note() -> void:
 
 
 func _has_point(point: Vector2) -> bool:
-	return point.distance_to(size * 0.5) <= DIAMETER * 0.5 + TOUCH_SLOP
+	return point.distance_to(size * 0.5) <= size.x * 0.5 + TOUCH_SLOP
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -112,7 +119,7 @@ func _show_touch_note() -> void:
 		NOTE_SCREEN_MARGIN,
 		maxf(NOTE_SCREEN_MARGIN, get_viewport_rect().size.x - NOTE_SCREEN_MARGIN - note_size.x)
 	)
-	_note.global_position = Vector2(left, get_global_rect().position.y + DIAMETER + NOTE_GAP)
+	_note.global_position = Vector2(left, get_global_rect().end.y + NOTE_GAP)
 	_note.modulate.a = 0.0
 	_note.visible = true
 	create_tween().tween_property(_note, "modulate:a", 1.0, UiPalette.DUR_SHOW)
@@ -132,21 +139,14 @@ func _on_hover_changed(hovered: bool) -> void:
 
 
 func _draw() -> void:
+	var palette := SandPalette.today()
+	var lit := _hovered or (_note != null and _note.visible)
 	var center := size * 0.5
-	var radius := DIAMETER * 0.5
-	UiKit.round_face(
-		get_canvas_item(),
-		center,
-		radius,
-		UiKit.Role.SUB,
-		0.0,
-		1.0 if _hovered or (_note != null and _note.visible) else 0.0
-	)
-	var font := get_theme_default_font()
-	if font == null:
-		return
-	var mark_size := font.get_string_size(MARK, HORIZONTAL_ALIGNMENT_LEFT, -1, MARK_FONT_SIZE)
-	var origin := Vector2(
-		center.x - mark_size.x * 0.5, DIAMETER * MARK_BASELINE_RATIO + radius * 0.28
-	)
-	draw_string(font, origin, MARK, HORIZONTAL_ALIGNMENT_LEFT, -1, MARK_FONT_SIZE, UiPalette.GOLD)
+	var radius := size.x * 0.5
+	var ci := get_canvas_item()
+	var rim := palette.accent if lit else palette.soft
+	UiKit.fill(ci, UiKit.ellipse(center, Vector2.ONE * radius), rim)
+	UiKit.fill(ci, UiKit.ellipse(center, Vector2.ONE * (radius - RIM)), palette.plate_top)
+	var px := roundi(size.x * MARK_RATIO)
+	var foot := center + Vector2(0.0, px * SandWord.BASELINE)
+	SandText.line(self, MARK, foot, px, rim, HORIZONTAL_ALIGNMENT_CENTER)

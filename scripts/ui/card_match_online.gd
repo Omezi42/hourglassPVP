@@ -35,12 +35,9 @@ func start(
 	_screen.my_side = p_my_side
 	_screen._own_deck = deck_self
 	_apply_player_names(client, opponent_uid)
-	# 山札・種の交換を待つ間は `state` がまだ無く、盤面も行動ボタンも実体を
-	# 持たない(`_reset_for_new_match()` で隠してある)。**「戻る」だけは
-	# ここで出す**——通信が詰まって`wait_for_opponent_setup()`が長引いても、
-	# 対局が始まる前ならいつでも中断してホームへ戻れる(GameDesign.md 11章)。
-	_screen._back_button.visible = true
-	_screen._status.set_waiting("対戦相手を待っています")
+	# 山札・種の交換を待つ間は `state` がまだ無い。自分の器だけを立てて待ち、通信が詰まっても
+	# そこから「戻る」で中断できる(GameDesign.md 11章)。
+	CardMatchOpening.wait(_screen)
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var seed_value := rng.randi_range(1, 1 << 30)
@@ -52,9 +49,8 @@ func start(
 	var result: Dictionary = await _screen._setup.wait_for_opponent_setup(seed_value)
 	var opponent_ids: Array = result["deck"]
 	if opponent_ids.is_empty():
-		_screen._status.set_waiting(_screen._setup.abort_message())
+		_screen._opening.say(_screen._setup.abort_message())
 		return
-	_screen._status.set_waiting("")
 	var opponent_deck := CardLibrary.deck_from_ids(opponent_ids)
 	# 相手の段位とデッキの主な弾を、対局の前の場面で名前へ添える(GameDesign.md 11章)。
 	var foe_profile := await AccountService.fetch_profile(client, opponent_uid)
@@ -105,6 +101,7 @@ func _apply_player_names(client: FirestoreClient, opponent_uid: String) -> void:
 		AccountService.playmat_id(), str(profile.get("playmat_id", PlaymatLibrary.DEFAULT_ID))
 	)
 	_screen.refresh()
+	CardMatchOpening.greet(_screen)
 
 
 ## 切断した対局へ戻る(GameDesign.md 11章)。局面は保存しておらず、

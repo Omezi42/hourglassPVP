@@ -83,7 +83,9 @@
 ## 10.10.4 始まりの場面とカードの演出(GameDesign.md 9章「演出」「カードの演出」)
 
 **始まりの場面(`CardMatchOpening`)**は自分の `SandScene` を持ち、器2つ → 名札 → 砂丘と板がせり上がって盤面へ重なる、の順に見せる。
-盤面の地形は裏で描き終えておき、幕(`_cover`)を最後に晴らす。`open_match(then)` の `then` はマリガン(無い対局ではCPUの1手目)を始める。
+砂の面を描き終えるまで(`SandScene.painted()`)は動きを止め、幕(`_cover`)で隠しておく。待機画面から続くときの幕は、そこで描いてある地形と器そのもの
+(`SandView`)で、描き終えたら空と器を先に外し、手前の砂だけを薄れさせる(同じ絵を重ねたまま薄れさせると、器が透けるため)。
+オンライン対戦は `wait()` で自分の器だけ(ルームマッチの部屋から続くときは両方)を立て、相手のデッキが届いたら `enter()` が続きから始める。待つあいだに向きが変わったら `turn()` で組み直す。`open_match(then)` の `then` はマリガン(無い対局ではCPUの1手目)を始める。
 誘導対局は挟まない。砂粒の層は手前の砂と一緒に動かす(置き去りにすると粒が横一列に残るため)。
 
 **カードの演出に出てくる物は、すべて砂粒の像で見せる**(`SandMove`)。
@@ -114,7 +116,7 @@
 | 砂の画面の入口に触れる・押す / 状態の光り | `SandTap`(乗る・押すの進み 0〜1 を持つ土台。板・小物・字だけの入口・今日の砂時計が継ぐ)/ `HomeProp.show_note()` が前と違う文になったときだけ光らせる |
 | 砂金チップの着地 | `DailyMissionPanel` が `CardFlightFx` で飛ばしてから `CurrencyChip.bump()` |
 | デッキ編集の出し入れ | `VesselFlight.fly()` が器を弧で飛ばし、着いたら `DeckBed.land()`。入らない札は `CardTile.refuse()`(首振りは `RefuseShake` と同じ値)と `DeckPlank.punch()` |
-| デッキ編集の枚数の跳ね / 30枚の光り / 絞り込みモーダルの膨らみ | `CardTile.punch()`・`DeckPiece.set_count()` / `DeckPlank.show_count()` が30に達した回だけ `SandGroove.flash` / `CardDeckFilter` の開始スケールを押した字の矩形に合わせる |
-| 図鑑のページめくり / ホバー傾き / 並び替えのスライド | `AlmanacPage.turn_to(card)` / `_gui_input()` 近くの tilt Tween / 左ページの一覧も「位置は Tween で滑らせる」方式 |
-| ショップ・アカウント | 購入は `CardFlightFx` で品→チップ → 残高更新 / 見本(`AccountTablePreview`)の `bump()` / 買えない品は `enabled=false` の間 `MOUSE_FILTER_IGNORE` |
+| デッキ編集の枚数の跳ね / 30枚の光り | `CardTile.punch()`・`DeckPiece.set_count()` / `DeckPlank.show_count()` が30に達した回だけ `SandGroove.flash` |
+| 図鑑の選び替え / ホバー傾き / 並び替えのスライド | `AlmanacGlass.leave()` → `VesselFlight.fly_shape()` → `arrive()` / `AlmanacGlass` の `felt` / `AlmanacPiece.glide()` |
+| ショップ・アカウント | 購入は残高の砂金が品へ流れ(`SandGrains.stream`)、届くと見本が跳ねる(`ShopExhibit.hop()`)/ アカウントの見本(`AccountTablePreview`)の `bump()` |
 | 一覧の段差フェードイン / 削除の縮小 | `list_reveal_fx.gd` の `stagger(items, step=0.03, max_staggered=8)`(9件目以降は同時)/ 画面側が `scale` を0へ縮めてから配列から取り除く |

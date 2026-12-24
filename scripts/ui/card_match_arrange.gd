@@ -29,6 +29,7 @@ static func apply(screen: Control) -> void:
 	screen._tutorial.apply_layout(layout)
 	if screen._replay != null:
 		screen._replay.apply_layout(layout)
+	screen._opening.turn()
 	# 揺れの基準位置を取り直す(位置が変わった砂丘と駒を元の位置へ戻さないように)。
 	var shaken: Array[Control] = screen._stage.shaken()
 	shaken.append_array(screen._foe_slots)

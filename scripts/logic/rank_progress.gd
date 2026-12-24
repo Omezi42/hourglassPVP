@@ -125,6 +125,44 @@ static func ensure_current_season(
 	return none
 
 
+## 対局1つぶん進めた段位(GameDesign.md 28章)。`standing()` と同じ並びで受け取り、同じ並びで返す。
+static func after(from: Dictionary, won: bool) -> Dictionary:
+	var next := from.duplicate()
+	var tier: String = from["tier"]
+	if tier == RankRules.PLATINUM_KEY:
+		var rating := int(from["rating"])
+		if rating <= 0:
+			rating = RankRules.PLATINUM_START_RATING
+		next["rating"] = rating + RankRules.rating_delta(rating, won)
+		return next
+	var stars := int(from["stars"])
+	if won:
+		next["streak"] = int(from["streak"]) + 1
+		next.merge(RankRules.advance_stars(tier, stars + RankRules.star_gain(next["streak"])), true)
+	else:
+		next["streak"] = 0
+		next["stars"] = RankRules.retreat_stars(stars)
+	if next["tier"] == RankRules.PLATINUM_KEY:
+		next["rating"] = RankRules.PLATINUM_START_RATING
+	if RankRules.compare_tier(next["tier"], from["peak"]) > 0:
+		next["peak"] = next["tier"]
+	return next
+
+
+## 保存されている値から `standing()` と同じ並びを作る。
+static func _standing_in(fields: Dictionary) -> Dictionary:
+	var tier := str(fields.get("rank_tier", ""))
+	if tier.is_empty():
+		tier = RankRules.INITIAL_TIER
+	return {
+		"tier": tier,
+		"stars": int(fields.get("rank_stars", 0)),
+		"rating": int(fields.get("rank_rating", 0)),
+		"streak": int(fields.get("rank_win_streak", 0)),
+		"peak": str(fields.get("rank_peak_tier", tier)),
+	}
+
+
 ## 対局の結果を段位へ反映する(GameDesign.md 28章)。MIN_MOVES手未満の対局は数えない
 ## (15章「不正な稼ぎ方への線引き」と同じ不正対策)。`host`はunityroomランキングへの
 ## 送信(`UnityroomRankingClient`)がHTTPRequestをぶら下げるためのノード。
@@ -138,46 +176,17 @@ static func apply_result(
 		if not AccountService.read_succeeded(doc):
 			return
 		var fields: Dictionary = doc.get("fields", {})
-		var tier := str(fields.get("rank_tier", RankRules.INITIAL_TIER))
-		if tier.is_empty():
-			tier = RankRules.INITIAL_TIER
-		var peak := str(fields.get("rank_peak_tier", tier))
-		var data: Dictionary
-		if tier == RankRules.PLATINUM_KEY:
-			var rating: int = maxi(
-				int(fields.get("rank_rating", 0)), RankRules.PLATINUM_START_RATING
-			)
-			rating += RankRules.rating_delta(rating, won)
-			data = {"rank_rating": rating}
-			data["rank_progress_score"] = RankRules.progress_score(tier, 0, rating)
-		else:
-			var stars: int = int(fields.get("rank_stars", 0))
-			var streak: int = int(fields.get("rank_win_streak", 0))
-			if won:
-				streak += 1
-				stars += RankRules.star_gain(streak)
-			else:
-				streak = 0
-				stars = RankRules.retreat_stars(stars)
-			var advanced := RankRules.advance_stars(tier, stars)
-			var next_tier: String = advanced["tier"]
-			data = {
-				"rank_tier": next_tier,
-				"rank_stars": advanced["stars"],
-				"rank_win_streak": streak,
-			}
-			if next_tier == RankRules.PLATINUM_KEY:
-				data["rank_rating"] = RankRules.PLATINUM_START_RATING
-				data["rank_progress_score"] = RankRules.progress_score(
-					next_tier, 0, RankRules.PLATINUM_START_RATING
-				)
-			else:
-				data["rank_progress_score"] = RankRules.progress_score(
-					next_tier, int(advanced["stars"]), 0
-				)
-			tier = next_tier
-		if RankRules.compare_tier(tier, peak) > 0:
-			data["rank_peak_tier"] = tier
+		var next := after(_standing_in(fields), won)
+		var tier: String = next["tier"]
+		var data := {
+			"rank_tier": tier,
+			"rank_stars": next["stars"],
+			"rank_rating": next["rating"],
+			"rank_win_streak": next["streak"],
+			"rank_peak_tier": next["peak"],
+			"rank_progress_score":
+			RankRules.progress_score(tier, int(next["stars"]), int(next["rating"])),
+		}
 		data["updated_at"] = Time.get_unix_time_from_system()
 		var ok: bool = await client.commit(
 			[client.update_write(AccountService.path(uid), data, _precondition(doc))]
@@ -189,9 +198,7 @@ static func apply_result(
 			# UnityroomRankingClientのクラス冒頭を参照)。
 			if tier == RankRules.PLATINUM_KEY:
 				UnityroomRankingClient.send_score(
-					host,
-					UnityroomRankingClient.RANK_SCOREBOARD_ID,
-					float(data.get("rank_rating", AccountService.rank_rating()))
+					host, UnityroomRankingClient.RANK_SCOREBOARD_ID, float(next["rating"])
 				)
 			# 勝った対局は今週のランク勝利数にも足す(GameDesign.md 28章「今週の勝利数」)。
 			# 段位の書き込みの後に続けて行い、呼び出し側(`CardMatchOutcome`)は待たない。

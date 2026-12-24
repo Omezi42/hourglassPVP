@@ -398,20 +398,18 @@ func _cut6() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	# 未購入のカードでも「未発見」表示にしない(撮影専用の見せ方)。
-	for view in list_screen._views:
-		view.locked = false
-		view.queue_redraw()
-	list_screen._order_button.visible = false
-	for node in get_tree().get_nodes_in_group(CardListScreen.BACK_GROUP):
-		node.visible = false
-	var scroll := list_screen._stack.get_parent() as ScrollContainer
+	list_screen._dune.owned = func(_card: CardData) -> bool: return true
+	list_screen._dune.refresh()
+	list_screen._choice.visible = false
+	list_screen._back.visible = false
+	var scroll := list_screen._dune._scroll
 	var max_scroll := scroll.get_v_scroll_bar().max_value - scroll.size.y
 	var scroll_tween := create_tween()
 	scroll_tween.tween_property(scroll, "scroll_vertical", int(max_scroll), C6_SCROLL_DURATION)
 	await sand.reveal()
 	await _cap_show("70種以上の「砂時計」と「砂術」")
 	for id in C6_ALMANAC_IDS:
-		list_screen._select(_card(id))
+		list_screen._pick(_card(id))
 		await _wait(C6_PAGE_INTERVAL)
 	await _cap_hide()
 

@@ -445,21 +445,6 @@ static func is_named(keyword: int) -> bool:
 	return NAMED.has(keyword)
 
 
-## 語にしない能力の、キーワード辞書の見出し(4文字程度)。
-## 何をする能力かは keyword_description() が返す一文で読ませる。
-static func keyword_short_text(keyword: int) -> String:
-	match keyword:
-		Keyword.POISON:
-			return "破壊"
-		Keyword.LIFESTEAL:
-			return "回復"
-		Keyword.DOUBLE_STRIKE:
-			return "2回攻撃"
-		Keyword.DAMAGE_BOOST:
-			return "倍撃"
-	return keyword_name(keyword)
-
-
 ## キーワードの表示名(GameDesign.md 6章の語)。
 static func keyword_name(keyword: int) -> String:
 	match keyword:

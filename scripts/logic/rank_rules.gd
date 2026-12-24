@@ -43,6 +43,16 @@ const RATING_TABLE: Array[Dictionary] = [
 ]
 
 
+## 下から順の全段位("bronze1" 〜 "platinum")。
+static func ladder() -> Array[String]:
+	var tiers: Array[String] = []
+	for bracket in BRACKET_ORDER:
+		for step: int in BRACKET_STEPS[bracket]:
+			tiers.append("%s%d" % [bracket, step + 1])
+	tiers.append(PLATINUM_KEY)
+	return tiers
+
+
 ## 段位キーとして有効かどうか。
 static func is_valid_tier(tier_key: String) -> bool:
 	return tier_key == PLATINUM_KEY or not parse(tier_key).is_empty()

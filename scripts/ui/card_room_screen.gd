@@ -1,9 +1,10 @@
 class_name CardRoomScreen
-extends Control
+extends SandScreen
 ## ルームマッチの専用画面(GameDesign.md 11章)。部屋を作る・コードで参加する
-## の2つと、その待機をここで完結させる。画面は「入口」と「部屋の中」の2つの段を持つ。
+## の2つと、その待機をここで完結させる。「入口」(`RoomEntrance`)と「部屋の中」(`RoomLobby`)の2つの段を持つ。
 ##
 ## `RoomMatch` を持つのはこの画面であり、選ぶ画面(`ChoiceScreen`)は入口だけを持つ。
+## 自分の器は入口から席へ、席から対局の前の場面へと、同じ1つが動いていく。
 
 signal back_pressed
 ## 使用デッキを選び直す。デッキ一覧(選択モード)を開くのは `Main` の役目。
@@ -11,718 +12,376 @@ signal deck_change_requested
 ## 対戦が成立した。time_limit は部屋の設定(GameDesign.md 5章)で、対局画面まで運ぶ。
 signal matched(match_id: String, my_side: int, opponent_uid: String, time_limit: bool)
 
-enum Role { NONE, HOST, GUEST }
+enum Step { ENTRANCE, CREATING, JOINING, SEATED, STARTING, FOUND }
 
-const HEADER_SCENE := "res://scenes/screen_header.tscn"
-const PANEL_STYLE := "res://resources/theme/content_panel.tres"
-
-const CREATE_RECT := Rect2(24, 136, 604, 400)
-const JOIN_RECT := Rect2(652, 136, 604, 400)
-const MESSAGE_RECT := Rect2(24, 544, 1232, 32)
-const DECK_RECT := Rect2(24, 584, 1232, 112)
-const CARD_TITLE_POS := Vector2(32, 24)
-const CARD_SUB_POS := Vector2(32, 68)
-const TIME_LABEL_POS := Vector2(32, 116)
-const TIME_ON_RECT := Rect2(32, 152, 160, 56)
-const TIME_OFF_RECT := Rect2(204, 152, 160, 56)
-const TIME_NOTE_POS := Vector2(32, 222)
-const CREATE_BUTTON_RECT := Rect2(152, 300, 300, 72)
-const ENTRY_TILES_RECT := Rect2(32, 120, 300, 80)
-const JOIN_BUTTON_RECT := Rect2(32, 220, 300, 64)
-const PAD_POS := Vector2(364, 120)
-const PAD_KEY_SIZE := Vector2(64, 54)
-const PAD_COLUMNS := 3
-const DECK_CAPTION_POS := Vector2(32, 18)
-const DECK_NAME_POS := Vector2(32, 44)
-const DECK_BUTTON_RECT := Rect2(1000, 26, 200, 60)
-
-const CODE_RECT := Rect2(24, 136, 1232, 128)
-const CODE_CAPTION_POS := Vector2(40, 34)
-const CODE_HINT_POS := Vector2(40, 68)
-const ROOM_TILES_RECT := Rect2(452, 18, 331, 92)
-const COPY_BUTTON_RECT := Rect2(832, 34, 150, 60)
-const MINE_RECT := Rect2(24, 288, 540, 272)
-const FOE_RECT := Rect2(716, 288, 540, 272)
-const VS_CENTER := Vector2(640, 424)
-const VS_RADIUS := 42.0
-const VS_FONT_SIZE := UiPalette.T_TITLE
-const TIME_INFO_POS := Vector2(40, 606)
-const STATUS_POS := Vector2(40, 640)
-const STATUS_WIDTH := 720.0
-const LEAVE_RECT := Rect2(772, 612, 220, 72)
-const LEAVE_ALONE_RECT := Rect2(1036, 612, 220, 72)
-const START_RECT := Rect2(1012, 612, 244, 72)
-
-const TITLE_FONT_SIZE := UiPalette.T_HEAD
-const SUB_FONT_SIZE := UiPalette.T_BODY
-const BODY_FONT_SIZE := UiPalette.T_LEAD
-const NOTE_FONT_SIZE := UiPalette.T_BODY
-const DECK_NAME_FONT_SIZE := UiPalette.T_HEAD
-const STATUS_FONT_SIZE := UiPalette.T_LEAD
-
-const TIME_ON_NOTE := "1手番につき60秒。手番が移るたびに戻ります"
-const TIME_OFF_NOTE := "持ち時間なし。放置した相手を時間切れで倒せなくなります"
-## 入口で通信を待つあいだ、押したボタンの文字をこれへ替える(末尾へ巡回ドットが付く)。
-const CREATE_PENDING_TEXT := "作成中"
-const JOIN_PENDING_TEXT := "参加中"
-const CREATE_TEXT := "部屋を作る"
-const JOIN_TEXT := "参加する"
-const WAIT_FOE_TEXT := "相手の参加を待っています"
-const WAIT_FOE_HINT := "コードを入力すると、ここに座ります"
-const LOADING_FOE_NAME := "読み込み中"
+const TITLE := "ルームマッチ"
+const ENTRANCE_POSE := "room"
+const HOST_POSE := "room_seats"
+## 通信を待つあいだ、押した板の字をこれへ替える(末尾へ巡回する点が付く)。
+const CREATE_PENDING := "作成中"
+const JOIN_PENDING := "参加中"
+const OFFLINE := "通信に失敗しました。もう一度お試しください"
+const CLOSED := "ルームが閉じられました"
+const UNSYNCED := "対戦相手との同期に失敗しました。もう一度お試しください"
+const NOT_STARTED := "開始できませんでした。もう一度お試しください"
+const JOIN_FAILURES := {
+	"not_found": "コードが見つかりません",
+	"full": "その部屋は既に埋まっています",
+	"race_lost": "ほぼ同時に別の人が参加しました",
+	"room_create_failed": "部屋を作成できませんでした",
+	"version_older": "新しい版が公開されています。再読み込みしてください",
+	"version_newer": "相手が古い版です。相手に再読み込みしてもらってください",
+}
+const PRESET_DECK := "基本(プリセット)"
+const LOADING_NAME := "読み込み中"
 ## 表示名を付けていない相手。自分の名札の既定(`AccountService.display_name_or_default()`)と揃える。
-const FOE_FALLBACK_NAME := "ゲスト"
-## 「対局を開始」が押せるようになった瞬間に1回だけ膨らむ倍率(尺は `UiPalette.DUR_HOVER` → `DUR_SHOW`)。
-const START_PULSE_SCALE := 1.04
-const META_FADE_TWEEN := "room_fade_tween"
+const NAMELESS := "ゲスト"
+const DOTS := 3
+const DOTS_SECONDS := 0.45
+
+const BACK_AT := Vector2(56.0, 60.0)
+const BACK_PX := 34
+const PORTRAIT_BACK_AT := Vector2(30.0, 80.0)
+const PORTRAIT_BACK_PX := 44
+## 入口で、「部屋を作る」の板の上に立つ自分の器(x・足元・高さ)。
+const VESSEL := Vector3(506.0, 351.0, 230.0)
+const PORTRAIT_VESSEL := Vector3(590.0, 351.0, 220.0)
 
 var _room: RoomMatch
-var _role := Role.NONE
-var _busy := false
-var _in_lobby := false
-## ホストが「対局を開始」を押してから成立するまで。デッキも変えられなくする。
-var _starting := false
-var _code := ""
+var _step := Step.ENTRANCE
 var _time_limit := true
-var _status_base_text := ""
-var _status_waiting := false
-var _busy_dot_count := 0
-var _busy_dots_timer: Timer
-## 入口で通信を待っているあいだ、文字を巡回ドット付きの「作成中」「参加中」へ替えているボタン。
-var _pending_button: Button
-## 入口の1行に添える、ランクマッチで待っている人の数(読めていない・0人は出さない)。
-var _ranked_waiting := -1
-var _message_text := ""
-var _waiting_timer: Timer
+var _dots := 0
+var _entrance := RoomEntrance.new()
+var _lobby := RoomLobby.new()
+var _vessel := WaitingVessel.new()
+var _back := SandWord.make_back(TITLE)
+var _dots_timer := Timer.new()
+var _crowd_timer := Timer.new()
 
-var _entrance: Control
-var _time_on_button: Button
-var _time_off_button: Button
-var _time_note: Label
-var _create_button: Button
-var _join_tiles: CodeTiles
-var _join_pad: NumberPad
-var _join_button: Button
-var _message_label: Label
-var _deck_name_label: Label
-var _deck_button: Button
 
-var _room_view: Control
-var _code_caption: Label
-var _code_hint: Label
-var _room_tiles: CodeTiles
-var _copy_button: Button
-var _my_seat: RoomSeat
-var _foe_seat: RoomSeat
-var _seat_deck_button: Button
-var _vs_mark: Control
-var _time_info: Label
-var _status_label: Label
-var _leave_button: Button
-var _start_button: Button
-var _header: ScreenHeader
-## 縦横で置き直す板(`CardRoomArrange`)。
-var _create_card: Panel
-var _join_card: Panel
-var _deck_strip: Panel
-var _code_plate: Panel
+func _init() -> void:
+	super(ENTRANCE_POSE)
+	visible = false
+	for part: Control in [_entrance.planks, _lobby.planks, _vessel, _lobby.foe_vessel]:
+		middle.add_child(part)
+	for part: Control in [_entrance, _lobby, _back]:
+		face.add_child(part)
+	_dots_timer.wait_time = DOTS_SECONDS
+	_dots_timer.timeout.connect(_on_dots)
+	_crowd_timer.wait_time = RankedMatchmakingQueue.WAITING_POLL_SECONDS
+	_crowd_timer.timeout.connect(_refresh_crowd)
+	add_child(_dots_timer)
+	add_child(_crowd_timer)
 
 
 func _ready() -> void:
-	_busy_dots_timer = Timer.new()
-	_busy_dots_timer.wait_time = EmptyState.DOTS_INTERVAL
-	_busy_dots_timer.timeout.connect(_on_busy_dots_timeout)
-	add_child(_busy_dots_timer)
-	_waiting_timer = Timer.new()
-	_waiting_timer.wait_time = RankedMatchmakingQueue.WAITING_POLL_SECONDS
-	_waiting_timer.timeout.connect(_refresh_ranked_waiting)
-	add_child(_waiting_timer)
-	_waiting_timer.start()
-	_build()
-	_show_entrance("")
+	_entrance.create_pressed.connect(_on_create_pressed)
+	_entrance.join_pressed.connect(_on_join_pressed)
+	_entrance.deck_pressed.connect(deck_change_requested.emit)
+	_entrance.time_limit_picked.connect(_on_time_limit_picked)
+	_lobby.start_pressed.connect(_on_start_pressed)
+	_lobby.leave_pressed.connect(_leave_room)
+	_lobby.deck_pressed.connect(deck_change_requested.emit)
+	# コピーはブラウザに拒否されることがあるが、失敗しても何も出さない(コードは大きく出ている)。
+	_lobby.copy_pressed.connect(func() -> void: TextCopy.copy(_lobby.code))
+	_back.pressed.connect(_on_back_pressed)
+	EscClose.attach(self, _on_back_pressed)
+	_crowd_timer.start()
+	_show_entrance(true)
+	apply_orientation(ScreenOrientation.is_portrait())
 
 
 ## 画面を開く。待機中に開き直した場合(デッキを選び直して戻ってきた場合)は、
-## 進行中の待機を壊さないよう設定の表示だけを描き直す。
+## 進行中の待機を壊さないよう表示だけを描き直す。
 func open() -> void:
-	_refresh_ranked_waiting()
-	_refresh_settings()
+	_refresh_crowd()
+	_refresh()
 
 
-## 対局から戻ってきたときに、成立時の状態(ボタンの無効化・部屋のノード)を解く。
+## 対局から戻ってきたときに、成立時の状態(部屋のノード・席)を解く。
 func reset_after_match() -> void:
-	_discard_session()
-	_show_entrance("")
+	_discard_room()
+	_show_entrance(true)
 
 
-func _build() -> void:
-	var backdrop := ScreenBackdrop.new()
-	backdrop.room = ScreenBackdrop.Room.HALL
-	add_child(backdrop)
-	var header: ScreenHeader = load(HEADER_SCENE).instantiate()
-	add_child(header)
-	_header = header
-	header.set_title("ルームマッチ")
-	header.back_pressed.connect(_on_back_pressed)
-	_entrance = _make_layer()
-	_build_create_card()
-	_build_join_card()
-	_message_label = _make_label(_entrance, "", BODY_FONT_SIZE, UiPalette.IVORY)
-	_message_label.position = MESSAGE_RECT.position
-	_message_label.size = MESSAGE_RECT.size
-	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_build_deck_strip()
-	_room_view = _make_layer()
-	_build_code_plate()
-	_build_seats()
-	_build_footer()
-
-
-## 縦横が変わったときに `Main` から呼ばれる(Architecture.md 4.7節)。待機中の部屋・入力中のコードは保つ。
-func apply_orientation(portrait: bool) -> void:
-	if _header == null:
+func _compose() -> void:
+	if not is_node_ready():
 		return
-	_header.apply_orientation(portrait)
-	CardRoomArrange.apply(self, portrait)
-
-
-func _make_layer() -> Control:
-	var layer := Control.new()
-	layer.anchor_right = 1.0
-	layer.anchor_bottom = 1.0
-	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(layer)
-	return layer
-
-
-func _make_panel(parent: Control, rect: Rect2) -> Panel:
-	var panel := Panel.new()
-	panel.position = rect.position
-	panel.size = rect.size
-	var style: StyleBox = load(PANEL_STYLE)
-	if style != null:
-		panel.add_theme_stylebox_override("panel", style)
-	parent.add_child(panel)
-	return panel
-
-
-func _make_label(parent: Control, text: String, font_size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(label)
-	return label
-
-
-func _place_label(
-	parent: Control, text: String, at: Vector2, font_size: int, color: Color
-) -> Label:
-	var label := _make_label(parent, text, font_size, color)
-	label.position = at
-	return label
-
-
-## primary: 主要な操作は塗りつぶした真鍮、副次的な操作は凹んだパネル(GameDesign.md 11章)。
-func _make_button(parent: Control, text: String, rect: Rect2, primary: bool) -> Button:
-	var button: Button
-	if primary:
-		button = CodedButton.make_in_group(text, rect.size, CodedButton.PRIMARY_ACTION_GROUP)
-	else:
-		button = CodedButton.make(text, rect.size)
-	button.position = rect.position
-	parent.add_child(button)
-	return button
-
-
-func _build_create_card() -> void:
-	var card := _make_panel(_entrance, CREATE_RECT)
-	_create_card = card
-	_place_label(card, "部屋を作る", CARD_TITLE_POS, TITLE_FONT_SIZE, UiPalette.IVORY)
-	_place_label(card, "コードを発行して、友達を呼びます", CARD_SUB_POS, SUB_FONT_SIZE, UiPalette.MUTED)
-	_place_label(card, "持ち時間", TIME_LABEL_POS, BODY_FONT_SIZE, UiPalette.IVORY)
-	_time_on_button = _make_button(card, "あり", TIME_ON_RECT, true)
-	_time_on_button.pressed.connect(_set_time_limit.bind(true))
-	_time_off_button = _make_button(card, "なし", TIME_OFF_RECT, false)
-	_time_off_button.pressed.connect(_set_time_limit.bind(false))
-	_time_note = _place_label(card, "", TIME_NOTE_POS, NOTE_FONT_SIZE, UiPalette.MUTED)
-	_create_button = _make_button(card, CREATE_TEXT, CREATE_BUTTON_RECT, true)
-	_create_button.pressed.connect(_on_create_pressed)
-
-
-func _build_join_card() -> void:
-	var card := _make_panel(_entrance, JOIN_RECT)
-	_join_card = card
-	_place_label(card, "コードで参加する", CARD_TITLE_POS, TITLE_FONT_SIZE, UiPalette.IVORY)
-	_place_label(
-		card,
-		"友達から受け取った%d桁のコードを入力します" % RoomMatch.CODE_LENGTH,
-		CARD_SUB_POS,
-		SUB_FONT_SIZE,
-		UiPalette.MUTED
+	_back.place(
+		PORTRAIT_BACK_AT if portrait else BACK_AT, PORTRAIT_BACK_PX if portrait else BACK_PX
 	)
-	_join_tiles = CodeTiles.new()
-	_join_tiles.position = ENTRY_TILES_RECT.position
-	_join_tiles.size = ENTRY_TILES_RECT.size
-	card.add_child(_join_tiles)
-	_join_tiles.make_editable("ルームコード")
-	_join_tiles.submitted.connect(_on_join_pressed)
-	_join_tiles.code_changed.connect(func(_entered: String) -> void: _refresh_entrance_buttons())
-	_join_pad = NumberPad.make(_join_tiles, PAD_KEY_SIZE, PAD_COLUMNS)
-	_join_pad.position = PAD_POS
-	card.add_child(_join_pad)
-	_join_button = _make_button(card, JOIN_TEXT, JOIN_BUTTON_RECT, true)
-	_join_button.pressed.connect(_on_join_pressed)
+	for part: RoomPart in [_entrance, _lobby]:
+		part.compose(portrait)
+	_refresh()
+	_stand()
 
 
-func _build_deck_strip() -> void:
-	var strip := _make_panel(_entrance, DECK_RECT)
-	_deck_strip = strip
-	_place_label(strip, "使用デッキ", DECK_CAPTION_POS, NOTE_FONT_SIZE, UiPalette.MUTED)
-	_deck_name_label = _place_label(strip, "", DECK_NAME_POS, DECK_NAME_FONT_SIZE, UiPalette.IVORY)
-	_deck_button = _make_button(strip, "デッキを変更", DECK_BUTTON_RECT, false)
-	_deck_button.pressed.connect(func() -> void: deck_change_requested.emit())
-
-
-func _build_code_plate() -> void:
-	var plate := _make_panel(_room_view, CODE_RECT)
-	_code_plate = plate
-	_code_caption = _place_label(plate, "", CODE_CAPTION_POS, STATUS_FONT_SIZE, UiPalette.MUTED)
-	_code_hint = _place_label(plate, "", CODE_HINT_POS, NOTE_FONT_SIZE, UiPalette.MUTED)
-	_room_tiles = CodeTiles.new()
-	_room_tiles.position = ROOM_TILES_RECT.position
-	_room_tiles.size = ROOM_TILES_RECT.size
-	plate.add_child(_room_tiles)
-	_copy_button = _make_button(plate, "コピー", COPY_BUTTON_RECT, false)
-	_copy_button.pressed.connect(_on_copy_pressed)
-
-
-func _build_seats() -> void:
-	_my_seat = RoomSeat.new()
-	_my_seat.position = MINE_RECT.position
-	_my_seat.size = MINE_RECT.size
-	_room_view.add_child(_my_seat)
-	_seat_deck_button = _make_button(_my_seat, "変更", RoomSeat.DECK_BUTTON_RECT, false)
-	_seat_deck_button.pressed.connect(func() -> void: deck_change_requested.emit())
-	_foe_seat = RoomSeat.new()
-	_foe_seat.position = FOE_RECT.position
-	_foe_seat.size = FOE_RECT.size
-	_room_view.add_child(_foe_seat)
-	_vs_mark = Control.new()
-	_vs_mark.anchor_right = 1.0
-	_vs_mark.anchor_bottom = 1.0
-	_vs_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vs_mark.draw.connect(_draw_vs)
-	_room_view.add_child(_vs_mark)
-
-
-func _draw_vs() -> void:
-	var rid := _vs_mark.get_canvas_item()
-	var center := CardRoomArrange.vs_center()
-	UiKit.round_face(rid, center, VS_RADIUS)
-	_vs_mark.draw_string(
-		get_theme_default_font(),
-		center + Vector2(-VS_RADIUS, VS_FONT_SIZE * 0.36),
-		"VS",
-		HORIZONTAL_ALIGNMENT_CENTER,
-		VS_RADIUS * 2.0,
-		VS_FONT_SIZE,
-		UiPalette.GOLD
-	)
-
-
-func _build_footer() -> void:
-	_time_info = _place_label(_room_view, "", TIME_INFO_POS, STATUS_FONT_SIZE, UiPalette.MUTED)
-	_status_label = _place_label(_room_view, "", STATUS_POS, STATUS_FONT_SIZE, UiPalette.IVORY)
-	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_label.size = Vector2(STATUS_WIDTH, 0)
-	_leave_button = _make_button(_room_view, "", LEAVE_RECT, false)
-	_leave_button.pressed.connect(_on_cancel_pressed)
-	_start_button = _make_button(_room_view, "対局を開始", START_RECT, true)
-	_start_button.pressed.connect(_on_start_pressed)
-
-
-## 入口の1行。文言が無いときは、ランクマッチで待っている人がいればその数を出す
-## (ルームマッチの入口にも、いま遊べる相手がいることを知らせる。GameDesign.md 11章)。
-func _set_message(text: String) -> void:
-	_message_text = text
-	var line := "" if _busy else RankedWaitLine.room_entrance_line(_ranked_waiting)
-	_message_label.text = text if not text.is_empty() else line
-
-
-## ランクマッチで待っている人の数を読む。見えていないとき・通信できないときは数を出さない。
-func _refresh_ranked_waiting() -> void:
-	if not is_visible_in_tree() or not _entrance.visible:
+## 器を、いまの段の場所へ動かさずに置く。
+func _stand() -> void:
+	var spot := MeetingSpot.of(portrait)
+	var at := _vessel_at()
+	_vessel.stand(Vector2(at.x, at.y), at.z, spot.height)
+	_vessel.hold(MeetingSpot.SAND)
+	if _step == Step.FOUND:
+		_vessel.meet(spot, true)
+	_lobby.foe_vessel.visible = _seated() and _lobby.foe != null
+	if not _lobby.foe_vessel.visible:
 		return
-	if NetSession.client == null or not await NetSession.sign_in():
-		_ranked_waiting = -1
-	else:
-		_ranked_waiting = await RankedMatchmakingQueue.count_waiting(
-			NetSession.client, NetSession.auth.uid
-		)
-	if _entrance.visible:
-		_set_message(_message_text)
+	_lobby.seat_foe(true)
+	if _step == Step.FOUND:
+		_lobby.foe_vessel.meet(spot, true, MeetingPlate.Seat.FOE)
 
 
-## 入口へ戻す。message は失敗・キャンセルの文言(無ければ空)。
-func _show_entrance(message: String) -> void:
-	_role = Role.NONE
-	_in_lobby = false
-	_starting = false
-	_code = ""
-	_entrance.visible = true
-	_room_view.visible = false
-	_set_busy(false)
-	_set_message(message)
-	_refresh_settings()
+## 自分の器の足元と高さ。
+func _vessel_at() -> Vector3:
+	if not _seated():
+		return PORTRAIT_VESSEL if portrait else VESSEL
+	var foot := _lobby.foot(MeetingPlate.Seat.OWN)
+	return Vector3(foot.x, foot.y, _lobby.tall())
 
 
-## 部屋の中へ切り替える。コードが決まる前(部屋を作成中)は升を空で出す。
-func _show_room(role: Role) -> void:
-	_role = role
-	_entrance.visible = false
-	_room_view.visible = true
-	_room_tiles.code = _code
-	_code_caption.text = "ルームコード"
-	_code_hint.text = "友達に伝えてください" if role == Role.HOST else ""
-	_copy_button.visible = role == Role.HOST
-	_show_my_seat()
-	_foe_seat.show_empty(WAIT_FOE_TEXT, WAIT_FOE_HINT)
-	_start_button.visible = role == Role.HOST
-	_start_button.disabled = true
-	var leave_labels := {Role.HOST: "部屋を閉じる", Role.GUEST: "退出する"}
-	_leave_button.text = leave_labels.get(role, "キャンセル")
-	CardRoomArrange.place_footer(self, ScreenOrientation.is_portrait())
-	_leave_button.disabled = false
-	_refresh_settings()
+func _seated() -> bool:
+	return _step >= Step.SEATED
 
 
-func _show_my_seat() -> void:
-	_my_seat.show_player(
-		"あなた",
-		AccountService.display_name_or_default(),
-		AccountService.title_id(),
-		AccountService.icon_id(),
-		_deck_name()
-	)
-
-
-func _deck_name() -> String:
+func _refresh() -> void:
 	var decks := CardDeckSave.list_decks()
-	if decks.is_empty():
-		return "基本(プリセット)"
-	return str(decks[clampi(CardDeckSave.selected_index(), 0, decks.size() - 1)]["name"])
+	var deck := PRESET_DECK
+	if not decks.is_empty():
+		deck = str(decks[clampi(CardDeckSave.selected_index(), 0, decks.size() - 1)]["name"])
+	_entrance.time_limit = _time_limit
+	_entrance.deck_name = deck
+	_entrance.can_change_deck = not decks.is_empty()
+	_lobby.can_change_deck = not decks.is_empty()
+	_lobby.own.name = AccountService.display_name_or_default()
+	_lobby.own.title = UserProfileLibrary.get_title_display(AccountService.title_id())
+	_lobby.own.icon_id = AccountService.icon_id()
+	_lobby.own.deck = deck
+	_lobby.starting = _step == Step.STARTING
+	_back.visible = _step != Step.FOUND
+	_back.disabled = _step == Step.STARTING
+	_entrance.refresh()
+	_lobby.refresh()
 
 
-## 使用デッキと持ち時間の表示を描き直す。**持ち時間を変えられるのは部屋を作る前だけ**
-## (GameDesign.md 5章)。デッキは相手を待っている間も変えられる。
-func _refresh_settings() -> void:
-	var has_decks := not CardDeckSave.list_decks().is_empty()
-	_deck_name_label.text = _deck_name()
-	_deck_button.disabled = _busy or not has_decks
-	_seat_deck_button.disabled = not has_decks or _starting
-	if _my_seat.visible and not _my_seat.empty:
-		_my_seat.deck_name = _deck_name()
-		_my_seat.queue_redraw()
-	var on_group := CodedButton.PRIMARY_ACTION_GROUP if _time_limit else CodedButton.WIDE_GROUP
-	var off_group := CodedButton.WIDE_GROUP if _time_limit else CodedButton.PRIMARY_ACTION_GROUP
-	CodedButton.apply_styles(_time_on_button, on_group)
-	CodedButton.apply_styles(_time_off_button, off_group)
-	_time_on_button.disabled = _busy
-	_time_off_button.disabled = _busy
-	_time_note.text = TIME_ON_NOTE if _time_limit else TIME_OFF_NOTE
-	var limit := _room.time_limit if _room != null and _role == Role.GUEST else _time_limit
-	_time_info.text = "持ち時間: あり(1手番60秒)" if limit else "持ち時間: なし"
+# --- 段の移り変わり ----------------------------------------------------------
 
 
-func _set_time_limit(enabled: bool) -> void:
-	if _busy:
+## 入口へ戻す。
+func _show_entrance(at_once: bool) -> void:
+	_step = Step.ENTRANCE
+	_lobby.foe = null
+	_lobby.trouble = ""
+	_wait_with_dots(false)
+	_entrance.pending = ""
+	_entrance.appear(at_once)
+	_lobby.leave(at_once)
+	_change_stage(ENTRANCE_POSE, at_once)
+	_refresh()
+
+
+## 部屋へ入る。部屋を作った側は板の上、参加した側は対局の前の場面と同じ砂の上に立つ。
+func _enter_lobby(is_host: bool, code: String) -> void:
+	_step = Step.SEATED
+	_lobby.is_host = is_host
+	_lobby.code = code
+	_lobby.time_limit = _room.time_limit
+	_entrance.pending = ""
+	_entrance.create_trouble = ""
+	_entrance.join_trouble = ""
+	_entrance.leave(not is_visible_in_tree())
+	_lobby.appear(not is_visible_in_tree())
+	_change_stage(HOST_POSE if is_host else MeetingSpot.POSE, false)
+	_refresh()
+	_wait_with_dots(true)
+
+
+## 地形と自分の器を、いまの段の場所へ動かす。見えていないときは、次に出すときの姿だけを替える。
+func _change_stage(pose: String, at_once: bool) -> void:
+	_pose_name = pose
+	if not is_node_ready():
 		return
+	if at_once or not is_visible_in_tree():
+		_stand()
+		return
+	SandLand.travel(pose, 0)
+	var at := _vessel_at()
+	_vessel.slide(Vector2(at.x, at.y), at.z, false)
+	if _lobby.foe == null and _lobby.foe_vessel.visible:
+		var going := create_tween()
+		going.tween_property(_lobby.foe_vessel, "modulate:a", 0.0, RoomPart.LEAVE_SECONDS)
+		going.tween_callback(_lobby.foe_vessel.hide)
+
+
+func _wait_with_dots(on: bool) -> void:
+	_dots = 0
+	if on:
+		_dots_timer.start()
+	else:
+		_dots_timer.stop()
+
+
+func _on_dots() -> void:
+	_dots = _dots % DOTS + 1
+	match _step:
+		Step.CREATING, Step.JOINING:
+			_show_pending()
+		Step.SEATED, Step.STARTING:
+			_lobby.tick(_dots)
+
+
+func _show_pending() -> void:
+	_entrance.pending_create = _step == Step.CREATING
+	var text := CREATE_PENDING if _entrance.pending_create else JOIN_PENDING
+	_entrance.pending = text + ".".repeat(_dots)
+	_entrance.refresh()
+
+
+# --- 入口 ----------------------------------------------------------------
+
+
+## ランクマッチで待っている人の数を読む(ルームマッチの入口にも、いま遊べる相手がいることを知らせる)。
+## 見えていないとき・通信できないときは出さない。
+func _refresh_crowd() -> void:
+	if not is_visible_in_tree() or _step != Step.ENTRANCE:
+		return
+	var others := -1
+	if NetSession.client != null and await NetSession.sign_in():
+		others = await RankedMatchmakingQueue.count_waiting(NetSession.client, NetSession.auth.uid)
+	_entrance.crowd = RankedWaitLine.room_entrance_line(others)
+	if _step == Step.ENTRANCE:
+		_entrance.refresh()
+
+
+func _on_time_limit_picked(enabled: bool) -> void:
 	_time_limit = enabled
-	_refresh_settings()
+	_refresh()
 
 
-## コピーはブラウザに拒否されることがあるが、**失敗しても画面には何も出さない**
-## (GameDesign.md 11章)。コード自体が大きく出ており、手入力で足りるため。
-func _on_copy_pressed() -> void:
-	if _code != "":
-		TextCopy.copy(_code)
+func _on_create_pressed() -> void:
+	if await _begin(Step.CREATING):
+		_room.room_created.connect(_on_room_created)
+		_room.create_room(_time_limit)
 
 
-## 入口で通信を待っている間は、入口の操作をまとめて止める。
-func _set_busy(busy: bool) -> void:
-	_busy = busy
-	if not busy:
-		_end_pending()
-	_join_tiles.set_editable(not busy)
-	_join_pad.set_disabled(busy)
-	_refresh_entrance_buttons()
-	_refresh_settings()
+func _on_join_pressed() -> void:
+	var code := _entrance.tiles.code
+	if code.length() == RoomMatch.CODE_LENGTH and await _begin(Step.JOINING):
+		_room.join_room(code)
 
 
-## 入口の2つの主ボタンの押せる・押せないを1か所で決める。
-## 「参加する」はコードが4桁そろうまで押せない(真鍮の面が入口に1つだけ残る)。
-func _refresh_entrance_buttons() -> void:
-	_create_button.disabled = _busy
-	_join_button.disabled = _busy or _join_tiles.code.length() != RoomMatch.CODE_LENGTH
+## 押した板の字を替えて、通信できるようにする。待つあいだに画面を離れていたら進めない。
+func _begin(step: Step) -> bool:
+	if _step != Step.ENTRANCE:
+		return false
+	_step = step
+	_entrance.create_trouble = ""
+	_entrance.join_trouble = ""
+	_wait_with_dots(true)
+	_show_pending()
+	var signed_in: bool = await NetSession.sign_in()
+	if _step != step:
+		return false
+	if not signed_in:
+		_fail(OFFLINE)
+		return false
+	_room = RoomMatch.new(NetSession.client, NetSession.auth)
+	add_child(_room)
+	_room.matched.connect(_on_matched)
+	_room.room_ready.connect(_on_room_ready)
+	_room.room_closed.connect(_fail.bind(CLOSED))
+	_room.join_failed.connect(_on_join_failed)
+	return true
 
 
-## 作る・参加の通信を待つあいだ、押したボタンの中へ「作成中」「参加中」を出す(札の外には出さない)。
-func _begin_pending(create: bool) -> void:
-	_set_busy(true)
-	_pending_button = _create_button if create else _join_button
-	_set_message("")
-	_set_status(CREATE_PENDING_TEXT if create else JOIN_PENDING_TEXT, true)
+func _on_join_failed(reason: String) -> void:
+	_fail(JOIN_FAILURES.get(reason, reason))
 
 
-func _end_pending() -> void:
-	_pending_button = null
-	_create_button.text = CREATE_TEXT
-	_join_button.text = JOIN_TEXT
+## 入口へ戻して、わけを出す。作ろうとして失敗したときは「作る」の側、ほかは「入る」の側へ。
+func _fail(message: String) -> void:
+	var creating := _step == Step.CREATING
+	_discard_room()
+	_entrance.create_trouble = message if creating else ""
+	_entrance.join_trouble = "" if creating else message
+	_show_entrance(not _seated())
 
 
 ## 部屋のノードを片付ける。参照を外すだけだと、待機のたびに子が積み上がる。
-func _discard_session() -> void:
+func _discard_room() -> void:
 	if is_instance_valid(_room):
 		_room.queue_free()
 	_room = null
 
 
-## waiting: 通信を待っている状態。末尾へ巡回ドットが付く。
-func _set_status(text: String, waiting := false) -> void:
-	if not waiting:
-		_end_pending()
-	_status_base_text = text
-	_status_waiting = waiting
-	_busy_dot_count = 0
-	if waiting:
-		_busy_dots_timer.start()
+# --- 部屋の中 --------------------------------------------------------------
+
+
+func _on_room_created(code: String) -> void:
+	_enter_lobby(true, code)
+
+
+## 両者が席に着いた。ここではまだ対局画面へ遷移しない。
+func _on_room_ready(_match_id: String, opponent_uid: String, is_host: bool) -> void:
+	_lobby.foe = MeetingPlate.Player.new()
+	_lobby.foe.name = LOADING_NAME
+	if is_host:
+		_lobby.seat_foe(not is_visible_in_tree())
 	else:
-		_busy_dots_timer.stop()
-	_refresh_status_display()
+		_enter_lobby(false, _entrance.tiles.code)
+		_lobby.seat_foe(true)
+	_refresh()
+	_name_foe(opponent_uid)
 
 
-func _refresh_status_display() -> void:
-	var dots := ".".repeat(_busy_dot_count) if _status_waiting else ""
-	if _pending_button != null and _status_waiting:
-		_pending_button.text = _status_base_text + dots
-	elif _entrance.visible:
-		_set_message(_status_base_text + dots)
-	else:
-		_status_label.text = _status_base_text + dots
-
-
-func _on_busy_dots_timeout() -> void:
-	_busy_dot_count = (_busy_dot_count % EmptyState.DOTS_MAX) + 1
-	_refresh_status_display()
-
-
-func _sign_in_or_fail() -> bool:
-	var ok: bool = await NetSession.sign_in()
-	if not ok:
-		_fail("通信に失敗しました。もう一度お試しください")
-	return ok
-
-
-func _fail(message: String) -> void:
-	_discard_session()
-	_set_status("")
-	_show_entrance(message)
-
-
-## 入力欄のコードを取り出す。桁数の合わない入力は空文字にして呼び出し側で弾く
-## (4桁しかないため、打ち間違いをそのまま通信させる意味がない)。
-func _room_code_input() -> String:
-	var code := _join_tiles.code
-	return code if code.length() == RoomMatch.CODE_LENGTH else ""
-
-
-func _new_room() -> RoomMatch:
-	_room = RoomMatch.new(NetSession.client, NetSession.auth)
-	add_child(_room)
-	return _room
-
-
-func _on_back_pressed() -> void:
-	if _busy or _role != Role.NONE:
-		_on_cancel_pressed()
-	# 画面を出た後まで「キャンセルしました」を残さない。
-	_set_message("")
-	back_pressed.emit()
-
-
-func _on_create_pressed() -> void:
-	if _busy:
+## 相手の席をプロフィールで埋める。読み終える前に部屋を出ていたら描かない
+## (古い応答で次の部屋の席を上書きしないため)。
+func _name_foe(opponent_uid: String) -> void:
+	var foe := _lobby.foe
+	var profile: Dictionary = await AccountService.fetch_profile(NetSession.client, opponent_uid)
+	if foe != _lobby.foe:
 		return
-	_begin_pending(true)
-	if not await _sign_in_or_fail():
-		return
-	var room := _new_room()
-	room.room_created.connect(_on_room_created)
-	room.matched.connect(_on_matched)
-	room.room_ready.connect(_on_room_ready)
-	room.room_closed.connect(_on_room_closed)
-	room.join_failed.connect(_on_join_failed)
-	room.create_room(_time_limit)
+	var name := str(profile.get("display_name", ""))
+	foe.name = name if name != "" else NAMELESS
+	foe.title = UserProfileLibrary.get_title_display(
+		str(profile.get("title_id", UserProfileLibrary.DEFAULT_TITLE_ID))
+	)
+	foe.icon_id = str(profile.get("icon_id", UserProfileLibrary.DEFAULT_ICON_ID))
+	_refresh()
 
 
-func _on_join_pressed() -> void:
-	if _busy:
+func _on_start_pressed() -> void:
+	if _step != Step.SEATED or _room == null:
 		return
-	var code := _room_code_input()
-	if code == "":
-		_set_message("ルームコードは%d桁の数字です" % RoomMatch.CODE_LENGTH)
-		return
-	_begin_pending(false)
-	if not await _sign_in_or_fail():
-		return
-	_code = code
-	var room := _new_room()
-	room.matched.connect(_on_matched)
-	room.room_ready.connect(_on_room_ready)
-	room.room_closed.connect(_on_room_closed)
-	room.join_failed.connect(_on_join_failed)
-	room.join_room(code)
+	_step = Step.STARTING
+	_lobby.trouble = ""
+	_refresh()
+	if not await _room.start_room() and _step == Step.STARTING:
+		_step = Step.SEATED
+		_lobby.trouble = NOT_STARTED
+		_refresh()
 
 
-## **キャンセルは押した瞬間に効かせ、後片付け(通信)の完了は待たない**
+## **押した瞬間に効かせ、後片付け(通信)の完了は待たない**
 ## (応答が遅いと「押しても何も起きない」ように見えるため)。
-func _on_cancel_pressed() -> void:
+func _leave_room() -> void:
 	var room := _room
 	_room = null
-	var was_waiting := _busy or _role != Role.NONE
-	_set_status("")
-	_show_entrance("キャンセルしました" if was_waiting else "")
+	_show_entrance(not _seated())
 	if room != null:
 		await room.cancel()
 		room.queue_free()
 
 
-func _on_room_created(code: String) -> void:
-	_code = code
-	_busy = false
-	_set_status("")
-	_show_room(Role.HOST)
-
-
-## 両者が入室した後のロビー。ここではまだ対局画面へ遷移しない。
-func _on_room_ready(_match_id: String, opponent_uid: String, is_host: bool) -> void:
-	_busy = false
-	if not is_host:
-		_set_status("")
-		_show_room(Role.GUEST)
-	_in_lobby = true
-	_start_button.disabled = false
-	_set_status("相手が入室しました。準備ができたら開始してください" if is_host else "ホストの開始を待っています", not is_host)
-	_fade_in(_status_label)
-	_fill_foe_seat(opponent_uid)
-	_refresh_settings()
-	if is_host:
-		_pulse_start_button()
-
-
-## 透明から `UiPalette.DUR_SHOW` で現れる。大きさ・位置は動かさない。
-func _fade_in(node: CanvasItem) -> void:
-	if node.has_meta(META_FADE_TWEEN):
-		var running: Tween = node.get_meta(META_FADE_TWEEN)
-		if running != null and running.is_valid():
-			running.kill()
-	node.modulate.a = 0.0
-	var tween := node.create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tween.tween_property(node, "modulate:a", 1.0, UiPalette.DUR_SHOW)
-	node.set_meta(META_FADE_TWEEN, tween)
-
-
-## 押せるようになったことを1回だけ知らせる(繰り返さない)。
-func _pulse_start_button() -> void:
-	_start_button.pivot_offset = _start_button.size * 0.5
-	var tween := _start_button.create_tween()
-	(
-		tween
-		. tween_property(
-			_start_button, "scale", Vector2.ONE * START_PULSE_SCALE, UiPalette.DUR_HOVER
-		)
-		. set_ease(Tween.EASE_OUT)
-	)
-	tween.tween_property(_start_button, "scale", Vector2.ONE, UiPalette.DUR_SHOW).set_ease(
-		Tween.EASE_IN_OUT
-	)
-
-
-## 相手の席をプロフィールで埋める。読み終える前に部屋を出ていたら描かない
-## (古い応答で次の部屋の席を上書きしないため)。
-func _fill_foe_seat(opponent_uid: String) -> void:
-	var room := _room
-	var was_empty := _foe_seat.empty
-	_foe_seat.show_player("相手", LOADING_FOE_NAME, UserProfileLibrary.DEFAULT_TITLE_ID, "", "")
-	if was_empty:
-		_fade_in(_foe_seat)
-	var profile: Dictionary = await AccountService.fetch_profile(NetSession.client, opponent_uid)
-	if room != _room or not _in_lobby:
-		return
-	var name := str(profile.get("display_name", ""))
-	_foe_seat.show_player(
-		"相手",
-		name if name != "" else FOE_FALLBACK_NAME,
-		str(profile.get("title_id", UserProfileLibrary.DEFAULT_TITLE_ID)),
-		str(profile.get("icon_id", UserProfileLibrary.DEFAULT_ICON_ID)),
-		""
-	)
-
-
-func _on_start_pressed() -> void:
-	if not _in_lobby or _role != Role.HOST or _room == null:
-		return
-	_set_starting(true)
-	_set_status("対局を開始しています", true)
-	if not await _room.start_room():
-		_set_starting(false)
-		_set_status("開始できませんでした。もう一度お試しください")
-
-
-func _set_starting(starting: bool) -> void:
-	_starting = starting
-	_start_button.disabled = starting
-	_leave_button.disabled = starting
-	_refresh_settings()
-
-
-func _on_room_closed() -> void:
-	_fail("ルームが閉じられました")
-
-
-func _on_join_failed(reason: String) -> void:
-	_fail("参加に失敗しました(%s)" % _join_failure_message(reason))
-
-
-## バージョン違いで弾いたときの文言。ビルドIDは時刻順に比較できるため、
-## どちらが古いかまで示せる(GameDesign.md 11章)。該当しなければ空文字を返す。
-func _version_message(reason: String) -> String:
-	match reason:
-		"version_older":
-			return "新しい版が公開されています。再読み込みしてください"
-		"version_newer":
-			return "相手が古い版です。相手に再読み込みしてもらってください"
-		_:
-			return ""
-
-
-func _join_failure_message(reason: String) -> String:
-	var version_message := _version_message(reason)
-	if version_message != "":
-		return version_message
-	match reason:
-		"not_found":
-			return "コードが見つかりません"
-		"full":
-			return "その部屋は既に埋まっています"
-		"race_lost":
-			return "ほぼ同時に別の人が参加しました"
-		"room_create_failed":
-			return "部屋を作成できませんでした"
-		_:
-			return reason
+## 部屋の中と通信を待つあいだは入口へ、入口からは前の画面へ。
+func _on_back_pressed() -> void:
+	match _step:
+		Step.ENTRANCE:
+			_entrance.create_trouble = ""
+			_entrance.join_trouble = ""
+			back_pressed.emit()
+		Step.CREATING, Step.JOINING, Step.SEATED:
+			_leave_room()
 
 
 ## 自分のuidがplayer_a/player_bのどちらとも一致しない場合はやり直させる。双方が後手に
@@ -730,14 +389,28 @@ func _join_failure_message(reason: String) -> String:
 func _on_matched(match_id: String, opponent_uid: String) -> void:
 	var time_limit: bool = _room != null and _room.time_limit
 	var match_doc: Dictionary = await NetSession.client.get_document("matches/%s" % match_id)
-	var my_side: int
-	if match_doc.get("player_a", "") == NetSession.auth.uid:
-		my_side = MatchState.Side.A
-	elif match_doc.get("player_b", "") == NetSession.auth.uid:
-		my_side = MatchState.Side.B
-	else:
-		_fail("対戦相手との同期に失敗しました。もう一度お試しください")
+	var sides := {
+		match_doc.get("player_a", ""): MatchState.Side.A,
+		match_doc.get("player_b", ""): MatchState.Side.B,
+	}
+	if not sides.has(NetSession.auth.uid):
+		_fail(UNSYNCED)
 		return
-	_in_lobby = false
-	_set_status("対戦相手が見つかりました!")
-	matched.emit(match_id, my_side, opponent_uid, time_limit)
+	if is_visible_in_tree():
+		_gather()
+		await get_tree().create_timer(WaitingVessel.SLIDE_SECONDS).timeout
+	matched.emit(match_id, sides[NetSession.auth.uid], opponent_uid, time_limit)
+
+
+## 板が砂へ沈み、2つの器が対局の前の場面の場所へ寄る。
+func _gather() -> void:
+	_step = Step.FOUND
+	_wait_with_dots(false)
+	_back.hide()
+	var spot := MeetingSpot.of(portrait)
+	_lobby.leave()
+	_vessel.meet(spot, false)
+	_lobby.foe_vessel.meet(spot, false, MeetingPlate.Seat.FOE)
+	_pose_name = MeetingSpot.POSE
+	SandLand.travel(_pose_name, 0)
+	SoundBank.play(SoundBank.Sfx.MATCH_START)

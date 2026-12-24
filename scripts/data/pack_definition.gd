@@ -19,6 +19,8 @@ const PACK_IDS: Array[String] = ["first", "second", "third"]
 ## レジェンドが出ないまま開けたパックがこの数に達した次の最後の枠は、レジェンドになる。
 ## 「40パック目の5枚目」なので、出ないまま開けた数がこの値-1のとき確定する。
 @export var pity_packs: int = 40
+## 弾の姿にする器(`HourglassForms` の絵のキー)。この器へ封をして、ショップと開封に立てる。
+@export var vessel: String = ""
 ## 含めるテーマ(`CardSetLibrary` のid)。
 @export var set_ids: Array[String] = []
 

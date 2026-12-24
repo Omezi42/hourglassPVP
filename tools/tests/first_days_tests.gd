@@ -113,22 +113,21 @@ func _test_welcome_days() -> void:
 
 func _test_waiting_cpu_never_auto_starts() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
-	var host := Control.new()
-	tree.root.add_child(host)
-	var offer := WaitingCpuOffer.new(host)
+	var screen := CardRankedMatchScreen.new()
+	tree.root.add_child(screen)
 	var requested := [0]
-	offer.requested.connect(func() -> void: requested[0] += 1)
+	screen.cpu_requested.connect(func() -> void: requested[0] += 1)
 
-	offer.arm(AUTO_DELAY)
-	_assert.call(not offer.button.visible, "the button waits for the delay")
-	await tree.create_timer(AUTO_DELAY * 3.0).timeout
+	screen._step = CardRankedMatchScreen.Step.WAITING
+	screen._refresh()
+	await tree.create_timer(AUTO_DELAY).timeout
 	_assert.call(requested[0] == 0, "the CPU match must never start by itself")
-	_assert.call(offer.button.visible, "the button shows after the delay")
-	offer.button.pressed.emit()
-	_assert.call(requested[0] == 1, "pressing the button starts the CPU match")
+	_assert.call(screen._planks.visible, "the CPU slab shows while waiting")
+	screen._cpu.pressed.emit()
+	_assert.call(requested[0] == 1, "pressing the slab starts the CPU match")
+	_assert.call(screen._cpu.disabled, "the slab cannot be pressed twice")
 
-	offer.arm(AUTO_DELAY)
-	offer.hide()
-	await tree.create_timer(AUTO_DELAY * 3.0).timeout
-	_assert.call(not offer.button.visible, "a found opponent (hide) must cancel the button")
-	host.queue_free()
+	screen._step = CardRankedMatchScreen.Step.FOUND
+	screen._refresh()
+	_assert.call(not screen._planks.visible, "a found opponent must take the slab away")
+	screen.queue_free()

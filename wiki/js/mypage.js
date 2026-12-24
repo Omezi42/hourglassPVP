@@ -1,7 +1,7 @@
 // マイページ(GameDesign.md 32章 / Architecture.md 10.21節)。自分のオンライン対戦の全件とその分析。
 import {el} from "./dom.js";
 import {currentUser} from "./auth.js";
-import {loadCards, openCardDialog, thumbUrl, compareByCost} from "./cards.js";
+import {loadCards, openCard, thumbUrl, compareByCost} from "./cards.js";
 import {authedBatchGet, authedDoc, authedQuery} from "./firestore.js";
 import {goToLogin} from "./login.js";
 import {percent, tileNode} from "./stats.js";
@@ -68,7 +68,7 @@ function section(title, ...children) {
 
 function cardCell(card) {
   const name = el("button", {type: "button", text: card.display_name});
-  name.addEventListener("click", () => openCardDialog(card));
+  name.addEventListener("click", () => openCard(card));
   return el("td", {}, [el("span", {class: "name-cell"}, [el("img", {src: thumbUrl(card), alt: "", loading: "lazy"}), name])]);
 }
 

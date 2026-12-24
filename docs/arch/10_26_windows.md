@@ -39,7 +39,7 @@
 
 `ConfirmModal`(確認と知らせ)・`SettingsPanel`・`LearnMenu`・`CardDeckFilter`・`CardPresetPicker`・`CardDeckSharePanel`・`CraftModal`・
 `DailyMissionPanel`・`NoticeBoardPanel`・`WelcomeDaysPanel`・`ShopSetPreview`・`AccountCredentialDialog`・`CardCpuDifficultyPicker`・
-`CardCpuSettingsPanel`・`WaitingCpuPrompt`・`CardSeasonCeremonyPanel`・`CardPileViewer`。
+`WordWindow`・`DemoWindow`(図鑑)・`CardCpuSettingsPanel`・`WaitingCpuPrompt`・`CardSeasonCeremonyPanel`・`CardPileViewer`。
 
 - どれも `.tscn` を持たず、使う画面が `new()` して最後の子に置く
 - `WaitingCpuPrompt` と、取りやめられない `CardPileViewer.open_choice()` は、`dismiss()` で閉じない

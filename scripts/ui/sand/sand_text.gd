@@ -115,10 +115,24 @@ static func paragraph(text: String, px: int, room: float) -> PackedStringArray:
 		if tighter.size() > made.size():
 			break
 		made = tighter
+	if _cuts_word(made):
+		# 行の長さがそろうことより、語が途中で切れないことを取る。
+		var whole := _wrapped(text, px, room, 0.0)
+		if whole.size() == made.size() and not _cuts_word(whole):
+			return whole
 	return made
 
 
-static func _wrapped(text: String, px: int, room: float) -> PackedStringArray:
+static func _cuts_word(rows: PackedStringArray) -> bool:
+	for i in range(1, rows.size()):
+		if not _may_break(rows[i - 1][-1], rows[i][0]):
+			return true
+	return false
+
+
+static func _wrapped(
+	text: String, px: int, room: float, shortest := SHORTEST_ROW
+) -> PackedStringArray:
 	var made := PackedStringArray()
 	var row := ""
 	var cut := 0
@@ -127,7 +141,7 @@ static func _wrapped(text: String, px: int, room: float) -> PackedStringArray:
 		if not row.is_empty() and _may_break(row[row.length() - 1], glyph):
 			cut = row.length()
 		if width_of(row + glyph, px) > room and glyph not in NO_HEAD:
-			if cut == 0 or width_of(row.left(cut), px) < room * SHORTEST_ROW:
+			if cut == 0 or width_of(row.left(cut), px) < room * shortest:
 				cut = row.length()
 			made.append(row.left(cut))
 			row = row.substr(cut)

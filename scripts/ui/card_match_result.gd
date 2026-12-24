@@ -32,8 +32,14 @@ class Outcome:
 	var reward: MatchReward
 	## 自分・相手の順の名前。
 	var names: Array[String] = ["あなた", "相手"]
+	## ランクマッチで動いた段位。動かない対局では null。
+	var rank: RankChange
 	## 初めてのCPU戦の敗北。
 	var rules_hint := false
+
+
+## 昇格したときに、この画面から出る前に見せる場面。1度だけ。
+var _promotion: RankChange
 
 
 func show_for(outcome: Outcome) -> void:
@@ -47,6 +53,9 @@ func show_for(outcome: Outcome) -> void:
 	sheet.head = _head(state.winner, outcome.my_side)
 	sheet.lines = ["%s   総手数 %d手" % [decider.reason(state), state.turn_count]]
 	sheet.scores = [[outcome.names[0], state.hp[own]], [outcome.names[1], state.hp[foe]]]
+	sheet.rank = outcome.rank
+	var rose := outcome.rank != null and outcome.rank.promoted()
+	_promotion = outcome.rank if rose else null
 	if outcome.reward != null:
 		sheet.gold = outcome.reward.gold
 		sheet.gold_note = outcome.reward.note
@@ -68,7 +77,7 @@ func _head(winner: int, my_side: int) -> String:
 
 ## 誘導対局は次の一歩を1つに絞る(GameDesign.md 18章)。
 func _choose_actions(sheet: Sheet, next: Next) -> void:
-	var home := action(HOME_LABEL, home_pressed.emit)
+	var home := action(HOME_LABEL, _leave.bind(home_pressed))
 	var log_action := action("ログ", log_pressed.emit)
 	match next:
 		Next.GATE:
@@ -77,8 +86,20 @@ func _choose_actions(sheet: Sheet, next: Next) -> void:
 			sheet.main = action(REMATCH_LABEL, rematch_pressed.emit, "同じデッキでもう1局")
 			sheet.small = [log_action, home]
 		Next.MATCHMAKING:
-			sheet.main = action("再度マッチング", matchmaking_pressed.emit, "同じデッキで次の相手を探す")
+			sheet.main = action("再度マッチング", _leave.bind(matchmaking_pressed), "同じデッキで次の相手を探す")
 			sheet.small = [log_action, home]
 		_:
 			sheet.main = home
 			sheet.small = [log_action]
+
+
+## 結果の画面から出る。昇格していたら、先に昇格の場面を見せる(GameDesign.md 28章「段位が変わったとき」)。
+func _leave(way: Signal) -> void:
+	if _promotion == null:
+		way.emit()
+		return
+	var scene := RankPromotion.new(_promotion)
+	_promotion = null
+	scene.finished.connect(way.emit)
+	visibility_changed.connect(scene.queue_free, CONNECT_ONE_SHOT)
+	add_child(scene)

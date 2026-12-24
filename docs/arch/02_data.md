@@ -22,15 +22,14 @@ UI側に散らさないため、語と enum の対応はここだけが持つ。
 **能力の「語にする/しない」は enum ではなく `NAMED` で分ける。**2枚以上のカードに
 載っている能力だけを語として見せ、1枚しか無いものは効果の文で書く(GameDesign.md 6章)。
 戦闘処理はどちらも同じフラグで動くため、**enum を分けずに表示だけを切り替える**。
-文字列は用途ごとに3つ持つ。
+文字列は用途ごとに持つ。
 
 | 関数 | 長さ | 使う場所 |
 |---|---|---|
-| `keyword_name()` | 語(2〜3字) | 語にする能力。カードの面・詳細パネルの【】 |
-| `keyword_short_text()` | 4字程度 | 語にしない能力の**キーワード辞書の見出し**(17章の画面を作り直すまで) |
-| `keyword_description()` | 一文 | 詳細パネル・デッキ編集の一覧 |
+| `keyword_name()` | 語(2〜3字) | 語にする能力 |
+| `keyword_description()` | 一文 | Discord のカード画像 |
 
-`CardData.named_keywords()` / `plain_keywords()` が振り分け、`CardDetailPanel` は一文の方を使う。
+`CardData.named_keywords()` / `plain_keywords()` が振り分ける。辞書の見出しと説明は `KeywordEntries` が持つ(4.3節)。
 札と駒に出す文は `CardWords` が返す(10.25節)。
 
 ## 2.2 `CardData`(Resource, `.tres`)
@@ -52,7 +51,7 @@ UI側に散らさないため、語と enum の対応はここだけが持つ。
 | `effects` | Array[CardEffectData] | キーワードで表せない固有効果。0個でよい |
 | `rules_text` | String | 効果の一文(分類名つき)。キーワードだけのカードは空。対局と一覧の札は下の3つを読み、これは Discord の画像・攻略サイト・調整ツールと、文をまだ書いていないカードの代用に使う |
 | `brief_text` / `board_text` / `full_text` | String | 手札の一言・場の一言・全文(10.25節) |
-| `flavor_text` | String | フレーバーテキスト(GameDesign.md 1章)。対局の処理は読まない。出すのは図鑑(`AlmanacPage`)だけ。空でよい。`Hourglasses.md` へは写さない(書く場所を1つにするため) |
+| `flavor_text` | String | フレーバーテキスト(GameDesign.md 1章)。対局の処理は読まない。出すのは図鑑(`AlmanacCard`)だけ。空でよい。`Hourglasses.md` へは写さない(書く場所を1つにするため) |
 | `cannot_attack` | bool | 攻撃できない代わりに総量が大きい駒(GameDesign.md 6章)。守護と違い**語にしない**ため `keywords` ではなくフラグで持つ |
 | `ally_flip_triggers_twice` | bool | 場にいる間、自分の砂時計の `ON_FLIP` を2回解決させる(マエストロ。GameDesign.md 6章)。語にしないためフラグで持つ。`CardInstance.doubles_flip_triggers()`(効果を消されると偽)で読む |
 | `is_token` | bool | 効果で場に出る砂時計。**`CardLibrary.all_cards()` が返さない**ため、デッキ編集にも一覧にも現れない |
