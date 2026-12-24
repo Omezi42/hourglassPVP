@@ -85,6 +85,8 @@ def build(sample_dir, allow_missing):
     if not allow_missing:
         check_complete(cards, drawn)
     shutil.rmtree(OUT, ignore_errors=True)
+    # Godotが絵を取り込んで .import を作り、サイトと一緒に上がるのを防ぐ
+    (OUT.parent / ".gdignore").touch()
     shutil.copytree(SOURCE, OUT, ignore=shutil.ignore_patterns(".gdignore"))
     shutil.copytree(DATA, OUT / "data")
     fill_forms([card for card in cards if card["id"] not in drawn])
