@@ -60,7 +60,7 @@ export async function deckPage(root, color, code) {
 
   const stage = html(`<section class="stage numbers decked"><canvas class="scene" aria-hidden="true"></canvas><div class="behind"></div><canvas class="scene sand" aria-hidden="true"></canvas>
     <div class="head"><h1>${esc(deck.name)}</h1><p>${total}枚　デッキコード <b class="code">${code}</b></p>
-      <div class="keys"><button class="key add">ゲームに追加</button></div><p class="say" role="status">${user ? `${esc(user.loginId)} のデッキ一覧へ` : "ログインすると追加できる。"}</p></div>
+      <div class="keys"><button class="key add">ゲームに追加</button></div><p class="say" role="status">${user ? `${esc(user.loginId)} のデッキ一覧へ` : "ログインすると追加できます"}</p></div>
     <div class="labels" role="img" aria-label="コストごとの枚数: ${counts.map((count, cost) => `コスト${cost === TOP_COST ? `${cost}以上` : cost} ${count}枚`).join("、")}"></div></section>`);
   stage.querySelector(".keys").append(copyKey("コードをコピー", () => code), copyKey("リンクをコピー", () => location.href));
   root.append(stage);

@@ -7,7 +7,7 @@ import {layout, poseOf, spread, standTop} from "./stage.js";
 const PATIENCE_MS = 400, RISE_MS = 420;
 const RESTING_SHARE = 0.4; // 数字を添えない器の、落ちた砂の割合
 const STAMP_SHARE = 0.62, CHIP_OVER = 1.12, SOIL = 7, NEAR = "600px 0px", LIP = 44;
-export const UNREADABLE = "読み込めなかった。少し待ってから開き直す。";
+export const UNREADABLE = "読み込めませんでした。少し待ってから開き直してください";
 
 // ---- 言葉 ----
 export const percent = (part, whole, digits = 0) => (whole > 0 ? `${(part / whole * 100).toFixed(digits)}%` : "—");
@@ -126,7 +126,7 @@ export function unroll(list, rows, shown, unit, added = () => {}) {
   list.innerHTML = rows.slice(0, shown).join("");
   added();
   if (rows.length <= shown) return;
-  const button = html(`<button class="key quiet">残り${rows.length - shown}${unit}も並べる</button>`);
+  const button = html(`<button class="key quiet">残り${rows.length - shown}${unit}も見る</button>`);
   button.addEventListener("click", () => {
     list.insertAdjacentHTML("beforeend", rows.slice(shown).join(""));
     list.children[shown].querySelector("a")?.focus({preventScroll: true});
@@ -149,7 +149,7 @@ export function notice(root, p, title, text) {
 }
 /** 読み終わるのを待つ。長引いたときだけ、そう出す。 */
 export async function waitFor(root, p, title, work) {
-  const slow = setTimeout(() => notice(root, p, title, "読み込んでいる"), PATIENCE_MS);
+  const slow = setTimeout(() => notice(root, p, title, "読み込んでいます"), PATIENCE_MS);
   try { return await work; } finally { clearTimeout(slow); root.replaceChildren(); }
 }
 

@@ -44,7 +44,7 @@ async function replayPage(context, id, replay) {
     ["og:site_name", SITE_NAME],
     ["og:title", title],
     ["og:url", `${origin}/r/${id}`],
-    ["og:description", replay ? "砂時計アリーナのリプレイ。開くとその1局を再生します" : ""],
+    ["og:description", replay ? "砂時計アリーナのリプレイ。開くとその1局を再生する。" : ""],
   ];
   if (replay) meta.push(["og:image", `${origin}/r/${id}.png`]);
   const tags = meta.map(([key, value]) => `<meta property="${key}" content="${escapeHtml(value)}">`).join("") +

@@ -42,11 +42,11 @@ export async function introducePage(root, today) {
   if (linked === null || !player) { notice(root, p, TITLE, UNREADABLE); return; }
   if (!linked) { notice(root, p, TITLE, NOT_LINKED); return; }
   const decks = completeDecks(player), faceOf = (deck) => leaderOf(deck.ids) ?? today;
-  if (!decks.length) { notice(root, p, TITLE, "30枚そろったデッキが、まだ無い。"); return; }
+  if (!decks.length) { notice(root, p, TITLE, "30枚そろったデッキは、まだありません"); return; }
 
   let picked = decks[0];
-  const show = deskStage(root, p, `<form class="desk"><h1>${TITLE}</h1><p class="soft">選んだデッキを、コメントを添えて Discord の #デッキ紹介 へ流す。</p>
-    <label>コメント<textarea name="comment" rows="4" maxlength="${COMMENT_MAX_LENGTH}" placeholder="書かなくても流せる"></textarea><small>${COMMENT_MAX_LENGTH}字まで</small></label>
+  const show = deskStage(root, p, `<form class="desk"><h1>${TITLE}</h1><p class="soft">選んだデッキを、コメントを添えて Discord の #デッキ紹介 へ投稿する。</p>
+    <label>コメント<textarea name="comment" rows="4" maxlength="${COMMENT_MAX_LENGTH}" placeholder="書かなくても投稿できる"></textarea><small>${COMMENT_MAX_LENGTH}字まで</small></label>
     <div class="keys"><button class="key">紹介する</button></div><p class="say" role="status"></p></form>`, faceOf(picked), picked.name);
   const list = html(`<section class="wide"><h2>紹介するデッキ</h2><p class="hint">30枚そろったデッキだけが並ぶ。</p><ul class="decks">${decks.map((deck, i) => `<li><button data-at="${i}" aria-pressed="${!i}">${chip(faceOf(deck))}<b>${esc(deck.name)}</b></button></li>`).join("")}</ul></section>`);
   ground(root, p).append(list);

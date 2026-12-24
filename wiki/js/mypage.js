@@ -55,7 +55,7 @@ export async function mypagePage(root, today) {
   const {games, player, names} = found, nameOf = deckNamer(player), result = analyze(games), cpu = player.stats_kinds?.[CPU_KIND_KEY] ?? {};
   const cpuFact = ["CPU戦", share(cpu.wins ?? 0, cpu.games ?? 0), `${cpu.games ?? 0}局 ${cpu.wins ?? 0}勝`];
   if (!games.length) {
-    notice(root, p, TITLE, "オンライン対戦の記録は、まだ無い。");
+    notice(root, p, TITLE, "オンライン対戦の記録は、まだありません");
     ground(root, p).append(html(`<section>${facts([cpuFact])}</section>`));
     return;
   }

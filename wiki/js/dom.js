@@ -17,7 +17,7 @@ export function copyKey(label, text, tone = "quiet") {
     key.disabled = false;
     if (!copied) return;
     await navigator.clipboard.writeText(copied);
-    key.textContent = "コピーした";
+    key.textContent = "コピーしました";
     setTimeout(() => { key.textContent = label; }, COPIED_MS);
   });
   return key;

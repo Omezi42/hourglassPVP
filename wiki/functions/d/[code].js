@@ -23,7 +23,7 @@ async function deckPage(context, code) {
     ["og:site_name", SITE_NAME],
     ["og:title", title],
     ["og:url", `${origin}/d/${code}`],
-    ["og:description", deck ? "砂時計アリーナのデッキ。開くと30枚の中身を見られます" : ""],
+    ["og:description", deck ? "砂時計アリーナのデッキ。開くと30枚の中身を見られる。" : ""],
   ];
   if (deck) meta.push(["og:image", `${origin}/d/${code}.png`]);
   const tags = meta.map(([key, value]) => `<meta property="${key}" content="${escapeHtml(value)}">`).join("") +

@@ -55,7 +55,7 @@ async function playedSection(card) {
   const games = rows.reduce((sum, row) => sum + row.g, 0), wins = rows.reduce((sum, row) => sum + row.w, 0);
   if (games < MIN_GAMES) return null;
   const rate = Math.round(wins / games * 100);
-  return html(`<section><h2>みんなの対局で</h2><p class="used"><span>${games}回使われて${wins}勝</span><span class="groove"><i style="width:${rate}%"></i></span><span>${rate}%</span></p><p class="hint">このカードを入れたデッキの勝ち。カードの強さそのものではない。</p></section>`);
+  return html(`<section><h2>みんなの対局で</h2><p class="used"><span>${games}回使われて${wins}勝</span><span class="groove"><i style="width:${rate}%"></i></span><span>${rate}%</span></p><p class="hint">このカードを入れたデッキが勝った割合。カードの強さそのものではない。</p></section>`);
 }
 
 export function cardPage(root, card) {

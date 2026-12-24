@@ -33,7 +33,7 @@ export async function makeToy(card, stand, height, say, changed = () => {}, buri
   const attack = badge("atk", size, width * 0.16, top), health = badge("hp", size, width * 0.84, top);
   stand.append(attack, health);
   const canFlip = () => !fresh && !done && !crumble;
-  const refuse = () => say(fresh ? "出したターンは反転できない。先に1ターン進める。" : "反転は1ターンに1回まで。");
+  const refuse = () => say(fresh ? "出したターンは反転できません。先に1ターン進めてください" : "反転は1ターンに1回までです");
   const show = (jump) => {
     attack.textContent = state.attack; health.textContent = state.health;
     attack.hidden = health.hidden = crumble > 0;

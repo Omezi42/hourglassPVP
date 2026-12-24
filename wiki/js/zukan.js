@@ -81,7 +81,7 @@ export function zukan(ready) {
     ${ERAS.map((era, i) => `<section class="era" id="era-${i}" data-at="${i}" style="${cssVars(paleOf(era))}"><canvas aria-hidden="true"></canvas>
       <header><h3>${esc(era.name)}</h3><p>${[era.wave, era.about].filter(Boolean).map(esc).join("　")}</p></header>
       <ul class="shelf" style="--tall:${talls[i]}px">${cardsIn(era).map(tile).join("")}</ul></section>`).join("")}
-    <p class="none" hidden>この条件のカードは無い。語を短くするか、コストの印を外すと見つかる。</p>
+    <p class="none" hidden>この条件のカードはありません。語を短くするか、コストの印を外すと見つかります</p>
     <nav class="core" aria-label="刻へ移る">${ERAS.map((era, i) => `<a href="#era-${i}" data-to="era-${i}" style="--n:${cardsIn(era).length};--sandMid:${css(paleOf(era).sandMid)}"><span>${esc(era.name)}</span></a>`).join("")}</nav>
   </section>`);
   const layers = [...box.querySelectorAll(".era")], core = box.querySelector(".core"), count = box.querySelector(".count");

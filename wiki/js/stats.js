@@ -45,17 +45,17 @@ export async function statsPage(root, today) {
   const p = paletteOf(today), found = await waitFor(root, p, TITLE, Promise.all([readPublicStats("wiki_index"), readPublicStats("wiki_all")])).catch(() => null);
   if (!found) { notice(root, p, TITLE, UNREADABLE); return; }
   const [index, all] = found;
-  if (!index?.builds?.length || !all) { notice(root, p, TITLE, "まだ集計が無い。"); return; }
+  if (!index?.builds?.length || !all) { notice(root, p, TITLE, "集計は、まだありません"); return; }
 
   const state = {sort: "games", room: false, doc: all}, builds = index.builds.map(({build, games}, i) => `<option value="${esc(build)}">${i ? "" : "最新の版 "}${esc(buildLabel(build))}(${games}局)</option>`);
   const stage = html(`<section class="stage numbers"><canvas class="scene" aria-hidden="true"></canvas><div class="behind"></div><canvas class="scene sand" aria-hidden="true"></canvas>
-    <div class="head"><h1>${TITLE}</h1><p>人どうしの対戦だけを数えた。砂丘の高さが、そのカードを入れたデッキの勝率。<span class="dash">点線が50%。</span></p>${sortKeys("")}</div>
+    <div class="head"><h1>${TITLE}</h1><p>人どうしの対戦だけを数えている。砂丘の高さが、そのカードを入れたデッキの勝率。<span class="dash">点線が50%。</span></p>${sortKeys("")}</div>
     <div class="sieve"><select aria-label="版"><option value="${ALL_BUILDS}">全期間(${index.games}局)</option>${builds.join("")}</select>
       <div class="kinds" role="group" aria-label="対局の種類"><button data-room="">ランクマッチだけ</button><button data-room="1">ルームマッチも</button></div></div>
     <div class="labels"></div></section>`);
   root.append(stage);
   const box = ground(root, p), plate = html("<section></section>");
-  const table = html(`<section class="wide"><div class="over"><h2>カードごとの成績</h2>${sortKeys("dark")}</div><p class="hint">勝率は、そのカードを入れたデッキの勝ち。カードの強さそのものではない。</p>
+  const table = html(`<section class="wide"><div class="over"><h2>カードごとの成績</h2>${sortKeys("dark")}</div><p class="hint">勝率は、そのカードを入れたデッキが勝った割合。カードの強さそのものではない。</p>
     <ol class="ledger parts"></ol><div class="rest"></div><p class="hint">毎日5時に数え直す。最終更新 ${when(index.updated_at)}</p></section>`);
   box.append(plate, table);
 
@@ -70,7 +70,7 @@ export async function statsPage(root, today) {
     plate.innerHTML = facts([["対局", amount(stats.games, "局")], ["先手の勝率", share(stats.first_wins, stats.decided, 1)], ["1局の長さ", stats.games ? amount((stats.turns / stats.games).toFixed(1), "手") : "—"], ["決着", stats.games ? ends(ENDS.map(([key, label]) => [label, stats.end[key] ?? 0])) : "—"]]);
     table.querySelector(".ledger").innerHTML = enough.map(({card, g, w}) => rateRow({card, name: card.display_name, count: `${g}回`, part: percent(g, sides), wins: w, decided: g})).join("");
     table.querySelector(".rest").innerHTML = `${few.length ? `<h3>${MIN_GAMES}局に届かないカード</h3><p class="few">${few.map(({card, g}) => `<a href="/c/${card.id}">${esc(card.display_name)}<i>${g}</i></a>`).join("")}</p>` : ""}
-      ${unused ? `<p class="hint">ほかの${unused}枚は、まだ使われていない。</p>` : ""}`;
+      ${unused ? `<p class="hint">ほかの${unused}枚は、まだ使われていません</p>` : ""}`;
     for (const button of root.querySelectorAll("[data-sort]")) button.setAttribute("aria-pressed", button.dataset.sort === state.sort);
     for (const button of root.querySelectorAll("[data-room]")) button.setAttribute("aria-pressed", Boolean(button.dataset.room) === state.room);
     fillChips(table, CHIP, p);
@@ -109,7 +109,7 @@ function duneOf(stage, scene, width, height, p, rowsNow) {
     labels.replaceChildren();
     if (!top.length) {
       drawRidge(sand, width, height, p, pose, crest);
-      labels.append(html(`<p class="bare" style="top:${base - 20}px">${MIN_GAMES}局使われたカードが、まだ無い。</p>`));
+      labels.append(html(`<p class="bare" style="top:${base - 20}px">${MIN_GAMES}局以上使われたカードは、まだありません</p>`));
       return;
     }
     await riseRidge(sand, width, height, p, pose, crest, base);

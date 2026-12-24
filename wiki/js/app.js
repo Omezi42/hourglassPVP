@@ -94,5 +94,5 @@ loadData().then(() => {
 });
 route(history.state?.y ?? null).catch(() => {
   document.body.classList.add("ready");
-  root.replaceChildren(html('<p class="none">読み込めなかった。少し待ってから開き直す。</p>'));
+  root.replaceChildren(html('<p class="none">読み込めませんでした。少し待ってから開き直してください</p>'));
 });

@@ -24,7 +24,7 @@ export async function tomePage(root, today) {
   const board = html(`<section class="board"><canvas class="scene" aria-hidden="true"></canvas><p class="foehp">相手のHP<br><b>${tome.foe_hp}</b></p></section>`);
   const ask = html(`<section class="ask"><div><div><h1>この手番で仕留める。<br>最初の一手は</h1>
     <p class="held">${held.map((text) => `<span>${esc(text)}</span>`).join("")}</p>
-    <p>${guard}砂時計を攻撃すると相打ちになる。</p>
+    <p>${guard}砂時計を攻撃すると、互いに相手の攻撃力ぶんのダメージを受ける。</p>
     <dl class="notes">${tome.notes.map((id) => `<div><dt><a href="/c/${id}">${esc(BY_ID[id].display_name)}</a></dt><dd>${effectHtml(BY_ID[id])}</dd></div>`).join("")}</dl></div>
     <div><div class="moves">${tome.moves.map((move, i) => `<button data-at="${i}">${esc(move.text)}</button>`).join("")}</div><p class="verdict" aria-live="polite"></p></div></div></section>`);
   root.append(board, ask);

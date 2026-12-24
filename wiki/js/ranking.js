@@ -26,7 +26,7 @@ export async function rankingPage(root, today) {
   const found = await waitFor(root, p, TITLE, Promise.all([readPublicStats("wiki_ranking"), titlesRead])).catch(() => null);
   if (!found) { notice(root, p, TITLE, UNREADABLE); return; }
   const [ranking, {titles}] = found, rows = ranking?.rows ?? [];
-  if (!rows.length) { notice(root, p, TITLE, "今シーズンの対局は、まだ無い。"); return; }
+  if (!rows.length) { notice(root, p, TITLE, "今シーズンの対局は、まだありません"); return; }
 
   const stage = html(`<section class="stage numbers"><canvas class="scene" aria-hidden="true"></canvas><div class="behind" aria-hidden="true"></div><canvas class="scene sand" aria-hidden="true"></canvas>
     <div class="head"><h1>${TITLE}</h1><p>ランクマッチ ${Number(ranking.season.split("-")[1])}月のシーズン、上位${rows.length}人</p></div><div class="labels" aria-hidden="true"></div></section>`);

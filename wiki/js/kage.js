@@ -23,7 +23,7 @@ function keep(tries) {
 export function kageStatus() {
   const tries = kept();
   if (tries.includes(DAYS[dayKey()]?.kage)) return `${tries.length}回目で的中。次は0:00`;
-  return tries.length >= TRIES ? "日が満ちた。次は0:00" : "影だけで名前を当てる。6回まで";
+  return tries.length >= TRIES ? "今日は当てられず。次は0:00" : "影だけで名前を当てる。6回まで";
 }
 
 const hint = (label, mine, theirs, more, less) => `<em class="${mine === theirs ? "hit" : ""}">${label}${mine} ${mine === theirs ? "同じ" : theirs > mine ? more : less}</em>`;
@@ -34,7 +34,7 @@ export function kagePage(root, today) {
   const p = paletteOf(today), pool = CARDS.filter((card) => !card.is_spell);
   const stage = html(`<section class="stage open"><canvas class="scene" aria-hidden="true"></canvas><img class="shade" alt="今日の影"><div class="stand" hidden></div>
     <div class="about quiz"><h1>この影は、どの砂時計か</h1>
-      <p class="flavor">外すたびに日へ砂が積もる。満ちるまでに当てる。</p>
+      <p class="flavor">外すたびに後ろの日へ砂が積もり、6回で満ちる。</p>
       <form autocomplete="off"><input id="guess" type="text" placeholder="砂時計の名前" aria-label="砂時計の名前" enterkeyhint="done"><button class="key">答える</button><div class="picks" hidden></div></form>
       <ol class="tries" aria-live="polite"></ol><div class="end"></div></div></section>`);
   root.append(stage);
@@ -86,10 +86,10 @@ export function kagePage(root, today) {
     form.hidden = true;
     const result = won() ? `${tries.length}回目で的中` : "当てられず", grains = "●".repeat(missed()) + (won() ? "○" : "");
     const text = `砂時計アリーナ 影あて ${dayLabel(day)}\n${result} ${grains}\n${location.origin}/kage`;
-    end.append(html(`<p class="won">${won() ? `${tries.length}回目で的中。` : "日が満ちた。"}影は<a href="/c/${answer.id}">${esc(answer.display_name)}</a>。<br>次の影は0:00に出る。</p>`));
+    end.append(html(`<p class="won">${won() ? `${tries.length}回目で的中。` : "日が砂で満ちた。"}影は<a href="/c/${answer.id}">${esc(answer.display_name)}</a>。<br>次の影は0:00に出る。</p>`));
     const copy = html('<button class="key">結果をコピー</button>');
     copy.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(text); copy.textContent = "コピーした"; } catch { copy.textContent = "コピーできなかった"; }
+      try { await navigator.clipboard.writeText(text); copy.textContent = "コピーしました"; } catch { copy.textContent = "コピーできませんでした"; }
     });
     end.append(copy);
   }

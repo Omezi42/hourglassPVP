@@ -21,7 +21,7 @@ function takeReturnPath() {
 
 /** done は、ログインできたときに呼ぶ。渡さなければ、ここへ来る前のページへ戻る。 */
 export function loginPage(root, today, done = () => go(takeReturnPath())) {
-  deskStage(root, paletteOf(today), `<form class="desk"><h1>ログイン</h1><p class="soft">ゲームで登録したIDとパスワードを入れる。まだIDが無いときは、ゲームのアカウント画面で登録すると、ここに入れる。</p>
+  deskStage(root, paletteOf(today), `<form class="desk"><h1>ログイン</h1><p class="soft">ゲームで登録したIDとパスワードでログインする。IDが無いときは、先にゲームのアカウント画面で登録する。</p>
     <label>ID<input type="text" name="id" autocomplete="username" maxlength="20" required></label><label>パスワード<input type="password" name="password" autocomplete="current-password" required></label>
     <div class="keys"><button class="key">ログイン</button></div><p class="say" role="alert"></p></form>`, today);
   const form = root.querySelector("form"), submit = form.querySelector(".key"), say = form.querySelector(".say");
