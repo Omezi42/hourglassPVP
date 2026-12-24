@@ -154,26 +154,13 @@ function plantWord(ctx, p, text, x, y, size) {
 const ICON_SIZE = 512;
 const MIDDLE = ICON_SIZE / 2;
 
-/** 沈む日の前に、サンドの器が立つ。 */
-async function iconSunset() {
-  const p = paletteOf(BASE_CARD), canvas = createCanvas(ICON_SIZE, ICON_SIZE), ctx = canvas.getContext("2d");
-  const pose = {
-    disc: [MIDDLE, 224], r: 204, horizon: 420,
-    dunes: [[446, 344, 0.24, 0.2], [60, 362, 0.2, 0.16], [500, 390, 0.12, 0.2]],
-    crest: [[-60, 412], [120, 436], [MIDDLE, 420], [420, 440], [580, 408]],
-  };
-  ctx.drawImage(paintScene(ICON_SIZE, ICON_SIZE, p, pose), 0, 0);
-  plantVessel(ctx, p, await loadArt(BASE_CARD), MIDDLE, 470, 478);
-  return canvas;
-}
-
 // ガラスの部屋の上端・下端・いちばん広い所の半分・首の半分と、縁の太さ。
 const GLASS = {top: 92, bottom: 420, wide: 126, neck: 13, rim: 15};
 const CAP = {half: 158, tall: 46, top: 52, bottom: 414, round: 13};
 const SUN = {y: 176, r: 80};
 
 /** 砂時計の上の部屋に沈む日、下の部屋に砂丘。 */
-async function iconInside() {
+function icon() {
   const p = paletteOf(BASE_CARD), canvas = createCanvas(ICON_SIZE, ICON_SIZE), ctx = canvas.getContext("2d");
   const under = ICON_SIZE * 3, flat = [[-60, under], [ICON_SIZE + 60, under]], none = [0, under, 0, 0];
   const sky = {disc: [MIDDLE, under], r: 1, horizon: ICON_SIZE, dunes: [none, none, none], crest: flat};
@@ -283,7 +270,7 @@ function cap(ctx, p, stone, y) {
   ctx.restore();
 }
 
-const KINDS = {banner, spotlight, icon: ({plan}) => ({a: iconSunset, b: iconInside})[plan]()};
+const KINDS = {banner, spotlight, icon};
 
 async function main([kind, out, options]) {
   const canvas = await KINDS[kind](JSON.parse(options));

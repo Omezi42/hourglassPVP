@@ -91,7 +91,7 @@ APIを使わないのは、X API が従量課金で予約の機能を持たず�
 |---|---|
 | `build_update_banner.py` | 更新のお知らせのバナー。タイトル画面と同じ構図(日・砂時計・砂に埋もれた題字) |
 | `build_spotlight.py` | お知らせに添える、増えたカードの紹介。砂時計が砂丘に並ぶ |
-| `build_server_icon.py` | サーバーのアイコン |
+| `build_server_icon.py` | サーバーのアイコン。砂時計の上の部屋に沈む日、下の部屋に砂丘 |
 
 3つとも `promo_art.py` が `draw_promo.js` を呼んで描く。空と砂丘(`functions/sand_scene.js`)・器の立て方と書体
 (`functions/share_canvas.js`)は共有リンクの画像(10.21節)と同じものを読む。同じ景色の式を2か所に持たないため。
