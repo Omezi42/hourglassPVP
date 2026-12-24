@@ -85,9 +85,9 @@
 
 ゲームの新しい見た目と同じ日に公開する。それまで公開中のサイトは main の `wiki/` のまま、カードを足したビルドで `tools/deploy_wiki.sh` だけを回す。
 手元で見るときは `python tools/build_wiki.py --allow-missing` で組み立て、`python tools/serve_wiki.py 8076` で見られる。
-公開用の組み立て(`--allow-missing` なし)は、カードの詳細の絵(`functions/data/card_art/`)がそろうまで止まる(Architecture.md 10.21節「公開できる条件」)。
+公開用の組み立て(`--allow-missing` なし)は、足りない絵があれば止まる(Architecture.md 10.21節「公開できる条件」。いまは全カードぶんそろっている)。
 
-- [ ] 公開と同じ日に Cloud Functions もデプロイする(共有リンクの画像2枚と、同じ画像を使う Discord の `/deck`・#デッキ紹介 が新しい見た目になる)。先に `python tools/build_share_art.py` を回す
+- [ ] 公開と同じ日に Cloud Functions もデプロイする(共有リンクの画像2枚、同じ画像を使う Discord の `/deck`・#デッキ紹介、`/card` の絵が新しい見た目になる)。先に `python tools/build_share_art.py` と `python tools/build_card_art.py` を回す。**main へ混ぜたら続けてデプロイする**(公開中の `/card` は main の `card_art/{id}.png` を読んでおり、デプロイするまで絵が出ない)
 
 ### 見た目の弱点の磨き込み(Fable)
 
