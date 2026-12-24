@@ -9,6 +9,7 @@ extends SceneTree
 
 const PuzzleSolver := preload("res://tools/shorts/puzzle_solver.gd")
 const FirstMoves := preload("res://tools/shorts/first_moves.gd")
+const PaletteTable := preload("res://tools/palette_table.gd")
 const PACK_DIR := "res://data/packs"
 ## 地層にまとめるときの、刻ではないセットの呼び名(GameDesign.md 32章「図鑑」)。
 const LOOSE_NAME := "テーマ外"
@@ -16,28 +17,6 @@ const LOOSE_ERA := {"name": "刻の外", "about": "どの刻にも属さない"}
 const GIFT_ERA := {"id": "gift", "name": "贈りもの", "wave": "", "about": "ソロモードとプレゼントで手に入る"}
 const BASE_ERA := {"id": "", "name": "基本セット", "wave": "", "about": "全員が最初から持っている%d枚"}
 const BASE_ART := "sand"
-const PALETTE_KEYS: Array[String] = [
-	"sky_top",
-	"sky_low",
-	"haze",
-	"disc_color",
-	"far_lit",
-	"far_shade",
-	"mid_lit",
-	"mid_shade",
-	"sand_hi",
-	"sand_mid",
-	"sand_low",
-	"ink",
-	"ink_soft",
-	"plate_top",
-	"plate_hi",
-	"plate_low",
-	"text",
-	"soft",
-	"accent",
-]
-const COLD_KEYS: Array[String] = ["cold_hi", "cold_mid", "cold_low"]
 
 var _out := ""
 var _cards: Array[CardData] = []
@@ -171,36 +150,23 @@ func _face_of(era_id: String) -> String:
 func _palettes() -> Dictionary:
 	var by_card := {}
 	for card in _cards:
-		by_card[card.id] = _palette(SandPalette.of(HourglassForms.sand_color(card.id)))
+		by_card[card.id] = PaletteTable.of_card(card.id)
 	var fixed := {
-		"cost": _hex(SandPalette.cost),
-		"attack": _hex(SandPalette.attack),
-		"health": _hex(SandPalette.health),
-		"select": _hex(SandPalette.select),
-		"foe": _hex(SandPalette.foe),
-		"good": _hex(SandPalette.good),
+		"cost": PaletteTable.hex(SandPalette.cost),
+		"attack": PaletteTable.hex(SandPalette.attack),
+		"health": PaletteTable.hex(SandPalette.health),
+		"select": PaletteTable.hex(SandPalette.select),
+		"foe": PaletteTable.hex(SandPalette.foe),
+		"good": PaletteTable.hex(SandPalette.good),
 	}
 	var sky := HourglassVessel.SKY_TONE
 	var deep := HourglassVessel.DEEP_TONE
 	return {
 		"cards": by_card,
 		"fixed": fixed,
-		"sky": _hex(SandPalette.lch(sky.x, sky.y, sky.z)),
-		"deep": _hex(SandPalette.lch(deep.x, deep.y, deep.z)),
+		"sky": PaletteTable.hex(SandPalette.lch(sky.x, sky.y, sky.z)),
+		"deep": PaletteTable.hex(SandPalette.lch(deep.x, deep.y, deep.z)),
 	}
-
-
-func _palette(made: SandPalette) -> Dictionary:
-	var colors := {}
-	for key in PALETTE_KEYS:
-		colors[key] = _hex(made.get(key))
-	for i in COLD_KEYS.size():
-		colors[COLD_KEYS[i]] = _hex(made.cold[i])
-	return colors
-
-
-func _hex(color: Color) -> String:
-	return "#" + color.to_html(false)
 
 
 func _form(form: HourglassFormData) -> Dictionary:

@@ -1,114 +1,78 @@
 /**
  * 共有リプレイの埋め込みの画像(GameDesign.md 32章 / Architecture.md 10.21節)。
- * 両者のアイコンと表示名・勝敗・手数・それぞれのデッキの主なカード。デッキ表(deck_sheet_canvas.js)と同じ地と色で描く。
+ * 砂丘の高い側が勝った人。手数は日の中に書く。
  */
 
 const {createCanvas} = require("@napi-rs/canvas");
+const {paintScene, ridgeAt} = require("./sand_scene");
 const {
-  WIDTH, HEIGHT, FONT_FAMILY, COLOR, ART_RATIO, TITLE,
-  drawBackground, drawBadge, fitText, roundedRect, loadArtSafely,
-} = require("./deck_sheet_canvas");
+  WIDTH, HEIGHT, TITLE, JPEG_QUALITY, BASE_CARD,
+  paletteOf, css, loadArt, mainVessels, plantVessel, titleFamily, write,
+} = require("./share_canvas");
 
-const MARGIN = 48;
-const CENTER_GAP = 120;
-const ICON_RADIUS = 46;
-const ICON_Y = 96;
-const NAME_Y = 182;
-const RESULT_Y = 232;
-const CARD_TOP = 284;
-const CARD_WIDTH = 132;
-const CARD_GAP = 20;
-const NAME_HEIGHT = 30;
-const FOOTER_HEIGHT = 40;
-const RESULT_LABELS = {win: "勝ち", lose: "負け", draw: "引き分け"};
-const RESULT_COLORS = {win: COLOR.brass, lose: COLOR.subText, draw: COLOR.text};
+const POSE = {disc: [600, 208], r: 158, horizon: 360, dunes: [[640, 250, 0.16, 0.2], [330, 300, 0.1, 0.1], [1080, 280, 0.1, 0.2]]};
+const RIDGE_Y = {win: 300, lose: 432, draw: 366};
+const SIDE_X = [290, 910];
+// コストの高い順に、中央・左・右。中央を最後に描いて前に出す。
+const PLACES = [{dx: 0, tall: 226}, {dx: -168, tall: 172}, {dx: 168, tall: 172}];
+const SOIL = 10;
+const ICON = {dx: -190, y: 544, r: 46};
+const LABEL_DX = -122;
+const RESULTS = {
+  win: {label: "勝ち", size: 56, y: 592, tone: "ink"},
+  lose: {label: "負け", size: 42, y: 584, tone: "ink_soft"},
+  draw: {label: "引き分け", size: 56, y: 592, tone: "ink"},
+};
 
 /**
- * @param {{players: Array<{name: string, icon: ?Image, result: string, cards: Array}>, turns: number,
- *   loadArt: function(string): Promise<?Image>}} replay players は [手前(共有した人), 相手]
- * @return {Promise<Buffer>} PNG画像
+ * @param {{players: Array<{name: string, icon: string, result: string, cards: Array}>, turns: number}} replay
+ *   players は [手前(共有した人), 相手]。cards はデッキの全カード
+ * @return {Promise<Buffer>} JPEG画像
  */
-async function renderReplayCard(replay) {
-  const arts = await Promise.all(replay.players.map((player) =>
-    Promise.all(player.cards.map((card) => loadArtSafely(replay.loadArt, card.id)))));
-  const canvas = createCanvas(WIDTH, HEIGHT);
-  const ctx = canvas.getContext("2d");
-  drawBackground(ctx);
-  const columnWidth = (WIDTH - MARGIN * 2 - CENTER_GAP) / 2;
-  replay.players.forEach((player, index) => {
-    const centerX = MARGIN + columnWidth / 2 + index * (columnWidth + CENTER_GAP);
-    drawPlayer(ctx, centerX, columnWidth, player, arts[index]);
-  });
-
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = COLOR.brass;
-  ctx.font = `40px "${FONT_FAMILY}"`;
-  ctx.fillText("VS", WIDTH / 2, ICON_Y);
-  ctx.fillStyle = COLOR.subText;
-  ctx.font = `24px "${FONT_FAMILY}"`;
-  ctx.fillText(`${replay.turns}手`, WIDTH / 2, RESULT_Y);
-
-  ctx.font = `16px "${FONT_FAMILY}"`;
-  ctx.textAlign = "right";
-  ctx.fillText(`${TITLE} リプレイ`, WIDTH - MARGIN, HEIGHT - FOOTER_HEIGHT / 2);
-  return canvas.toBuffer("image/png");
+async function renderReplayCard({players, turns}) {
+  const sides = await Promise.all(players.map(loadSide)), lead = sides[0].vessels[0];
+  const p = paletteOf(lead ? lead.card.id : BASE_CARD), tops = players.map((player) => RIDGE_Y[player.result]);
+  const crest = [[-60, tops[0] + 34], [SIDE_X[0], tops[0]], [WIDTH / 2, Math.max(...tops) + 10], [SIDE_X[1], tops[1]], [1260, tops[1] + 30]];
+  const canvas = createCanvas(WIDTH, HEIGHT), ctx = canvas.getContext("2d");
+  ctx.drawImage(paintScene(WIDTH, HEIGHT, p, {...POSE, crest}), 0, 0);
+  write(ctx, `${TITLE}　リプレイ`, 36, 50, {size: 24, color: css(p.soft)});
+  drawTurns(ctx, p, turns);
+  players.forEach((player, index) => drawSide(ctx, p, player, sides[index], SIDE_X[index], crest));
+  return canvas.toBuffer("image/jpeg", JPEG_QUALITY);
 }
 
-function drawPlayer(ctx, centerX, columnWidth, player, arts) {
+async function loadSide(player) {
+  const cards = mainVessels(player.cards, PLACES.length);
+  const [icon, ...arts] = await Promise.all([loadArt(`icons/${player.icon}`), ...cards.map((card) => loadArt(card.id))]);
+  return {icon, vessels: cards.map((card, index) => ({card, art: arts[index], ...PLACES[index]}))};
+}
+
+function drawTurns(ctx, p, turns) {
+  const number = {size: 118, color: css(p.ink), family: titleFamily(String(turns))}, unit = {size: 56, color: css(p.ink), family: titleFamily("手")};
+  ctx.font = `${number.size}px "${number.family}"`;
+  const width = ctx.measureText(String(turns)).width, left = WIDTH / 2 - (width + unit.size) / 2;
+  write(ctx, String(turns), left, 215, number);
+  write(ctx, "手", left + width, 215, unit);
+}
+
+function drawSide(ctx, p, player, {icon, vessels}, centerX, crest) {
+  for (const {card, art, dx, tall} of [...vessels].reverse()) {
+    const x = centerX + dx, y = ridgeAt(crest, x) + SOIL;
+    plantVessel(ctx, p, art, x, y, tall);
+    write(ctx, card.display_name, x, y + 29, {size: 21, min: 14, max: 160, color: css(p.ink), align: "center"});
+  }
+  const x = centerX + ICON.dx;
   ctx.save();
+  ctx.fillStyle = css(p.ink);
   ctx.beginPath();
-  ctx.arc(centerX, ICON_Y, ICON_RADIUS, 0, Math.PI * 2);
-  ctx.fillStyle = COLOR.slot;
+  ctx.arc(x, ICON.y, ICON.r, 0, Math.PI * 2);
   ctx.fill();
   ctx.clip();
-  if (player.icon) ctx.drawImage(player.icon, centerX - ICON_RADIUS, ICON_Y - ICON_RADIUS, ICON_RADIUS * 2, ICON_RADIUS * 2);
+  if (icon) ctx.drawImage(icon, x - ICON.r, ICON.y - ICON.r, ICON.r * 2, ICON.r * 2);
   ctx.restore();
-  ctx.beginPath();
-  ctx.arc(centerX, ICON_Y, ICON_RADIUS, 0, Math.PI * 2);
-  ctx.strokeStyle = COLOR.brass;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = COLOR.text;
-  ctx.font = `36px "${FONT_FAMILY}"`;
-  ctx.fillText(fitText(ctx, player.name, columnWidth), centerX, NAME_Y);
-  ctx.fillStyle = RESULT_COLORS[player.result];
-  ctx.font = `30px "${FONT_FAMILY}"`;
-  ctx.fillText(RESULT_LABELS[player.result], centerX, RESULT_Y);
-
-  const rowWidth = player.cards.length * CARD_WIDTH + Math.max(0, player.cards.length - 1) * CARD_GAP;
-  player.cards.forEach((card, index) => {
-    drawCard(ctx, centerX - rowWidth / 2 + index * (CARD_WIDTH + CARD_GAP), CARD_TOP, card, arts[index]);
-  });
-}
-
-function drawCard(ctx, x, y, card, art) {
-  const artHeight = CARD_WIDTH * ART_RATIO;
-  const radius = CARD_WIDTH * 0.06;
-  ctx.save();
-  roundedRect(ctx, x, y, CARD_WIDTH, artHeight, radius);
-  ctx.clip();
-  if (art) {
-    ctx.drawImage(art, x, y, CARD_WIDTH, artHeight);
-  } else {
-    ctx.fillStyle = card.is_spell ? COLOR.spellSlot : COLOR.slot;
-    ctx.fillRect(x, y, CARD_WIDTH, artHeight);
-  }
-  ctx.restore();
-  roundedRect(ctx, x, y, CARD_WIDTH, artHeight, radius);
-  ctx.strokeStyle = COLOR.brassDim;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  const badge = CARD_WIDTH * 0.26;
-  drawBadge(ctx, x + badge * 0.62, y + badge * 0.62, badge / 2, String(card.cost), COLOR.brass);
-  ctx.font = `20px "${FONT_FAMILY}"`;
-  ctx.fillStyle = COLOR.text;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(fitText(ctx, card.display_name, CARD_WIDTH), x + CARD_WIDTH / 2, y + artHeight + NAME_HEIGHT / 2 + 2);
+  const result = RESULTS[player.result], left = centerX + LABEL_DX;
+  write(ctx, player.name, left, 535, {size: 38, min: 22, max: 370, color: css(p.ink)});
+  write(ctx, result.label, left, result.y, {size: result.size, color: css(p[result.tone]), family: titleFamily(result.label)});
 }
 
 module.exports = {renderReplayCard};

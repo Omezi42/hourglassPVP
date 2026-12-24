@@ -8,9 +8,8 @@
  */
 
 const crypto = require("crypto");
-const {loadImage} = require("@napi-rs/canvas");
 const {renderReplayCard} = require("./replay_card_canvas");
-const {loadWikiArt} = require("./deck_share");
+const {IMAGE_FORMATS} = require("./deck_share");
 const cardsData = require("./data/cards.json");
 
 const SHARES = "replay_shares";
@@ -19,14 +18,11 @@ const ID_LENGTH = 10;
 const ID_PATTERN = /^[A-Za-z0-9]{10}$/;
 const ID_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const CREATE_RETRIES = 3;
-const WIKI_ICON_BASE = "https://sunadokei-arena-wiki.pages.dev/icons/";
 // 相手は共有に同意していないため、名前とアイコンを伏せる(GameDesign.md 32章)。
 const HIDDEN_NAME = "対戦相手";
 const DEFAULT_ICON = "sand";
 const DEFAULT_TITLE = "novice";
 const GUEST_NAME = "ゲスト";
-// 埋め込みの「主なカード」の枚数(コストの高い順。マイページのデッキの呼び名と同じ)。
-const MAIN_CARDS = 3;
 const ALLOWED_ORIGIN = "*";
 
 const CARDS_BY_ID = new Map(cardsData.cards.map((card) => [card.id, card]));
@@ -140,38 +136,19 @@ async function readSharedReplay(db, id) {
   };
 }
 
-/** コストの高い順に、同じカードを1回として数枚。 */
-function mainCards(ids) {
-  return [...new Set(ids.map(String))]
-    .map((cardId) => CARDS_BY_ID.get(cardId))
-    .filter(Boolean)
-    .sort((a, b) => b.cost - a.cost || a.pool_index - b.pool_index)
-    .slice(0, MAIN_CARDS);
-}
-
-async function loadIcon(iconId) {
-  try {
-    const response = await fetch(`${WIKI_ICON_BASE}${encodeURIComponent(iconId)}.webp`);
-    if (!response.ok) return null;
-    return await loadImage(Buffer.from(await response.arrayBuffer()));
-  } catch (error) {
-    return null;
-  }
-}
-
-async function renderSharedReplayImage(replay) {
+function renderSharedReplayImage(replay) {
   const sides = [replay.view, replay.view === "a" ? "b" : "a"];
   const draw = replay.end_reason === "draw";
-  const players = await Promise.all(sides.map(async (side) => ({
+  const players = sides.map((side) => ({
     name: replay.players[side].name,
-    icon: await loadIcon(replay.players[side].icon),
+    icon: replay.players[side].icon,
     result: draw ? "draw" : (replay.winner === side ? "win" : "lose"),
-    cards: mainCards(side === "a" ? replay.deck_a : replay.deck_b),
-  })));
-  return renderReplayCard({players, turns: replay.turns, loadArt: loadWikiArt});
+    cards: (side === "a" ? replay.deck_a : replay.deck_b).map((id) => CARDS_BY_ID.get(String(id))).filter(Boolean),
+  }));
+  return renderReplayCard({players, turns: replay.turns});
 }
 
-/** `?id=…&format=json|png`。取り消されたらすぐ見えなくなるよう、どちらもキャッシュさせない。 */
+/** `?id=…&format=json|jpg`。取り消されたらすぐ見えなくなるよう、どちらもキャッシュさせない。 */
 async function handleReplayShare(req, res, db) {
   res.set("Cache-Control", "no-store");
   const replay = await readSharedReplay(db, String(req.query.id || ""));
@@ -179,11 +156,11 @@ async function handleReplayShare(req, res, db) {
     res.status(404).json({ok: false});
     return;
   }
-  if (req.query.format === "png") {
-    res.type("png").send(await renderSharedReplayImage(replay));
+  if (IMAGE_FORMATS.includes(req.query.format)) {
+    res.type("jpeg").send(await renderSharedReplayImage(replay));
     return;
   }
   res.json(replay);
 }
 
-module.exports = {handleWikiReplayShare, handleReplayShare, readSharedReplay, mainCards};
+module.exports = {handleWikiReplayShare, handleReplayShare, readSharedReplay};

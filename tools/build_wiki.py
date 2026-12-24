@@ -38,6 +38,7 @@ EXPORT_SCRIPT = "res://tools/export_wiki_data.gd"
 SITE_NAME = "砂時計アリーナ図鑑"
 SITE_URL = "https://sunadokei-arena-wiki.pages.dev"
 CARD_ART = ROOT / "functions" / "data" / "card_art"
+SHARE_ART = ROOT / "functions" / "data" / "share_art"
 EMBLEMS = ROOT / "assets" / "hourglasses" / "emblems"
 # engine.js が書き写しているゲームの描画。変わったら engine.js も直す
 ENGINE_SOURCES = [
@@ -136,8 +137,9 @@ def check_complete(cards, drawn):
     """そろっていないものを公開しないための確かめ。作りかけを残さないよう、build/wiki/ に触る前に呼ぶ。"""
     shapes = [card["id"] for card in cards if card["id"] not in drawn]
     pictures = [card["id"] for card in cards if not art_of(card["id"]).exists()]
-    if shapes or pictures:
-        sys.exit("公開できない: 器の形が%d枚、カードの詳細の絵が%d枚足りない(手元で見るだけなら --allow-missing)" % (len(shapes), len(pictures)))
+    shared = [card["id"] for card in cards if not (SHARE_ART / ("%s.webp" % card["id"])).exists()]
+    if shapes or pictures or shared:
+        sys.exit("公開できない: 器の形が%d枚、カードの詳細の絵が%d枚、共有の画像の絵が%d枚足りない(手元で見るだけなら --allow-missing)" % (len(shapes), len(pictures), len(shared)))
 
 
 def source_hashes():

@@ -4,7 +4,7 @@
 import {SITE_NAME, escapeHtml, fetchCached} from "../_shared.js";
 
 const REPLAY_SHARE = "https://us-central1-hourglasspvp.cloudfunctions.net/replayShare";
-const PARAM = /^([A-Za-z0-9]{10})(?:\.(png|json))?$/;
+const PARAM = /^([A-Za-z0-9]{10})(?:\.(jpg|png|json))?$/;
 const RESULT_LABELS = {win: "勝ち", lose: "負け", draw: "引き分け"};
 
 export async function onRequestGet(context) {
@@ -13,7 +13,7 @@ export async function onRequestGet(context) {
   const [, id, format] = match;
   const replay = await fetchReplay(id);
   if (format === "json") return replayJson(replay);
-  if (format === "png") return replay ? fetchCached(context, `${REPLAY_SHARE}?id=${id}&format=png`) : new Response(null, {status: 404});
+  if (format) return replay ? fetchCached(context, `${REPLAY_SHARE}?id=${id}&format=${format}`) : new Response(null, {status: 404});
   return replayPage(context, id, replay);
 }
 
@@ -46,7 +46,7 @@ async function replayPage(context, id, replay) {
     ["og:url", `${origin}/r/${id}`],
     ["og:description", replay ? "砂時計アリーナのリプレイ。開くとその1局を再生する。" : ""],
   ];
-  if (replay) meta.push(["og:image", `${origin}/r/${id}.png`]);
+  if (replay) meta.push(["og:image", `${origin}/r/${id}.jpg`]);
   const tags = meta.map(([key, value]) => `<meta property="${key}" content="${escapeHtml(value)}">`).join("") +
     `<meta name="twitter:card" content="${replay ? "summary_large_image" : "summary"}">`;
 

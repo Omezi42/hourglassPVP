@@ -111,6 +111,7 @@ description: |
    ```
    bash tools/discord/build_effect_video.sh {id}
    "C:\Users\omezi\Documents\Godot_v4.6.2-stable_win64_console.exe" --path . --script tools/export_discord_card_art.gd
+   python tools/build_share_art.py
    ```
    出力先の `functions/data/effect_videos/` `card_art/` は `/card` と正午のカードスポットライトが
    jsDelivr経由で読む場所。コミットし忘れるとそのカードの実演・画像がDiscordで出ない

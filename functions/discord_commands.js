@@ -332,8 +332,8 @@ async function sendDeckFollowup(interaction, db) {
     await editOriginalResponse(applicationId, token, {content: "見つかりませんでした。"});
     return;
   }
-  const png = await renderDeckCodeImage(deck);
-  await editOriginalResponseWithImage(applicationId, token, png, "deck.png");
+  const image = await renderDeckCodeImage(deck);
+  await editOriginalResponseWithImage(applicationId, token, image, "deck.jpg", "image/jpeg");
 }
 
 /** `CardDeckCode.to_text()` と同じ「id*枚数」を `,` で連ねた形式を読む。 */
@@ -358,10 +358,10 @@ async function editOriginalResponse(applicationId, token, payload) {
   });
 }
 
-async function editOriginalResponseWithImage(applicationId, token, buffer, filename) {
+async function editOriginalResponseWithImage(applicationId, token, buffer, filename, type) {
   const url = `${DISCORD_API}/webhooks/${applicationId}/${token}/messages/@original`;
   const form = messageForm({embeds: [{image: {url: `attachment://${filename}`}}]}, [
-    {buffer, filename, type: "image/png"},
+    {buffer, filename, type},
   ]);
   await fetch(url, {method: "PATCH", body: form});
 }

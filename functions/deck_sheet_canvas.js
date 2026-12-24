@@ -1,230 +1,108 @@
 /**
- * デッキ表の画像(GameDesign.md 32章 / Architecture.md 10.21節)。共有リンクの埋め込みと Discord `/deck` が使う。
- *
- * ゲーム内のデッキ表(`CardDeckSheet`、Godotの `SubViewport` 描画)とは別実装であり、
- * 見た目の一致は求めない。組み合わせが無数にあるデッキ表は事前生成できず、
- * 常駐サーバーを持たずに都度Godotを起動して描画するのも相性が悪いため、
- * Node.js で完結する `@napi-rs/canvas` で独自に描く。
+ * デッキの画像(GameDesign.md 32章 / Architecture.md 10.21節)。共有リンクの埋め込みと Discord `/deck`・#デッキ紹介 が使う。
+ * 組み合わせが無数にあり事前に作れないため、`@napi-rs/canvas` でその都度描く。
  */
 
-const path = require("path");
-const {createCanvas, GlobalFonts} = require("@napi-rs/canvas");
+const {createCanvas} = require("@napi-rs/canvas");
+const {paintScene} = require("./sand_scene");
+const {
+  WIDTH, HEIGHT, TITLE, JPEG_QUALITY, WHITE, BASE_CARD,
+  paletteOf, css, loadArt, mainVessels, plantVessel, carveMark, titleFamily, write, costGem,
+} = require("./share_canvas");
 
-// Cloud Functions(Linux)のシステムには日本語フォントが無いため、そのまま描画すると
-// 文字がすべて豆腐(□)になる(実測で確認済み)。同梱の日本語フォントを明示的に登録する。
-// `functions/` の外(`assets/fonts/`)は firebase.json の `functions.source` に含まれず
-// デプロイされないため、`functions/fonts/` へコピーして持たせている。
-const FONT_FAMILY = "Zen Kaku Gothic New";
-GlobalFonts.registerFromPath(path.join(__dirname, "fonts", "ZenKakuGothicNew-Bold.ttf"), FONT_FAMILY);
-
-// X・Discordの大きいプレビュー(1.91:1)に合わせる。
-const WIDTH = 1200;
-const HEIGHT = 630;
-const MARGIN = 40;
-const HEADER_HEIGHT = 104;
-const FOOTER_HEIGHT = 40;
-const GAP = 12;
-const MAX_COLUMNS = 10;
-const MAX_CELL_WIDTH = 150;
-// 攻略サイトのサムネイル(build_wiki.py の THUMB_BOX)の縦横比。
-const ART_RATIO = 290 / 222;
-const NAME_HEIGHT = 28;
-const TITLE = "砂時計アリーナ";
-
-const COLOR = {
-  backTop: "#26211a",
-  backBottom: "#14120f",
-  brass: "#c9a45c",
-  brassDim: "#8a6a34",
-  text: "#f0e6d0",
-  subText: "#cbb98a",
-  slot: "#3a2f22",
-  spellSlot: "#2c3454",
-  badge: "rgba(12, 10, 8, 0.85)",
+const POSE = {
+  disc: [968, 214], r: 196, horizon: 250,
+  dunes: [[820, 120, 0.15, 0.3], [460, 176, 0.1, 0.12], [1160, 150, 0.1, 0.2]],
+  crest: [[-60, 214], [300, 196], [700, 222], [980, 262], [1270, 236]],
 };
+const FACE = {x: 990, y: 574, tall: 440};
+const NAME = {x: 56, y: 114, size: 88, max: 660, min: 34};
+const FACTS = {x: 58, y: 167, size: 28, codeSize: 34, gap: 24};
+
+// カードを並べる砂の上。
+const AREA = {x: 30, y: 226, width: 796, height: 392};
+const MAX_COLUMNS = 10;
+const MAX_TALL = 230;
+const LABEL_SPACE = 28;
+const ROW_GAP = 26;
+const LABEL = {min: 13, max: 22, squeeze: 0.72};
 
 /**
- * @param {Array<{id: string, display_name: string, cost: number}>} cards コスト順に並べ済みの30枚(重複あり)
- * @param {{name?: string, code?: string, loadArt?: function(string): Promise<?Image>}} options
- * @return {Promise<Buffer>} PNG画像
+ * @param {Array<{id: string, display_name: string, cost: number, is_spell: boolean, pool_index: number}>} cards
+ *   コスト順に並べ済みの30枚(重複あり)
+ * @param {{name?: string, code?: string}} options
+ * @return {Promise<Buffer>} JPEG画像
  */
 async function renderDeckSheet(cards, options = {}) {
-  const entries = groupByCard(cards);
-  const arts = await Promise.all(entries.map((entry) => loadArtSafely(options.loadArt, entry.card.id)));
-  const canvas = createCanvas(WIDTH, HEIGHT);
-  const ctx = canvas.getContext("2d");
-  drawBackground(ctx);
-  drawHeader(ctx, options.name || "デッキ", options.code || "", cards.length);
-
-  const layout = gridLayout(entries.length);
-  const originX = (WIDTH - layout.width) / 2;
-  const originY = HEADER_HEIGHT + (HEIGHT - HEADER_HEIGHT - FOOTER_HEIGHT - layout.height) / 2;
-  entries.forEach((entry, index) => {
-    const x = originX + (index % layout.columns) * (layout.cell + GAP);
-    const y = originY + Math.floor(index / layout.columns) * (layout.cellHeight + GAP);
-    drawCell(ctx, x, y, layout.cell, entry, arts[index]);
-  });
-
-  ctx.font = `16px "${FONT_FAMILY}"`;
-  ctx.fillStyle = COLOR.subText;
-  ctx.textAlign = "right";
-  ctx.textBaseline = "middle";
-  ctx.fillText(TITLE, WIDTH - MARGIN, HEIGHT - FOOTER_HEIGHT / 2);
-  return canvas.toBuffer("image/png");
+  const entries = groupByCard(cards), face = mainVessels(cards, 1)[0], p = paletteOf(face ? face.id : BASE_CARD);
+  const arts = await Promise.all(entries.map((entry) => loadArt(entry.card.id)));
+  const canvas = createCanvas(WIDTH, HEIGHT), ctx = canvas.getContext("2d");
+  ctx.drawImage(paintScene(WIDTH, HEIGHT, p, POSE), 0, 0);
+  drawHeading(ctx, p, options.name || "デッキ", options.code || "", cards.length);
+  drawCards(ctx, p, entries, arts);
+  if (face) plantVessel(ctx, p, arts[entries.findIndex((entry) => entry.card.id === face.id)], FACE.x, FACE.y, FACE.tall);
+  write(ctx, TITLE, WIDTH - 36, HEIGHT - 24, {size: 22, color: css(p.ink), align: "right"});
+  return canvas.toBuffer("image/jpeg", JPEG_QUALITY);
 }
 
 /** 並び順を保ったまま、同じカードを1マスへまとめる。 */
 function groupByCard(cards) {
-  const entries = [];
   const byId = new Map();
   for (const card of cards) {
-    if (byId.has(card.id)) {
-      byId.get(card.id).count += 1;
-      continue;
-    }
-    const entry = {card, count: 1};
+    const entry = byId.get(card.id) || {card, count: 0};
+    entry.count += 1;
     byId.set(card.id, entry);
-    entries.push(entry);
   }
-  return entries;
+  return [...byId.values()];
 }
 
-async function loadArtSafely(loadArt, id) {
-  if (!loadArt) return null;
-  try {
-    return await loadArt(id);
-  } catch (error) {
-    return null;
-  }
+function drawHeading(ctx, p, name, code, total) {
+  write(ctx, name, NAME.x, NAME.y, {size: NAME.size, max: NAME.max, min: NAME.min, color: css(p.text), family: titleFamily(name)});
+  const soft = {size: FACTS.size, color: css(p.soft)};
+  let x = FACTS.x + write(ctx, `${total}枚`, FACTS.x, FACTS.y, soft) + FACTS.gap;
+  if (!code) return;
+  x += write(ctx, "デッキコード", x, FACTS.y, soft) + FACTS.gap / 2;
+  write(ctx, code, x, FACTS.y, {size: FACTS.codeSize, color: css(p.text)});
 }
 
-/** マスが最も大きくなる列数を選ぶ。 */
+/** 器が最も大きくなる列数を選ぶ。 */
 function gridLayout(count) {
-  const areaWidth = WIDTH - MARGIN * 2;
-  const areaHeight = HEIGHT - HEADER_HEIGHT - FOOTER_HEIGHT;
   let best = null;
-  for (let columns = 1; columns <= MAX_COLUMNS; columns += 1) {
-    const rows = Math.ceil(count / columns);
-    const byWidth = (areaWidth - GAP * (columns - 1)) / columns;
-    const byHeight = ((areaHeight - GAP * (rows - 1)) / rows - NAME_HEIGHT) / ART_RATIO;
-    const cell = Math.min(byWidth, byHeight, MAX_CELL_WIDTH);
-    if (!best || cell > best.cell) best = {columns, rows, cell};
+  for (let columns = 2; columns <= MAX_COLUMNS; columns++) {
+    const rows = Math.ceil(count / columns), width = AREA.width / columns, height = AREA.height / rows;
+    const tall = Math.min(width / 0.9, height - LABEL_SPACE - 10, MAX_TALL);
+    if (!best || tall > best.tall) best = {columns, rows, width, height, tall};
   }
-  const cellHeight = best.cell * ART_RATIO + NAME_HEIGHT;
-  const columns = Math.min(best.columns, count);
-  return {
-    columns,
-    cell: best.cell,
-    cellHeight,
-    width: columns * best.cell + GAP * (columns - 1),
-    height: best.rows * cellHeight + GAP * (best.rows - 1),
-  };
+  best.height = Math.min(best.height, best.tall + LABEL_SPACE + ROW_GAP);
+  return best;
 }
 
-function drawBackground(ctx) {
-  const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-  gradient.addColorStop(0, COLOR.backTop);
-  gradient.addColorStop(1, COLOR.backBottom);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  ctx.strokeStyle = COLOR.brassDim;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(12, 12, WIDTH - 24, HEIGHT - 24);
+/** 印は隣の器に隠れないよう、全部の器のあとに重ねる。 */
+function drawCards(ctx, p, entries, arts) {
+  const {columns, rows, width, height, tall} = gridLayout(entries.length);
+  const top = AREA.y + (AREA.height - height * rows) * 0.4 + tall + 6;
+  const spots = entries.map((entry, index) => ({
+    ...entry, art: arts[index], x: AREA.x + width * (index % columns + 0.5), y: top + height * Math.floor(index / columns),
+  }));
+  for (const {card, art, x, y} of spots) {
+    if (card.is_spell) carveMark(ctx, p, art, x, y - 4, tall * 0.8);
+    else plantVessel(ctx, p, art, x, y, tall);
+  }
+  const labelSize = Math.min(Math.max(tall * 0.17, 15), LABEL.max);
+  for (const {card, count, x, y} of spots) {
+    costGem(ctx, x - tall * 0.42, y - tall * 0.84, Math.max(tall * 0.27, 27), card.cost);
+    if (count > 1) countBadge(ctx, p, x + tall * 0.36, y, Math.max(tall * 0.29, 27), count);
+    write(ctx, card.display_name, x, y + 5 + labelSize, {size: labelSize, min: LABEL.min, squeeze: LABEL.squeeze, max: width - 4, color: css(p.ink), align: "center"});
+  }
 }
 
-function drawHeader(ctx, name, code, total) {
-  ctx.textBaseline = "middle";
-  ctx.textAlign = "left";
-  ctx.fillStyle = COLOR.text;
-  ctx.font = `44px "${FONT_FAMILY}"`;
-  ctx.fillText(name, MARGIN, HEADER_HEIGHT / 2 + 6);
-  const nameWidth = ctx.measureText(name).width;
-  ctx.font = `20px "${FONT_FAMILY}"`;
-  ctx.fillStyle = COLOR.subText;
-  ctx.fillText(`${total}枚`, MARGIN + nameWidth + 16, HEADER_HEIGHT / 2 + 12);
-
-  if (code) {
-    ctx.textAlign = "right";
-    ctx.font = `18px "${FONT_FAMILY}"`;
-    ctx.fillStyle = COLOR.subText;
-    ctx.fillText("デッキコード", WIDTH - MARGIN, HEADER_HEIGHT / 2 - 14);
-    ctx.font = `34px "${FONT_FAMILY}"`;
-    ctx.fillStyle = COLOR.brass;
-    ctx.fillText(code, WIDTH - MARGIN, HEADER_HEIGHT / 2 + 18);
-  }
-  ctx.strokeStyle = COLOR.brassDim;
-  ctx.lineWidth = 1;
+function countBadge(ctx, p, x, bottom, size, count) {
+  const y = bottom - size / 2, label = `×${count}`, letter = size * (label.length > 2 ? 0.46 : 0.56);
+  ctx.fillStyle = css(p.ink);
   ctx.beginPath();
-  ctx.moveTo(MARGIN, HEADER_HEIGHT);
-  ctx.lineTo(WIDTH - MARGIN, HEADER_HEIGHT);
-  ctx.stroke();
-}
-
-function drawCell(ctx, x, y, width, entry, art) {
-  const artHeight = width * ART_RATIO;
-  const radius = width * 0.06;
-  ctx.save();
-  roundedRect(ctx, x, y, width, artHeight, radius);
-  ctx.clip();
-  if (art) {
-    ctx.drawImage(art, x, y, width, artHeight);
-  } else {
-    ctx.fillStyle = entry.card.is_spell ? COLOR.spellSlot : COLOR.slot;
-    ctx.fillRect(x, y, width, artHeight);
-  }
-  ctx.restore();
-  roundedRect(ctx, x, y, width, artHeight, radius);
-  ctx.strokeStyle = COLOR.brassDim;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  const badge = width * 0.26;
-  drawBadge(ctx, x + badge * 0.62, y + badge * 0.62, badge / 2, String(entry.card.cost), COLOR.brass);
-  if (entry.count > 1) {
-    drawBadge(ctx, x + width - badge * 0.62, y + artHeight - badge * 0.62, badge / 2, `×${entry.count}`, COLOR.text);
-  }
-
-  ctx.font = `${Math.round(Math.min(18, width * 0.15))}px "${FONT_FAMILY}"`;
-  ctx.fillStyle = COLOR.text;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(fitText(ctx, entry.card.display_name, width), x + width / 2, y + artHeight + NAME_HEIGHT / 2 + 2);
-}
-
-function drawBadge(ctx, cx, cy, radius, label, color) {
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.fillStyle = COLOR.badge;
+  ctx.arc(x, y, size / 2, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.font = `${Math.round(radius * (label.length > 1 ? 0.95 : 1.2))}px "${FONT_FAMILY}"`;
-  ctx.fillStyle = color;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(label, cx, cy + 1);
+  write(ctx, label, x, y + letter * 0.36, {size: letter, color: WHITE, align: "center"});
 }
 
-/** 幅に収まらない名前は末尾を「…」にする。 */
-function fitText(ctx, text, maxWidth) {
-  if (ctx.measureText(text).width <= maxWidth) return text;
-  let cut = text;
-  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > maxWidth) cut = cut.slice(0, -1);
-  return `${cut}…`;
-}
-
-function roundedRect(ctx, x, y, width, height, radius) {
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + width, y, x + width, y + height, radius);
-  ctx.arcTo(x + width, y + height, x, y + height, radius);
-  ctx.arcTo(x, y + height, x, y, radius);
-  ctx.arcTo(x, y, x + width, y, radius);
-  ctx.closePath();
-}
-
-module.exports = {
-  renderDeckSheet, WIDTH, HEIGHT, FONT_FAMILY, COLOR, ART_RATIO, TITLE,
-  drawBackground, drawBadge, fitText, roundedRect, loadArtSafely,
-};
+module.exports = {renderDeckSheet};

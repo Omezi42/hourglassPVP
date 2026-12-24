@@ -77,7 +77,7 @@
    - [x] カード紹介(見せ場から始めて最初の盤面へ戻る)と、とどめ問題(3択・外れを1つ見せてから正解)の型
    - [ ] 新しい版を公開した後の回から使う。器がまだ無いカードは紋章の影で写るため、器がそろってから書き出す
 7. 仕上げ
-   - [ ] `hourglass_form_tests.gd` の `PENDING_ALLOWED` を false にし、Discord・攻略サイト用のカード画像を書き出し直す(`export_discord_card_art.gd`)
+   - [ ] `hourglass_form_tests.gd` の `PENDING_ALLOWED` を false にし、Discord・攻略サイト・共有リンク用のカード画像を書き出し直す(`export_discord_card_art.gd`・`build_share_art.py`)
    - [ ] 古い絵・シェーダー・使わなくなったクラスと、それを説明する設計書の節を消す
 
 ### 攻略サイトの作り直し(GameDesign.md 32章・Architecture.md 10.21節)
@@ -86,7 +86,7 @@
 新しいサイトは `python tools/build_wiki.py --allow-missing` で組み立て、`python tools/serve_wiki.py 8076` で見られる。
 公開用の組み立ては、全カードの器の形と、新しい見た目で書き出し直したカードの詳細の絵(`tools/export_discord_card_art.gd`)がそろうまで止まる(Architecture.md 10.21節「公開できる条件」)。
 
-- [ ] 共有リンクの埋め込みの画像2枚(`functions/deck_sheet_canvas.js`・`replay_card_canvas.js`)を、サイトと同じ見た目で描き直す。絵の承認待ち。Discord の `/deck` と #デッキ紹介 も同じ画像を使うので、公開と同じ日に差し替える
+- [ ] 公開と同じ日に Cloud Functions もデプロイする(共有リンクの画像2枚と、同じ画像を使う Discord の `/deck`・#デッキ紹介 が新しい見た目になる)。先に `python tools/build_share_art.py` を回す
 
 ### 見た目の弱点の磨き込み(Fable)
 

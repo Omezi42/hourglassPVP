@@ -3,7 +3,7 @@
 import {SITE_NAME, escapeHtml, fetchCached} from "../_shared.js";
 
 const DECK_SHARE = "https://us-central1-hourglasspvp.cloudfunctions.net/deckShare";
-const PARAM = /^(\d{8})(?:\.(png|json))?$/;
+const PARAM = /^(\d{8})(?:\.(jpg|png|json))?$/;
 
 export async function onRequestGet(context) {
   const match = PARAM.exec(context.params.code);
@@ -25,7 +25,7 @@ async function deckPage(context, code) {
     ["og:url", `${origin}/d/${code}`],
     ["og:description", deck ? "砂時計アリーナのデッキ。開くと30枚の中身を見られる。" : ""],
   ];
-  if (deck) meta.push(["og:image", `${origin}/d/${code}.png`]);
+  if (deck) meta.push(["og:image", `${origin}/d/${code}.jpg`]);
   const tags = meta.map(([key, value]) => `<meta property="${key}" content="${escapeHtml(value)}">`).join("") +
     `<meta name="twitter:card" content="${deck ? "summary_large_image" : "summary"}">`;
 
