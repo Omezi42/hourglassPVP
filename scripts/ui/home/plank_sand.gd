@@ -25,11 +25,27 @@ const SHAKE_LIFT := Vector2(-120.0, -290.0)
 const SHAKE_SIDE := 45.0
 const SHAKE_REACH := 0.45
 const SHAKE_LIFE := 0.6
+const WARM_KEY := "plank_sand_warm"
+const WARM_SIDE := 8
 
 ## 砂の量と勢いの倍率(板の大きさに合わせる)。
 var zoom := 1.0
 ## いま盛り上げている所と割合。
 var _heaped := Vector2.ZERO
+
+
+## 砂粒を初めて描くコマは、シェーダーの準備で長く止まる(Web版で90ms近く)。押した瞬間に当たらないよう、
+## ホームを作ったとき(タイトルの裏)に1度描いておく。
+func _ready() -> void:
+	StillBaker.render(WARM_KEY, Vector2i.ONE * WARM_SIDE, _one_grain)
+
+
+static func _one_grain() -> Control:
+	var held := Control.new()
+	var grains := SandGrains.new()
+	grains.burst(Vector2.ZERO, SandGrains.spray(1, [Color.WHITE], Vector2.ZERO, Vector2.ZERO))
+	held.add_child(grains)
+	return held
 
 
 ## `x` の両脇を、`share` の割合だけ盛り上げる。0で平らに戻す。
