@@ -4,7 +4,7 @@
 Godotのエディタで書き出すと export_presets.cfg のフィルタが空へ戻り、
 BGM(8.8MB)とシミュレーションの生データ(1.1MB)が混ざったpckができあがり、
 逆に data/discord_webhook.txt や data/unityroom_hmac_key.txt、data/endless_puzzles.json が落ちて
-募集通知・ランキング送信・エンドレスが働かなくなる。実際にこれが起きたため、
+募集通知・ランキング送信・エンドレスが働かなくなる(書体のライセンスの全文も読めなくなる)。実際にこれが起きたため、
 書き出しの直前に毎回ここで揃え直す。
 """
 
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 # 本番(Web)は tools/ を丸ごと外す。検査用(WebCheck)はテストを動かすため tools/ を残す(Architecture.md 4.1.6節)。
-COMMON_INCLUDE = '"data/discord_webhook.txt, data/unityroom_hmac_key.txt, data/endless_puzzles.json"'
+COMMON_INCLUDE = '"data/discord_webhook.txt, data/unityroom_hmac_key.txt, data/endless_puzzles.json, assets/fonts/LICENSE_*.txt"'
 WANT = {
     "Web": {
         "include_filter": COMMON_INCLUDE,
