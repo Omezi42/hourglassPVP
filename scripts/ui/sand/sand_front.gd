@@ -32,6 +32,14 @@ func crest_at(x: float) -> float:
 	return top if crest.is_empty() else crest.back().y
 
 
+## 盛り上がりも足した、`x` の所の砂の上端(細かなうねりは含めない)。
+func top_at(x: float) -> float:
+	var y := crest_at(x)
+	for drift in drifts:
+		y -= drift.y * pow(maxf(1.0 - absf(x - drift.x) / drift.z, 0.0), 2.0)
+	return y
+
+
 func colors(palette: SandPalette) -> PackedColorArray:
 	match tone:
 		Tone.WARM:

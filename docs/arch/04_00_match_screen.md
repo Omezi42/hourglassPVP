@@ -175,7 +175,9 @@ v1.0(位相制)の画面・クラス・`data/hourglasses/*.tres` は削除済み
 | `HomeHeader` | 名札(`HomeNameplate`。縦は人の印)・残高(`SandMoney`)・お知らせ・ルールブック・メニュー(`HomeMark`) |
 | `TodayGlass` / `TodayName` | 今日の砂時計(`hold(tap)` につないだ `SandTap` の上で、指に付いて回る。角度は `GlassSwing`(10.24節)。`turn_over()` は押したときの半回転。止まっている間は `_process` を切る)/ 「今日のカード {名前}」。読めない間は名前を出さない |
 | `HomeMissions` / `HomeSolo` | 空の右の2列。`HomeSolo` の言葉は `SoloStatus`、関門の粒は `GateLights`(どちらも選ぶ画面と共用) |
-| `HomePlank` | 板「対戦する」。途中の対局があるときは見出しを「対局へ戻る」へ替えて押すと復帰する。右に段位(`RankStanding`)。待っている人の数は子の `WaitingWatch` が、画面が見えている間だけ一定の間隔で読む |
+| `HomePlank` | 板「対戦する」。途中の対局があるときは見出しを「対局へ戻る」へ替えて押すと復帰する。右に段位(`RankStanding`)。待っている人の数は子の `WaitingWatch` が、画面が見えている間だけ一定の間隔で読む。沈みと傾きは板そのものの `position` と `rotation` へ掛け(字・段位・「つぎはここ」を一緒に動かすため)、押しているあいだだけ押せる範囲を上下へ広げる(沈んだ板から指が外れた扱いにしないため) |
+| `PlankPress` | 板を押し込む動き(指の側の沈み・傾き・離したときの跳ね)と、上に立つ器の揺れ・浮き。描くのは `HomePlank` と、`felt` を受けて器を動かす `HomeScreen`。止まったら `_process` を切る |
+| `PlankSand` | 板に押された砂。両脇の盛り上がり(`SandLand.heap()`)と、縁から出る粒(`SandGrains`)。手前の砂より前の層 `SandView.ledge(0)` へ置く |
 | `HomeProp` | 砂に半分埋もれた小物(カード / 本 / 宝箱)と、見出し・状態の1行。触れたときの動きは `_hover`(開いたまま保つ)と `_play`(1度だけ流す)で描き分ける。状態の文が変わったら光らせる。押すと `_press` で沈み、`SandFoot.grow` で足元の砂が盛り上がる。離したときの飛び出しは `_pop` と `_burst`(絵にだけ掛ける) |
 | `NextMark` | 「つぎはここ」。どの入口に付けるかは `NextStep.current()`(`scripts/logic/next_step.gd`)が決める |
 | `SkyMotes` | 空の砂粒。1度だけ描き、動きは頂点シェーダー(毎コマ描き直さないため) |

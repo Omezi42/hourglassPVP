@@ -33,7 +33,7 @@ func _init() -> void:
 	add_child(_grains)
 	_swing.woke.connect(set_process.bind(true))
 	_swing.tipped.connect(SoundBank.play.bind(SoundBank.Sfx.FLIP))
-	_swing.landed.connect(_dust)
+	_swing.landed.connect(dust)
 
 
 ## `_init` で切っても、準備ができたときにエンジンが有効へ戻す。
@@ -63,7 +63,7 @@ func turn_over(seconds := TURN_SECONDS) -> void:
 	if _swing.is_flipping():
 		return
 	SoundBank.play(SoundBank.Sfx.FLIP)
-	_swing.flip(self, seconds).tween_callback(_dust)
+	_swing.flip(self, seconds).tween_callback(dust)
 
 
 ## 首の位置(この部品の中)。
@@ -92,8 +92,17 @@ func _pose() -> void:
 	queue_redraw()
 
 
-func _dust() -> void:
+## 足元から砂を出す。
+func dust() -> void:
 	GlassSwing.kick(_grains, Vector2.ZERO, height)
+
+
+## 立っている所が動いて、中のガラスが揺れる。つかんでいる・返っている途中なら何もしない。
+func jolt(speed: float) -> void:
+	if not _swing.is_free():
+		return
+	_swing.speed += speed
+	_swing.woke.emit()
 
 
 func _draw() -> void:

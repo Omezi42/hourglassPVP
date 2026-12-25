@@ -12,6 +12,8 @@ const FLAG_HALF := 0.92
 const FLAG_TIP := 0.8
 const BASELINE := 0.36
 
+## 縁の光の濃さ。入口が傾いているあいだは、細い線が段になって見えるので消しておく。
+var edge_shown := 1.0
 var _edge := PaintedShape.new(_paint_edge)
 var _flag := PaintedShape.new(_paint_flag)
 var _length := 0.0
@@ -27,7 +29,7 @@ func _init() -> void:
 
 func _process(_delta: float) -> void:
 	var beat := (sin(Time.get_ticks_msec() * 0.001 * TAU / PERIOD) + 1.0) * 0.5
-	_edge.modulate.a = lerpf(PULSE_MIN, 1.0, beat)
+	_edge.modulate.a = lerpf(PULSE_MIN, 1.0, beat) * edge_shown
 
 
 ## `from` は上の縁の左端、`length` は縁の長さ。`flag` は札の先(`to_left` のとき)か、札の右下の角。

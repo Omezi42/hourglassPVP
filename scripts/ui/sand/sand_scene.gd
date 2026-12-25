@@ -288,6 +288,21 @@ func mold(pose: SandPose) -> void:
 		layer.render()
 
 
+## いちばん手前の砂へ、`extra` の盛り上がりを足して描き直す。空なら姿のとおりに戻る。
+## 画面の移り変わりのあいだは何もせず、false を返す。
+func heap(extra: Array[Vector3]) -> bool:
+	if traveling():
+		return false
+	var drifts := PackedVector3Array(_pose.fronts[-1].drifts + extra)
+	drifts.resize(DRIFTS)
+	var layer := _layers[-1]
+	layer.values["drift"] = drifts
+	layer.paint.set_shader_parameter("drift", drifts)
+	if layer not in _waiting:
+		layer.render()
+	return true
+
+
 ## 空と手前の砂のあいだへ挟む(日の前に立つ器・砂に埋まる板)。
 func slip_behind_front(layer: Control, front := 0) -> void:
 	if layer.get_parent() != self:

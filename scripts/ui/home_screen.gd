@@ -60,6 +60,7 @@ func _init() -> void:
 	for part: Control in [_motes, _plank, _glass]:
 		middle.add_child(part)
 	_plank.add_child(_plank_mark)
+	_view.ledge(0).add_child(_plank.sand)
 	for part: Control in [_glass_tap, _today, _missions, _solo, _decks, _almanac, _shop, _header]:
 		face.add_child(part)
 	_solo.add_child(_solo_mark)
@@ -81,7 +82,9 @@ func _connect_entries() -> void:
 	_plank.resume_requested.connect(
 		func(record: Dictionary) -> void: online_resume_requested.emit(record)
 	)
-	_plank.felt.connect(func() -> void: _glass.position.y = _layout.glass_at.y + _plank.lift())
+	_plank.felt.connect(_carry_glass)
+	_plank.shook.connect(_glass.jolt)
+	_plank.rider_landed.connect(_glass.dust)
 	_plank.watch.counted.connect(look_up_today)
 	_glass.hold(_glass_tap)
 	_today.pressed.connect(func() -> void: spotlight_requested.emit(_spotlight))
@@ -98,6 +101,13 @@ func _connect_entries() -> void:
 	_learn_menu.rules_requested.connect(func() -> void: rules_requested.emit())
 	_learn_menu.screen_guide_requested.connect(func() -> void: screen_guide_requested.emit())
 	_learn_menu.keyword_dict_requested.connect(func() -> void: keyword_dict_requested.emit())
+
+
+## 板の上に立つ今日の砂時計を、板と一緒に動かす。
+func _carry_glass() -> void:
+	_glass.position.y = _layout.glass_at.y + _plank.rider_drop()
+	_glass.rotation = _plank.rider_lean()
+	_plank_mark.edge_shown = 1.0 - _plank.slant()
 
 
 func apply_orientation(to_portrait: bool) -> void:

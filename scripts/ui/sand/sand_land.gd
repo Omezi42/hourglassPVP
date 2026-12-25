@@ -65,6 +65,12 @@ static func mold(name: String, crest: Array[Vector2]) -> void:
 		scene().mold(pose(name))
 
 
+## いまの地形が `name` なら、いちばん手前の砂へ一時の盛り上がりを足す。空で元に戻る。姿には残さない。
+## 足せたら true(ほかの画面の地形になっているとき・画面の移り変わりのあいだは足せない)。
+static func heap(name: String, extra: Array[Vector3]) -> bool:
+	return _here == name and scene().heap(extra)
+
+
 static func front_of(name: String, front: int) -> SandFront:
 	return pose(name).fronts[front]
 
