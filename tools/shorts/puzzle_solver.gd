@@ -329,6 +329,8 @@ static func _targets(state: MatchState, card: CardData) -> Array:
 	for effect in card.effects:
 		if effect.trigger != CardEnums.Trigger.ON_PLAY:
 			continue
+		if effect.effect_type == CardEnums.EffectType.FORCE_FOE_ATTACK:
+			return CardTurncoatEffects.candidate_pairs(state, MINE)
 		var side := -1
 		if effect.target == CardEnums.EffectTarget.ENEMY_UNIT:
 			side = FOE

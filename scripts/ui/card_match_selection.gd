@@ -13,8 +13,11 @@ enum Kind {
 	TARGETING,
 	## 反転権の対象を選んでいる途中(GameDesign.md 2章)。敵味方どちらの枠でも選べる。
 	FLIP_RIGHT,
-	## 2段の対象選択の2段目(GameDesign.md 9章)。相手の駒は選び済みで、移す先・戦わせる先の自分の駒を選んでいる。
+	## 2段の対象選択の2段目(GameDesign.md 9章)。相手の駒は選び済みで、移す先・戦わせる先の自分の駒
+	## (同士討ちは攻撃される相手の駒)を選んでいる。
 	TARGETING_ALLY,
+	## ターン終了の前に、落砂の対象を選んでいる途中(GameDesign.md 9章)。`slot` は効果を持つ自分の駒。
+	TURN_END,
 }
 
 ## 攻撃の予測で「いま指している相手」を表す(GameDesign.md 9章)。
@@ -76,7 +79,7 @@ func await_target(index: int, p_slot: int) -> void:
 	armed = false
 
 
-## 2段目(自分の駒を選ぶ)へ進む。出すカードと置く枠は1段目のまま、選んだ相手の枠を控える。
+## 2段目へ進む。出すカードと置く枠は1段目のまま、選んだ相手の枠を控える。
 func await_ally(p_foe_side: int, p_foe_slot: int) -> void:
 	kind = Kind.TARGETING_ALLY
 	foe_side = p_foe_side
@@ -88,6 +91,12 @@ func back_to_foe() -> void:
 	kind = Kind.TARGETING
 	foe_side = -1
 	foe_slot = -1
+
+
+## ターン終了の前に、自分の駒 `p_slot` の効果の対象を選ぶ。
+func await_turn_pick(p_slot: int) -> void:
+	select_board(p_slot)
+	kind = Kind.TURN_END
 
 
 ## 反転権の対象選択へ入る。手札もどの枠を出すかも持たない、単独の行動。`pinched` なら粒をつまんでいる。
@@ -111,6 +120,10 @@ func is_targeting() -> bool:
 
 func is_ally_stage() -> bool:
 	return kind == Kind.TARGETING_ALLY
+
+
+func is_turn_end() -> bool:
+	return kind == Kind.TURN_END
 
 
 func is_flip_right() -> bool:

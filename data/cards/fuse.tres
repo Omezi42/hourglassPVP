@@ -9,6 +9,7 @@ trigger = 2
 target = 1
 effect_type = 1
 value = 2
+random_target = true
 
 [resource]
 script = ExtResource("script_card")
@@ -22,9 +23,9 @@ set_id = "fuse_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_fuse_0")])
-brief_text = "砕けたら\n1体に2ダメージ"
+brief_text = "砕けたらランダムな\n1体に2ダメージ"
 board_text = "砕けたら 相手|1体に2ダメージ"
-full_text = "砕けたとき:相手の1体に|2ダメージ"
+full_text = "砕けたとき:ランダムな|相手の1体に|2ダメージ"
 flavor_text = "火が見えたらもう遅い"
 cannot_attack = false
 is_token = false

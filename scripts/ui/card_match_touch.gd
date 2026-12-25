@@ -88,10 +88,9 @@ func on_slot_tapped(side: int, slot: int) -> void:
 		if _screen._tutorial.gate_flip_right_target(side, slot):
 			_screen._flip_right.use_at(side, slot)
 	elif selection.is_ally_stage():
-		if own:
-			_screen._targets.ally.press_own(slot)
-		else:
-			_screen._targets.ally.back()
+		_screen._targets.ally.press(side, slot)
+	elif selection.is_turn_end():
+		_screen._turn_pick.press(side, slot)
 	elif selection.is_targeting():
 		_tap_target(side, slot)
 	elif selection.is_hand_selection():

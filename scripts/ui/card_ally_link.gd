@@ -1,9 +1,12 @@
 class_name CardAllyLink
 extends Control
-## 2段の対象選択の2段目で、選んだ相手の駒から指している自分の駒へ引く砂粒の弧(GameDesign.md 9章)。
+## 選んだ駒から、次に選ぶ駒へ引く砂粒の弧(2段の対象選択と、ターン終了の前の対象選択。GameDesign.md 9章)。
 ## 盤面の駒より手前へ出すため独立したオーバーレイとして持つ(`CardFlipBeam` と同じ理由)。
 
 const ARC_BULGE := 70.0
+## 同じ列の2体を結ぶときの、上への膨らみと、端を足元から上げる高さ(足元の数字と予測の丸に粒をかぶせない)。
+const ROW_BULGE := 120.0
+const ROW_LIFT := 54.0
 const GRAIN_COUNT := 18
 const GRAIN_MIN := 2.2
 const GRAIN_GROW := 1.6
@@ -43,7 +46,12 @@ func _draw() -> void:
 	var k := _xf(_to).get_scale().x
 	var a := _pedestal_at(_from)
 	var b := _pedestal_at(_to)
-	var mid := (a + b) * 0.5 + Vector2(ARC_BULGE * k, 0.0)
+	var bulge := Vector2.RIGHT * ARC_BULGE
+	if absf(b.x - a.x) > absf(b.y - a.y):
+		bulge = Vector2.UP * ROW_BULGE
+		a += Vector2.UP * ROW_LIFT * k
+		b += Vector2.UP * ROW_LIFT * k
+	var mid := (a + b) * 0.5 + bulge * k
 	var pts := PackedVector2Array()
 	for i in range(GRAIN_COUNT + 1):
 		var t := float(i) / GRAIN_COUNT

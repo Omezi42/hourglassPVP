@@ -12,5 +12,5 @@ foe_hp = 6
 own_hp = 24
 mana = 3
 hand_ids = Array[String](["husk"])
-own_units = Array[String](["-", "-", "-", "reverb:1:2", "temper:2:2", "-"])
+own_units = Array[String](["-", "-", "-", "temper:2:2", "reverb:1:2", "-"])
 foe_units = Array[String](["-", "-", "shield:3:0", "-", "-", "-"])

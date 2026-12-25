@@ -122,8 +122,10 @@ var exhausted := false:
 var ready_mark := false
 ## 奪った駒の足元に立てる旗の色(元の持ち主の側の色。GameDesign.md 9章)。透明なら出さない。
 var seized_band := Color.TRANSPARENT
-## 2段の対象選択の1段目で選んだ相手の駒(GameDesign.md 9章)。砂色の輪と「1」の札を付ける。
+## 2段の対象選択の1段目で選んだ相手の駒と、ターン終了の前に対象を聞いている駒(GameDesign.md 9章)。砂色の輪を付ける。
 var pinned := false
+## 輪に添える丸札の字。空なら輪だけ。
+var pin_tag := ""
 ## 足元に出す封じの印(`CardSealEffects.Mark`。GameDesign.md 9章)。NONE なら出さない。
 var lock_mark := CardSealEffects.Mark.NONE
 ## 右上へ出す小さな添え字(デッキ編集の「2/2」など)。空なら出さない。
@@ -402,6 +404,7 @@ func _look() -> Array:
 		ready_mark,
 		seized_band,
 		pinned,
+		pin_tag,
 		lock_mark,
 		badge,
 		preview_health,

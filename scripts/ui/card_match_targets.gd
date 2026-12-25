@@ -6,6 +6,14 @@ extends RefCounted
 ## `card_match_screen.gd` が1000行の上限に達しているため切り出した。
 ## 対局画面の状態(選択・盤面の表示)を読むだけで、自分では何も持たない。
 
+## 手番の板へ出す案内(見出しと添え字)。
+const PICK_ANY := ["対象を選ぶ", "他を押すと取消"]
+const PICK_FOE := ["相手を選ぶ", "他を押すと取消"]
+const PICK_ALLY := ["味方を選ぶ", "他を押すと戻る"]
+const PICK_ATTACKER := ["攻撃する側を選ぶ", "他を押すと取消"]
+const PICK_ATTACKED := ["攻撃先を選ぶ", "他を押すと戻る"]
+const PICK_AGAIN := ["対象を選ぶ", "ターン終了で決定"]
+
 ## 2段の対象選択の2段目(GameDesign.md 9章)。
 var ally: CardMatchAllyPick
 
@@ -27,8 +35,30 @@ func refresh() -> void:
 	# (GameDesign.md 9章「対局画面の手触り」)。
 	_clear_brace()
 	ally.sync()
+	_screen._turn_pick.sync()
 	_light(state, selection, my_side, foe)
 	_screen._forecast.restore()
+
+
+## いま出す案内。札や粒を指に付けている間は「押す」操作が無いため出さない(空)。
+func prompt() -> Array:
+	var selection: CardMatchSelection = _screen.selection
+	if selection.carried:
+		return []
+	if selection.is_turn_end():
+		return PICK_AGAIN if _screen._turn_pick.has_chosen() else PICK_ANY
+	if selection.is_flip_right():
+		return PICK_ANY
+	return _card_prompt(selection.is_ally_stage()) if selection.is_targeting() else []
+
+
+func _card_prompt(second: bool) -> Array:
+	var card := ally.card()
+	if card == null or not CardMatchEffectTarget.needs_second_pick(card):
+		return PICK_ANY
+	if CardMatchEffectTarget.picks_foe_pair(card):
+		return PICK_ATTACKED if second else PICK_ATTACKER
+	return PICK_ALLY if second else PICK_FOE
 
 
 ## 持っている札の下で、光る枠だけを組み直す(`CardMatchGesture`)。
@@ -41,9 +71,7 @@ func relight() -> void:
 
 func _light(state: MatchState, selection: CardMatchSelection, my_side: int, foe: int) -> void:
 	if selection.is_ally_stage():
-		var own_slots := ally.candidates()
-		for slot in MatchState.BOARD_SIZE:
-			_screen.view_at(my_side, slot).selected = slot in own_slots
+		ally.light()
 		return
 	if selection.is_flip_right():
 		# 反転権は敵味方どちらの砂時計も対象に取れる(GameDesign.md 2章)。
@@ -146,7 +174,7 @@ func show_turn_end_forecast() -> void:
 
 
 ## 反転・ターン終了のボタンから離れた。ひびの「破壊」が攻撃側の予測を上書きしているため、
-## それを組み直す。
+## それを組み直す。ターン終了の前の対象選択の間は、ひびを出したままにする。
 func clear_forecast() -> void:
 	for view in _screen._own_slots:
 		if view.crack_preview:
@@ -157,6 +185,8 @@ func clear_forecast() -> void:
 		view.queue_redraw()
 	if _screen.selection.is_board_selection():
 		refresh_own_preview()
+	elif _screen.selection.is_turn_end():
+		show_turn_end_forecast()
 
 
 ## 身構え(GameDesign.md 9章「対局画面の手触り」)。狙える(=光っている)相手へ

@@ -48,6 +48,7 @@
   | `HAND` + `carried` | 指に付いてくる。`landing` が枠を指していればそのくぼみに器で立ち、その枠だけ光る。砂術は `armed` で縁が光る |
   | `TARGETING` / `TARGETING_ALLY` で枠あり | その枠に器で立って待つ |
   | `TARGETING` / `TARGETING_ALLY` で枠なし(砂術) | 持ち上げた場所で構える |
+  | `TURN_END` | 手札は動かない(札を使う選択ではない) |
 
 - **予測**(`SpellForecast` の結果を駒へ出す)は `CardMatchForecast` が持ち、出したものを自分で消す
 - **器で立っていた札から出した駒**は、`CardPlaceFx` が札のほどける場面を飛ばして、浮いた高さから落とす

@@ -162,6 +162,8 @@ var keep_deck_order := false
 ## 決着が疲労(デッキ切れ)によるものだったか。バランス検証の必須指標
 ## 「本体ダメージで決着した割合」(GameDesign.md 7章)を測るために持つ。
 var finished_by_fatigue := false
+## 予測の写し(`SpellForecast`)だけが立てる。立っている間、だれに当たるか決まっていないランダムな効果は起こさない。
+var random_withheld := false
 
 var _effects: CardEffectResolver
 var _rng := RandomNumberGenerator.new()
@@ -172,6 +174,11 @@ var _mulligan_choice: Dictionary = {}
 
 func _init() -> void:
 	_effects = CardEffectResolver.new(self)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _effects != null:
+		_effects.release()
 
 
 ## 対局を開始する。deck_a/deck_b は CardData を DECK_SIZE 枚並べた配列。
@@ -316,14 +323,15 @@ func _begin_turn() -> void:
 
 
 ## 自分の手番を終える。自分の砂時計の砂が1粒ずつ落ち、手番が相手へ移る。
-func end_turn() -> void:
+## `picks` は落砂で選んだ対象(`TurnEndPicks`)。空なら解決の既定に任せる。
+func end_turn(picks: Array = []) -> void:
 	if _match_over:
 		return
 	var side := current_turn
 	# 自分でターンを終えたなら席にいる。連続の時間切れは数え直す(GameDesign.md 5章)。
 	# **`time_up()` はこの後でカウントを書き戻す**ため、ここで消えても矛盾しない。
 	turn_forfeits[side] = 0
-	_resolve_turn_end_effects(side)
+	_resolve_turn_end_effects(side, picks)
 	CardSealEffects.release_turn_locks(self, side)
 	if _match_over:
 		return
@@ -842,12 +850,12 @@ func _fire(side: int, unit: CardInstance, trigger: int, hint: Dictionary) -> voi
 	_effects.resolve(side, unit, trigger, hint)
 
 
-func _resolve_turn_end_effects(side: int) -> void:
+func _resolve_turn_end_effects(side: int, picks: Array) -> void:
 	for slot in BOARD_SIZE:
 		var unit: CardInstance = board[side][slot]
 		if unit == null:
 			continue
-		_fire(side, unit, CardEnums.Trigger.ON_TURN_END, {})
+		_fire(side, unit, CardEnums.Trigger.ON_TURN_END, TurnEndPicks.hint(self, side, slot, picks))
 	_cleanup_dead()
 
 

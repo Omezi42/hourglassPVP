@@ -32,6 +32,7 @@ static func run(screen: Control) -> void:
 	screen._reader.hide_now()
 	screen._pile.visible = false
 	screen._selection.clear()
+	screen._turn_pick.forget()
 	if screen._effect_strike != null:
 		screen._effect_strike.reset_reveal()
 	if screen.effects != null:
@@ -72,7 +73,7 @@ static func run(screen: Control) -> void:
 	if screen._solo != null:
 		screen._solo.close()
 	screen._status.set_waiting("")
-	screen._status.set_targeting(false)
+	screen._status.set_prompt([])
 	screen._status.set_jailed(false)
 	# 前の対局から日が替わっていれば、砂の色ごと置き直す。
 	if screen._stage.stale():

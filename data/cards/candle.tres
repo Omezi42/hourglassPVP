@@ -9,6 +9,7 @@ trigger = 2
 target = 6
 effect_type = 15
 value = 2
+random_target = true
 
 [resource]
 script = ExtResource("script_card")
@@ -22,9 +23,9 @@ set_id = "fuse_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_candle_0")])
-brief_text = "砕けたら\n味方の砂を戻す"
+brief_text = "砕けたらランダムな\n味方の砂を戻す"
 board_text = "砕けたら 味方の砂を戻す"
-full_text = "砕けたとき:自分の|ほかの1体の砂を|2粒上へ戻す|(体力+2、攻撃力-2)"
+full_text = "砕けたとき:ランダムな|自分の|ほかの1体の砂を|2粒上へ戻す|(体力+2、攻撃力-2)"
 flavor_text = "溶けた蝋が隣の芯を守った"
 cannot_attack = false
 is_token = false

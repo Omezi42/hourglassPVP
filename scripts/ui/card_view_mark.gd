@@ -32,9 +32,9 @@ static func draw_over(view: CardView, canvas: CanvasItem) -> void:
 		_flag(canvas.get_canvas_item(), foot + FLAG_AT, view.seized_band)
 		var ink := SandPalette.today().ink
 		tag(canvas, foot + SEIZED_TAG_AT, SEIZED_TAG_RADIUS, "奪", view.seized_band, ink)
-	if view.pinned:
+	if view.pinned and not view.pin_tag.is_empty():
 		var palette := SandPalette.today()
-		tag(canvas, foot + PIN_TAG_AT, PIN_TAG_RADIUS, "1", palette.accent, palette.ink)
+		tag(canvas, foot + PIN_TAG_AT, PIN_TAG_RADIUS, view.pin_tag, palette.accent, palette.ink)
 	if view.unit == null:
 		return
 	if view.flip_preview.is_empty():
