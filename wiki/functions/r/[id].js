@@ -13,7 +13,7 @@ export async function onRequestGet(context) {
   const [, id, format] = match;
   const replay = await fetchReplay(id);
   if (format === "json") return replayJson(replay);
-  if (format) return replay ? fetchCached(context, `${REPLAY_SHARE}?id=${id}&format=${format}`) : new Response(null, {status: 404});
+  if (format) return replay ? fetchCached(context, `${REPLAY_SHARE}?id=${id}&format=${format}`, format) : new Response(null, {status: 404});
   return replayPage(context, id, replay);
 }
 

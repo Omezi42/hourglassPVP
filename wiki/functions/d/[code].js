@@ -9,12 +9,12 @@ export async function onRequestGet(context) {
   const match = PARAM.exec(context.params.code);
   if (!match) return new Response("not found", {status: 404});
   const [, code, format] = match;
-  if (format) return fetchCached(context, `${DECK_SHARE}?code=${code}&format=${format}`);
+  if (format) return fetchCached(context, `${DECK_SHARE}?code=${code}&format=${format}`, format);
   return deckPage(context, code);
 }
 
 async function deckPage(context, code) {
-  const deckResponse = await fetchCached(context, `${DECK_SHARE}?code=${code}&format=json`);
+  const deckResponse = await fetchCached(context, `${DECK_SHARE}?code=${code}&format=json`, "json");
   const deck = deckResponse.ok ? await deckResponse.json() : null;
   const origin = new URL(context.request.url).origin;
   const title = deck ? `${deck.name}(デッキコード ${code})` : "見つかりませんでした";
