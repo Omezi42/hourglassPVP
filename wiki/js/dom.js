@@ -14,16 +14,24 @@ export const fold = (text) => esc(String(text).replace(/#|(?=[+-]\d)/g, `$&${JOI
 export const named = (name, lead = "", tail = "") => `<b${lead ? ' class="led"' : ""} style="--n:${[...name].length}">${lead}${esc(name)}${tail && `<wbr>${tail}`}</b>`;
 
 const COPIED_MS = 1500;
+/** 文を写し、写せたかを返す。Safari は押した処理の中で頼まないと断るので、通信を待つ文(Promise)も、待たずにそのまま渡す。 */
+async function copyText(text) {
+  const blob = (found) => { if (!found) throw new Error("写す文が無い"); return new Blob([found], {type: "text/plain"}); };
+  try {
+    if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({"text/plain": Promise.resolve(text).then(blob)})]);
+    else await navigator.clipboard.writeText(await text);
+    return true;
+  } catch { return false; }
+}
 /** 押すと text() の返した文を写すボタン。text() が空を返したら写さない。 */
 export function copyKey(label, text, tone = "quiet") {
   const key = html(`<button type="button" class="key ${tone}">${label}</button>`);
   key.addEventListener("click", async () => {
     key.disabled = true;
-    const copied = await text();
+    const found = text(), copied = await copyText(found);
     key.disabled = false;
-    if (!copied) return;
-    await navigator.clipboard.writeText(copied);
-    key.textContent = "コピーしました";
+    if (!await found) return;
+    key.textContent = copied ? "コピーしました" : "コピーできませんでした";
     setTimeout(() => { key.textContent = label; }, COPIED_MS);
   });
   return key;

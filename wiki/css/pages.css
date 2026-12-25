@@ -20,7 +20,7 @@
 .labels > a:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .bare { position: absolute; left: 0; right: 0; text-align: center; font-size: 18px; }
 .sieve { position: absolute; right: var(--gutter); top: 112px; display: grid; justify-items: end; gap: 6px; }
-.sieve select { max-width: 100%; height: 44px; padding: 0 12px; border: 0; background: var(--plateLow); box-shadow: inset 0 2px 5px rgb(0 0 0 / .5), inset 0 -1px 0 var(--plateTop); font-size: 15px; }
+.sieve select { max-width: 100%; height: 44px; padding: 0 12px; border: 0; background: var(--plateLow); box-shadow: inset 0 2px 5px rgb(0 0 0 / .5), inset 0 -1px 0 var(--plateTop); font-size: 16px; }
 .kinds.dark button { color: var(--inkSoft); }
 .kinds.dark button[aria-pressed=true] { color: var(--ink); border-color: var(--ink); }
 
