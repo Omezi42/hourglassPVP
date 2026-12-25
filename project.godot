@@ -15,7 +15,7 @@ config/version="2026.12.10"
 run/main_scene="res://scenes/boot.tscn"
 run/main_scene.bench="res://tools/bench/match_bench.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 config/build_id="20261210-091830"
 
 [display]

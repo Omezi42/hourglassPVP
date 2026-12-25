@@ -5,7 +5,7 @@
         build/app/    (アプリ版。GitHub Pages の sunadokei-arena-app へ上げる起動部)
         build/pages/(index-{build_id}.pck・latest.json・builds.json・_headers)
         過去の版の pck は tools/sync_pck_archive.py がデプロイの前に足す。
-アイコン(tools/app/icon-*.png)は tools/discord/build_server_icon.py が書き出したものを置いてある。
+アイコン(tools/app/icon-*.png と、ゲーム本体の icon.png)は tools/discord/build_server_icon.py が書き出したものを置いてある。
 """
 
 import json
@@ -87,13 +87,20 @@ APP_MESSAGES = {
     "outdated": "アプリを開き直してください。",
 }
 NO_BUILD_MESSAGE = "この版の対局は再生できません。"
-# Godot が書き出す iPhone 用のアイコンは icon.svg の絵なので、アプリ版のものへ差し替える。
-TOUCH_ICON_OLD = 'href="index.apple-touch-icon.png"'
-TOUCH_ICON_NEW = 'href="icon-192.png?v=2"'
+# 砂丘の夜空の色(砂時計「サンド」の sky_top)。tools/app/ の manifest と offline.html も同じ色にする。
+APP_NIGHT = "#2b0620"
+# Godot が書き出すアイコンは名前が変わらず、sw.js が古い絵を返し続けるので、番号の付いたアプリ版のものを指す。
+APP_ICON = 'href="icon-192.png?v=2"'
+APP_SWAPS = (
+    ('href="index.icon.png"', APP_ICON),
+    ('href="index.apple-touch-icon.png"', APP_ICON),
+    ("background-color: black;", f"background-color: {APP_NIGHT};"),
+    ("background-color: #242424;", f"background-color: {APP_NIGHT};"),
+)
 APP_EXTRA = "if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');\n"
-APP_HEAD = """<link rel="manifest" href="manifest.webmanifest">
+APP_HEAD = f"""<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#363d52">
+<meta name="theme-color" content="{APP_NIGHT}">
 </head>"""
 
 START_OLD = "\t\tengine.startGame({\n"
@@ -151,7 +158,8 @@ def make_app(web: Path, root: Path, engine: str) -> None:
     html = (web / "index.html").read_text(encoding="utf-8")
     html = make_loader(html, engine, APP_MESSAGES, APP_EXTRA)
     html = replace_once(html, "</head>", APP_HEAD)
-    html = replace_once(html, TOUCH_ICON_OLD, TOUCH_ICON_NEW)
+    for old, new in APP_SWAPS:
+        html = replace_once(html, old, new)
     (app / "index.html").write_text(html, encoding="utf-8", newline="\n")
     shutil.copy2(APP_SRC / "manifest.webmanifest", app / "manifest.webmanifest")
     shutil.copy2(APP_SRC / "offline.html", app / "offline.html")

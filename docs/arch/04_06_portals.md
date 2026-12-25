@@ -50,13 +50,15 @@ itch.io・PLiCy と同じ起動部に、manifest と service worker を足した
   起動部を上げ直すのは Godot を更新したときだけなので、転送量の上限(月100GB目安)にも収まる
 - `tools/make_portal.py` が `build/portal/` と並べて `build/app/` を作る。中身は起動部 + `manifest.webmanifest` + `sw.js` +
   アイコン(192・512px。Discordのサーバーと同じ絵を `tools/discord/build_server_icon.py` が書き出す) + `offline.html`
+- 地の色は砂丘の夜空(砂時計「サンド」の `sky_top`)。`make_portal.py` の `APP_NIGHT`・manifest の2色・`offline.html` をそろえる
 - **Godot の PWA 書き出し(`progressive_web_app/*`)は使わない。**Web の書き出し設定は1つなので、オンにすると itch.io・PLiCy の
   起動部にも service worker が入る。また Godot の service worker は `index.pck` を先読みの一覧に入れ、起動部の側に pck が無いと
   インストールに失敗する
 - manifest は `display: "fullscreen"`・`orientation` 無し(端末の向きに従う)・`start_url: "./"`・`name: "砂時計アリーナ"`
 - `sw.js` の動き:
   - wasm・js・アイコンは Godot の版ごとのキャッシュから返す(版が変わるとキャッシュの名前も変わり、古いものは消す)。
-    アイコンの絵を替えたら、manifest と `make_portal.py` の `icon-*.png?v=` の数を上げる(同じ名前のままだと、前に開いた人へ古い絵を返し続けるため)
+    アイコンの絵を替えたら manifest と `make_portal.py` の `icon-*.png?v=` の数を、`offline.html` を変えたら `sw.js` の
+    `offline.html?v=` の数を上げる(同じ名前のままだと、前に開いた人へ古いものを返し続けるため)
   - `index.html` は毎回ネットから取り、取れなければ `offline.html` を返す(古い起動部を握り続けないため)
   - pck・`latest.json` は別オリジンなので扱わない(pck はファイル名に build_id が入っており、ブラウザのキャッシュが効く)
 - 版が古いときの案内は、アプリ版だけ「アプリを開き直してください」にする(`make_portal.py` が起動部ごとに文言を差し込む)。
