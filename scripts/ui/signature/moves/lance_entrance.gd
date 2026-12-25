@@ -14,7 +14,8 @@ func sound() -> int:
 
 func open() -> void:
 	var line_y := 62.0
-	var spear := actor(150.0, near(-330, line_y), {"turn": PI * 0.25, "source": near(-400, line_y)})
+	var lying := {"turn": -PI * 0.25, "flip": true, "source": near(-400, line_y)}
+	var spear := actor(150.0, near(-330, line_y), lying)
 	spear.at(0.02).form(0.14).at(0.16).fly(near(20, line_y), 0.14, SandActor.IN)
 	spear.fly(near(330, line_y), 0.22, SandActor.OUT).at(0.46).crumble(0.24, Vector2(90, 0), 20.0)
 	for high: float in [-16.0, 0.0, 16.0]:
