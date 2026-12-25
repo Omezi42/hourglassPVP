@@ -14,6 +14,8 @@ func run(assert_true: Callable) -> void:
 	_test_same_sound_plays_once_per_frame(assert_true)
 	_test_match_sound_follows_the_pieces(assert_true)
 	_test_glass_film_starts_on_the_vessel(assert_true)
+	_test_results_wait_for_their_effect(assert_true)
+	_test_flip_keeps_the_owed_look(assert_true)
 
 
 ## 揺れは必ず元の位置へ戻る。**基準を控えずに position へ足すと戻らなくなる**ため、
@@ -149,7 +151,84 @@ func _test_glass_film_starts_on_the_vessel(assert_true: Callable) -> void:
 		if given_later:
 			layer._show_vessel()
 			unit.glass_intact = true
+			view.show_unit(unit)
 		layer._show_vessel()
 		assert_true.call(layer._film.visible, "硝子が残っている駒に膜が掛かる")
 		assert_true.call(layer._film.position == layer._vessel.position, "膜は器と同じ所から現れる")
 		view.free()
+
+
+## 効果の結果は、演出が届くまで盤面を描き直しても見せない(GameDesign.md 9章)。
+func _test_results_wait_for_their_effect(assert_true: Callable) -> void:
+	var screen := CardMatchScreen.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	var state := MatchState.new()
+	state.hp = {MatchState.Side.A: 9, MatchState.Side.B: 9}
+	for each: int in state.hp:
+		var row_of := []
+		row_of.resize(MatchState.BOARD_SIZE)
+		state.board[each] = row_of
+	screen.state = state
+	var redraw := func() -> void:
+		screen._refresh_row(screen._own_slots, MatchState.Side.A)
+		screen._refresh_row(screen._foe_slots, MatchState.Side.B)
+	var side := MatchState.Side.A
+	var row: Array = state.board[side]
+	row[0] = CardInstance.new(CardLibrary.find_by_id("sand"))
+	redraw.call()
+	var arrivals: CardMatchArrivals = screen.effect_strike.arrivals
+	var own: CardView = screen._own_slots[0]
+	var empty: CardView = screen._own_slots[1]
+	arrivals.hold(
+		[{"side": side, "slot": 0}, {"side": side, "slot": 1}, {"side": side, "slot": -1}], 1
+	)
+	arrivals.hold([{"side": side, "slot": 0}], 2)
+	row[0].grant_keyword(CardEnums.Keyword.GLASS)
+	row[1] = CardInstance.new(CardLibrary.find_by_id("glass"))
+	redraw.call()
+	own.stats.catch_up()
+	assert_true.call(not own.shown.glass_intact, "届く前に描き直しても、与えた硝子は見えない")
+	assert_true.call(empty.unit == null, "届く前に描き直しても、出した駒は見えない")
+	arrivals.land(side, 1, 1, 1.0)
+	assert_true.call(empty.unit == row[1] and empty.motion.rising(), "届いた瞬間に、出した駒が砂から立つ")
+	assert_true.call(empty.exhausted, "出した駒は、立ったときから「まだ動けない」見た目")
+	arrivals.land(side, 0, 1, 1.0)
+	assert_true.call(not own.shown.glass_intact, "次の演出も狙う駒の印は、そちらが届くまで待つ")
+	arrivals.land(side, 0, 2, 1.0)
+	assert_true.call(own.shown.glass_intact, "届いた瞬間に、硝子が見える")
+	# 奪った駒は、元の枠が待っているあいだ移った先へ出さない。
+	arrivals.hold([{"side": side, "slot": 0}], 3)
+	var foe: Array = state.board[MatchState.Side.B]
+	foe[0] = row[0]
+	row[0] = null
+	redraw.call()
+	assert_true.call(own.unit == foe[0], "奪われる駒は、届くまで元の枠に居る")
+	assert_true.call(screen._foe_slots[0].unit == null, "奪われる駒は、届くまで移った先に出ない")
+	arrivals.clear()
+	redraw.call()
+	assert_true.call(own.unit == null and screen._foe_slots[0].unit == foe[0], "演出が終われば移る")
+	arrivals.hold([{"side": MatchState.Side.B, "slot": 0}], 4)
+	foe[0] = CardInstance.new(CardLibrary.find_by_id("glass"))
+	redraw.call()
+	assert_true.call(screen._foe_slots[0].unit != foe[0], "置き換わる駒は、届くまで前の駒のまま")
+	arrivals.land(MatchState.Side.B, 0, 4, 1.0)
+	assert_true.call(screen._foe_slots[0].unit == foe[0], "届いた瞬間に、駒が置き換わる")
+	screen.free()
+
+
+## 反転の途中に描き直しても、回りきったところで印がそろう。
+func _test_flip_keeps_the_owed_look(assert_true: Callable) -> void:
+	var view := CardView.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(view)
+	var unit := CardInstance.new(CardLibrary.find_by_id("sand"))
+	view.show_unit(unit)
+	view.stats.hold(unit)
+	unit.flip()
+	unit.grant_keyword(CardEnums.Keyword.GLASS)
+	view.show_unit(unit)
+	assert_true.call(
+		not view.shown.glass_intact and view.stats.health != unit.health, "回っている間は前のまま"
+	)
+	view.stats.release()
+	assert_true.call(view.shown.glass_intact and view.stats.health == unit.health, "回りきると合う")
+	view.free()

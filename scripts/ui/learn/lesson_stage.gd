@@ -276,8 +276,9 @@ func _stand_all(from: float, lively: bool) -> void:
 		var view := _make_glass(foot, zoom)
 		if CAPTIONS.has(_page["act"]):
 			view.caption = CAPTIONS[_page["act"]][i]
-		view.show_unit(_unit_of(units[i]))
-		view.unit.summoned_this_turn = playing
+		var unit := _unit_of(units[i])
+		unit.summoned_this_turn = playing
+		view.show_unit(unit)
 		if playing:
 			view.visible = false
 			view.feet.layer.visible = false

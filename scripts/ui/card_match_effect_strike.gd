@@ -19,6 +19,9 @@ extends RefCounted
 ## `card` の効果の砂が動き出した。`quick` は、尺を詰めた2回目以降の演出。
 signal launched(card: CardData, quick: bool)
 
+## 効果がまだ届いていない枠。
+var arrivals: CardMatchArrivals
+
 var _screen: Control
 var _fx: EmblemStrikeFx
 ## カードの演出(GameDesign.md 9章)。紋章の代わりに再生する。
@@ -71,6 +74,7 @@ var _winding := false
 
 func _init(screen: Control) -> void:
 	_screen = screen
+	arrivals = CardMatchArrivals.new(screen)
 	_fx = EmblemStrikeFx.new()
 	screen.add_child(_fx)
 	_fx.impact.connect(_on_impact)
@@ -92,6 +96,7 @@ func watch(state: MatchState) -> void:
 	_signature_queue.clear()
 	_winding = false
 	_open_jobs.clear()
+	arrivals.clear()
 	state.effect_struck.connect(on_effect_struck)
 	state.effect_struck_many.connect(on_effect_struck_many)
 	state.spell_cast.connect(_on_spell_cast)
@@ -144,9 +149,10 @@ func _on_spell_cast(side: int, card: CardData) -> void:
 	_reveal.play(card, center, _screen.layout.hand_scale)
 
 
-## 前の対局の札を残さない(`CardMatchReset`)。
+## 前の対局の札と、届くのを待たせている枠を残さない(`CardMatchReset`)。
 func reset_reveal() -> void:
 	_noted_origin.clear()
+	arrivals.clear()
 	_reveal.stop()
 
 
@@ -165,6 +171,7 @@ func on_effect_struck(
 	if _play_signature(card, from, entries):
 		return
 	_hold_spins(entries, -1)
+	arrivals.hold(entries + _origin_entry(), CardMatchArrivals.EMBLEM)
 	_queue(_after_windup(_send_shadows.bind(card, from, entries, style, origin)))
 
 
@@ -197,6 +204,7 @@ func on_effect_struck_many(
 	if _play_signature(card, from, targets):
 		return
 	_hold_spins(targets, -1)
+	arrivals.hold(targets + _origin_entry(), CardMatchArrivals.EMBLEM)
 	_queue(_after_windup(_send_shadows.bind(card, from, targets, style, origin)))
 
 
@@ -276,6 +284,7 @@ func _play_signature(card: CardData, from: Vector2, targets: Array) -> bool:
 	_seen[card.id] = true
 	_open_jobs.append(job)
 	_hold_spins(entries, _issued)
+	arrivals.hold(entries + _origin_entry(), _issued)
 	_queue(_start_signature.bind(job))
 	return true
 
@@ -338,6 +347,13 @@ func _end_windup(job: Dictionary) -> void:
 	_start_signature(job)
 
 
+## 効果の出どころが場の駒なら、その枠。自分を変える効果(ミミックなど)が、演出の終わりまで先に見えないようにする。
+func _origin_entry() -> Array:
+	if _origin != CardEnums.EffectOrigin.UNIT or _origin_slot < 0:
+		return []
+	return [{"side": _origin_side, "slot": _origin_slot}]
+
+
 ## 効果の出どころが場の駒なら、その駒(溜めを見せる相手)。
 func _origin_view() -> CardView:
 	if _origin != CardEnums.EffectOrigin.UNIT or _origin_slot < 0:
@@ -352,6 +368,7 @@ func _on_signature_impact() -> void:
 
 func _on_signature_finished() -> void:
 	_open_jobs.erase(_signature_job)
+	arrivals.land_all(_signature_job["gen"], SignatureFxPlayer.rate(_signature_job["short"]))
 	if _signature_queue.is_empty():
 		_on_finished()
 		return
@@ -381,6 +398,9 @@ func _on_signature_hit(index: int) -> void:
 	# 砂を落とす・攻撃力を変える効果は持ち越しを積まない。数字と砂だけをその場で合わせる。
 	if hits.is_empty() and ticks.is_empty():
 		view.stats.catch_up()
+	arrivals.land(
+		target["side"], target["slot"], gen, SignatureFxPlayer.rate(_signature_job["short"])
+	)
 
 
 func _arm(source_side: int, source_slot: int, origin: int, style: int) -> void:
@@ -477,6 +497,8 @@ func _on_impact(upto := -1) -> void:
 		if view != null:
 			_play_tick(view, tick)
 	_flip_views(_take(_spins, upto))
+	if upto < 0:
+		arrivals.land_all(CardMatchArrivals.EMBLEM, SignatureFxPlayer.rate(false))
 	_screen.finale.on_impact()
 
 
@@ -532,6 +554,7 @@ func _flip_views(spins: Array[Dictionary]) -> void:
 
 func _on_finished() -> void:
 	_armed = false
+	arrivals.clear()
 	_screen.on_strike_finished()
 
 
