@@ -118,6 +118,8 @@ func _on_unit_played(side: int, slot: int) -> void:
 	job.face_scale = _screen.layout.hand_scale
 	job.center = _screen._tutorial.reveal_center(_screen.layout.reveal_center)
 	var entrance := SignatureLibrary.entrance(data)
+	if entrance != null:
+		entrance.owner = side
 	var voiced := (
 		entrance != null and SignatureFxPlayer.voices(entrance, _seen_entrances.has(data.id))
 	)
@@ -146,17 +148,16 @@ func _land(view: CardView, weight: int, stood: bool) -> void:
 ## 登場の演出(GameDesign.md 9章)。駒が立ちきった瞬間(`impact`)に、
 ## 重く落ちる登場なら砂丘を大きく揺らす。重なっても切れないよう、1回ごとに再生役を作る。
 ## 落ち方は登場の指定(重い)を優先し、無ければコストの重さで落ちる。
-func _play_entrance(view: CardView, data: CardData, move: SignatureMove, stood: bool) -> void:
+func _play_entrance(view: CardView, data: CardData, move: SandMove, stood: bool) -> void:
 	var short := _seen_entrances.has(data.id)
 	_seen_entrances[data.id] = true
 	move.from = view.motion.foot()
-	if move is SandMove:
-		move.zoom = view.base_scale
+	move.zoom = view.base_scale
 	var weight := (
 		CardUnitFx.Weight.HEAVY if move.heavy_land() else CardUnitFx.weight_for_cost(data.cost)
 	)
 	var rate := SignatureFxPlayer.rate(short)
-	var wait := (move as SandMove).stand_at() * rate if move is SandMove else 0.0
+	var wait := move.stand_at() * rate
 	if not stood:
 		view.motion.play_land(weight, rate, wait)
 	var player := SignatureFxPlayer.new()

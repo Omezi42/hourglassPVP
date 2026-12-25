@@ -1,59 +1,29 @@
-extends SignatureMove
-## ウォードの設置(GameDesign.md 9章):駒から護符の札が1枚ひらりと飛んで対象に貼り付き、紋が光ったところで
-## 金色の輪が広がる(恵与)。
-
-const FLY := 0.36
-const STICK := 0.1
-const GLOW := 0.16
-const RING := 0.32
-## 札の大きさと、飛ぶ弧の高さ・揺れ、貼り付く位置(対象の中心から上へ)。
-const TAG := Vector2(9.0, 14.0)
-const ARC := 40.0
-const SWAY := 0.6
-const SPOT := 10.0
-const PAPER := Color(0.97, 0.93, 0.8, 1.0)
-const INK := Color(0.8, 0.2, 0.18, 1.0)
+extends SandPlay
+## ウォードの効果(GameDesign.md 9章): 設置で、駒から砂の護符が浮かび上がり、ひらひらと裏返りながら対
+## 象へ飛んで胸に貼りつき、縁が光ったところで明るい波紋が広がる
 
 
-func impact_at() -> float:
-	return FLY + STICK + GLOW
+func _init() -> void:
+	hit = .62
+	total = .94
+	up = 140.0
 
 
-func duration() -> float:
-	return impact_at() + RING
-
-
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var spot := targets[0] - Vector2(0.0, SPOT)
-	var fly := phase(t, 0.0, FLY)
-	var s := ease(fly, 0.8)
-	var at := from.lerp(spot, s) - Vector2(0.0, ARC * sin(s * PI))
-	var turn := sin(fly * TAU * 1.5) * SWAY * (1.0 - fly)
-	var stick := phase(t, FLY, STICK)
-	var squash := 1.0 + 0.2 * sin(stick * PI)
-	var glow := sin(phase(t, FLY + STICK, GLOW) * PI)
-	_tag(item, at, turn, Vector2(squash, 1.0 / squash), glow, alpha * minf(fly * 6.0, 1.0))
-	SignaturePaint.boon_ring(item, targets[0], phase(t, impact_at(), RING), alpha)
-
-
-## 縦長の護符の札。中央に朱の紋を描き、`glow` で紋の周りを光らせる。
-func _tag(
-	item: CanvasItem, at: Vector2, turn: float, stretch: Vector2, glow: float, alpha: float
-) -> void:
-	var ci := item.get_canvas_item()
-	var half := TAG * stretch
-	var shape := PackedVector2Array()
-	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		shape.append(at + (corner * half).rotated(turn))
-	ShapePaint.colored_polygon(ci, shape, Color(PAPER, alpha))
-	var closed := shape.duplicate()
-	closed.append(shape[0])
-	ShapePaint.polyline(ci, closed, Color(UiPalette.INK_950, alpha * 0.7), 1.2, true)
-	if glow > 0.0:
-		ShapePaint.circle(ci, at, half.x * 1.4, Color(SignaturePaint.BOON, alpha * 0.4 * glow))
-	ShapePaint.arc(ci, at, half.x * 0.55, 0.0, TAU, 16, Color(INK, alpha), 1.6, true)
-	var up := Vector2.UP.rotated(turn)
-	item.draw_line(at - up * half.y * 0.7, at + up * half.y * 0.7, Color(INK, alpha), 1.4, true)
+func open() -> void:
+	var charm := actor(72.0, near(0, 40), {"source": from})
+	charm.form(0.18).at(0.0).fly(near(0, 96), 0.20, SandActor.OUT).at(0.22).fly(
+		over(0, 4), 0.34, SandActor.SOFT, 46.0
+	)
+	charm.at(0.20).flap(3, 0.36, 0.1).at(0.22).sway(0.4, 1.5, 0.34)
+	charm.at(0.56).grow(1.35, 0.06, SandActor.OUT).grow(1.0, 0.08).at(0.76).crumble(
+		0.16, Vector2.ZERO, 50.0
+	)
+	tail(charm, 0.22, 0.34, 80)
+	trace(
+		round_path(over(0, 4), Vector2(36, 42), -PI * 0.5),
+		0.58,
+		0.14,
+		70,
+		Vector2.ZERO,
+		{"hue": [Color.WHITE, colors[0]], "life": 0.2, "fall": 0.0, "wild": Vector2(20, 20)}
+	)

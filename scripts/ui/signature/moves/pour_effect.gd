@@ -1,69 +1,76 @@
-extends SignatureMove
-## 注ぎ砂(GameDesign.md 9章):対象の駒の頭上に素焼きの水差しが現れて傾き、口から青緑の水が
-## 駒の頭へ注がれ、届いたところで水面が縁まで満ちてしぶきが跳ね、金色の輪が広がる(恵与)。
-
-const APPEAR := 0.12
-const TIP := 0.14
-const POUR := 0.28
-## 水差しの胴の中心(対象の中心から)・半径、口の位置(胴の中心から)、傾ききった角度、注ぎ先(対象の中心から)。
-const JUG := Vector2(-34.0, -100.0)
-const BODY := 15.0
-const SPOUT := Vector2(17.0, -14.0)
-const TILT := 0.75
-const MOUTH := Vector2(0.0, -40.0)
+extends SandPlay
+## 注ぎ砂(GameDesign.md 9章): 対象の駒の足元から砂が渦を巻いて上へ戻り、くすんだ波紋が縮む。
+## 続いて頭上に砂のじょうろが現れて傾き、注ぎ口から砂がしぶきになって駒へ降り注ぎ、足元から縁まで満ちて明るい波紋が広が
+## る
 
 
-func impact_at() -> float:
-	return APPEAR + TIP + POUR
+func _init() -> void:
+	hit = .54
+	total = .76
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
+func forms() -> Array:
+	return [SandForms.part(card, "can", func(at: Vector2) -> bool: return at.x > -0.2)]
+
+
+func open() -> void:
+	if style == CardEnums.EffectVisualStyle.DRAIN:
+		flow(from, base(0), 0.0, 0.22, 90, 30.0, {"spread": Vector2(44, 8)})
+		for arm in 2:
+			var climb := func(k: float) -> Vector2:
+				return (
+					base(0)
+					+ Vector2(sin(k * TAU * 1.5 + PI * arm) * (54.0 - 20.0 * k), -138.0 * k) * zoom
+				)
+			trace(
+				climb,
+				0.12,
+				0.40,
+				190,
+				Vector2(0, -50),
+				{
+					"hue": body(),
+					"area": Vector2(6, 5),
+					"wild": Vector2(30, 30),
+					"fall": 0.0,
+					"size": 3.8,
+					"life": 0.3
+				}
+			)
 		return
-	var target := targets[0]
-	var alpha := fade_alpha(t) * minf(phase(t, 0.0, APPEAR) * 1.5, 1.0)
-	var center := target + JUG
-	var angle := TILT * ease(phase(t, APPEAR, TIP), 0.6)
-	_jug(item, center, angle, alpha)
-	var spout := center + SPOUT.rotated(angle)
-	var mouth := target + MOUTH
-	var pour := phase(t, APPEAR + TIP, POUR)
-	var drain := phase(t, impact_at(), FADE)
-	PourPaint.stream(item, spout, mouth, 14.0, ease(pour, 0.7), drain, alpha)
-	PourPaint.brim(item, mouth, 16.0, pour, alpha * (1.0 - drain))
-	if t >= impact_at():
-		PourPaint.splash(item, mouth, drain, alpha)
-		SignaturePaint.boon_ring(item, target, drain, alpha)
-
-
-## 素焼きの水差し。丸い胴に細い首、右上へ伸びる注ぎ口、左に把手。
-func _jug(item: CanvasItem, center: Vector2, angle: float, alpha: float) -> void:
-	if alpha <= 0.0:
-		return
-	var ci := item.get_canvas_item()
-	var body := PackedVector2Array()
-	for i in range(20):
-		var a := TAU * float(i) / 20.0
-		body.append(center + Vector2(cos(a) * BODY, sin(a) * BODY * 1.1).rotated(angle))
-	var neck := center + Vector2(4.0, -BODY).rotated(angle)
-	var lip := center + SPOUT.rotated(angle)
-	item.draw_line(neck, lip, Color(UiPalette.INK_950, alpha), 11.0, true)
-	item.draw_line(neck, lip, Color(UiPalette.TERRACOTTA, alpha), 7.5, true)
-	ShapePaint.convex_polygon(
-		ci, ForesightPaint.grown(body, center, 2.0), Color(UiPalette.INK_950, alpha)
+	var hang := over(0, 92, 46.0)
+	var can := actor(112.0, hang, {"shape": forms()[0], "source": from})
+	(
+		can
+		. turn(0.5, 0.0)
+		. form(0.16)
+		. at(0.16)
+		. turn(-0.25, 0.12, SandActor.OVER)
+		. at(0.28)
+		. sway(0.08, 3.0, 0.24)
+		. at(0.54)
+		. crumble(0.22, Vector2.ZERO, 70.0)
 	)
-	ShapePaint.convex_polygon(ci, body, Color(UiPalette.TERRACOTTA, alpha))
-	ShapePaint.arc(
-		ci,
-		center + Vector2(-BODY - 2.0, -4.0).rotated(angle),
-		7.0,
-		angle + PI * 0.5,
-		angle + PI * 1.5,
-		10,
-		Color(UiPalette.TERRACOTTA, alpha),
-		3.0,
-		true
+	flow(from, hang, 0.0, 0.18, 70, 20.0, {"spread": Vector2(40, 30)})
+	jet(
+		hang + Vector2(-34, 4) * zoom,
+		0.24,
+		0.26,
+		230,
+		Vector2(-50, 210),
+		{
+			"area": Vector2(16, 5),
+			"wild": Vector2(90, 60),
+			"floor": base(0).y + 4.0,
+			"size": 3.8,
+			"life": 0.5
+		}
 	)
-	ShapePaint.circle(
-		ci, center + Vector2(-5.0, -5.0).rotated(angle), 3.0, Color(UiPalette.GOLD_HI, alpha * 0.6)
+	trace(
+		span(base(0), over(0, 60)),
+		0.32,
+		0.22,
+		130,
+		Vector2.ZERO,
+		{"area": Vector2(48, 4), "wild": Vector2(20, 30), "fall": 0.0, "size": 3.6, "life": 0.22}
 	)

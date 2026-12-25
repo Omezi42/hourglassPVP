@@ -54,6 +54,14 @@
         "8076"
       ],
       "port": 8076
+    },
+    {
+      "name": "fx-review",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "tools/fx_review/server.py"
+      ],
+      "port": 8791
     }
   ]
 }

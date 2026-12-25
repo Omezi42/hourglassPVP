@@ -1,43 +1,27 @@
-extends SignatureMove
-## ナイトの効果(GameDesign.md 9章):相手の駒を砕くたび、騎士から金の縁の紺の盾が弧を描いて自分のHPの器へ飛び、
-## 器の前で止まると盾の内側から白い光があふれ、金の輪が広がる(恵与。盾の内側で傷が閉じていく)。
-
-const FLY := 0.32
-const SETTLE := 0.1
-## 弧の高さ、盾の大きさ(飛び立ち→止まり)、止まる位置(器の中心から)、あふれる光の半径。
-const ARC := 60.0
-const HALF := Vector2(14.0, 17.0)
-const GROW := 1.35
-const HOLD := Vector2(0.0, -6.0)
-const GLOW := 30.0
+extends SandPlay
+## ナイトの効果(GameDesign.md 9章): 攻撃で相手を砕くたび、駒から砂の騎馬の頭が跳び出して、
+## 桂馬のように一度高く跳ねてから自分の体力の溝へ降り、明るい波紋が広がる
 
 
-func impact_at() -> float:
-	return FLY + SETTLE
+func _init() -> void:
+	hit = .42
+	total = .64
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var target := targets[0]
-	var fly := ease(phase(t, 0.0, FLY), 0.7)
-	var at := PourPaint.along(from, target + HOLD, ARC, fly)
-	var settle := back_out(phase(t, FLY, SETTLE))
-	var half := HALF * lerpf(1.0, GROW, settle)
-	var after := phase(t, impact_at(), FADE)
-	if after > 0.0:
-		ShapePaint.circle(
-			ci, at, GLOW * ease(after, 0.4), Color(UiPalette.IVORY, alpha * 0.4 * (1.0 - after))
-		)
-	DuelPaint.shield(item, at, half, UiPalette.KNIGHT_BLUE, alpha)
-	var chevron := PackedVector2Array(
-		[
-			at + Vector2(-half.x * 0.7, half.y * 0.25),
-			at + Vector2(0.0, -half.y * 0.25),
-			at + Vector2(half.x * 0.7, half.y * 0.25),
-		]
+func open() -> void:
+	var way := side_of(0)
+	var horse := actor(
+		88.0, near(0, 30), {"source": from, "flip": way < 0.0, "pivot": Vector2(0, 0.3)}
 	)
-	ShapePaint.polyline(ci, chevron, Color(UiPalette.STEEL, alpha), 3.0, true)
-	SignaturePaint.boon_ring(item, target, after, alpha)
+	horse.form(0.10).at(0.08).by(Vector2(way * 20.0, -50), 0.10, SandActor.OUT).meanwhile().turn(
+		-way * 0.3, 0.10
+	)
+	(
+		horse
+		. at(0.20)
+		. fly(targets[0], 0.22, SandActor.IN, 30.0)
+		. meanwhile()
+		. turn(way * 0.3, 0.22)
+		. crumble(0.12)
+	)
+	tail(horse, 0.08, 0.34, 170, {"area": Vector2(18, 14), "size": 3.6})

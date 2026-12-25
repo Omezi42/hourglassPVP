@@ -1,69 +1,51 @@
-extends SignatureMove
-## シャッターの設置(GameDesign.md 9章):駒から白いひびがジグザグに盤を走って静止した相手の駒それぞれへ届き、駒が
-## 氷のようにぴしりと割れて、水色の破片が四方へ飛び散る(打撃。凍ったものは一番よく割れる)。
-
-const RUN := 0.3
-const CRACK := 0.08
-## ひびの折れ回数と振れ幅、破片の数・大きさ・飛ぶ遠さ・落ちる重さ。
-const KINKS := 7
-const KINK := 9.0
-const SHARDS := 9
-const SHARD := 6.0
-const FLING := 46.0
-const GRAVITY := 60.0
+extends SandPlay
+## シャッターの効果(GameDesign.md 9章): 設置で、駒の頭上の砂の杯がまん中から割れ、
+## 割れ目から白いひびがぎざぎざに砂の面を走って静止した相手の駒それぞれへ届き、駒が砕ける
 
 
-func impact_at() -> float:
-	return RUN + CRACK
+func _init() -> void:
+	hit = .38
+	total = .60
+	up = 90.0
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var run := ease(phase(t, 0.0, RUN), 0.7)
-	for k in range(targets.size()):
-		var target := targets[k]
-		var points := PackedVector2Array()
-		var shown := int(ceil(run * float(KINKS)))
-		for i in range(shown + 1):
-			var s := minf(float(i) / float(KINKS), run)
-			var at := from.lerp(target, s)
-			if i > 0 and i < KINKS:
-				at += (
-					(target - from).orthogonal().normalized()
-					* KINK
-					* (SignaturePaint.jitter(i + k * 11, 41) - 0.5)
-					* 2.0
-				)
-			points.append(at)
-		var fade := 1.0 - phase(t, impact_at(), FADE)
-		ShapePaint.polyline(ci, points, Color(SignaturePaint.WATER, alpha * fade * 0.6), 4.0, true)
-		ShapePaint.polyline(ci, points, Color(UiPalette.FROST_BREATH, alpha * fade), 1.8, true)
-		_burst(item, target, phase(t, impact_at(), FADE + 0.1), alpha, k)
-		SignaturePaint.sparks(item, target, phase(t, impact_at(), FADE), alpha)
+func forms() -> Array:
+	return [SandForms.half(card, -1.0), SandForms.half(card, 1.0)]
 
 
-## 割れた駒から飛び散る水色の破片。`progress` は0→1で弧を描いて落ちながら薄れる。
-func _burst(item: CanvasItem, center: Vector2, progress: float, alpha: float, salt: int) -> void:
-	if progress <= 0.0 or progress >= 1.0:
-		return
-	var ci := item.get_canvas_item()
-	for i in range(SHARDS):
-		var a := TAU * (float(i) + SignaturePaint.jitter(i + salt * 13, 42) * 0.6) / float(SHARDS)
-		var at := (
-			center
-			+ Vector2.from_angle(a) * FLING * ease(progress, 0.4)
-			+ Vector2(0.0, GRAVITY * progress * progress)
+func open() -> void:
+	var ice := [Color.WHITE, UiPalette.CRYSTAL, colors[0]]
+	for i in 2:
+		var way := -1.0 if i == 0 else 1.0
+		var shard := actor(
+			92.0, near(0, 40), {"shape": forms()[i], "source": from, "pivot": Vector2(0, 0.46)}
 		)
-		var spin := a + progress * 6.0
-		var size := SHARD * (0.7 + SignaturePaint.jitter(i + salt * 13, 43) * 0.6)
-		var tri := PackedVector2Array(
-			[
-				at + Vector2.from_angle(spin) * size,
-				at + Vector2.from_angle(spin + 2.3) * size * 0.6,
-				at + Vector2.from_angle(spin + 3.9) * size * 0.7
-			]
+		shard.form(0.10).at(0.12).turn(way * 0.5, 0.12, SandActor.OUT).at(0.26).crumble(
+			0.24, Vector2(way * 50.0, 0), 90.0
 		)
-		ShapePaint.convex_polygon(ci, tri, Color(SignaturePaint.ICE, alpha * (1.0 - progress)))
+	puff(near(0, 70), 0.13, 40, Vector2(0, -40), {"hue": ice, "wild": Vector2(340, 260)})
+	for i in targets.size():
+		var crack := jagged(foot, base(i), 20.0, 6)
+		line(crack, 0.13, 0.24, 0.22, 200, {"hue": ice, "area": Vector2(3, 2), "size": 3.8})
+		trace(
+			crack,
+			0.13,
+			0.24,
+			90,
+			Vector2(0, -130),
+			{"hue": ice, "area": Vector2(5, 3), "wild": Vector2(120, 80), "life": 0.26}
+		)
+		puff(
+			over(i, -10),
+			0.38,
+			60,
+			Vector2(0, -120),
+			{
+				"hue": ice,
+				"area": Vector2(30, 36),
+				"wild": Vector2(420, 280),
+				"size": 4.4,
+				"life": 0.45,
+				"floor": base(i).y + 5.0
+			}
+		)

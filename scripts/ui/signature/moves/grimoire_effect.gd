@@ -1,126 +1,76 @@
-extends SignatureMove
-## グリモアの打撃(GameDesign.md 9章):駒の上に厚い魔導書が開いてページがばらばらとめくれ、墓地の砂術の
-## 数だけ詠み文字が立ちのぼって頭上で1つの塊に重なり、相手のHPの器へ落ちて砕ける(打撃。盤面を揺らす)。
-
-const OPEN := 0.2
-const READ := 0.5
-const GATHER := 0.1
-const FALL := 0.15
-## 文字の数の上限。墓地の砂術がこれ以上あっても6つのまま。
-const MAX_RUNES := 6
-## 本の置き場所(駒の中心から上へ)、片側のページの幅・高さ・背の反り、ページ送りの回数。
-const LIFT := 40.0
-const WIDTH := 42.0
-const HEIGHT := 30.0
-const SLANT := 9.0
-const FLIPS := 4
-const COVER := Color(0.45, 0.24, 0.18, 1.0)
-## 文字が立ちのぼる高さ(本から上へ)、横の広がり、塊になる点(本から上へ)、文字の大きさ。
-const RUN_RISE := 56.0
-const SPREAD := 32.0
-const CLUSTER_RISE := 76.0
-const GLYPH := 26.0
-const GLYPH_FALL := 36.0
-const ARC := 90.0
+extends SandPlay
+## グリモアの効果(GameDesign.md 9章): 設置で、駒の頭上に厚い砂の魔導書が現れてページがばらばらとめく
+## れ、墓地の砂術の数(上限6)だけ詠み文字が立ちのぼって1つの塊に重なり、相手の体力の溝へ落ちて砕ける
 
 
-func impact_at() -> float:
-	return OPEN + READ + GATHER + FALL
+func _init() -> void:
+	hit = .95
+	total = 1.17
+	up = 176.0
 
 
 func sound() -> int:
 	return SoundBank.Sfx.SIG_GRIMOIRE
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var spine := from - Vector2(0.0, LIFT)
-	var gather_at := OPEN + READ
-	var falling := t >= gather_at + GATHER
-	var book_alpha := alpha * (1.0 - phase(t, gather_at + GATHER, FALL))
-	_book(item, spine, t, book_alpha)
-	var count := clampi(grave_spells, 1, MAX_RUNES)
-	var cluster := spine - Vector2(0.0, CLUSTER_RISE)
-	var glow := phase(t, gather_at, GATHER + FALL)
-	var settle := phase(t, gather_at, GATHER)
-	for i in range(count):
-		var born := OPEN + READ * float(i) / float(count + 1)
-		var up := ease(phase(t, born, READ * 0.5), 0.5)
-		if up <= 0.0:
-			continue
-		var x := (float(i) - float(count - 1) * 0.5) * SPREAD * 2.0 / float(maxi(count - 1, 1))
-		var rest := spine + Vector2(x, -RUN_RISE * up)
-		var at := rest.lerp(cluster, ease(settle, 0.5))
-		if falling:
-			var s := ease(phase(t, gather_at + GATHER, FALL), 1.6)
-			at = cluster.lerp(targets[0], s) - Vector2(0.0, ARC * sin(s * PI))
-		var size := lerpf(GLYPH, GLYPH_FALL, settle)
-		var color := SignaturePaint.RECITE.lerp(Color.WHITE, glow * 0.7)
-		if t < impact_at():
-			SignaturePaint.rune(item, at, size, i, 1.0, alpha * up, color)
-	var burst := phase(t, impact_at(), FADE)
-	if burst > 0.0:
-		for i in range(count + 3):
-			var angle := TAU * float(i) / float(count + 3) + SignaturePaint.jitter(i, 41)
-			var reach := 40.0 * ease(burst, 0.5)
-			var at := targets[0] + Vector2.from_angle(angle) * reach
-			SignaturePaint.rune(
-				item, at, GLYPH * (1.0 - burst * 0.6), i, 1.0, alpha * (1.0 - burst)
-			)
+func forms() -> Array:
+	return [SandShape.of(card), motif("rune"), SandForms.disc(), SandForms.slip()]
 
 
-## 開いた厚い本。ページは生成り、表紙は赤茶。`t` に合わせて開き、ばらばらとめくれる。
-func _book(item: CanvasItem, spine: Vector2, t: float, alpha: float) -> void:
-	if alpha <= 0.0:
-		return
-	var ci := item.get_canvas_item()
-	var open := ease(phase(t, 0.0, OPEN), 0.5)
-	var half := WIDTH * open
-	var cover := PackedVector2Array(
-		[
-			spine + Vector2(-half - 3.0, -SLANT * open + 4.0),
-			spine + Vector2(0.0, 4.0),
-			spine + Vector2(half + 3.0, -SLANT * open + 4.0),
-			spine + Vector2(half + 3.0, -SLANT * open - HEIGHT - 2.0),
-			spine + Vector2(0.0, -HEIGHT),
-			spine + Vector2(-half - 3.0, -SLANT * open - HEIGHT - 2.0),
-		]
+func open() -> void:
+	var hang := near(0, 84)
+	var book := actor(98.0, hang, {"source": from})
+	book.form(0.18).at(0.72).crumble(0.36, Vector2.ZERO, 80.0)
+	for i in 5:
+		var sheet := actor(
+			74.0,
+			hang + Vector2(-24, 0) * zoom,
+			{
+				"shape": forms()[3],
+				"source": from,
+				"pivot": Vector2(-0.34, 0),
+				"hue": hues(UiPalette.VELLUM)
+			}
+		)
+		(
+			sheet
+			. at(0.16 + 0.07 * i)
+			. form(0.04)
+			. meanwhile()
+			. size(Vector2(0.05, 1.12), 0.07, SandActor.IN)
+			. size(Vector2(-0.8, 1.0), 0.07, SandActor.OUT)
+			. crumble(0.10, Vector2(-30, 0), 40.0)
+		)
+	var letters := clampi(grave_spells, 1, 6)
+	var knot := near(0, 156)
+	var ball := actor(26.0 + 5.0 * letters, knot, {"shape": forms()[2]})
+	(
+		ball
+		. grow(0.3, 0.0)
+		. at(0.40)
+		. form(0.10)
+		. meanwhile()
+		. grow(1.0, 0.28, SandActor.OUT)
+		. at(0.68)
+		. by(Vector2(0, -12), 0.05)
+		. fly(targets[0], 0.22, SandActor.IN, 10.0)
+		. crumble(0.08)
 	)
-	ShapePaint.colored_polygon(ci, cover, Color(COVER, alpha))
-	for side: float in [-1.0, 1.0]:
-		_page(item, spine, side * half, Color(SignaturePaint.PAPER, alpha))
-	var flip := phase(t, OPEN, READ)
-	if flip <= 0.0 or flip >= 1.0:
-		return
-	var turn := fmod(flip * float(FLIPS), 1.0)
-	var reach := half * cos(turn * PI)
-	_page(
-		item,
-		spine - Vector2(0.0, 2.0 * sin(turn * PI)),
-		reach,
-		Color(SignaturePaint.PAPER.lightened(0.3), alpha)
-	)
-
-
-## 背 `spine` から横へ `reach`(負なら左)だけ開いたページ1枚。
-func _page(item: CanvasItem, spine: Vector2, reach: float, color: Color) -> void:
-	if absf(reach) < 0.5:
-		item.draw_line(spine, spine - Vector2(0.0, HEIGHT), color, 1.4, true)
-		return
-	var slant := SLANT * absf(reach) / WIDTH
-	var page := PackedVector2Array(
-		[
-			spine,
-			spine + Vector2(reach, -slant),
-			spine + Vector2(reach, -slant - HEIGHT),
-			spine - Vector2(0.0, HEIGHT)
-		]
-	)
-	ShapePaint.colored_polygon(item.get_canvas_item(), page, color)
-	var closed := page.duplicate()
-	closed.append(page[0])
-	ShapePaint.polyline(
-		item.get_canvas_item(), closed, Color(UiPalette.INK_950, color.a * 0.6), 1.0, true
+	tail(ball, 0.72, 0.23, 170, {"area": Vector2(14, 14), "size": 3.8})
+	for i in letters:
+		var aside := (i - (letters - 1) * 0.5) * 24.0
+		var letter := actor(
+			28.0, hang, {"shape": forms()[1], "hue": [Color.WHITE, colors[0], colors[1]]}
+		)
+		(
+			letter
+			. at(0.20 + 0.05 * i)
+			. form(0.06)
+			. meanwhile()
+			. fly(near(aside, 134), 0.14, SandActor.OUT)
+			. fly(knot, 0.10, SandActor.IN)
+			. crumble(0.06)
+		)
+	puff(
+		targets[0], 0.95, 80, Vector2(0, -40), {"wild": Vector2(720, 340), "size": 4.0, "life": 0.5}
 	)

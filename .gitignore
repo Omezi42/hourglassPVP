@@ -55,3 +55,6 @@ tools/tmp_*
 # SNS用ショート動画の書き出し(生成物のため管理しない。.gdignore でpckへの混入も防ぐ)
 /tools/shorts/out/*
 !/tools/shorts/out/.gdignore
+# 固有演出の判定画面(tools/fx_review/)が録った動画。判定の記録(verdicts.json)は残す
+/tools/fx_review/out/*
+!/tools/fx_review/out/.gdignore

@@ -1,6 +1,6 @@
 class_name SignatureFxPlayer
 extends Control
-## カードの演出(`SignatureMove`)を再生するオーバーレイ(GameDesign.md 9章)。
+## カードの演出(`SandMove`)を再生するオーバーレイ(GameDesign.md 9章)。
 ## 効果の演出は `CardMatchEffectStrike` が、登場の演出は `CardMatchEffects` が持つ。
 ## 紋章(`EmblemStrikeFx`)と同じく盤面より手前へ重ね、同じ `impact` / `finished` を出す。
 ## 対象へ順に届く演出は、届いた対象ごとに `hit(index)` を出す。
@@ -16,8 +16,7 @@ const SHORT_RATE := 0.6
 ## 砂粒と跡の道具(`SandMove` が使う)。
 var stage: SandStage
 
-var _move: SignatureMove
-var _t := 0.0
+var _move: SandMove
 var _reached: Array[bool] = []
 var _impacted := false
 var _tween: Tween
@@ -41,16 +40,15 @@ func is_playing() -> bool:
 
 ## 専用の音を鳴らす演出か。短縮版と「演出を短く」では鳴らさない
 ## (GameDesign.md 9章。専用の音は通常の尺の打点で作られていて、速めた絵とずれるため)。
-static func voices(move: SignatureMove, short: bool) -> bool:
+static func voices(move: SandMove, short: bool) -> bool:
 	return move.sound() >= 0 and not short and not ShortFx.is_on()
 
 
-func play(move: SignatureMove, short := false) -> void:
+func play(move: SandMove, short := false) -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_drop_sand()
 	_move = move
-	_t = 0.0
 	_impacted = false
 	_reached.clear()
 	_reached.resize(move.targets.size())
@@ -58,27 +56,20 @@ func play(move: SignatureMove, short := false) -> void:
 	# 対局画面の `silent`(能力の実演)。型は書かない(対局画面の輪を作らないため。Architecture.md 4.0.6節)。
 	if voices(move, short) and not bool(get_parent().get("silent")):
 		SoundBank.play(move.sound())
-	var sand := move as SandMove
-	if sand != null:
-		sand.begin(self, stage, rate(short))
+	move.begin(self, stage, rate(short))
 	_tween = create_tween()
 	_tween.tween_method(_set_t, 0.0, move.duration(), move.duration() * rate(short))
 	_tween.tween_callback(_on_finished)
 
 
 func _set_t(t: float) -> void:
-	_t = t
 	for i in range(_reached.size()):
 		if not _reached[i] and _move.reaches(i, t):
 			_reached[i] = true
 			hit.emit(i)
 	if t >= _move.impact_at():
 		_on_impact()
-	var sand := _move as SandMove
-	if sand != null:
-		sand.advance(t)
-		return
-	queue_redraw()
+	_move.advance(t)
 
 
 func _on_impact() -> void:
@@ -96,16 +87,9 @@ func _on_finished() -> void:
 	_on_impact()
 	_drop_sand()
 	_move = null
-	queue_redraw()
 	finished.emit()
 
 
 func _drop_sand() -> void:
-	var sand := _move as SandMove
-	if sand != null:
-		sand.finish()
-
-
-func _draw() -> void:
 	if _move != null:
-		_move.draw(self, _t)
+		_move.finish()

@@ -98,11 +98,10 @@
 
 | 置き場所 | 役目 |
 |---|---|
-| `scripts/ui/signature/moves/{id}_entrance.gd` / `{id}_effect.gd` | 1枚ぶんの演出。`SignatureMove` を継ぎ、`impact_at()`(着弾 / 落ちきる瞬間)・`duration()`・`draw(item, t)` を書く。順に届く演出だけ `reaches(index, t)` を、重く落ちる登場は `heavy_land()` を、専用の音は `sound()` を上書きする。1枚が型の違う効果を2つ持つとき(砂葬の破壊とドロー・キーの反転と総量+3)は、呼ばれた型 `style` を見て描き分ける。相手の駒の数で量が決まる効果(リリーフ)は、出どころから見た相手の駒の中心 `foes` を使う(`CardMatchEffectStrike._play_signature()` が詰める) |
+| `scripts/ui/signature/moves/{id}_entrance.gd` / `{id}_effect.gd` | 1枚ぶんの演出。`SandPlay` を継ぎ、着弾(登場では落ちきる瞬間)`hit`・全体の尺 `total` と、`open()` に像と砂の動きを書く(10.10.4節)。重く落ちる登場は `heavy_land()` を、専用の音は `sound()` を上書きする。1枚が型の違う効果を2つ持つとき(砂葬の破壊とドロー・キーの反転と総量+3)は、呼ばれた型 `style` を見て描き分ける。相手の駒の数で量が決まる効果(リリーフ)は、出どころから見た相手の駒の中心 `foes` を使う(`CardMatchEffectStrike._play_signature()` が詰める) |
 | `SignatureLibrary`(`signature_library.gd`) | カード id → 演出の表。`ENTRANCES`(場に出たとき)と `EFFECTS`(紋章が飛ぶ場面の代わり)。**カードに演出を付けるときはファイルを1つ置いてここへ1行足すだけ** |
 | `SignatureFxPlayer`(`signature_fx_player.gd`) | 再生役のオーバーレイ。時間 `t` を通常の尺の秒で進め、`hit(index)` / `impact` / `finished` を出す。短縮版は進みを `SHORT_RATE` 倍速くするだけで、演出側は尺の違いを知らない(砂粒だけは自分の時計で動くため、`SandMove` へ割合を渡して合わせる) |
-| `SandMove`(`sand_move.gd`) | 砂粒と器の動きだけで組む演出の土台(10.10.4節)。`open()` で部品を作り、`pose(t)` で動かす |
-| `SignaturePaint`(`signature_paint.gd`) | 多角形で描く絵の部品。**`SandMove` へ置き換え終わるまでの間だけ残す。新しい演出では使わない** |
+| `SandMove`(`sand_move.gd`)/ `SandBrush` / `SandPlay` | 砂粒と器の動きだけで組む演出の土台(10.10.4節)。`open()` で部品を作り、`pose(t)` で動かす |
 
 - **詠砂の刻の演出の入力**: 墓地の砂術の枚数は `SignatureMove.grave_spells`(`_play_signature()` が出どころの側の墓地から詰める。グリモアが文字の数に使う。上限6は演出側)。写し詠みは撃ち直す砂術があるときだけ `RECAST_SPELL` の解決の入口で静止(PULSE)の `effect_struck` を出し、不発なら出さない。アーカイブは墓地から戻す効果が `effect_drawn` を出すため `play_drawn()` 経由で、自分のHPの器へは飛ばさず駒の上だけで終える。セージの登場音 `sig_sage` とグリモアの効果音 `sig_grimoire` は `tools/build_sfx.py` が書き出す
 - **効果**: `CardMatchEffectStrike.on_effect_struck*()` が `SignatureLibrary.effect()` を引き、あれば紋章の代わりに再生する。対象がプレイヤーなら HPの器の中心を狙う(`slot` が -1。`_on_signature_hit()` は駒の砂を散らさない)。armed・持ち越し・`_on_impact()` は紋章と共通。順に届いた対象は `_on_signature_hit()` がその駒の砂の飛散・落砂・数字だけを先に出し、揺れ・破壊・効果音は `impact` でまとめて出す。盤面を揺らすかどうかは紋章と同じく型(`style`)が決める

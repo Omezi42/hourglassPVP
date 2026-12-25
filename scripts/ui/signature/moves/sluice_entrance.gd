@@ -1,97 +1,75 @@
-extends SignatureMove
-## スルースの登場(GameDesign.md 9章):着地すると台座の左右に石の橋脚がせり上がり、あいだへ板張りの門扉が
-## 落ちて閉じる。扉の向こうに青緑の水がせり上がって縁まで溜まり、隙間から一滴だけこぼれる(堰を切るのは明日)。
-
-const RAISE := 0.16
-const DROP := 0.12
-const FILL := 0.26
-const HOLD := 0.12
-## 橋脚の間隔(台座の中心から)・幅・高さ、門扉の半幅・高さ、扉の上に見える水の高さ。
-const PIER_X := 46.0
-const PIER_W := 10.0
-const PIER_H := 70.0
-const GATE := Vector2(36.0, 40.0)
-const POOL := 18.0
+extends SandPlay
+## スルースの登場(GameDesign.md 9章): 登場で、立ち上がると駒の頭上に砂の水道橋がせり上がり、
+## 上を水が左から右へ走って縁まで溜まり、最後に一滴だけ駒へこぼれる(持ち越したマナを溜める印)
 
 
-func impact_at() -> float:
-	return CardUnitFx.LAND_DURATION
-
-
-func duration() -> float:
-	return impact_at() + RAISE + DROP + FILL + HOLD + FADE
+func _init() -> void:
+	hit = .30
+	total = 1.18
 
 
 func sound() -> int:
 	return SoundBank.Sfx.SIG_SLUICE
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if t < impact_at():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var raise := ease(phase(t, impact_at(), RAISE), 0.5)
-	var drop := ease(phase(t, impact_at() + RAISE, DROP), 2.0)
-	var fill := ease(phase(t, impact_at() + RAISE + DROP, FILL), 0.6)
-	var leak := phase(t, impact_at() + RAISE + DROP + FILL * 0.6, HOLD + FADE)
-	var foot := from
-	var gate_top := foot.y - GATE.y
-	if fill > 0.0:
-		var surface := gate_top - POOL * fill
-		var pool := PackedVector2Array(
-			[
-				Vector2(foot.x - GATE.x, gate_top + 4.0),
-				Vector2(foot.x - GATE.x, surface),
-				Vector2(foot.x + GATE.x, surface),
-				Vector2(foot.x + GATE.x, gate_top + 4.0),
-			]
+func forms() -> Array:
+	return [SandShape.of(card), motif("drip", SandShape.COARSE)]
+
+
+func open() -> void:
+	var blue := water()
+	var bridge := actor(100.0, near(0, 112), {"source": near(0, 70), "pivot": Vector2(0, 0.48)})
+	(
+		bridge
+		. size(Vector2(1.0, 0.3), 0.0)
+		. at(0.30)
+		. form(0.16)
+		. meanwhile()
+		. size(Vector2.ONE, 0.22, SandActor.OUT)
+		. at(0.94)
+		. crumble(0.22, Vector2.ZERO, 80.0)
+	)
+	var left := near(-48, 208)
+	var right := near(48, 208)
+	trace(
+		span(left, right),
+		0.50,
+		0.20,
+		160,
+		Vector2(30, -20),
+		{
+			"hue": blue,
+			"area": Vector2(5, 5),
+			"wild": Vector2(50, 40),
+			"size": 3.6,
+			"life": 0.28,
+			"fall": 0.2
+		}
+	)
+	for i in 3:
+		var sag := Vector2(0, -5.0 * i) * zoom
+		line(
+			span(left + sag, right + sag, 4.0 - 4.0 * i),
+			0.58 + 0.06 * i,
+			0.12,
+			0.30 - 0.05 * i,
+			150,
+			{"hue": blue, "area": Vector2(2, 2), "size": 3.4}
 		)
-		ShapePaint.convex_polygon(ci, pool, Color(UiPalette.POUR_WATER, alpha * 0.9))
-		item.draw_line(
-			Vector2(foot.x - GATE.x, surface),
-			Vector2(foot.x + GATE.x, surface),
-			Color(UiPalette.POUR_FOAM, alpha),
-			2.2,
-			true
-		)
-	if drop > 0.0:
-		var top := lerpf(foot.y - PIER_H, gate_top, drop)
-		var bottom := top + GATE.y
-		var gate := PackedVector2Array(
-			[
-				Vector2(foot.x - GATE.x, top),
-				Vector2(foot.x + GATE.x, top),
-				Vector2(foot.x + GATE.x, bottom),
-				Vector2(foot.x - GATE.x, bottom),
-			]
-		)
-		ShapePaint.convex_polygon(
-			ci, ForesightPaint.grown(gate, foot, 2.0), Color(UiPalette.INK_950, alpha)
-		)
-		ShapePaint.convex_polygon(ci, gate, Color(UiPalette.OAK, alpha))
-		for k in range(1, 4):
-			var y := top + GATE.y * float(k) / 4.0
-			item.draw_line(
-				Vector2(foot.x - GATE.x, y),
-				Vector2(foot.x + GATE.x, y),
-				Color(UiPalette.WOOD_DARK, alpha * 0.8),
-				1.4
-			)
-	for side: float in [-1.0, 1.0]:
-		var x := foot.x + side * PIER_X
-		var pier := PackedVector2Array(
-			[
-				Vector2(x - PIER_W, foot.y),
-				Vector2(x - PIER_W, foot.y - PIER_H * raise),
-				Vector2(x + PIER_W, foot.y - PIER_H * raise),
-				Vector2(x + PIER_W, foot.y),
-			]
-		)
-		ShapePaint.convex_polygon(
-			ci, ForesightPaint.grown(pier, Vector2(x, foot.y), 2.0), Color(UiPalette.INK_950, alpha)
-		)
-		ShapePaint.convex_polygon(ci, pier, Color(UiPalette.BASALT.lightened(0.35), alpha))
-	if leak > 0.0 and leak < 1.0:
-		var at := Vector2(foot.x + 8.0, gate_top + GATE.y * 0.35 + 30.0 * leak * leak)
-		SignaturePaint.water_drop(item, at, 3.4, Vector2.DOWN, alpha * (1.0 - leak))
+	var drop := actor(26.0, right + Vector2(4, 10) * zoom, {"shape": forms()[1], "hue": blue})
+	(
+		drop
+		. at(0.74)
+		. form(0.10)
+		. at(0.86)
+		. fly(near(52, 14), 0.16, SandActor.IN)
+		. size(Vector2(1.7, 0.4), 0.03)
+		. crumble(0.10, Vector2.ZERO, 80.0)
+	)
+	puff(
+		near(52, 6),
+		1.02,
+		26,
+		Vector2(0, -130),
+		{"hue": blue, "wild": Vector2(160, 70), "floor": from.y + 5.0, "life": 0.3}
+	)

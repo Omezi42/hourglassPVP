@@ -1,69 +1,30 @@
-extends SignatureMove
-## クレスト(GameDesign.md 9章):駒の頭上に五つの尖りを持つ王冠の紋が現れて尖りが1本ずつ灯り、
-## 5本そろったところで対象の真上へ飛んで打ち下ろされ、対象が砕ける(打撃。盤面が揺れる)。
-
-const LIGHT := 0.34
-const FLY := 0.2
-const SLAM := 0.1
-const POINTS := 5
-## 王冠の置き場所(駒の中心から上へ)と、打ち下ろす前に対象の上で止まる高さ。
-const LIFT := 72.0
-const HOVER := 56.0
-## 王冠の帯の幅・高さと、尖りの高さ。
-const BAND := Vector2(40.0, 8.0)
-const SPIKE := 14.0
-const JEWEL := 2.6
-const UNLIT := Color(0.42, 0.36, 0.28, 1.0)
+extends SandPlay
+## クレストの効果(GameDesign.md 9章): 設置で、駒の頭上に砂の王冠の紋が現れて尖りが左から順に光り、
+## そろったところで対象の真上へ飛んで打ち下ろされ、対象が砕ける
 
 
-func impact_at() -> float:
-	return LIGHT + FLY + SLAM
+func _init() -> void:
+	hit = .64
+	total = .86
+	up = 150.0
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var start := from - Vector2(0.0, LIFT)
-	var above := targets[0] - Vector2(0.0, HOVER)
-	var fly := ease(phase(t, LIGHT, FLY), -1.6)
-	var slam := ease(phase(t, LIGHT + FLY, SLAM), 2.0)
-	var at := start.lerp(above, fly).lerp(targets[0], slam * 0.6)
-	var lit := int(floor(phase(t, 0.0, LIGHT) * float(POINTS) + 0.001))
-	if t >= impact_at():
-		return
-	_crown(item, at, lit, alpha * ease(phase(t, 0.0, LIGHT * 0.3), 0.5))
-
-
-## 下の中心が `base` の王冠。左から `lit` 本の尖りが灯っている。
-func _crown(item: CanvasItem, base: Vector2, lit: int, alpha: float) -> void:
-	var ci := item.get_canvas_item()
-	var left := base.x - BAND.x * 0.5
-	var top := base.y - BAND.y
-	var outline := PackedVector2Array([Vector2(left, base.y), Vector2(left + BAND.x, base.y)])
-	for i in range(POINTS, -1, -1):
-		var x := left + BAND.x * float(i) / float(POINTS)
-		outline.append(Vector2(x, top))
-		if i > 0:
-			var mid := left + BAND.x * (float(i) - 0.5) / float(POINTS)
-			outline.append(Vector2(mid, top - SPIKE))
-	ShapePaint.colored_polygon(item.get_canvas_item(), outline, Color(UiPalette.BRASS, alpha))
-	var closed := outline.duplicate()
-	closed.append(outline[0])
-	ShapePaint.polyline(
-		item.get_canvas_item(), closed, Color(UiPalette.INK_950, alpha * 0.8), 1.4, true
+func open() -> void:
+	var hang := near(0, 88)
+	var crest := actor(112.0, hang, {"source": from})
+	crest.form(0.18).at(0.18).shake(Vector2(0, 3), 3.0, 0.16)
+	crest.at(0.36).fly(over(0, 52), 0.16, SandActor.SOFT, 20.0).at(0.54).fly(
+		over(0, -6), 0.10, SandActor.IN
 	)
-	for i in range(POINTS):
-		var mid := left + BAND.x * (float(i) + 0.5) / float(POINTS)
-		var tip := Vector2(mid, top - SPIKE)
-		var on := i < lit
-		var color := SignaturePaint.BOON if on else UNLIT
-		UiPaint.fill_circle(ci, tip, JEWEL, Color(color, alpha), 10)
-		if on:
-			UiPaint.fill_circle(ci, tip, JEWEL * 2.6, Color(SignaturePaint.BOON, alpha * 0.3), 12)
-	item.draw_line(
-		Vector2(left, base.y - BAND.y * 0.5),
-		Vector2(left + BAND.x, base.y - BAND.y * 0.5),
-		Color(UiPalette.GOLD, alpha),
-		1.6
+	crest.at(0.36).grow(1.25, 0.18).at(0.64).size(Vector2(1.5, 0.8), 0.06).at(0.64).crumble(
+		0.20, Vector2.ZERO, 60.0
 	)
+	for i in 3:
+		puff(
+			hang + Vector2(-48 + 48 * i, -50 if i == 1 else -24) * zoom,
+			0.16 + 0.06 * i,
+			18,
+			Vector2(0, -90),
+			{"hue": [Color.WHITE, colors[0]], "wild": Vector2(120, 100), "life": 0.26, "size": 3.6}
+		)
+	tail(crest, 0.36, 0.28, 110, {"area": Vector2(40, 14)})

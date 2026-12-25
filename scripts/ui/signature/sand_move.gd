@@ -11,6 +11,13 @@ const HIT_SPREAD := Vector2(620.0, 520.0)
 const HIT_RIPPLE := 124.0
 const BLESS_GRAINS := 40
 const BLESS_RIPPLE := 132.0
+const DULL_GRAINS := 34
+const DULL_RIPPLE := 116.0
+const TURN_GRAINS := 46
+const TURN_REACH := Vector2(64.0, 20.0)
+const TURN_SPEED := Vector2(300.0, 70.0)
+const TURN_RIPPLE := 120.0
+const SETTLE_GRAINS := 46
 const RING_STEPS := 40
 const STEP_ASIDE := 66.0
 const RING_FLAT := 0.34
@@ -18,6 +25,8 @@ const RING_FLAT := 0.34
 var card: CardData
 var stage: SandStage
 var host: Node
+## 出どころの側(`MatchState.Side`)。
+var owner := MatchState.Side.A
 ## 1通常秒が、実際の何秒か(短縮版は1未満)。
 var pace := 1.0
 ## 対象の足元。体力の溝を狙うときは `Vector2.INF`。`targets` と同じ順。
@@ -111,15 +120,25 @@ func figure(
 	return made
 
 
-## 引く側の山札の字の位置。`targets[0]` がその側の体力の溝のとき(引く効果)だけ使う。
-func deck() -> Vector2:
-	var screen := host.get_parent()
-	for side: int in [MatchState.Side.A, MatchState.Side.B]:
-		var bar: MatchInfoBand = screen.bar_for(side)
-		var place := bar.get_transform()
-		if (place * bar.hp_bar_rect().get_center()).is_equal_approx(targets[0]):
-			return place * bar.deck_pile_rect().get_center()
-	return targets[0]
+## 山札の字の位置。指定が無ければ出どころの側。
+func deck(side := owner) -> Vector2:
+	var bar: MatchInfoBand = host.get_parent().bar_for(side)
+	return bar.get_transform() * bar.deck_pile_rect().get_center()
+
+
+## 手札の位置。指定が無ければ出どころの側。
+func hand(side := owner) -> Vector2:
+	return host.get_parent().effects.hand_center(side)
+
+
+## 出どころから見た相手の側。
+func foe() -> int:
+	return MatchState.other_side(owner)
+
+
+## 相手の側への縦の向き。上なら-1、下なら1。
+func ahead() -> float:
+	return -1.0 if owner == host.get_parent().my_side else 1.0
 
 
 func spray(count: int, area: Vector2, velocity: Vector2, spread: Vector2) -> SandGrains.Spray:
@@ -155,6 +174,46 @@ func bless(index: int) -> void:
 			feet[index], BLESS_RIPPLE * zoom, colors[0], dark, SandTraces.RIPPLE_SECONDS, false
 		)
 	stage.grains.burst(targets[index], soft)
+
+
+## 払拭: くすんだ波紋が足元へ縮み、くすんだ砂が抜けて昇る。
+func dull(index: int) -> void:
+	var lost := spray(
+		_share(DULL_GRAINS), Vector2(34, 40) * zoom, Vector2(0, -90), Vector2(110, 90)
+	)
+	lost.gravity *= -0.12
+	lost.life = 0.55 * pace
+	stage.grains.burst(targets[index], lost)
+	if feet[index] != Vector2.INF:
+		glow(feet[index], DULL_RIPPLE, true)
+
+
+## 反転: 砂が駒の左右を逆向きに回り込む。
+func turn_over(index: int) -> void:
+	var reach := TURN_REACH * zoom
+	for way: float in [-1.0, 1.0]:
+		var speed := Vector2(-way * TURN_SPEED.x, way * TURN_SPEED.y - 40.0) * zoom
+		var side := spray(_share(TURN_GRAINS), Vector2(12, 34) * zoom, speed, Vector2(70, 90))
+		side.gravity *= 0.1
+		side.life = 0.42 * pace
+		stage.grains.burst(targets[index] + Vector2(way * reach.x, way * -reach.y), side)
+	if feet[index] != Vector2.INF:
+		glow(feet[index], TURN_RIPPLE)
+
+
+## 静止: 着いた所で砂が小さく跳ねる。
+func settle(at: Vector2) -> void:
+	var puff := spray(SETTLE_GRAINS, Vector2(16, 5) * zoom, Vector2(0, -60), Vector2(160, 90))
+	puff.life = 0.36 * pace
+	stage.grains.burst(at, puff)
+
+
+## 明るい波紋(カードの砂の色)。`inward` なら縮む。
+func glow(at: Vector2, radius: float, inward := false) -> void:
+	var dark: Color = (colors[2] as Color).darkened(SandTraces.DARK_SHADE)
+	stage.traces.tinted_ripple(
+		at, radius * zoom, colors[0], dark, SandTraces.RIPPLE_SECONDS, inward
+	)
 
 
 ## 砂の面を走る輪。`middle` から外へ、`radius` まで。

@@ -1,87 +1,51 @@
-extends SignatureMove
-## オベリスクの落砂(GameDesign.md 9章):駒の上に石の尖塔が立ち、先端から光線が相手の駒それぞれへ左から
-## 順に放たれる(打撃。光線が届いた駒から順に砂が散る)。
-
-const RISE := 0.22
-const LAG := 0.08
-const FLIGHT := 0.14
-const LINGER := 0.12
-## 尖塔の置き場所(駒の中心から上へ、根元)と高さ・根元の半幅・頂の半幅。
-const LIFT := 40.0
-const HEIGHT := 56.0
-const BASE_HALF := 9.0
-const TOP_HALF := 5.0
-const CAP := 9.0
-const STONE := Color(0.7, 0.66, 0.6, 1.0)
-const STONE_DARK := Color(0.42, 0.39, 0.35, 1.0)
-const BEAM := Color(1.0, 0.94, 0.72, 1.0)
+extends SandPlay
+## オベリスクの効果(GameDesign.md 9章): 落砂で、駒の頭上に砂の尖塔がせり上がって陽が昇り、
+## 頂から砂の光が相手の駒それぞれへ左から順に放たれる
 
 
-func impact_at() -> float:
-	return _arrival(targets.size() - 1)
-
-
-func reaches(index: int, t: float) -> bool:
-	return t >= _arrival(_rank(index))
-
-
-func _arrival(rank: int) -> float:
-	return RISE + LAG * float(maxi(rank, 0)) + FLIGHT
-
-
-## 左から数えて何番目の対象か。
-func _rank(index: int) -> int:
-	var rank := 0
-	for other: Vector2 in targets:
-		if other.x < targets[index].x:
-			rank += 1
-	return rank
+func _init() -> void:
+	hit = .36
+	total = .58
+	up = 150.0
 
 
 func sound() -> int:
 	return SoundBank.Sfx.SIG_OBELISK
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var rise := ease(phase(t, 0.0, RISE), 0.6)
-	var base := from - Vector2(0.0, LIFT)
-	var top := base - Vector2(0.0, HEIGHT * rise)
-	var a := alpha * minf(rise * 2.0, 1.0)
-	var body := PackedVector2Array(
-		[
-			base + Vector2(-BASE_HALF, 0.0),
-			base + Vector2(BASE_HALF, 0.0),
-			top + Vector2(TOP_HALF, 0.0),
-			top - Vector2(0.0, CAP * rise),
-			top + Vector2(-TOP_HALF, 0.0),
-		]
+func open() -> void:
+	arrive_in_turn(0.26)
+	var tower := actor(112.0, near(0, 50), {"pivot": Vector2(0, 0.42), "source": from})
+	(
+		tower
+		. size(Vector2(1.0, 0.1), 0.0)
+		. form(0.08)
+		. meanwhile()
+		. size(Vector2.ONE, 0.14, SandActor.OUT)
+		. at(0.38)
+		. crumble(0.20, Vector2.ZERO, 60.0)
 	)
-	ShapePaint.colored_polygon(ci, body, Color(STONE, a))
-	var shade := PackedVector2Array(
-		[
-			base,
-			base + Vector2(BASE_HALF, 0.0),
-			top + Vector2(TOP_HALF, 0.0),
-			top - Vector2(0.0, CAP * rise)
-		]
+	var peak := near(-6, 112)
+	puff(
+		peak,
+		0.12,
+		30,
+		Vector2(0, -40),
+		{"hue": [Color.WHITE, colors[0]], "wild": Vector2(220, 220), "fall": 0.1, "life": 0.24}
 	)
-	ShapePaint.colored_polygon(ci, shade, Color(STONE_DARK, a * 0.6))
-	var closed := body.duplicate()
-	closed.append(body[0])
-	ShapePaint.polyline(ci, closed, Color(UiPalette.INK_950, a * 0.8), 1.2, true)
-	var tip := top - Vector2(0.0, CAP)
-	for i in range(targets.size()):
-		var start := RISE + LAG * float(_rank(i))
-		var q := phase(t, start, FLIGHT)
-		var fade := 1.0 - phase(t, start + FLIGHT, LINGER)
-		if q <= 0.0 or fade <= 0.0:
-			continue
-		var head := tip.lerp(targets[i], ease(q, 1.4))
-		item.draw_line(tip, head, Color(BEAM, alpha * 0.35 * fade), 6.0, true)
-		item.draw_line(tip, head, Color(BEAM, alpha * fade), 2.0, true)
-	if t >= RISE:
-		ShapePaint.circle(ci, tip, 4.0, Color(BEAM, alpha * (1.0 - phase(t, impact_at(), FADE))))
+	for i in targets.size():
+		trace(
+			span(peak, targets[i]),
+			arrival(i) - 0.10,
+			0.10,
+			90,
+			Vector2.ZERO,
+			{
+				"area": Vector2(3, 3),
+				"wild": Vector2(16, 16),
+				"life": 0.18,
+				"fall": 0.0,
+				"size": 3.8,
+				"hue": [Color.WHITE, colors[0], colors[1]]
+			}
+		)

@@ -1,99 +1,37 @@
-extends SignatureMove
-## キー(GameDesign.md 9章):対象の上に真鍮の鍵が現れて鍵穴へ差し込まれ、1/4回転したところで
-## 対象が返る。続く総量+3では、鍵穴から金色の光があふれて金色の輪が広がる。
-## 反転(SPIN)と恵与(DESCEND)の2つの効果で呼ばれ、`style` で描き分ける。
-
-const APPEAR := 0.18
-const INSERT := 0.2
-const TURN := 0.22
-const GLOW := 0.3
-const RING := 0.32
-## 鍵穴の位置(対象の中心から上へ)と、鍵が差し込まれる前に浮いている高さ。
-const LIFT := 66.0
-const HOVER := 30.0
-## 鍵の寸法(輪の半径・軸の長さ・歯の大きさ)。
-const BOW := 8.0
-const SHAFT := 22.0
-const BIT := Vector2(7.0, 5.0)
-const HOLE := 6.0
-const GLOW_RADIUS := 22.0
+extends SandPlay
+## キーの効果(GameDesign.md 9章): 砂の鍵が対象の胸へ差し込まれ、1/4回転したところで対象が返る。
+## 続く総量+3では、鍵穴から明るい砂があふれて明るい波紋が広がる
 
 
-func impact_at() -> float:
+func _init() -> void:
+	hit = .30
+	total = .62
+
+
+func open() -> void:
 	if style == CardEnums.EffectVisualStyle.SPIN:
-		return APPEAR + INSERT + TURN
-	return GLOW
-
-
-func duration() -> float:
-	if style == CardEnums.EffectVisualStyle.SPIN:
-		return impact_at() + FADE
-	return impact_at() + RING
-
-
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
+		var hole := over(0, 6)
+		var way := -side_of(0) if absf(targets[0].x - from.x) > 1.0 else 1.0
+		var key := actor(
+			96.0, hole + Vector2(60, -60) * zoom, {"source": from, "pivot": Vector2(-0.34, 0.34)}
+		)
+		key.form(0.12).at(0.10).fly(hole, 0.08, SandActor.IN).at(0.19).turn(
+			way * PI * 0.5, 0.11, SandActor.SOFT
+		)
+		key.at(0.36).crumble(0.22, Vector2.ZERO, 60.0)
+		puff(hole, 0.18, 24, Vector2(90, -90))
 		return
-	var hole := targets[0] - Vector2(0.0, LIFT)
-	if style == CardEnums.EffectVisualStyle.SPIN:
-		_unlock(item, hole, t)
-	else:
-		_overflow(item, hole, t)
-
-
-func _unlock(item: CanvasItem, hole: Vector2, t: float) -> void:
-	var alpha := fade_alpha(t) * ease(phase(t, 0.0, APPEAR), 0.5)
-	_keyhole(item, hole, alpha)
-	var insert := ease(phase(t, APPEAR, INSERT), -1.6)
-	var turn := back_out(phase(t, APPEAR + INSERT, TURN))
-	var tip := hole - Vector2(0.0, HOVER * (1.0 - insert))
-	_key(item, tip, cos(turn * PI * 0.5), alpha)
-
-
-func _overflow(item: CanvasItem, hole: Vector2, t: float) -> void:
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	_keyhole(item, hole, alpha)
-	SignaturePaint.boon_ring(item, targets[0], phase(t, impact_at(), RING), alpha)
-	var glow := sin(phase(t, 0.0, GLOW + RING) * PI)
-	if glow < 0.05:
-		return
-	UiPaint.fill_circle(ci, hole, GLOW_RADIUS * glow, Color(SignaturePaint.BOON, alpha * 0.35), 24)
-	UiPaint.fill_circle(ci, hole, HOLE * glow, Color(SignaturePaint.BOON, alpha), 12)
-
-
-## 真鍮の座金に開いた鍵穴。
-func _keyhole(item: CanvasItem, at: Vector2, alpha: float) -> void:
-	var ci := item.get_canvas_item()
-	UiPaint.fill_circle(ci, at, HOLE * 2.6, Color(UiPalette.INK_950, alpha * 0.8), 20)
-	UiPaint.fill_circle(ci, at, HOLE * 2.3, Color(UiPalette.GOLD, alpha), 20)
-	UiPaint.fill_circle(
-		ci, at - Vector2(0.0, HOLE * 0.3), HOLE * 0.6, Color(UiPalette.INK_950, alpha), 10
+	jet(
+		over(0, 6),
+		0.0,
+		0.30,
+		170,
+		Vector2(0, -170),
+		{
+			"area": Vector2(5, 5),
+			"wild": Vector2(170, 90),
+			"floor": base(0).y + 4.0,
+			"size": 3.6,
+			"life": 0.55
+		}
 	)
-	var slot := PackedVector2Array(
-		[
-			at + Vector2(-HOLE * 0.25, 0.0),
-			at + Vector2(HOLE * 0.25, 0.0),
-			at + Vector2(HOLE * 0.45, HOLE * 1.1),
-			at + Vector2(-HOLE * 0.45, HOLE * 1.1)
-		]
-	)
-	ShapePaint.colored_polygon(item.get_canvas_item(), slot, Color(UiPalette.INK_950, alpha))
-
-
-## 上から差し込む鍵。`tip` は軸の先、`width` は回して奥行き方向へ倒れた見かけの幅(1→0)。
-func _key(item: CanvasItem, tip: Vector2, width: float, alpha: float) -> void:
-	var ci := item.get_canvas_item()
-	var bow := tip - Vector2(0.0, SHAFT + BOW)
-	var brass := Color(UiPalette.GOLD, alpha)
-	var dark := Color(UiPalette.INK_950, alpha * 0.8)
-	item.draw_line(bow, tip, dark, 5.0)
-	item.draw_line(bow, tip, brass, 3.0)
-	var bit_w := BIT.x * maxf(absf(width), 0.15)
-	var bit := Rect2(tip.x, tip.y - BIT.y - 2.0, bit_w, BIT.y)
-	item.draw_rect(bit, brass)
-	item.draw_rect(bit, dark, false, 1.0)
-	var ring := Vector2(BOW * maxf(absf(width), 0.35), BOW)
-	UiPaint.fill_ellipse(ci, bow, ring + Vector2.ONE * 1.5, dark, 20)
-	UiPaint.fill_ellipse(ci, bow, ring, brass, 20)
-	UiPaint.fill_ellipse(ci, bow, ring * 0.45, Color(UiPalette.BRASS_DEEP, alpha), 14)

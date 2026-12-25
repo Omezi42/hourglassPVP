@@ -1,81 +1,42 @@
-extends SignatureMove
-## 砂の壁(GameDesign.md 9章):対象の手前に砂が積もって低い砂の壁がせり上がり、上縁が光ったところで
-## 金色の輪が広がる(守護を与える+総量+2を1回で見せる)。
-
-const RISE := 0.4
-const RING := 0.32
-## 壁の置き場所(駒の足元から手前へ)と、幅・高さ・積み石の段数。
-const FRONT := 10.0
-const WALL := Vector2(104.0, 34.0)
-const COURSES := 3
-const BRICKS := 4
+extends SandPlay
+## 砂の壁(GameDesign.md 9章): 対象の手前に砂の積み石が下の段から順に落ちて積み上がり、
+## 低い壁になったところで明るい波紋が広がって、駒の足元へ崩れて馴染む
 
 
-func impact_at() -> float:
-	return RISE
+func _init() -> void:
+	hit = .40
+	total = .72
 
 
-func duration() -> float:
-	return impact_at() + RING
+func forms() -> Array:
+	return [
+		SandForms.part(card, "row3", func(at: Vector2) -> bool: return at.y > 0.12),
+		SandForms.part(
+			card, "row2", func(at: Vector2) -> bool: return at.y <= 0.12 and at.y > -0.13
+		),
+		SandForms.part(card, "row1", func(at: Vector2) -> bool: return at.y <= -0.13)
+	]
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var rise := back_out(phase(t, 0.0, RISE))
-	var bottom := targets[0].y + CardView.BOARD_ART_SIDE * 0.5 + FRONT
-	var height := WALL.y * clampf(rise, 0.0, 1.1)
-	if height > 1.0:
-		var rect := Rect2(targets[0].x - WALL.x * 0.5, bottom - height, WALL.x, height)
-		var shape := PackedVector2Array(
-			[
-				rect.position,
-				Vector2(rect.end.x, rect.position.y),
-				rect.end,
-				Vector2(rect.position.x, rect.end.y)
-			]
+func open() -> void:
+	var seat := over(0, -14)
+	for i in 3:
+		var row := actor(
+			168.0, seat + Vector2(0, -90 - 20 * i) * zoom, {"shape": forms()[i], "source": from}
 		)
-		(
-			UiPaint
-			. fill_gradient_polygon(
-				item.get_canvas_item(),
-				shape,
-				rect,
-				[
-					[0.0, Color(SignaturePaint.SAND, alpha * 0.95)],
-					[1.0, Color(SignaturePaint.SAND_DARK, alpha * 0.95)],
-				]
-			)
+		row.at(0.03 + 0.07 * i).form(0.10).at(0.10 + 0.08 * i).fly(seat, 0.11, SandActor.IN).shake(
+			Vector2(0, 4), 1.0, 0.08
 		)
-		_mortar(item, rect, alpha)
-		item.draw_rect(rect, Color(UiPalette.INK_950, alpha * 0.8), false, 1.4)
-		var glow := sin(phase(t, RISE * 0.7, RING) * PI)
-		if glow > 0.0:
-			item.draw_line(
-				rect.position,
-				Vector2(rect.end.x, rect.position.y),
-				Color(SignaturePaint.BOON, alpha * glow),
-				3.0
-			)
-	SignaturePaint.boon_ring(item, targets[0], phase(t, impact_at(), RING), alpha)
-
-
-## 積み石の目地。段ごとに半個ずらす。せり上がる途中は見えている段だけ描く。
-func _mortar(item: CanvasItem, rect: Rect2, alpha: float) -> void:
-	var color := Color(SignaturePaint.SAND_DARK.darkened(0.3), alpha * 0.8)
-	var course := WALL.y / float(COURSES)
-	var brick := WALL.x / float(BRICKS)
-	for row in range(COURSES):
-		var y := rect.end.y - course * float(row)
-		if y <= rect.position.y:
-			break
-		if row > 0:
-			item.draw_line(Vector2(rect.position.x, y), Vector2(rect.end.x, y), color, 1.0)
-		var top := maxf(y - course, rect.position.y)
-		var shift := brick * 0.5 * float(row % 2)
-		for k in range(1, BRICKS + 1):
-			var x := rect.position.x + brick * float(k) - shift
-			if x <= rect.position.x or x >= rect.end.x:
-				continue
-			item.draw_line(Vector2(x, y), Vector2(x, top), color, 1.0)
+		row.at(0.50).crumble(0.22, Vector2.ZERO, 60.0)
+		puff(
+			base(0, 0),
+			0.21 + 0.08 * i,
+			26,
+			Vector2(0, -110),
+			{
+				"hue": dust(base(0)),
+				"area": Vector2(50, 5),
+				"wild": Vector2(200, 80),
+				"floor": base(0).y + 5.0
+			}
+		)

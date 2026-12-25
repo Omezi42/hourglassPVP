@@ -1,36 +1,49 @@
-extends SignatureMove
-## ピックポケットの余砂(GameDesign.md 9章):砕けた駒の位置から相手の側へ光の筋がすっと伸び、先で裏向きの札を1枚すり取って
-## 引き戻すと、札は青白い写しに変わって弧を描き自分の器へ滑り込む(静止。倒れながらも手だけは懐に伸びていた)。
-
-const REACH := 0.14
-const SNATCH := 0.18
-const SLIP := 0.24
-## 光の筋の長さ、器への弧の高さ、すり取った札の揺れ(ラジアン)。
-const DISTANCE := 90.0
-const ARC := 44.0
-const WOBBLE := 0.4
+extends SandPlay
+## ピックポケットの効果(GameDesign.md 9章): 余砂で、小山から砂の筋がこっそり相手の山札へ伸び、
+## 札を1枚すり取って引き戻し、札は小山の上で一度弾んで自分の手札へ飛ぶ
 
 
-func impact_at() -> float:
-	return REACH + SNATCH + SLIP
+func _init() -> void:
+	hit = .56
+	total = .78
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var own := targets[0]
-	var far := from + PeekPaint.toward_foe(from, own) * DISTANCE * zoom
-	var reach := ease(phase(t, 0.0, REACH), 0.5)
-	var back := ease(phase(t, REACH, SNATCH), 0.6)
-	PeekPaint.beam(item, from, far.lerp(from, back), reach, alpha * (1.0 - back * 0.5))
-	if reach < 1.0:
-		return
-	var slip := ease(phase(t, REACH + SNATCH, SLIP), 1.6)
-	if slip <= 0.0:
-		PeekPaint.card(item, far.lerp(from, back), sin(back * PI) * WOBBLE, alpha, false, zoom)
-	elif t < impact_at():
-		PeekPaint.card(
-			item, PourPaint.along(from, own, ARC, slip), slip * WOBBLE, alpha, true, zoom
-		)
-	SignaturePaint.pulse_ring(item, own, phase(t, impact_at(), FADE), alpha)
+func forms() -> Array:
+	return [SandShape.of(card), SandForms.slip()]
+
+
+func open() -> void:
+	var target := deck(foe())
+	trace(
+		span(foot, target, 30.0),
+		0.0,
+		0.16,
+		130,
+		Vector2.ZERO,
+		{"area": Vector2(5, 5), "wild": Vector2(24, 24), "fall": 0.0, "life": 0.26}
+	)
+	var slip := actor(66.0, target, {"shape": forms()[1]})
+	(
+		slip
+		. at(0.10)
+		. form(0.07)
+		. at(0.17)
+		. fly(near(0, 0), 0.17, SandActor.SOFT, 30.0)
+		. at(0.36)
+		. fly(hand(), 0.20, SandActor.SOFT, 60.0)
+		. meanwhile()
+		. turn(0.4, 0.10)
+		. turn(0.0, 0.10)
+		. crumble(0.10)
+	)
+	tail(slip, 0.17, 0.39, 110)
+	var purse := actor(74.0, near(0, -34), {"source": foot, "pivot": Vector2(0, 0.4)})
+	(
+		purse
+		. form(0.12)
+		. at(0.34)
+		. size(Vector2(1.14, 0.84), 0.04)
+		. size(Vector2.ONE, 0.07, SandActor.OVER)
+		. at(0.52)
+		. crumble(0.22, Vector2.ZERO, 60.0)
+	)

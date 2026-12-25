@@ -1,53 +1,41 @@
-extends SignatureMove
-## ドリフトの余砂(GameDesign.md 9章):砕けた台座に残った銘板から砂がほどけて舞い上がり、
-## 風に流されるように自分の情報帯(手札の側)へ漂って消える。
-
-const UNRAVEL := 0.24
-const DRIFT := 0.56
-const GRAINS := 26
-## 銘板から舞い上がる高さと、漂う道の横揺れの幅・回数。
-const LIFT := 34.0
-const SWAY := 26.0
-const WAVES := 2.0
-## 粒ごとに出発を遅らせる幅(漂う時間に対する割合)。
-const STAGGER := 0.35
-const RING := Vector2(40.0, 12.0)
+extends SandPlay
+## ドリフトの効果(GameDesign.md 9章): 余砂で、小山から砂の綿毛が1本ほどけて舞い上がり、
+## 左右に揺れながら風に流されて自分の手札へ降りていく
 
 
-func impact_at() -> float:
-	return UNRAVEL + DRIFT
+func _init() -> void:
+	hit = .80
+	total = 1.02
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var lift := ease(phase(t, 0.0, UNRAVEL), 0.4)
-	var start := from - Vector2(0.0, LIFT * lift)
-	var drift := phase(t, UNRAVEL, DRIFT)
-	var travel := targets[0] - start
-	var across := travel.orthogonal().normalized()
-	for i in range(GRAINS):
-		var spread := (SignaturePaint.jitter(i, 21) - 0.5) * 2.0
-		var delay := SignaturePaint.jitter(i, 22) * STAGGER
-		var q := clampf((drift - delay) / (1.0 - STAGGER), 0.0, 1.0)
-		var loose := start + Vector2(spread * 22.0, SignaturePaint.jitter(i, 23) * 10.0 * lift)
-		var wave := sin((q * WAVES + SignaturePaint.jitter(i, 24)) * TAU) * SWAY * sin(q * PI)
-		var at := loose.lerp(targets[0], ease(q, 0.7)) + across * wave
-		var fade := alpha * (1.0 - q * 0.6) * lift
-		var color := SignaturePaint.SAND.lerp(
-			SignaturePaint.SAND_DARK, SignaturePaint.jitter(i, 25)
-		)
-		ShapePaint.circle(
-			item.get_canvas_item(), at, 1.4 + SignaturePaint.jitter(i, 26) * 1.2, Color(color, fade)
-		)
-	var ring := phase(t, impact_at(), FADE)
-	if ring > 0.0:
-		UiPaint.draw_ellipse_ring(
-			item.get_canvas_item(),
-			targets[0],
-			RING * ease(ring, 0.4),
-			Color(SignaturePaint.SAND, 0.7 * (1.0 - ring)),
-			1.8,
-			32
-		)
+func open() -> void:
+	var goal := hand()
+	var fluff := actor(74.0, foot, {"source": foot, "pivot": Vector2(0, 0.3)})
+	fluff.grow(0.5, 0.0).form(0.18).meanwhile().grow(1.0, 0.2, SandActor.OUT).at(0.04).by(
+		Vector2(20, -96), 0.30, SandActor.OUT
+	)
+	(
+		fluff
+		. fly(goal, 0.44, SandActor.SOFT, 40.0)
+		. at(0.10)
+		. sway(0.42, 2.5, 0.66)
+		. at(0.42)
+		. grow(0.6, 0.36)
+		. at(0.76)
+		. crumble(0.14, Vector2.ZERO, 0.0)
+	)
+	tail(
+		fluff,
+		0.10,
+		0.66,
+		130,
+		{"area": Vector2(22, 12), "wild": Vector2(60, 30), "fall": 0.05, "life": 0.5}
+	)
+	trace(
+		span(foot + Vector2(-50, 0) * zoom, foot + Vector2(60, -70) * zoom, -20.0),
+		0.0,
+		0.3,
+		80,
+		Vector2(120, -80),
+		{"hue": dust(foot), "wild": Vector2(60, 40), "life": 0.45}
+	)

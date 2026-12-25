@@ -1,0 +1,32 @@
+{
+ "dash_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "c98930a86391",
+  "verdict": "ok"
+ },
+ "echo_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "0d9279210093",
+  "verdict": "ok"
+ },
+ "shield_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "0754583f7494",
+  "verdict": "ok"
+ },
+ "sword_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "29d9d7045891",
+  "verdict": "ok"
+ },
+ "wand_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "78e227f7ff63",
+  "verdict": "ok"
+ }
+}

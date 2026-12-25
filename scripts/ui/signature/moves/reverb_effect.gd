@@ -1,35 +1,32 @@
-extends SignatureMove
-## リバーブの反転(GameDesign.md 9章):返った駒から音の波紋が広がり、少し遅れて対象の駒で
-## 同じ波紋が響き返したところで対象が返る(こだま)。
-
-const CALL := 0.36
-## こだまが返り始めるまでの遅れと、響き返す長さ。
-const DELAY := 0.2
-const ECHO := 0.34
-const REACH := 54.0
-## こだまは元の波紋より少し弱い。
-const ECHO_ALPHA := 0.75
+extends SandPlay
+## リバーブの効果(GameDesign.md 9章): 返った駒から音の輪が砂の面へ広がり、ひと呼吸おいて対象の足元で
+## 同じ輪が響き返したところで、対象が返る
 
 
-func impact_at() -> float:
-	return DELAY + ECHO
+func _init() -> void:
+	hit = .54
+	total = .76
 
 
-func duration() -> float:
-	return maxf(CALL, impact_at()) + FADE
-
-
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var call := phase(t, 0.0, CALL)
-	if call > 0.0:
-		SignaturePaint.ripple(
-			item, from, REACH * ease(call, 0.5), alpha * (1.0 - call), SignaturePaint.SPIN
+func open() -> void:
+	var horn := actor(80.0, near(0, 96), {"source": from, "flip": side_of(0) < 0.0})
+	(
+		horn
+		. form(0.14)
+		. at(0.14)
+		. size(Vector2(1.2, 1.0), 0.05)
+		. size(Vector2.ONE, 0.10, SandActor.OVER)
+		. at(0.44)
+		. crumble(0.28, Vector2.ZERO, 70.0)
+	)
+	for i in 2:
+		ring(foot, (110.0 + 60.0 * i) * zoom, 0.16 + 0.08 * i)
+		ring(base(0), (110.0 + 60.0 * i) * zoom, 0.38 + 0.08 * i)
+		trace(
+			span(near(side_of(0) * 40.0, 90 - 24 * i), over(0, 30 - 24 * i)),
+			0.18 + 0.05 * i,
+			0.22,
+			60,
+			Vector2.ZERO,
+			{"area": Vector2(4, 16), "wild": Vector2(30, 30), "fall": 0.0, "life": 0.2}
 		)
-	var echo := phase(t, DELAY, ECHO)
-	if echo > 0.0:
-		var radius := REACH * ease(echo, 0.5)
-		var strength := alpha * ECHO_ALPHA * (1.0 - 0.6 * echo)
-		SignaturePaint.ripple(item, targets[0], radius, strength, SignaturePaint.SPIN)

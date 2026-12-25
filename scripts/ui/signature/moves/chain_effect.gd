@@ -1,26 +1,39 @@
-extends SignatureMove
-## チェインの設置(GameDesign.md 9章):駒から鉄の鎖が弧を描いて相手の駒へ伸び、届いた鎖が駒の胴に巻きついて締まり、
-## 手前に真鍮の錠前がかちりと閉まる(払拭。落ちかけた一粒が宙で止まった)。
-
-const REACH := 0.3
-const WRAP := 0.26
-const SNAP := 0.1
-## 鎖の弧の高さ、巻きつく輪の中心(駒の中心から)。
-const ARC := 46.0
-const BODY := Vector2(0.0, 6.0)
+extends SandPlay
+## チェインの効果(GameDesign.md 9章): 設置で、駒の足元から砂の鎖の輪が一つずつつながって相手の駒へ伸
+## び、胴に二重に巻きついて締まり、くすんだ波紋が縮む
 
 
-func impact_at() -> float:
-	return REACH + WRAP + SNAP
+func _init() -> void:
+	hit = .66
+	total = .88
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var target := targets[0]
-	var reach := ease(phase(t, 0.0, REACH), 0.6)
-	var wrap := phase(t, REACH, WRAP + SNAP)
-	SealPaint.chain(item, from, target, ARC, reach * (1.0 - wrap), alpha, zoom)
-	SealPaint.wrap(item, target + BODY, wrap, alpha)
-	SignaturePaint.drain_ring(item, target, phase(t, impact_at(), FADE), alpha)
+func open() -> void:
+	var steel := hues(UiPalette.STEEL)
+	var goal := over(0, -20)
+	var angle := (goal - from).angle() + PI * 0.25
+	for i in 6:
+		var spot := (
+			from.lerp(goal, (i + 0.7) / 6.5) + Vector2(0, 26.0 * sin((i + 0.5) / 6.0 * PI)) * zoom
+		)
+		var ring_part := actor(
+			46.0, spot, {"source": from.lerp(goal, i / 6.0), "hue": steel, "turn": angle}
+		)
+		(
+			ring_part
+			. at(0.04 + 0.055 * i)
+			. form(0.07)
+			. at(0.50)
+			. by(Vector2(0, -26.0 * sin((i + 0.5) / 6.0 * PI)), 0.10, SandActor.IN)
+			. at(0.64 + 0.01 * i)
+			. crumble(0.18, Vector2.ZERO, 90.0)
+		)
+	for i in 2:
+		line(
+			round_path(over(0, 8 - 34 * i), Vector2(62 - 6 * i, 18), PI * i, 1.5),
+			0.38 + 0.08 * i,
+			0.16,
+			0.22,
+			170,
+			{"hue": steel, "area": Vector2(3, 3), "size": 3.8}
+		)

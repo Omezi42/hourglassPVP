@@ -1,60 +1,51 @@
-extends SignatureMove
-## ドレイン(GameDesign.md 9章)。払拭では、撃った位置から針のように細い銅の管が相手の駒へ音もなく伸び、他人の色の滴が
-## たった一粒だけ管を登って戻り、相手の駒に小さな渦が残る。続く恵与では、その一粒が味方の駒の頭へ落ちて金色の輪が広がる
-## (一滴ずつなら気づかれない)。
-
-const REACH := 0.18
-const SIP := 0.28
-const FALL := 0.26
-## 管の細さ、弧の高さ、恵与で滴が落ち始める高さ(対象の中心から)。
-const THIN := 0.55
-const ARC := 24.0
-const DROP_FROM := Vector2(0.0, -80.0)
-const TOP := 90.0
+extends SandPlay
+## ドレイン(GameDesign.md 9章): 相手の駒の砂が寄って一粒の大きな雫になり、離した位置まで抜け出してく
+## すんだ波紋が縮む。続いてその雫が味方の駒の頭へ落ちて、明るい波紋が広がる
 
 
-func top_extent() -> float:
-	return TOP if _giving() else 0.0
+func _init() -> void:
+	hit = .46
+	total = .68
 
 
-func impact_at() -> float:
-	if _giving():
-		return FALL
-	return REACH + SIP
-
-
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
+func open() -> void:
+	var takes := style != CardEnums.EffectVisualStyle.DESCEND
+	if takes:
+		var out := actor(60.0, over(0, 6), {"source": over(0, -20)})
+		(
+			out
+			. at(0.04)
+			. form(0.20)
+			. at(0.22)
+			. size(Vector2(0.8, 1.2), 0.06)
+			. at(0.26)
+			. fly(from, 0.32, SandActor.SOFT, 40.0)
+			. meanwhile()
+			. size(Vector2.ONE, 0.2)
+			. crumble(0.10, Vector2.ZERO, 40.0)
+		)
+		flow(
+			over(0, 30),
+			over(0, 0),
+			0.0,
+			0.24,
+			90,
+			0.0,
+			{"area": Vector2(46, 50), "spread": Vector2(12, 12), "lag": 0.4}
+		)
+		tail(out, 0.26, 0.32, 110, {"area": Vector2(10, 12)})
 		return
-	var alpha := fade_alpha(t)
-	var target := targets[0]
-	if _giving():
-		var fall := phase(t, 0.0, FALL)
-		if fall < 1.0:
-			var start := target + DROP_FROM
-			SignaturePaint.water_drop(
-				item,
-				start.lerp(target + Vector2(0.0, -16.0), fall * fall),
-				4.4,
-				Vector2.DOWN,
-				alpha
-			)
-		SignaturePaint.boon_ring(item, target, phase(t, impact_at(), FADE), alpha)
-		return
-	var sip := phase(t, REACH, SIP)
-	DrawSandPaint.tube(
-		item,
-		from,
-		target,
-		ARC,
-		ease(phase(t, 0.0, REACH), 0.6),
-		alpha * (1.0 - phase(t, impact_at(), FADE)),
-		THIN
+	var drop := actor(60.0, from, {"source": from})
+	(
+		drop
+		. form(0.12)
+		. at(0.12)
+		. fly(over(0, 96), 0.18, SandActor.SOFT, 40.0)
+		. size(Vector2(0.8, 1.2), 0.04)
+		. at(0.34)
+		. fly(over(0, 24), 0.12, SandActor.IN)
+		. size(Vector2(1.7, 0.4), 0.04)
+		. crumble(0.10, Vector2.ZERO, 90.0)
 	)
-	DrawSandPaint.beads(item, from, target, ARC, sip, alpha, 1)
-	DrawSandPaint.gulp(item, target, sip * 0.8, alpha * 0.7)
-	SignaturePaint.drain_ring(item, target, phase(t, impact_at(), FADE), alpha)
-
-
-func _giving() -> bool:
-	return style == CardEnums.EffectVisualStyle.DESCEND
+	tail(drop, 0.12, 0.34, 90)
+	puff(over(0, 30), 0.46, 50, Vector2(0, -160), {"wild": Vector2(220, 100), "floor": base(0).y})

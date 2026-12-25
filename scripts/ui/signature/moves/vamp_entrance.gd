@@ -1,74 +1,27 @@
-extends SignatureMove
-## ヴァンプの登場(GameDesign.md 9章):駒の頭上から赤いコウモリの影が2匹、羽ばたきながら左右へ
-## 飛び去る(吸命=与えたダメージぶん回復する印)。
-
-const FLY := 0.62
-## 飛び立つ場所(台座の上面から上へ)と、左右へ飛ぶ距離・昇る高さ、羽ばたきの回数、2匹目の遅れ。
-const LIFT := 120.0
-const TRAVEL := 90.0
-const CLIMB := 50.0
-const FLAPS := 4.0
-const LAG := 0.08
-## 体の大きさと翼の長さ。
-const BODY := Vector2(3.4, 5.0)
-const WING := 15.0
-const BAT := Color(0.62, 0.1, 0.16, 1.0)
+extends SandPlay
+## ヴァンプの登場(GameDesign.md 9章): 登場で、駒の頭上へ砂が寄ってコウモリが2匹生まれ、
+## 羽ばたきながら左右へ弧を描いて飛び去り、赤い砂を落としていく(吸命の印)
 
 
-func impact_at() -> float:
-	return CardUnitFx.LAND_DURATION
-
-
-func duration() -> float:
-	return impact_at() + FLY + LAG + FADE * 0.5
+func _init() -> void:
+	hit = .30
+	total = 1.11
 
 
 func sound() -> int:
 	return SoundBank.Sfx.SIG_VAMP
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if t < impact_at():
-		return
-	var start := from - Vector2(0.0, LIFT)
-	for k in range(2):
-		var q := phase(t, impact_at() + LAG * float(k), FLY)
-		if q <= 0.0 or q >= 1.0:
-			continue
-		var side := -1.0 if k == 0 else 1.0
-		var s := ease(q, 1.3)
-		var at := start + Vector2(side * TRAVEL * s, -CLIMB * s + 10.0 * sin(q * PI * 2.0))
-		var flap := sin(q * TAU * FLAPS)
-		var alpha := minf(q * 6.0, 1.0) * (1.0 - ease(q, 3.0))
-		_bat(item, at, flap, 1.0 - q * 0.4, alpha)
+func forms() -> Array:
+	return [SandShape.of(card, SandShape.COARSE)]
 
 
-## 翼を広げたコウモリの影。`flap` は-1(上)〜1(下)の翼の振り。
-func _bat(item: CanvasItem, at: Vector2, flap: float, grow: float, alpha: float) -> void:
-	var ci := item.get_canvas_item()
-	var color := Color(BAT, alpha)
-	for side: float in [-1.0, 1.0]:
-		var tip := at + Vector2(side * WING, -6.0 + flap * 8.0) * grow
-		var elbow := at + Vector2(side * WING * 0.5, -4.0 + flap * 4.0) * grow
-		var wing := PackedVector2Array(
-			[
-				at + Vector2(side * BODY.x * 0.5, -2.0) * grow,
-				elbow,
-				tip,
-				at + Vector2(side * WING * 0.75, 2.0 + flap * 4.0) * grow,
-				at + Vector2(side * WING * 0.45, 0.5 + flap * 2.0) * grow,
-				at + Vector2(side * WING * 0.25, 3.0) * grow,
-				at + Vector2(side * BODY.x * 0.5, 2.0) * grow,
-			]
-		)
-		ShapePaint.colored_polygon(ci, wing, color)
-	UiPaint.fill_ellipse(ci, at, BODY * grow, color, 12)
-	for side: float in [-1.0, 1.0]:
-		var ear := PackedVector2Array(
-			[
-				at + Vector2(side * 0.5, -BODY.y * 0.8) * grow,
-				at + Vector2(side * 2.8, -BODY.y * 1.6) * grow,
-				at + Vector2(side * 2.8, -BODY.y * 0.6) * grow,
-			]
-		)
-		ShapePaint.colored_polygon(ci, ear, color)
+func open() -> void:
+	for way: float in [-1.0, 1.0]:
+		var bat := actor(66.0, near(way * 14.0, 150), {"shape": forms()[0], "source": near(0, 60)})
+		bat.at(0.20).form(0.16).at(0.30).turn(way * -0.35, 0.12)
+		bat.at(0.32).by(Vector2(way * 84.0, -34), 0.26, SandActor.SOFT, 10.0)
+		bat.by(Vector2(way * 120.0, 34), 0.34, SandActor.IN)
+		bat.at(0.24).flap(6, 0.68, 0.46).at(0.84).crumble(0.2, Vector2(way * 40.0, 0), 30.0)
+		tail(bat, 0.32, 0.56, 70, {"wild": Vector2(30, 40), "fall": 0.5, "life": 0.42})
+	ripple(from, 118.0, 0.30)

@@ -1,29 +1,41 @@
-extends SignatureMove
-## 籠手の砂術(GameDesign.md 9章):撃った位置から指を開いた鋼の籠手が弧を描いて味方の駒の頭上へ飛び、
-## ぎゅっと拳を握り込むと、拳が駒へ押し下がって金の輪が広がる(恵与。拳を握るのは一度でいい)。
-
-const FLY := 0.28
-const CLENCH := 0.14
-## 弧の高さ、籠手の止まる位置(駒の中心から)と大きさ、握った後に押し下がる量。
-const ARC := 56.0
-const HOVER := Vector2(0.0, -48.0)
-const SIZE := 2.2
-const PRESS := 10.0
+extends SandPlay
+## 籠手(GameDesign.md 9章): 離した位置から砂の握り拳が味方の駒の頭上へ飛び、振りかぶって駒へ打ち下ろ
+## されると、力が入るように足元の砂が輪になって跳ねる
 
 
-func impact_at() -> float:
-	return FLY + CLENCH
+func _init() -> void:
+	hit = .42
+	total = .64
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var target := targets[0]
-	var hover := target + HOVER * zoom
-	var at := PourPaint.along(from, hover, ARC, ease(phase(t, 0.0, FLY), 0.7))
-	var press := ease(phase(t, impact_at(), FADE), 0.4)
-	at.y += PRESS * press
-	var clench := ease(phase(t, FLY, CLENCH), 0.5)
-	DuelPaint.gauntlet(item, at, clench, SIZE, alpha)
-	SignaturePaint.boon_ring(item, target, phase(t, impact_at(), FADE), alpha)
+func open() -> void:
+	var fist := actor(100.0, from)
+	(
+		fist
+		. form(0.12)
+		. at(0.10)
+		. fly(over(0, 84), 0.16, SandActor.SOFT, 20.0)
+		. at(0.28)
+		. by(Vector2(0, -16), 0.06, SandActor.OUT)
+		. at(0.35)
+		. fly(over(0, 16), 0.07, SandActor.IN)
+		. size(Vector2(1.14, 0.86), 0.03)
+		. size(Vector2.ONE, 0.05)
+		. at(0.50)
+		. crumble(0.14, Vector2.ZERO, 50.0)
+	)
+	tail(fist, 0.10, 0.16, 80)
+	trace(
+		round_path(base(0), Vector2(62, 20)),
+		0.41,
+		0.05,
+		110,
+		Vector2(0, -190),
+		{
+			"area": Vector2(6, 4),
+			"wild": Vector2(120, 80),
+			"floor": base(0).y + 5.0,
+			"size": 3.8,
+			"life": 0.4
+		}
+	)
