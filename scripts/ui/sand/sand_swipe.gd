@@ -18,11 +18,19 @@ func feed(event: InputEvent) -> int:
 	var button := event as InputEventMouseButton
 	if button == null:
 		return 0
-	if wheel and button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+	if button.button_index == MOUSE_BUTTON_LEFT:
+		return _drag(button)
+	return notch(button) if wheel else 0
+
+
+## ホイールの1目盛りぶんの向き。ほかの入力なら 0。
+static func notch(event: InputEvent) -> int:
+	var button := event as InputEventMouseButton
+	if button == null or not button.pressed:
+		return 0
+	if button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 		return 1
-	if wheel and button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_UP:
-		return -1
-	return _drag(button) if button.button_index == MOUSE_BUTTON_LEFT else 0
+	return -1 if button.button_index == MOUSE_BUTTON_WHEEL_UP else 0
 
 
 func _drag(button: InputEventMouseButton) -> int:

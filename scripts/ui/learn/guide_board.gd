@@ -15,6 +15,9 @@ const FOCUS_MARGIN := 46.0
 const CLEAR_SECONDS := 0.10
 const MOVE_SECONDS := 0.36
 const DARK_SECONDS := 0.16
+## 横に引いて次の所へ移る間、暗さがひいている割合(真ん中からの幅)と、寄る先が動く割合。
+const LEAN_CLEAR := Vector2(0.2, 0.5)
+const LEAN_MOVE := Vector2(0.1, 0.9)
 ## 駒の矩形。足元から見た、器の幅の半分と頭の高さ。
 const PIECE_HALF := 62.0
 const PIECE_TALL := 160.0
@@ -35,6 +38,10 @@ var _holes: Array[Rect2] = []
 var _shade := PaintedShape.new(_paint_shade)
 var _camera := Rect2()
 var _tween: Tween
+## 横に引いて移っていく先の所。引いていなければ空。引いている間は字を焼き直さない(焼くコマは重く、指が引っかかるため)。
+var _lean_to := ""
+## 所の名前ごとの、光らせる矩形。引いている間だけ持つ。
+var _spots := {}
 
 
 func _ready() -> void:
@@ -48,6 +55,44 @@ func show_part(scene: GuideScene, key: String, moving: bool) -> void:
 	_scene = scene
 	_key = key
 	_apply(moving)
+
+
+## 横に引いている間の姿。`from` の所から `to` の所へ、`share`(0〜1)だけ移る。
+func lean(from: String, to: String, share: float) -> void:
+	if _screen == null or _shown != _scene:
+		return
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	var here := _close_up(_spot(from))
+	var there := _close_up(_spot(to))
+	var key := to if share > 0.5 else from
+	if key != _key:
+		_key = key
+		_pose_for(key)
+	_holes = _spot(key)
+	_lean_to = to
+	_shade.modulate.a = smoothstep(LEAN_CLEAR.x, LEAN_CLEAR.y, absf(share - 0.5))
+	_travel(smoothstep(LEAN_MOVE.x, LEAN_MOVE.y, share), here, there)
+	_shade.repaint()
+
+
+## 横に引いた動きが終わった。`key` の所で落ち着く。
+func land(key: String) -> void:
+	_lean_to = ""
+	_spots.clear()
+	_key = key
+	if _screen == null or _shown != _scene:
+		return
+	_pose_for(key)
+	_go(_region(key), false)
+
+
+func _spot(key: String) -> Array[Rect2]:
+	if not _spots.has(key):
+		_pose_for(key)
+		_spots[key] = _region(key)
+		_pose_for(_key)
+	return _spots[key]
 
 
 func _busy() -> bool:
@@ -249,7 +294,7 @@ func _look(area: Rect2) -> void:
 	_camera = area
 	var zoom := _crop().size.x / area.size.x
 	_viewport.canvas_transform = Transform2D(0.0, Vector2.ONE * zoom, 0.0, -area.position * zoom)
-	if _tween == null or not _tween.is_running():
+	if _lean_to.is_empty() and (_tween == null or not _tween.is_running()):
 		_sharpen(area.size.x)
 		_shade.repaint()
 

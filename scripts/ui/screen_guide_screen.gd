@@ -18,6 +18,10 @@ var _board := GuideBoard.new()
 
 func _init() -> void:
 	super("guide", TITLE)
+	# 横に引いた文が、盤面の絵の後ろを通るように。
+	for part: CanvasItem in [_beside_text, _text]:
+		face.remove_child(part)
+		middle.add_child(part)
 	middle.add_child(_board)
 	_link(RULES, rules_requested)
 
@@ -46,16 +50,29 @@ func _words() -> Array[String]:
 	return found
 
 
-func _heading() -> String:
-	return ScreenGuideEntries.ENTRIES[page]["title"]
+func _heading(at: int) -> String:
+	return ScreenGuideEntries.ENTRIES[at]["title"]
 
 
-func _body() -> String:
-	return ScreenGuideEntries.ENTRIES[page]["body"]
+func _body(at: int) -> String:
+	return ScreenGuideEntries.ENTRIES[at]["body"]
 
 
 func _show_page(way: int) -> void:
-	_board.show_part(_scene, ScreenGuideEntries.ENTRIES[page]["region"], way != 0)
+	_board.show_part(_scene, _region_of(page), way != 0)
+
+
+func _lean(far: float) -> void:
+	if _beside != NONE:
+		_board.lean(_region_of(page), _region_of(_beside), far)
+
+
+func _let_go(_moved_on: bool) -> void:
+	_board.land(_region_of(page))
+
+
+func _region_of(at: int) -> String:
+	return ScreenGuideEntries.ENTRIES[at]["region"]
 
 
 func _compose() -> void:

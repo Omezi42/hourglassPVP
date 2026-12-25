@@ -20,6 +20,16 @@ const CARD_STAGGER := 0.05
 const CARD_POUR := 90
 const CARD_POUR_SECONDS := 0.42
 const FALLS := 2
+## 指で送られて立ったページが、動き出すまで。
+const PULLED_LEAD_SECONDS := 0.5
+## 横に引かれて沈むとき、数字の円・くぼみ・器・添え字が消える沈み具合。
+const MARKS_GONE := 0.3
+const SMALLEST := 0.01
+const HOLLOW_FADE := Vector2(0.3, 0.8)
+const GLASS_FADE := Vector2(0.6, 1.0)
+const NOTES_FADE := 3.0
+const CARD_LAG := 0.08
+const BOARD_SINK := 46.0
 ## 2体のときに、名前の代わりに書く字。
 const CAPTIONS := {
 	Act.FLIP_RIGHT: ["自分", "相手"],
@@ -40,7 +50,15 @@ const BOARD_DIM := 0.40
 var _plan := Plan.new()
 var _page := {}
 var _generation := 0
-## 見本を組んだときの世代。隠れているあいだは組まない。
+## 横に引かれているあいだは、次の手を指さずに待つ。
+var _held := false
+## いまの見本が、手を指し始めたか。
+var _begun := false
+## 次のページとして先に組み、隠してある。
+var _kept := false
+## 札を置く所(砂の下へ送った札は、その下)と、そこへ動かしている最中の手。
+var _homes: Dictionary[CardTile, Vector2] = {}
+var _moves: Dictionary[CardTile, Tween] = {}
 var _floor := Control.new()
 var _tools := SandStage.new()
 var _glasses: Array[CardView] = []
@@ -125,12 +143,89 @@ func arrange(plan: Plan, ground: SandGround) -> void:
 ## ページの見本に替えて、1度やって見せる。`lively` なら、いまの見本が砂へ沈んでから次が立つ。
 func show_page(page: Dictionary, lively: bool) -> void:
 	_page = page
+	_held = false
 	if is_visible_in_tree():
 		_start(lively)
 
 
 func replay() -> void:
+	_held = false
 	_start(true)
+
+
+## 横に引いて見えてくる見本を、動かさずに組んでおく。沈み具合は `sink()`、動き出しは `go_on()` で決める。
+func prepare(page: Dictionary) -> void:
+	var made := _kept and _page == page
+	_page = {}
+	visible = true
+	_page = page
+	_held = true
+	_kept = false
+	if not made:
+		_start(false)
+
+
+## 組んだ見本を、片付けずに隠しておく。
+func keep() -> void:
+	_kept = true
+	visible = false
+
+
+## 隠しておいた見本を片付ける。
+func discard() -> void:
+	if _kept:
+		_kept = false
+		_generation += 1
+		_clear(false)
+
+
+## 横に引かれ始めた。指している途中の手は終わらせ、次の手は `go_on()` まで待つ。
+func hold() -> void:
+	if _held:
+		return
+	_held = true
+	for view in _glasses:
+		if view.motion.rising():
+			view.motion.stop()
+	for tween: Tween in _moves.values():
+		tween.kill()
+	_moves.clear()
+
+
+## 引かれた動きが終わった。待たせていた手を指す。
+func go_on() -> void:
+	_held = false
+	if moves() and not _begun and is_visible_in_tree():
+		_run(_generation, PULLED_LEAD_SECONDS - LEAD_SECONDS)
+
+
+## 沈み具合(0 = 立っている、1 = 砂の下)。
+func sink(gone: float) -> void:
+	for view in _glasses:
+		view.modulate.a = 1.0 - smoothstep(GLASS_FADE.x, GLASS_FADE.y, gone)
+		view.feet.layer.modulate.a = 1.0 - smoothstep(HOLLOW_FADE.x, HOLLOW_FADE.y, gone)
+		if view.stands() and view.visible:
+			view.art_layer.rise = 1.0 - gone
+			view.feet.grow(1.0 - gone)
+			for mark: CardStatMark in [view.stats._attack_mark, view.stats._health_mark]:
+				mark.visible = gone < MARKS_GONE
+				mark.scale = Vector2.ONE * maxf(1.0 - gone / MARKS_GONE, SMALLEST)
+	for i in _cards.size():
+		var late := clampf(gone * (1.0 + CARD_LAG * (_cards.size() - 1)) - CARD_LAG * i, 0.0, 1.0)
+		var tile := _cards[i]
+		tile.position.y = _homes[tile].y + _plan.under * late * late
+	_board.modulate.a = 1.0 - gone
+	_board.position.y = _plan.board.position.y + BOARD_SINK * gone
+	_notes.modulate.a = 1.0 - minf(gone * NOTES_FADE, 1.0)
+
+
+## 指で送られて立ちきった器の足元から、砂が跳ねる。
+func touch_down() -> void:
+	for i in _glasses.size():
+		var view := _glasses[i]
+		if view.visible and view.stands():
+			var tall := CardView.BOARD_ART_SIDE * view.base_scale
+			GlassSwing.kick(_tools.grains, _foot_of(i, _glasses.size()), tall)
 
 
 ## 動く見本か。
@@ -139,7 +234,7 @@ func moves() -> bool:
 
 
 func _notification(what: int) -> void:
-	if what != NOTIFICATION_VISIBILITY_CHANGED or _page.is_empty():
+	if what != NOTIFICATION_VISIBILITY_CHANGED or _page.is_empty() or _kept:
 		return
 	if is_visible_in_tree():
 		_start(false)
@@ -150,7 +245,11 @@ func _notification(what: int) -> void:
 
 func _start(lively: bool) -> void:
 	_generation += 1
+	_begun = false
 	_clear(lively)
+	_board.modulate.a = 1.0
+	_board.position = _plan.board.position
+	_notes.modulate.a = 1.0
 	_board.visible = _page["act"] == Act.BOARD
 	_notes.repaint()
 	if _board.visible:
@@ -161,7 +260,7 @@ func _start(lively: bool) -> void:
 		_deal(from)
 	else:
 		_stand_all(from, lively)
-	if moves():
+	if moves() and not _held:
 		_run(_generation, from)
 
 
@@ -172,7 +271,7 @@ func _stand_all(from: float, lively: bool) -> void:
 	var units: Array = _page["glasses"]
 	var playing: bool = _page["act"] == Act.PLAY
 	for i in units.size():
-		var foot := _plan.one if units.size() == 1 else _plan.pair[i]
+		var foot := _foot_of(i, units.size())
 		var zoom := _plan.one_scale if units.size() == 1 else _plan.pair_scale
 		var view := _make_glass(foot, zoom)
 		if CAPTIONS.has(_page["act"]):
@@ -186,6 +285,10 @@ func _stand_all(from: float, lively: bool) -> void:
 			view.motion.play_land(CardUnitFx.weight_for_cost(view.card.cost), 1.0, from)
 	if playing:
 		_deal_one(from)
+
+
+func _foot_of(at: int, count: int) -> Vector2:
+	return _plan.one if count == 1 else _plan.pair[at]
 
 
 func _make_glass(foot: Vector2, zoom: float) -> CardView:
@@ -230,6 +333,8 @@ func _clear(lively: bool) -> void:
 		else:
 			tile.queue_free()
 	_cards.clear()
+	_homes.clear()
+	_moves.clear()
 	_tools.traces.clear()
 	if not lively:
 		_tools.grains.clear()
@@ -266,9 +371,14 @@ func _tile(id: String, at: Vector2, unit: float) -> CardTile:
 	add_child(tile)
 	move_child(_tools.grains, -1)
 	tile.show_card(CardLibrary.find_by_id(id), unit)
-	tile.position = at
+	_put(tile, at)
 	_cards.append(tile)
 	return tile
+
+
+func _put(tile: CardTile, at: Vector2) -> void:
+	tile.position = at
+	_homes[tile] = at
 
 
 func _place_of(index: int) -> Vector2:
@@ -286,18 +396,21 @@ func _deal(from: float) -> void:
 func _deal_one(from: float) -> void:
 	var tile := _tile(_page["glasses"][0][0], Vector2.ZERO, _plan.lone_unit)
 	var center := _plan.one - Vector2(0.0, CardView.BOARD_ART_SIDE * _plan.one_scale * 0.52)
-	tile.position = center - tile.size * 0.5
+	_put(tile, center - tile.size * 0.5)
 	_bring_up(tile, from)
 
 
-## 手前の砂の中から持ち上がる。
+## 手前の砂の中から持ち上がる。引かれて出てくる札は、指が持ち上げる(`sink()`)。
 func _bring_up(tile: CardTile, wait: float) -> void:
-	var home := tile.position
+	if _held:
+		return
+	var home := _homes[tile]
 	tile.position.y += _plan.under
 	var tween := tile.create_tween()
 	tween.tween_interval(maxf(wait, 0.001))
 	tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	tween.tween_property(tile, "position", home, CARD_SECONDS)
+	_moves[tile] = tween
 
 
 func _send_under(tile: CardTile, wait: float) -> Tween:
@@ -311,13 +424,16 @@ func _send_under(tile: CardTile, wait: float) -> Tween:
 # --- 1度やって見せる -------------------------------------------------------
 
 
-## 待つたびに世代を確かめ、ページが替わっていたら古い手を続けない。
+## 待つたびに世代を確かめ、ページが替わっていたら古い手を続けない。横に引かれているあいだは、戻るまで待つ。
 func _wait(seconds: float, generation: int) -> bool:
 	await get_tree().create_timer(seconds).timeout
+	while _held and generation == _generation and is_inside_tree():
+		await get_tree().process_frame
 	return generation == _generation and is_inside_tree()
 
 
 func _run(generation: int, from: float) -> void:
+	_begun = true
 	if not await _wait(from + LEAD_SECONDS, generation):
 		return
 	match _page["act"]:
@@ -419,10 +535,13 @@ func _compare(generation: int) -> void:
 func _redraw(generation: int) -> void:
 	var swapped: Dictionary = _page["redrawn"]
 	for index: int in swapped:
-		_send_under(_cards[index], 0.0)
+		_homes[_cards[index]] += Vector2(0.0, _plan.under)
+		_moves[_cards[index]] = _send_under(_cards[index], 0.0)
 	if not await _wait(CARD_SECONDS + CARD_STAGGER, generation):
 		return
 	for index: int in swapped:
+		_homes.erase(_cards[index])
+		_moves.erase(_cards[index])
 		_cards[index].queue_free()
 		var tile := _tile(swapped[index], _place_of(index), _plan.card_unit)
 		_cards.erase(tile)

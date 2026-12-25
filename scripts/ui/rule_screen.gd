@@ -17,11 +17,17 @@ const AGAIN_PX := Vector2i(19, 24)
 ## 盤面と言葉のページでは、日が砂丘の向こうへ沈む(字と盤面に日が重ならないように)。
 const DISC_SECONDS := 0.45
 const DISC_BELOW := 60.0
+## 横に引いた割合が、いまの見本を沈めきる所と、隣の見本が出始める所・立ちきる所。
+const GONE_AT := 0.5
+const COMES := Vector2(0.42, 0.97)
+const AGAIN_FADE := 4.0
 ## 言葉の行。言葉の欄の幅と、行の間(字の大きさに対する比)。
 const WORD_ROOM := 3.0
 const WORD_GAP := 0.55
 
 var _stage := LessonStage.new()
+## 横に引いている間だけ使う、隣のページの見本。送り終えたら `_stage` と入れ替わる。
+var _beside_stage := LessonStage.new()
 var _again := SandWord.make(AGAIN, SandWord.On.NIGHT)
 var _disc_home := Vector2.ZERO
 var _disc_tween: Tween
@@ -29,11 +35,13 @@ var _disc_tween: Tween
 
 func _init() -> void:
 	super("lesson", TITLE)
-	_view.ledge(0).add_child(_stage)
-	_view.ledge(0).move_child(_stage, 0)
+	for stage: LessonStage in [_beside_stage, _stage]:
+		_view.ledge(0).add_child(stage)
+		_view.ledge(0).move_child(stage, 0)
+	_beside_stage.visible = false
 	_link(GUIDE, guide_requested)
 	_link(WORDS, words_requested)
-	_again.pressed.connect(_stage.replay)
+	_again.pressed.connect(func() -> void: _stage.replay())
 	face.add_child(_again)
 
 
@@ -65,16 +73,16 @@ func _first_of(word: int) -> int:
 	return RulePages.first_page_of(word)
 
 
-func _heading() -> String:
-	return RulePages.pages()[page]["heading"]
+func _heading(at: int) -> String:
+	return RulePages.pages()[at]["heading"]
 
 
-func _body() -> String:
-	return RulePages.pages()[page].get("body", "")
+func _body(at: int) -> String:
+	return RulePages.pages()[at].get("body", "")
 
 
-func _next_name() -> String:
-	return RulePages.pages()[page + 1]["heading"]
+func _name_of(at: int) -> String:
+	return RulePages.pages()[at]["heading"]
 
 
 func _show_page(way: int) -> void:
@@ -83,14 +91,69 @@ func _show_page(way: int) -> void:
 	_move_disc(way != 0)
 
 
-func _move_disc(lively: bool) -> void:
-	var act: LessonStage.Act = RulePages.pages()[page]["act"]
-	var pose := SandLand.pose(_pose_name)
+func _bring_beside() -> void:
+	_beside_stage.prepare(RulePages.pages()[_beside])
+	_beside_stage.sink(1.0)
+
+
+func _keep_beside() -> void:
+	_beside_stage.keep()
+
+
+func _drop_beside() -> void:
+	_beside_stage.discard()
+	_beside_stage.visible = false
+
+
+func _lean(far: float) -> void:
+	_stage.hold()
+	_stage.sink(clampf(far / GONE_AT, 0.0, 1.0))
+	_again.modulate.a = 1.0 - minf(far * AGAIN_FADE, 1.0)
+	_stop_disc()
+	if _beside == NONE:
+		_beside_stage.visible = false
+		return
+	_beside_stage.sink(1.0 - clampf(inverse_lerp(COMES.x, COMES.y, far), 0.0, 1.0))
+	var disc := _disc_of(page).lerp(_disc_of(_beside), smoothstep(0.0, 1.0, far))
+	SandLand.move_disc(_pose_name, disc)
+
+
+func _change_over() -> void:
+	var left := _stage
+	_stage = _beside_stage
+	_beside_stage = left
+	_again.visible = _stage.moves()
+
+
+func _let_go(moved: bool) -> void:
+	_beside_stage.visible = false
+	_again.modulate.a = 1.0
+	_stop_disc()
+	SandLand.move_disc(_pose_name, _disc_of(page))
+	_stage.sink(0.0)
+	if moved:
+		_stage.touch_down()
+	_stage.go_on()
+
+
+func _disc_of(at: int) -> Vector2:
+	var act: LessonStage.Act = RulePages.pages()[at]["act"]
 	var goal := _disc_home
 	if act == LessonStage.Act.BOARD or act == LessonStage.Act.WORDS:
+		var pose := SandLand.pose(_pose_name)
 		goal.y = pose.horizon + pose.disc_radius + DISC_BELOW
+	return goal
+
+
+func _stop_disc() -> void:
 	if _disc_tween != null and _disc_tween.is_valid():
 		_disc_tween.kill()
+
+
+func _move_disc(lively: bool) -> void:
+	var pose := SandLand.pose(_pose_name)
+	var goal := _disc_of(page)
+	_stop_disc()
 	if not lively or pose.disc_at == goal:
 		SandLand.move_disc(_pose_name, goal)
 		return
@@ -104,24 +167,25 @@ func _compose() -> void:
 	var home := SandLand.POSE_PATH % (_pose_name + (SandLand.PORTRAIT if portrait else ""))
 	_disc_home = (load(home) as SandPose).disc_at
 	var plan := LessonStage.portrait_plan() if portrait else LessonStage.Plan.new()
-	_stage.arrange(plan, SandLand.ground_of(_pose_name, 0))
+	for stage: LessonStage in [_stage, _beside_stage]:
+		stage.arrange(plan, SandLand.ground_of(_pose_name, 0))
 	var at := PORTRAIT_AGAIN_AT if portrait else AGAIN_AT
 	var reach := Vector2(12.0, 26.0) if portrait else SandWord.REACH
 	_again.place(at, AGAIN_PX[int(portrait)], HORIZONTAL_ALIGNMENT_LEFT, reach)
 	super()
 
 
-func _paint_text(shape: PaintedShape) -> void:
-	super(shape)
-	var words: Array = RulePages.pages()[page].get("words", [])
+func _paint_page(shape: PaintedShape, page_at: int) -> void:
+	super(shape, page_at)
+	var words: Array = RulePages.pages()[page_at].get("words", [])
 	var palette := SandPalette.today()
 	var px := _plan.body_px
-	var at := Vector2(_plan.heading_at.x, _body_top())
+	var at := Vector2(_plan.heading_at.x, _body_top(page_at))
 	for keyword: int in words:
 		var meaning: Array = CardWords.MEANING[keyword]
 		SandText.line(shape, meaning[0], at, px, palette.accent)
 		var broad := px * WORD_ROOM
-		for row in SandText.paragraph(CardWords.plain(meaning[1]), px, _plan.room - broad):
+		for row in _fold(CardWords.plain(meaning[1]), px, _plan.room - broad):
 			SandText.line(shape, row, at + Vector2(broad, 0.0), px, palette.soft)
 			at.y += px * _plan.body_leading
 		at.y += px * WORD_GAP
