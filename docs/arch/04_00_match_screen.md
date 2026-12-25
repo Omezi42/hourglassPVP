@@ -123,7 +123,9 @@
 - 置くのは図鑑・語の窓・辞書だけ。図鑑と窓は枠 `DemoFrame` に入れて使う(10.27節)
 - **実演(`CardEffectPreview`)は本物の `CardMatchScreen` を `SubViewport` の中で動かし、`CardMatchLayout` の `table_rect` と両者の情報帯を囲む矩形だけを `TextureRect` へ映す**(`size_2d_override` で切り抜き、描く解像度は枠の大きさに合わせる)。対局は `silent`(BGMを切り替えず効果音を鳴らさない。固有演出の音も `SignatureFxPlayer` が親の `silent` を見て止める)・`_interactive = false`・CPUなしで、リーサルパズルと同じく `_reset_for_new_match()` → `_begin_state()` で段ごとに作り直す。勝敗・戦績・ミッションへは何も書かない
 - 台本は `CardEffectPlan`(static)。`kinds(card)` が段の並び(キーワード → 効果のトリガー)を、`stage(state, side, card, kind)` が局面の差し替えと指す手(`MatchAction`)の配列を返す。対象は `CardCpuStrategy._effect_target()`、コンボ系は条件どおりの駒を置く。**全カードの台本が合法手であることを `card_effect_plan_tests.gd` が見張る**
-- 段の間は攻撃・紋章の演出の終わり(`_strike.busy()` / `_effect_strike.busy()`)を待つ。**カードを差し替えたら世代を進め、古い台本は待ち明けに抜ける**(攻撃の途中で局面を作り直すと駒のワンショット接続が残り、二重接続のエラーになる)。隠れている間は描画も局面も止める。1周ごとに `cycle_finished`(GIFの撮影が使う)
+- **きっかけは `TRIGGER_KINDS`、場や手札にあるあいだ働く能力は `PASSIVE_KINDS`(`CardData` の項目名)で段へ引く。**相手や味方の動きで働くものは `ALLY_ENTER` / `FOE_ENTER` / `FOE_SPELL` / `FOE_RAISED`(相手の番の手は `end_turn` のあとに指す)、山札の一番上を使うものは `DECK_TOP`。局面は `_place_condition_match()` が条件(`ConditionScope`)から、`_stage_effect_type()` が効果の種類から整え、「できるようになる」効果は `_use_gained()` が続きの手を足す
+- **`card_effect_plan_tests.gd` は、能力を1つ抜いた札で同じ手を指し、盤面と情報帯に出るものが変わらなければ落とす**(台本に無いきっかけ・空振りする局面を、カードを足した時点で見つけるため)。禁じる効果と守護は、抜いても同じ手になるため除く
+- 段の間は攻撃・紋章の演出と、出した札が場に着くまで(`strike_busy()` / `effects.placing()`)を待つ。**カードを差し替えたら世代を進め、古い台本は待ち明けに抜ける**(攻撃の途中で局面を作り直すと駒のワンショット接続が残り、二重接続のエラーになる)。隠れている間は描画も局面も止める。1周ごとに `cycle_finished`(GIFの撮影が使う)
 
 ## 4.0.5 デッキ編集・デッキ一覧
 
