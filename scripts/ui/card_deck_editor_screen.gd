@@ -68,6 +68,7 @@ var _wall := CardWall.new()
 var _plank := DeckPlank.new()
 var _bed := DeckBed.new()
 var _reader := CardReader.new()
+var _carry := DeckCarry.new(_bed)
 
 
 func _init() -> void:
@@ -80,6 +81,7 @@ func _init() -> void:
 	for part: Control in [_head, _bed, _back, _filter_word, _preset_word, _share_word]:
 		face.add_child(part)
 	add_child(_reader)
+	add_child(_carry)
 
 
 func _ready() -> void:
@@ -92,16 +94,15 @@ func _ready() -> void:
 	_plank.save_pressed.connect(_save)
 	_wall.dress = _dress_tile
 	_wall.picked.connect(_on_tile_picked)
-	_wall.aimed.connect(
-		func(tile: CardTile) -> void: _reader.show_card(tile.card, tile.get_global_rect())
-	)
+	_wall.aimed.connect(func(tile: CardTile) -> void: _read(tile.card, tile.get_global_rect()))
 	_wall.left.connect(_reader.leave)
 	_bed.picked.connect(func(piece: DeckPiece) -> void: _take_out(piece.card))
-	_bed.aimed.connect(
-		func(piece: DeckPiece) -> void: _reader.show_card(piece.card, piece.body_rect())
-	)
+	_bed.aimed.connect(func(piece: DeckPiece) -> void: _read(piece.card, piece.body_rect()))
 	_bed.left.connect(_reader.leave)
-	_bed.dropped.connect(_put_in)
+	_wall.lifted.connect(_on_lifted)
+	_carry.entered.connect(_make_room)
+	_carry.exited.connect(func(_card: CardData) -> void: _bed.show_deck(_deck, true))
+	_carry.dropped.connect(_on_carried)
 	_build_modals()
 	apply_orientation(ScreenOrientation.is_portrait())
 	open()
@@ -149,6 +150,7 @@ func _compose() -> void:
 	if not is_node_ready():
 		return
 	_reader.hide_now()
+	_carry.cancel()
 	if portrait:
 		_back.place(PORTRAIT_BACK_AT, PORTRAIT_BACK_PX)
 		_wall.arrange(PORTRAIT_WALL, PORTRAIT_WALL_COLUMNS, PORTRAIT_WALL_GAP, true)
@@ -174,6 +176,12 @@ func _draw_head() -> void:
 	var at := PORTRAIT_KINDS_AT if portrait else KINDS_AT
 	var px := PORTRAIT_KINDS_PX if portrait else KINDS_PX
 	SandText.line(_head, _kinds, at, px, SandPalette.today().soft)
+
+
+## 運んでいる間は、通りがかりの札を読む大きさで出さない。
+func _read(card: CardData, body: Rect2) -> void:
+	if not _carry.is_carrying():
+		_reader.show_card(card, body)
 
 
 # --- 一覧 ---------------------------------------------------------------
@@ -207,29 +215,71 @@ func _on_tile_picked(tile: CardTile) -> void:
 		_put_in(tile.card)
 
 
-## 入らない札は、首を振り、理由を示す数字(「2/2」か板の枚数)が跳ねる。
 func _put_in(card: CardData) -> void:
 	var tile := _wall.tile_of(card)
-	var full := _deck.size() >= MatchState.DECK_SIZE
-	if full or _deck.count(card) >= AccountService.deck_limit(card):
-		if tile != null:
-			tile.refuse()
-		if full:
-			_plank.punch()
-		return
+	if _is_full(card):
+		_refuse(tile)
+	else:
+		_bring(card, tile.vessel_rect() if tile != null else Rect2())
+
+
+func _is_full(card: CardData) -> bool:
+	return (
+		_deck.size() >= MatchState.DECK_SIZE or _deck.count(card) >= AccountService.deck_limit(card)
+	)
+
+
+## 入らない札は、首を振り、理由を示す数字(「2/2」か板の枚数)が跳ねる。
+func _refuse(tile: CardTile) -> void:
+	if tile != null:
+		tile.refuse()
+	if _deck.size() >= MatchState.DECK_SIZE:
+		_plank.punch()
+
+
+## デッキへ入れる。器が `from`(画面の上)から砂丘へ飛んで立つ。面積が無ければ、その場で立つ。
+func _bring(card: CardData, from: Rect2) -> void:
 	_reader.hide_now()
 	_deck.append(card)
 	_wall.refresh()
 	_plank.show_count(_deck.size(), true)
-	if tile == null:
+	if not from.has_area():
 		_bed.show_deck(_deck, true)
 		return
+	var has_seat := _bed.piece_of(card) != null
 	_bed.show_deck(_deck, true, card)
-	# 縦の並びは、段が増えたぶんの送れる範囲が決まってから、着く場所を見せる。
+	if not has_seat:
+		await _show_seat(card)
+	var landed := func() -> void: _bed.land(card, _deck.count(card))
+	VesselFlight.fly(self, card, from, _bed.seat_rect(card), landed)
+
+
+## 縦の並びは、段が増えたぶんの送れる範囲が決まってから、着く場所を見せる。
+func _show_seat(card: CardData) -> void:
 	await get_tree().process_frame
 	_bed.reveal(card)
-	var landed := func() -> void: _bed.land(card, _deck.count(card))
-	VesselFlight.fly(self, card, tile.vessel_rect(), _bed.seat_rect(card), landed)
+
+
+# --- 運ぶ ---------------------------------------------------------------
+
+
+func _on_lifted(tile: CardTile, at: Vector2) -> void:
+	if _is_full(tile.card):
+		_refuse(tile)
+		return
+	_carry.lift(tile, at)
+	_reader.hide_now()
+
+
+## 運んでいる札が砂丘へ入った。入る場所を空けて待つ。
+func _make_room(card: CardData) -> void:
+	_bed.show_deck(_deck + [card], true, card)
+	_show_seat(card)
+
+
+func _on_carried(card: CardData, from: Rect2) -> void:
+	SoundBank.play(SoundBank.Sfx.BUTTON)
+	_bring(card, from)
 
 
 func _take_out(card: CardData) -> void:

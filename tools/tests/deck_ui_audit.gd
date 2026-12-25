@@ -132,6 +132,39 @@ func _audit_editor() -> void:
 	await process_frame
 
 
+## 札を砂丘へ運ぶ → 場所が空く → 一覧の側へ戻して離すとやめる → 砂丘で離すと入る。
+func _check_carry(screen: CardDeckEditorScreen, tile: CardTile) -> void:
+	var at := tile.get_global_rect().get_center()
+	var sand := screen._bed.get_global_rect().get_center()
+	screen._wall.lifted.emit(tile, at)
+	_carry_to(tile, sand)
+	if screen._bed.piece_of(tile.card) == null or not screen._deck.is_empty():
+		_audit.problems.append("%s: 砂丘の上へ運んでも場所だけが空かない" % _side)
+	_carry_to(tile, at)
+	_let_go(tile)
+	if screen._bed.piece_of(tile.card) != null or not screen._deck.is_empty():
+		_audit.problems.append("%s: 一覧の側で離してもやめられない" % _side)
+	screen._wall.lifted.emit(tile, at)
+	_carry_to(tile, sand)
+	_let_go(tile)
+	if screen._deck != [tile.card] or screen._carry.is_carrying():
+		_audit.problems.append("%s: 砂丘で離しても入らない" % _side)
+	await create_timer(VesselFlight.SECONDS + DeckCarry.BACK_SECONDS).timeout
+	screen._take_out(tile.card)
+
+
+static func _carry_to(tile: CardTile, to: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = tile.get_global_transform().affine_inverse() * to
+	tile.gui_input.emit(motion)
+
+
+static func _let_go(tile: CardTile) -> void:
+	var button := InputEventMouseButton.new()
+	button.button_index = MOUSE_BUTTON_LEFT
+	tile.gui_input.emit(button)
+
+
 ## 札を押す → 1枚入る → 砂の器を押す → 戻る。
 func _check_moves(screen: CardDeckEditorScreen) -> void:
 	var tiles := screen._wall._tiles
@@ -148,5 +181,6 @@ func _check_moves(screen: CardDeckEditorScreen) -> void:
 		screen._bed.piece_of(tile.card).pressed.emit()
 		if not screen._deck.is_empty() or tile.count != 0:
 			_audit.problems.append("%s: 砂の器を押しても戻らない" % _side)
+		await _check_carry(screen, tile)
 		return
 	_audit.problems.append("%s: 入れられる札が見えていない" % _side)

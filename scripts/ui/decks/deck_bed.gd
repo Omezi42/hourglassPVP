@@ -6,8 +6,6 @@ extends Control
 signal picked(piece: DeckPiece)
 signal aimed(piece: DeckPiece)
 signal left
-## 一覧から運んできた札を置いた。
-signal dropped(card: CardData)
 
 const AREA := Rect2(0.0, 512.0, 1280.0, 204.0)
 const PORTRAIT_AREA := Rect2(4.0, 858.0, 712.0, 418.0)
@@ -108,6 +106,16 @@ func piece_of(card: CardData) -> DeckPiece:
 		if piece.card == card:
 			return piece
 	return null
+
+
+## そのカードの器の高さ。まだ立っていなければ、ほかの器と同じ高さ。
+func tall_of(card: CardData) -> float:
+	var piece := piece_of(card)
+	if piece == null and not _pieces.is_empty():
+		piece = _pieces[0]
+	if piece != null:
+		return piece.tall()
+	return PORTRAIT_TALL if _portrait else ONE_TALL
 
 
 ## 飛んできたカードが着いた。`count` はいまの枚数。
@@ -214,11 +222,3 @@ func _draw() -> void:
 	var at := Vector2(size.x * 0.5, size.y * 0.5)
 	var ink := SandPalette.today().ink_soft
 	SandText.line(self, EMPTY, at, px, ink, HORIZONTAL_ALIGNMENT_CENTER)
-
-
-func _can_drop_data(_at: Vector2, data: Variant) -> bool:
-	return data is Dictionary and (data as Dictionary).has("stock_card")
-
-
-func _drop_data(_at: Vector2, data: Variant) -> void:
-	dropped.emit(data["stock_card"])
