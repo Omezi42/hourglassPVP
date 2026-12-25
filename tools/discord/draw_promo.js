@@ -1,11 +1,11 @@
 /**
- * Discord で使う画像(更新のバナー・目玉の紹介・サーバーのアイコン)を描く。`promo_art.py` が呼ぶ。
- *   node tools/discord/draw_promo.js (banner|spotlight|icon) (書き出す先) (中身のJSON)
+ * Discord で使う画像(更新のバナー・目玉の紹介・サーバーのアイコン)と、ゲームの起動画面を描く。`promo_art.py` が呼ぶ。
+ *   node tools/discord/draw_promo.js (banner|spotlight|icon|splash) (書き出す先) (中身のJSON)
  * 空と砂丘・器の立て方・書体は、共有リンクの画像(functions/)と同じ部品を使う。
  */
 
 const fs = require("fs");
-const {createCanvas} = require("@napi-rs/canvas");
+const {createCanvas, loadImage} = require("@napi-rs/canvas");
 const {paintScene} = require("../../functions/sand_scene");
 const {
   WIDTH, HEIGHT, TITLE, BASE_CARD, MINCHO,
@@ -270,7 +270,40 @@ function cap(ctx, p, stone, y) {
   ctx.restore();
 }
 
-const KINDS = {banner, spotlight, icon};
+const SPLASH = {
+  size: 1024,
+  sun: {y: 336, r: 262, halo: 336},
+  vessel: {top: 84, shadow: {blur: 22, x: 8, y: 10}},
+  title: {y: 778, size: 106},
+};
+
+/** 起動画面。日の前に砂時計が立ち、下に題字。地は透けていて、後ろの夜の色が見える。art は等倍で貼る器の絵。 */
+async function splash({art: source}) {
+  const {size, sun, vessel, title} = SPLASH, middle = size / 2, under = size * 3, none = [0, under, 0, 0];
+  const p = paletteOf(BASE_CARD), canvas = createCanvas(size, size), ctx = canvas.getContext("2d"), art = await loadImage(source);
+  const halo = ctx.createRadialGradient(middle, sun.y, sun.r * 0.9, middle, sun.y, sun.halo);
+  for (const [at, alpha] of [[0, 0.5], [0.4, 0.2], [1, 0]]) halo.addColorStop(at, css(p.haze, alpha));
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, size, size);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(middle, sun.y, sun.r - 1, 0, Math.PI * 2);
+  ctx.clip();
+  const pose = {disc: [middle, sun.y], r: sun.r, horizon: 720, dunes: [none, none, none], crest: [[-60, under], [size + 60, under]]};
+  ctx.drawImage(paintScene(size, size, p, pose), 0, 0);
+  ctx.restore();
+  ctx.save();
+  ctx.shadowColor = css(p.plate_low, 0.45);
+  ctx.shadowBlur = vessel.shadow.blur;
+  ctx.shadowOffsetX = vessel.shadow.x;
+  ctx.shadowOffsetY = vessel.shadow.y;
+  ctx.drawImage(art, middle - art.width / 2, vessel.top);
+  ctx.restore();
+  write(ctx, TITLE, middle, title.y, {size: title.size, color: css(p.text), family: MINCHO, align: "center"});
+  return canvas;
+}
+
+const KINDS = {banner, spotlight, icon, splash};
 
 async function main([kind, out, options]) {
   const canvas = await KINDS[kind](JSON.parse(options));
