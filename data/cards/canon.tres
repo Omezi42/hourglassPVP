@@ -26,7 +26,6 @@ set_id = "echo_time"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_canon_0")])
-rules_text = "反転:相手の砂時計のうち、攻撃力が体力より多いランダムな1体を反転させる"
 brief_text = "反転すると\n相手も反転"
 board_text = "反転で 相手も反転"
 full_text = "反転したとき:攻撃力が|体力より多い|相手の1体も|反転させる|(ランダム)"

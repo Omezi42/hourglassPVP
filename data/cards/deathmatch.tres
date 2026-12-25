@@ -21,7 +21,6 @@ set_id = "duel_sand"
 rarity = 2
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_deathmatch_0")])
-rules_text = "自分の砂時計1体と相手の砂時計1体を、どちらかが砕けるまで戦わせる"
 brief_text = "どちらかが\n砕けるまで戦う"
 full_text = "自分の1体と|相手の1体を、|どちらかが|砕けるまで|戦わせる"
 flavor_text = "柵の扉は外からしか開かない"

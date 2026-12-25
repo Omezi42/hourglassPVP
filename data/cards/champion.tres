@@ -21,7 +21,6 @@ set_id = "duel_sand"
 rarity = 3
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_champion_0")])
-rules_text = "攻撃で相手の砂時計を破壊するたび、もう一度攻撃できる"
 brief_text = "相手を砕くたび\nもう一度攻撃"
 board_text = "相手を砕くと もう1回攻撃"
 full_text = "攻撃で相手を砕くたび:もう一度攻撃できる"

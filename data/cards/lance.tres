@@ -12,6 +12,5 @@ pool_index = 13
 initial_attack = 2
 keywords = Array[int]([6, 2])
 effects = Array[Resource]([])
-rules_text = ""
 brief_text = "疾走\n貫通"
 flavor_text = "合図より先に槍が届いていた。"

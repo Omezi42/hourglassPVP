@@ -38,7 +38,6 @@ set_id = "sweep_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_grit_rain_0"), SubResource("Effect_grit_rain_1"), SubResource("Effect_grit_rain_2")])
-rules_text = "ランダムな相手の砂時計に1ダメージを3回"
 brief_text = "1ダメージを\nランダムに3回"
 full_text = "ランダムな|相手の1体に|1ダメージ。|これを3回行う"
 flavor_text = "屋根を叩く小石の音がやまない。"

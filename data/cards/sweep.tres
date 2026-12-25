@@ -19,7 +19,6 @@ total_sand = 5
 pool_index = 19
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_sweep_0")])
-rules_text = "設置:相手の砂時計すべてに1ダメージ"
 brief_text = "相手の全員に\n1ダメージ"
 full_text = "出したとき:相手の砂時計|すべてに|1ダメージ"
 flavor_text = "箒でひと掃きすれば床はきれいになる。"

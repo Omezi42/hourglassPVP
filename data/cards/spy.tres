@@ -21,7 +21,6 @@ set_id = "peek_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_spy_0")])
-rules_text = "設置:相手の山札の一番上を見て、そのままにするか相手の墓地へ置く"
 brief_text = "相手の山札を見て\n残すか墓地へ"
 full_text = "出したとき:相手の山札の|一番上を見て、|そのままにするか|相手の墓地へ|置く"
 flavor_text = "明日の手紙を今日のうちに開ける"

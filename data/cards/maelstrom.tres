@@ -21,7 +21,6 @@ set_id = "draw_sand"
 rarity = 3
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_maelstrom_0")])
-rules_text = "設置:相手の砂時計すべての攻撃力を1ずつ抜き、抜けた数だけこの砂時計の体力を増やす"
 brief_text = "相手全員 攻撃力-1\nそのぶん体力になる"
 full_text = "出したとき:相手の砂時計|すべての|攻撃力-1。|減ったぶん、|この砂時計の|体力が増える"
 flavor_text = "渦は近くの砂から順に呑む"

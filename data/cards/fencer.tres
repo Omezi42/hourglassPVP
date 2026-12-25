@@ -14,7 +14,6 @@ set_id = "duel_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([])
-rules_text = "攻撃したとき、相手から受ける反撃のダメージが1少ない"
 brief_text = "受ける反撃の\nダメージ-1"
 board_text = "反撃の ダメージ-1"
 full_text = "攻撃したとき:受ける反撃の|ダメージ-1"

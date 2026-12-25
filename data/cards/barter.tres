@@ -21,7 +21,6 @@ set_id = "draw_sand"
 rarity = 2
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_barter_0")])
-rules_text = "設置:相手の砂時計1体と自分の他の砂時計1体の総量を入れ替える(体力と攻撃力の比は保ち、端数は体力へ)"
 brief_text = "相手と味方の\n砂の数を交換"
 full_text = "出したとき:相手の1体と|自分の|ほかの1体の、|砂の数を|入れ替える|(体力と攻撃力の|割合はそのまま)"
 flavor_text = "「交換だ。損はさせない」"

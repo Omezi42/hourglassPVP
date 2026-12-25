@@ -20,7 +20,6 @@ pool_index = 73
 set_id = "solo_goad"
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_goad_0")])
-rules_text = "相手の砂時計1体を反転させる"
 brief_text = "1体を\n反転させる"
 full_text = "相手の1体を|反転させる"
 flavor_text = "ほら、足元がお留守だよ。"

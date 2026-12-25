@@ -21,7 +21,6 @@ set_id = "pour_sand"
 rarity = 3
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_deluge_0")])
-rules_text = "設置:残りのマナをすべて使い、1につき自分の砂時計すべての総量+1"
 brief_text = "残りのマナの数だけ\n味方全員 体力+1"
 full_text = "出したとき:残りのマナを|すべて使い、|1につき|自分の砂時計|すべての|体力+1"
 flavor_text = "器という器を満たしてまだ降る"

@@ -21,7 +21,6 @@ set_id = "mirror_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_twins_0")])
-rules_text = "設置:この砂時計の写しを出す"
 brief_text = "同じ砂時計を\nもう1体出す"
 full_text = "出したとき:この砂時計の|写しを1体出す"
 flavor_text = "どちらが先に生まれたかは誰も覚えていない"

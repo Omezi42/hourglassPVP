@@ -23,7 +23,6 @@ set_id = "grave_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_drift_0")])
-rules_text = "余砂:このカードを手札に戻す"
 brief_text = "砕けたら\n手札に戻る"
 board_text = "砕けたら 手札に戻る"
 full_text = "砕けたとき:手札に戻る"

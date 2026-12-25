@@ -28,7 +28,6 @@ set_id = "pour_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_pour_0"), SubResource("Effect_pour_1")])
-rules_text = "自分の砂時計1体の砂を残らず上へ戻し、総量+1"
 brief_text = "味方の砂をすべて\n戻し 体力+1"
 full_text = "自分の1体の砂を|すべて上へ戻し、|体力+1|(攻撃力が|体力になる)"
 flavor_text = "空の器にもう一度"

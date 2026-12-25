@@ -29,7 +29,6 @@ set_id = "seal_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_frost_0"), SubResource("Effect_frost_1")])
-rules_text = "相手の砂時計1体の砂を1粒上へ戻し、静止を与える"
 brief_text = "相手の砂を戻し\n静止をつける"
 full_text = "相手の1体の砂を|1粒上へ戻し、|静止をつける"
 flavor_text = "吐いた息まで白く固まる"

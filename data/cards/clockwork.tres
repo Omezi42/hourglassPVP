@@ -13,7 +13,6 @@ set_id = "early_bell"
 rarity = 2
 keywords = Array[int]([])
 effects = Array[Resource]([])
-rules_text = "常在:自分の最大マナが7のあいだ、自分のカードのコストが1下がる(1未満にはならない)"
 brief_text = "最大マナ7なら\n手札のコスト-1"
 board_text = "最大マナ7で 手札のコスト-1"
 full_text = "自分の最大マナが7のあいだ:自分のカードの|コスト-1|(1より下がらない)"

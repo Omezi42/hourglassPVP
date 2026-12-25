@@ -22,7 +22,6 @@ set_id = "draw_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_siphon_0")])
-rules_text = "設置:相手の砂時計1体の総量を2減らし、自分の他の砂時計1体の総量を1増やす"
 brief_text = "相手の体力-2\n味方の体力+1"
 full_text = "出したとき:相手の1体の|体力-2。|自分の|ほかの1体の|体力+1|(体力が1なら、|かわりに攻撃力を減らす)"
 flavor_text = "高いほうから低いほうへ流れるのが道理"

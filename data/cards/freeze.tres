@@ -13,7 +13,6 @@ set_id = "still_time"
 rarity = 0
 keywords = Array[int]([0, 8])
 effects = Array[Resource]([])
-rules_text = ""
 brief_text = "守護\n静止"
 flavor_text = "霜のおりた硝子の中で砂粒が宙に浮いている。"
 cannot_attack = false

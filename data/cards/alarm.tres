@@ -22,7 +22,6 @@ set_id = "early_bell"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_alarm_0")])
-rules_text = "設置:自分の最大マナが7なら、相手の砂時計すべての砂が2粒上へ戻る"
 brief_text = "最大マナ7なら\n相手の砂を戻す"
 full_text = "出したとき:自分の|最大マナが7なら、|相手の砂時計|すべての砂を|2粒上へ戻す|(体力+2、攻撃力-2)"
 flavor_text = "寝過ごした者から順に置いていかれる"

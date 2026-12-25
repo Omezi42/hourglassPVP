@@ -13,7 +13,6 @@ set_id = "chant_sand"
 rarity = 2
 keywords = Array[int]([])
 effects = Array[Resource]([])
-rules_text = "自分の砂術のコストが1下がる(1未満にはならない)"
 brief_text = "自分の砂術の\nコスト-1"
 board_text = "砂術の コスト-1"
 full_text = "自分の砂術の|コスト-1|(1より下がらない)"

@@ -22,7 +22,6 @@ set_id = "fuse_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_fuse_0")])
-rules_text = "余砂:相手の砂時計1体に2ダメージ"
 brief_text = "砕けたら\n1体に2ダメージ"
 board_text = "砕けたら 相手|1体に2ダメージ"
 full_text = "砕けたとき:相手の1体に|2ダメージ"

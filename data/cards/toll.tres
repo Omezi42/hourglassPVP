@@ -14,7 +14,6 @@ set_id = "seal_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([])
-rules_text = "常在:相手が出す・使うカードのコストが1上がる"
 brief_text = "相手のカードの\nコスト+1"
 board_text = "相手の コスト+1"
 full_text = "相手のカードの|コスト+1"

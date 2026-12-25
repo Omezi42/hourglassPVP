@@ -22,7 +22,6 @@ set_id = "mirror_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_sanddoll_0")])
-rules_text = "相手の砂時計1体をモート(総量1)に変える(余砂は働かない)"
 brief_text = "1体をモートに\n変える"
 full_text = "相手の1体を、|体力1のモートに|変える|(「砕けたとき」は|起こらない)"
 flavor_text = "「その姿のほうがよく似合う」"

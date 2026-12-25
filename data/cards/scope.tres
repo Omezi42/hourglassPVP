@@ -21,7 +21,6 @@ set_id = "foresight_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_scope_0")])
-rules_text = "設置:山札の一番上を見て、そのままにするか墓地へ置く"
 brief_text = "山札の上を見て\n残すか墓地へ"
 full_text = "出したとき:自分の山札の|一番上を見て、|そのままにするか|墓地へ置く"
 flavor_text = "遠くの砂粒まで数えられる"

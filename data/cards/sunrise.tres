@@ -21,7 +21,6 @@ set_id = "early_bell"
 rarity = 2
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_sunrise_0")])
-rules_text = "設置:相手の次の手番、相手のマナは1少なく始まる"
 brief_text = "次のターン\n相手のマナ-1"
 full_text = "出したとき:次の相手の|ターンは、|相手のマナが|1少ない"
 flavor_text = "相手の朝はまだ来ない"

@@ -23,7 +23,6 @@ set_id = "chant_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_grimoire_0")])
-rules_text = "設置:自分の墓地の砂術1枚につき、相手プレイヤーに1ダメージ"
 brief_text = "墓地の砂術の数\n相手にダメージ"
 full_text = "出したとき:自分の墓地の|砂術1枚につき、|相手に1ダメージ"
 flavor_text = "綴じた呪文が多いほど表紙は重くなる。"

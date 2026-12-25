@@ -21,7 +21,6 @@ set_id = "mirror_sand"
 rarity = 3
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_doppel_0")])
-rules_text = "常在:相手が砂時計を出すたび、その写し(総量1)を自分の場に出す"
 brief_text = "相手が出すたび\nその写しを出す"
 board_text = "相手が出すと 写しが出る"
 full_text = "相手が砂時計を出すたび:その|体力1の写しを|自分の場に出す"

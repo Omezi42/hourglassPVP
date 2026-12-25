@@ -21,7 +21,6 @@ total_sand = 7
 pool_index = 37
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_shell_0")])
-rules_text = "余砂:モートを1体出す"
 brief_text = "砕けたら\nモートが1体出る"
 board_text = "砕けたら モートが1体出る"
 full_text = "砕けたとき:モートを1体出す"

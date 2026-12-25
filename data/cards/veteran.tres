@@ -21,7 +21,6 @@ set_id = "duel_sand"
 rarity = 2
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_veteran_0")])
-rules_text = "戦闘で砕けずに生き残るたび、この砂時計の総量+2"
 brief_text = "戦って生き残ると\n体力+2"
 board_text = "戦って生き残ると 体力+2"
 full_text = "戦って砕けなかったとき:体力+2"

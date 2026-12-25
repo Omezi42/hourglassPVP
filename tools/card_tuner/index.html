@@ -17,7 +17,7 @@
   .filters .row { display: flex; gap: 6px; flex-wrap: wrap; }
   input, select, textarea { font: inherit; padding: 5px 7px; border-radius: 4px; border: 1px solid #6b5a3f; background: var(--panel2); color: var(--text); }
   input[type=number] { width: 72px; }
-  textarea { width: 100%; resize: vertical; min-height: 56px; }
+  textarea { width: 100%; resize: vertical; display: block; margin: 2px 0 8px; }
   button { font: inherit; padding: 6px 14px; border-radius: 4px; border: none; background: var(--accent-bg); color: var(--bg); cursor: pointer; font-weight: bold; }
   button:hover { background: var(--accent); }
   button:disabled { opacity: .45; cursor: default; }
@@ -72,6 +72,13 @@
 <script>
 const EFFECT_VALUE_UNUSED = new Set(["DESTROY_UNIT", "SWAP_STATS", "SUMMON", "GRANT_KEYWORD", "SILENCE", "RETURN_TO_HAND", "INVERT_PLAYER_HP"]);
 const TARGET_BAND = { low: 45, high: 55 };
+// 札の文(.tres)と、一覧の表の「効果」(Hourglasses.md)。[キー, 見出し, 書き方, 行数]
+const TEXTS = [
+  ["full_text", "全文", "1行が1段落の「いつ:何が起こる」。| は折り返してよい所", 4],
+  ["brief_text", "手札の一言", "改行で2段まで", 2],
+  ["board_text", "場の一言", "空白と | は2段に折ってよい所", 1],
+  ["table_text", "Hourglasses.md の表の「効果」", "分類名つきの1行", 2],
+];
 const KINDS = [["all", "すべて"], ["unit", "砂時計"], ["spell", "砂術"], ["token", "トークン"], ["modified", "未コミットの変更"]];
 
 let data = null;
@@ -83,6 +90,7 @@ let job = null;
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const plain = (s) => s.replace(/[|\n]/g, "");
 const enumEntry = (name, i) => (data.enums[name] || [])[i] || { name: String(i), label: String(i), desc: "" };
 
 async function api(path, body) {
@@ -115,7 +123,7 @@ function visibleCards() {
     if (kind === "token" && !c.is_token) return false;
     if (kind === "modified" && !data.modified.includes(c.id)) return false;
     if (setFilter !== null && c.set_id !== setFilter) return false;
-    return !q || c.display_name.includes(q) || c.id.includes(q) || c.rules_text.includes(q);
+    return !q || c.display_name.includes(q) || c.id.includes(q) || TEXTS.some(([key]) => plain(c[key]).includes(q));
   });
 }
 
@@ -196,8 +204,8 @@ function renderEditor() {
 
     <h2>効果</h2>
     ${effects}
-    <label class="meta">効果文(rules_text)</label>
-    <textarea id="rules" data-key="rules_text">${esc(draft.rules_text)}</textarea>
+    ${TEXTS.map(([key, label, note, rows]) => `<label class="meta">${label} <span class="note">${note}</span>
+      <textarea class="text" rows="${rows}" data-key="${key}">\n${esc(draft[key])}</textarea></label>`).join("")}
     <div id="rulesWarn"></div>
 
     <div class="actions">
@@ -232,23 +240,27 @@ function refreshDirty() {
     el.classList.toggle("changed", orig !== cur);
   });
   const valueChanged = draft.effects.some((e, i) => e.value !== card.effects[i].value || e.condition_total !== card.effects[i].condition_total);
-  $("#rulesWarn").innerHTML = valueChanged && draft.rules_text === card.rules_text
-    ? '<div class="warn">効果の値を変えたが、効果文はまだ元のまま。数字を直す。</div>' : "";
+  const left = TEXTS.filter(([key]) => /[0-9]/.test(card[key]) && draft[key] === card[key]).map(([, label]) => label);
+  $("#rulesWarn").innerHTML = valueChanged && left.length
+    ? `<div class="warn">効果の値を変えたが、まだ元のままの文がある(${left.join("、")})。数字を確かめる。</div>` : "";
 }
 
-// 効果の値を変えたとき、効果文にその数字がちょうど1か所だけあれば一緒に書き換える
-function followRulesText(oldValue, newValue) {
+// 効果の値を変えたとき、文にその数字がちょうど1か所だけあれば一緒に書き換える。
+// 一言は数を省くことがあるため、全文でどの数字か決まったときだけ追う
+function followTexts(oldValue, newValue) {
   const pattern = new RegExp(`(?<![0-9])${oldValue}(?![0-9])`, "g");
-  const hits = draft.rules_text.match(pattern) || [];
-  if (hits.length !== 1) return;
-  draft.rules_text = draft.rules_text.replace(pattern, String(newValue));
-  $("#rules").value = draft.rules_text;
+  const once = (key) => (draft[key].match(pattern) || []).length === 1;
+  const keys = once("full_text") ? ["full_text", "brief_text", "board_text", "table_text"] : ["table_text"];
+  for (const key of keys.filter(once)) {
+    draft[key] = draft[key].replace(pattern, String(newValue));
+    $(`[data-key="${key}"]`).value = draft[key];
+  }
 }
 
 function changes() {
   const card = original();
   const out = {};
-  for (const key of ["cost", "total_sand", "rules_text"]) if (draft[key] !== card[key]) out[key] = draft[key];
+  for (const key of ["cost", "total_sand", ...TEXTS.map(([key]) => key)]) if (draft[key] !== card[key]) out[key] = draft[key];
   const effects = draft.effects.map((e, i) => {
     const diff = { sub_id: e.sub_id };
     for (const key of ["value", "condition_total"]) if (e[key] !== card.effects[i][key]) diff[key] = e[key];
@@ -320,7 +332,7 @@ function renderJob() {
     </tr>`;
   }).join("");
   box.innerHTML = (rows ? `<table><tr><th>コスト</th>${card.is_spell ? "" : "<th>総量</th>"}<th>効果の値</th><th>勝率</th><th></th></tr>${rows}</table>
-    <div class="note">目安は ${TARGET_BAND.low}〜${TARGET_BAND.high}%(50%で同コスト帯の平均と釣り合う)。「採用して保存」は効果文の数字を直してから押す。</div>` : "")
+    <div class="note">目安は ${TARGET_BAND.low}〜${TARGET_BAND.high}%(50%で同コスト帯の平均と釣り合う)。「採用して保存」は札の文の数字を直してから押す。</div>` : "")
     + `<pre>${esc(job.lines.join("\n"))}</pre>`;
 }
 
@@ -331,7 +343,7 @@ function adopt(i) {
   if (r.effect !== null) {
     const old = draft.effects[r.effect].value;
     draft.effects[r.effect].value = r.value;
-    if (old !== r.value) followRulesText(old, r.value);
+    if (old !== r.value) followTexts(old, r.value);
   }
   save({ winrate: `${r.winrate.toFixed(1)}%` });
 }
@@ -356,10 +368,10 @@ document.addEventListener("input", (ev) => {
     const effect = draft.effects[+el.dataset.effect];
     const next = parseInt(el.value, 10);
     if (isNaN(next)) return;
-    if (el.dataset.key === "value") followRulesText(effect.value, next);
+    if (el.dataset.key === "value") followTexts(effect.value, next);
     effect[el.dataset.key] = next;
-  } else if (el.dataset.key === "rules_text") {
-    draft.rules_text = el.value;
+  } else if (el.classList.contains("text")) {
+    draft[el.dataset.key] = el.value;
   } else {
     const next = parseInt(el.value, 10);
     if (!isNaN(next)) draft[el.dataset.key] = next;

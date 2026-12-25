@@ -19,7 +19,6 @@ total_sand = 0
 pool_index = 62
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_gust_0")])
-rules_text = "相手の砂時計すべての砂が1粒落ちる"
 brief_text = "相手全員の砂が\n1粒落ちる"
 full_text = "相手の砂時計|すべての砂が|1粒落ちる|(体力-1、攻撃力+1)"
 flavor_text = "風の強い日はどの器も早く老いる。"

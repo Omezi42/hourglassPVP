@@ -21,7 +21,6 @@ set_id = "draw_sand"
 rarity = 2
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_aquifer_0")])
-rules_text = "常在:相手の砂時計の砂が上へ戻るたび、この砂時計の総量+1"
 brief_text = "相手の砂が戻ると\n体力+1"
 board_text = "相手の砂が戻ると 体力+1"
 full_text = "相手の砂時計の砂が上へ戻るたび:体力+1"

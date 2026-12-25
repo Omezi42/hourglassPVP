@@ -26,7 +26,6 @@ set_id = "echo_time"
 rarity = 2
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_crescendo_0")])
-rules_text = "相手プレイヤーに2ダメージ。このターン自分の砂時計が反転するたび、このダメージ+1"
 brief_text = "相手に2ダメージ\n反転の数だけ増加"
 full_text = "相手に2ダメージ\nこのターンに自分が反転するたび:ダメージ+1"
 flavor_text = "最後の一音は耳をふさいでも聞こえた。"

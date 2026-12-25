@@ -23,7 +23,6 @@ set_id = "chase_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_hive_0")])
-rules_text = "被弾:モートを1体出す"
 brief_text = "傷つくと\nモートが1体出る"
 board_text = "傷つくと モートが1体出る"
 full_text = "傷ついたとき:モートを1体出す"

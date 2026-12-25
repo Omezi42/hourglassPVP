@@ -21,7 +21,6 @@ set_id = "chase_sand"
 rarity = 0
 keywords = Array[int]([0])
 effects = Array[Resource]([SubResource("Effect_block_0")])
-rules_text = "余砂:カードを1枚引く"
 brief_text = "守護 砕けたら\n1枚引く"
 board_text = "砕けたら 1枚引く"
 full_text = "砕けたとき:カードを|1枚引く"

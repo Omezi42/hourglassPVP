@@ -21,7 +21,6 @@ set_id = "blaze_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_warcry_0")])
-rules_text = "自分の砂時計すべての砂が1粒落ちる"
 brief_text = "味方全員の砂が\n1粒落ちる"
 full_text = "自分の砂時計|すべての砂が|1粒落ちる|(体力-1、攻撃力+1)"
 flavor_text = "「行け」"

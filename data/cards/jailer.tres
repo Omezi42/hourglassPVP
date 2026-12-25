@@ -21,7 +21,6 @@ set_id = "seal_sand"
 rarity = 3
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_jailer_0")])
-rules_text = "設置:次の相手の手番、相手は反転も反転権も使えない"
 brief_text = "次のターン\n相手は反転できない"
 full_text = "出したとき:次の相手の|ターンは、|相手は反転|できない|(反転権でも)"
 flavor_text = "「今夜は誰も向きを変えるな」"

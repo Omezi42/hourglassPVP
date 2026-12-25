@@ -11,5 +11,4 @@ total_sand = 8
 pool_index = 16
 keywords = Array[int]([0])
 effects = Array[Resource]([])
-rules_text = ""
 flavor_text = "名もない衛兵が持ち場を守っている。"

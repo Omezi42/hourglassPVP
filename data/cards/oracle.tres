@@ -26,7 +26,6 @@ set_id = "chant_sand"
 rarity = 3
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_oracle_0")])
-rules_text = "自分が砂術を使うたび、相手の砂時計すべての砂が1粒上へ戻る"
 brief_text = "砂術を使うたび\n相手全員の砂を戻す"
 board_text = "砂術を使うと 相手の砂を戻す"
 full_text = "自分が砂術を使うたび:相手の砂時計|すべての砂を|1粒上へ戻す|(体力+1、攻撃力-1)"

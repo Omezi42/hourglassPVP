@@ -22,7 +22,6 @@ set_id = "pour_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_overflow_0")])
-rules_text = "残りのマナをすべて使い、1につきランダムな相手の砂時計に1ダメージ"
 brief_text = "残りのマナの数だけ\nランダムに1ダメージ"
 full_text = "残りのマナを|すべて使い、|1につき|ランダムな|相手の1体に|1ダメージ"
 flavor_text = "縁を越えた砂は戻らない"

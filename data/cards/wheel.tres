@@ -21,7 +21,6 @@ total_sand = 6
 pool_index = 44
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_wheel_0")])
-rules_text = "反転:相手プレイヤーに2ダメージ"
 brief_text = "反転すると\n相手に2ダメージ"
 board_text = "反転で 相手に2ダメージ"
 full_text = "反転したとき:相手に2ダメージ"

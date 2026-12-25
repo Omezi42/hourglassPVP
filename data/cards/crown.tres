@@ -21,7 +21,6 @@ total_sand = 6
 pool_index = 40
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_crown_0")])
-rules_text = "設置:自分の他の砂時計1体に守護を与える"
 brief_text = "味方1体に\n守護をつける"
 full_text = "出したとき:自分の|ほかの1体に|守護をつける"
 flavor_text = "冠を載せられた器はもう逃げられない。"

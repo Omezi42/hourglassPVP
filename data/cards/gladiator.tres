@@ -21,7 +21,6 @@ set_id = "duel_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_gladiator_0")])
-rules_text = "攻撃するたび、この砂時計の砂が1粒上へ戻る"
 brief_text = "攻撃するたび\n砂が1粒戻る"
 board_text = "攻撃すると 砂が1粒戻る"
 full_text = "攻撃するたび:砂が1粒上へ戻る|(体力+1、攻撃力-1)"

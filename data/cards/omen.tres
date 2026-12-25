@@ -21,7 +21,6 @@ set_id = "foresight_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_omen_0")])
-rules_text = "山札の上から2枚を見て、1枚を手札に加え、もう1枚を墓地へ置く"
 brief_text = "山札の2枚を見て\n1枚を手札へ"
 full_text = "自分の山札の|上から2枚を見て、|1枚を手札に加え、|もう1枚を|墓地へ置く"
 flavor_text = "二つの明日のうち一つを選んだ"

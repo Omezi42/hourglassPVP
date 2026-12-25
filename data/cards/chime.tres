@@ -22,7 +22,6 @@ pool_index = 71
 set_id = "solo_chime"
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_chime_0")])
-rules_text = "反転:カードを1枚引く"
 brief_text = "反転すると\n1枚引く"
 board_text = "反転で 1枚引く"
 full_text = "反転したとき:カードを|1枚引く"

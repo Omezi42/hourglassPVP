@@ -21,7 +21,6 @@ total_sand = 8
 pool_index = 45
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_page_0")])
-rules_text = "反転:カードを1枚引く"
 brief_text = "反転すると\n1枚引く"
 board_text = "反転で 1枚引く"
 full_text = "反転したとき:カードを|1枚引く"

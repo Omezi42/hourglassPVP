@@ -38,7 +38,8 @@ description: |
     確認は `grep -h pool_index data/cards/*.tres | sort -t= -k2 -n | tail -1`
   - `keywords`(`CardEnums.Keyword`。0個でよい)
   - `effects`(`CardEffectData` = トリガー × ターゲット × エフェクト。0個でよい)
-  - `rules_text`(キーワードだけのカードは空でよい)
+  - `brief_text`(手札の一言)/ `board_text`(場の一言)/ `full_text`(全文)。書き方は GameDesign.md 6章「札での書き方」。
+    キーワードだけのカードは空でよい。`docs/Hourglasses.md` の表の「効果」は、分類名つきで別に書く
 - 既存の `CardEnums.EffectType` で表現できない効果の場合は、新しいエフェクト種別と
   `CardEffectResolver` のハンドラの追加が必要になる旨をユーザーに伝え、実装前に承認を得る
   (仕様変更フローに従う)

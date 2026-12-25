@@ -23,7 +23,6 @@ set_id = "back_water"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_ember_0")])
-rules_text = "設置:自分のHPが12以下なら、相手の砂時計1体を破壊する"
 brief_text = "HP12以下なら\n1体を砕く"
 full_text = "出したとき:自分のHPが|12以下なら、|相手の1体を砕く"
 flavor_text = "灰の底に赤"

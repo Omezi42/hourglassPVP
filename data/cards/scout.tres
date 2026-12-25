@@ -14,7 +14,6 @@ set_id = "peek_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([])
-rules_text = "常在:相手の山札の一番上は、自分に見える"
 brief_text = "相手の山札の\n一番上が見える"
 board_text = "相手の山札の 一番上が見える"
 full_text = "相手の山札の|一番上が見える"
