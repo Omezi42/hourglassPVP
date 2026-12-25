@@ -1,7 +1,7 @@
 // カードのページ: 舞台・この器の一生・みんなの対局で・同じ刻のカード(GameDesign.md 32章「カードのページ」)。
 import {drawLayer, vessel} from "./engine.js";
 import {cardsIn, eraOf, paletteOf} from "./data.js";
-import {esc, html, onLeave} from "./dom.js";
+import {esc, fold, html, onLeave} from "./dom.js";
 import {readPublicStats} from "./firestore.js";
 import {cardStage} from "./stage.js";
 import {fallen, flipped, isBroken, placed} from "./toy.js";
@@ -25,7 +25,7 @@ export function lifeOf(card, flips) {
 
 function lifeSection(card) {
   const flips = new Set(), plain = lifeOf(card, flips).total;
-  const box = html(`<section><h2>この器の一生</h2><p class="hint">毎ターン相手のHPを攻撃しつづけたときに与えるダメージ。反転は、攻撃したあとにする。効果と、受けるダメージは数えない。</p><ol class="life"></ol><p class="sum" aria-live="polite"></p></section>`);
+  const box = html(`<section><h2>この器の一生</h2><p class="hint">${fold("毎ターン相手のHPを攻撃しつづけたときに与えるダメージ。反転は、攻撃したあとにする。効果と、受けるダメージは数えない。")}</p><ol class="life"></ol><p class="sum" aria-live="polite"></p></section>`);
   const list = box.querySelector("ol"), sum = box.querySelector(".sum");
   const render = async () => {
     const {rows, broken, total} = lifeOf(card, flips), top = Math.max(...rows.map((row) => row.hit), 1);
@@ -55,7 +55,7 @@ async function playedSection(card) {
   const games = rows.reduce((sum, row) => sum + row.g, 0), wins = rows.reduce((sum, row) => sum + row.w, 0);
   if (games < MIN_GAMES) return null;
   const rate = Math.round(wins / games * 100);
-  return html(`<section><h2>みんなの対局で</h2><p class="used"><span>${games}回使われて${wins}勝</span><span class="groove"><i style="width:${rate}%"></i></span><span>${rate}%</span></p><p class="hint">このカードを入れたデッキが勝った割合。カードの強さそのものではない。</p></section>`);
+  return html(`<section><h2>みんなの対局で</h2><p class="used"><span>${games}回使われて${wins}勝</span><span class="groove"><i style="width:${rate}%"></i></span><span>${rate}%</span></p><p class="hint">${fold("このカードを入れたデッキが勝った割合。カードの強さそのものではない。")}</p></section>`);
 }
 
 export function cardPage(root, card) {
@@ -67,7 +67,7 @@ export function cardPage(root, card) {
     stage.ready.then(render);
   }
   const era = eraOf(card), mates = cardsIn(era).filter((other) => other !== card).slice(0, MATES);
-  const others = html(`<section><h2>${esc(era.name)}のほかのカード</h2><ul class="shelf">${mates.map(tile).join("")}</ul></section>`);
+  const others = html(`<section><h2>${fold(`${era.name}のほかのカード`)}</h2><ul class="shelf">${mates.map(tile).join("")}</ul></section>`);
   if (mates.length) {
     ground.append(others);
     stage.ready.then(() => fillTiles(others.querySelectorAll("li"), p));

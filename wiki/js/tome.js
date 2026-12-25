@@ -2,7 +2,7 @@
 // 盤面も結果も export_wiki_data.gd が書き出したものを出すだけで、ここではルールを計算しない。
 import {FOOT, drawScene, lerp, vessel} from "./engine.js";
 import {BY_ID, dayKey, paletteOf} from "./data.js";
-import {ease, esc, html, narrow, run} from "./dom.js";
+import {ease, esc, fold, html, narrow, run} from "./dom.js";
 import {effectHtml, layout, spread, standTop} from "./stage.js";
 import {badge, pop} from "./toy.js";
 
@@ -24,7 +24,7 @@ export async function tomePage(root, today) {
   const board = html(`<section class="board"><canvas class="scene" aria-hidden="true"></canvas><p class="foehp">相手のHP<br><b>${tome.foe_hp}</b></p></section>`);
   const ask = html(`<section class="ask"><div><div><h1>この手番で仕留める。<br>最初の一手は</h1>
     <p class="held">${held.map((text) => `<span>${esc(text)}</span>`).join("")}</p>
-    <p>${guard}砂時計を攻撃すると、互いに相手の攻撃力ぶんのダメージを受ける。</p>
+    <p>${fold(`${guard}砂時計を攻撃すると、互いに相手の攻撃力ぶんのダメージを受ける。`)}</p>
     <dl class="notes">${tome.notes.map((id) => `<div><dt><a href="/c/${id}">${esc(BY_ID[id].display_name)}</a></dt><dd>${effectHtml(BY_ID[id])}</dd></div>`).join("")}</dl></div>
     <div><div class="moves">${tome.moves.map((move, i) => `<button data-at="${i}">${esc(move.text)}</button>`).join("")}</div><p class="verdict" aria-live="polite"></p></div></div></section>`);
   root.append(board, ask);
@@ -118,10 +118,10 @@ export async function tomePage(root, today) {
     button.disabled = true;
     if (right) {
       const only = tome.good_first === 1 ? "これだけ" : `${tome.good_first}通り`;
-      verdict.textContent = `正解。${tome.first}通りある初手のうち、勝ちにつながるのは${only}。残り${tome.steps - 1}手はゲームで。`;
+      verdict.innerHTML = fold(`正解。${tome.first}通りある初手のうち、勝ちにつながるのは${only}。残り${tome.steps - 1}手はゲームで。`);
       buttons.forEach((other) => { other.disabled = true; });
       verdict.after(html(`<a class="key" href="${GAME_URL}" target="_blank" rel="noopener">続きをゲームで解く</a>`));
-    } else verdict.textContent = `この手からは、どう指しても相手のHPが${move.left}残る。`;
+    } else verdict.innerHTML = fold(`この手からは、どう指しても相手のHPが${move.left}残る。`);
     busy = false;
   });
 }

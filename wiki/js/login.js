@@ -1,6 +1,7 @@
 // ログイン(GameDesign.md 32章)。`#login` のページと、ログインの要るページの代わりに出す欄。
 import {signIn} from "./auth.js";
 import {paletteOf} from "./data.js";
+import {fold} from "./dom.js";
 import {deskStage} from "./dunes.js";
 import {go} from "./nav.js";
 
@@ -21,7 +22,7 @@ function takeReturnPath() {
 
 /** done は、ログインできたときに呼ぶ。渡さなければ、ここへ来る前のページへ戻る。 */
 export function loginPage(root, today, done = () => go(takeReturnPath())) {
-  deskStage(root, paletteOf(today), `<form class="desk"><h1>ログイン</h1><p class="soft">ゲームで登録したIDとパスワードでログインする。IDが無いときは、先にゲームのアカウント画面で登録する。</p>
+  deskStage(root, paletteOf(today), `<form class="desk"><h1>ログイン</h1><p class="soft">${fold("ゲームで登録したIDとパスワードでログインする。IDが無いときは、先にゲームのアカウント画面で登録する。")}</p>
     <label>ID<input type="text" name="id" autocomplete="username" maxlength="20" required></label><label>パスワード<input type="password" name="password" autocomplete="current-password" required></label>
     <div class="keys"><button class="key">ログイン</button></div><p class="say" role="alert"></p></form>`, today);
   const form = root.querySelector("form"), submit = form.querySelector(".key"), say = form.querySelector(".say");
@@ -31,7 +32,7 @@ export function loginPage(root, today, done = () => go(takeReturnPath())) {
     say.textContent = "";
     const refused = await signIn(form.elements.id.value, form.elements.password.value);
     if (!refused) { done(); return; }
-    say.textContent = refused;
+    say.innerHTML = fold(refused);
     submit.disabled = false;
   });
 }

@@ -1,7 +1,7 @@
 // みんなの統計(GameDesign.md 32章)。public_stats/ の集計を版と対局の種別で絞り、カードの勝率を砂丘の高さで見せる。
 import {BY_ID, CARDS, paletteOf} from "./data.js";
 import {drawScene} from "./engine.js";
-import {esc, html, narrow} from "./dom.js";
+import {esc, fold, html, narrow} from "./dom.js";
 import {UNREADABLE, amount, drawRidge, ends, facts, fillChips, ground, notice, percent, plant, rateRow, ridge, riseRidge, share, waitFor, when} from "./dunes.js";
 import {readPublicStats} from "./firestore.js";
 import {layout, poseOf} from "./stage.js";
@@ -49,13 +49,13 @@ export async function statsPage(root, today) {
 
   const state = {sort: "games", room: false, doc: all}, builds = index.builds.map(({build, games}, i) => `<option value="${esc(build)}">${i ? "" : "最新の版 "}${esc(buildLabel(build))}(${games}局)</option>`);
   const stage = html(`<section class="stage numbers"><canvas class="scene" aria-hidden="true"></canvas><div class="behind"></div><canvas class="scene sand" aria-hidden="true"></canvas>
-    <div class="head"><h1>${TITLE}</h1><p>人どうしの対戦だけを数えている。砂丘の高さが、そのカードを入れたデッキの勝率。<span class="dash">点線が50%。</span></p>${sortKeys("")}</div>
+    <div class="head"><h1>${TITLE}</h1><p>${fold("人どうしの対戦だけを数えている。砂丘の高さが、そのカードを入れたデッキの勝率。")}<span class="dash">点線が50%。</span></p>${sortKeys("")}</div>
     <div class="sieve"><select aria-label="版"><option value="${ALL_BUILDS}">全期間(${index.games}局)</option>${builds.join("")}</select>
       <div class="kinds" role="group" aria-label="対局の種類"><button data-room="">ランクマッチだけ</button><button data-room="1">ルームマッチも</button></div></div>
     <div class="labels"></div></section>`);
   root.append(stage);
   const box = ground(root, p), plate = html("<section></section>");
-  const table = html(`<section class="wide"><div class="over"><h2>カードごとの成績</h2>${sortKeys("dark")}</div><p class="hint">勝率は、そのカードを入れたデッキが勝った割合。カードの強さそのものではない。</p>
+  const table = html(`<section class="wide"><div class="over"><h2>カードごとの成績</h2>${sortKeys("dark")}</div><p class="hint">${fold("勝率は、そのカードを入れたデッキが勝った割合。カードの強さそのものではない。")}</p>
     <ol class="ledger parts"></ol><div class="rest"></div><p class="hint">毎日5時に数え直す。最終更新 ${when(index.updated_at)}</p></section>`);
   box.append(plate, table);
 
@@ -109,7 +109,7 @@ function duneOf(stage, scene, width, height, p, rowsNow) {
     labels.replaceChildren();
     if (!top.length) {
       drawRidge(sand, width, height, p, pose, crest);
-      labels.append(html(`<p class="bare" style="top:${base - 20}px">${MIN_GAMES}局以上使われたカードは、まだありません</p>`));
+      labels.append(html(`<p class="bare" style="top:${base - 20}px">${fold(`${MIN_GAMES}局以上使われたカードは、まだありません`)}</p>`));
       return;
     }
     await riseRidge(sand, width, height, p, pose, crest, base);

@@ -3,7 +3,7 @@
 import {currentUser, idToken} from "./auth.js";
 import {paletteOf} from "./data.js";
 import {drawScene} from "./engine.js";
-import {allLetters, copyKey, esc, html, narrow, onLeave} from "./dom.js";
+import {allLetters, copyKey, esc, fold, html, narrow, onLeave} from "./dom.js";
 import {UNREADABLE, notice, waitFor, when} from "./dunes.js";
 import {authedBatchGet, authedDoc} from "./firestore.js";
 import {KIND_LABELS} from "./mypage_stats.js";
@@ -57,7 +57,7 @@ function gameFrame(build, record) {
 /** 暗い空に立つ板の中で、ゲームが動く。keys は共有のボタン、note はその横の1行。 */
 function theater(root, p, {result, title, lead, build, record, keys = [], note = null}) {
   const stage = html(`<section class="stage replay"><canvas class="scene" aria-hidden="true"></canvas>
-    <div class="head"><h1><span>${result}</span>${esc(title)}</h1><p>${lead.map(esc).join("　")}</p></div>
+    <div class="head"><h1><span>${result}</span>${fold(title)}</h1><p>${lead.map(esc).join("　")}</p></div>
     <div class="screen"></div><div class="under"><div class="keys"></div></div></section>`);
   const head = stage.querySelector(".head"), screen = stage.querySelector(".screen"), under = stage.querySelector(".under"), row = stage.querySelector(".keys");
   row.append(...keys);
@@ -104,12 +104,12 @@ async function callShare(action, matchId) {
 
 /** 「共有リンクをコピー」と「共有を取り消す」。同じ対局には同じリンクを返す(GameDesign.md 32章)。 */
 function shareKeys(matchId) {
-  const note = html('<p role="status">リンクを知っている人は、ログインせずに再生できる。相手の名前は「対戦相手」になる。</p>');
+  const note = html(`<p role="status">${fold("リンクを知っている人は、ログインせずに再生できる。相手の名前は「対戦相手」になる。")}</p>`);
   const revoke = html('<button class="key quiet" hidden>共有を取り消す</button>'), setShared = (id) => { revoke.hidden = !id; };
   const copy = copyKey("共有リンクをコピー", async () => {
     const body = await callShare("share", matchId);
     setShared(body.id);
-    if (!body.id) note.textContent = body.message || "共有できませんでした";
+    if (!body.id) note.innerHTML = fold(body.message || "共有できませんでした");
     return body.id && `${location.origin}/r/${body.id}`;
   }, "");
   callShare("status", matchId).then((body) => setShared(body.id));
@@ -118,7 +118,7 @@ function shareKeys(matchId) {
     const {message} = await callShare("revoke", matchId);
     revoke.disabled = false;
     if (!message) setShared("");
-    note.textContent = message || "共有を取り消しました。リンクは「見つかりませんでした」になります";
+    note.innerHTML = fold(message || "共有を取り消しました。リンクは「見つかりませんでした」になります");
   });
   return {keys: [copy, revoke], note};
 }

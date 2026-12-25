@@ -2,7 +2,7 @@
 import {currentUser} from "./auth.js";
 import {BY_ID, compareByCost, formOf, healthOf, paletteOf} from "./data.js";
 import {drawOnce, drawScene, drawStamp, loadImage, markUrl} from "./engine.js";
-import {allLetters, copyKey, esc, html, narrow, onLeave} from "./dom.js";
+import {allLetters, copyKey, esc, fold, html, named, narrow, onLeave} from "./dom.js";
 import {UNREADABLE, drawRidge, ground, leaderOf, notice, plant, ridge} from "./dunes.js";
 import {authedRequest} from "./firestore.js";
 import {goToLogin} from "./login.js";
@@ -59,7 +59,7 @@ export async function deckPage(root, color, code) {
   const counts = columns.map((column) => column.reduce((sum, {count}) => sum + count, 0)), user = currentUser();
 
   const stage = html(`<section class="stage numbers decked"><canvas class="scene" aria-hidden="true"></canvas><div class="behind"></div><canvas class="scene sand" aria-hidden="true"></canvas>
-    <div class="head"><h1>${esc(deck.name)}</h1><p>${total}枚　デッキコード <b class="code">${code}</b></p>
+    <div class="head"><h1>${fold(deck.name)}</h1><p>${total}枚　デッキコード <b class="code">${code}</b></p>
       <div class="keys"><button class="key add">ゲームに追加</button></div><p class="say" role="status">${user ? `${esc(user.loginId)} のデッキ一覧へ` : "ログインすると追加できます"}</p></div>
     <div class="labels" role="img" aria-label="コストごとの枚数: ${counts.map((count, cost) => `コスト${cost === TOP_COST ? `${cost}以上` : cost} ${count}枚`).join("、")}"></div></section>`);
   stage.querySelector(".keys").append(copyKey("コードをコピー", () => code), copyKey("リンクをコピー", () => location.href));
@@ -69,7 +69,7 @@ export async function deckPage(root, color, code) {
   add.addEventListener("click", async () => {
     if (!currentUser()) { goToLogin(); return; }
     add.disabled = true;
-    say.textContent = await sendToGame(deck);
+    say.innerHTML = fold(await sendToGame(deck));
     add.disabled = false;
   });
 
@@ -97,7 +97,7 @@ function costDunes(stage, scene, width, height, p, counts, face) {
 
 function tile({card, count}) {
   const nums = card.is_spell ? "" : `${card.initial_attack ? `<span class="mini atk">${card.initial_attack}</span>` : ""}<span class="mini hp">${healthOf(card)}</span>`;
-  return `<li><a href="/c/${card.id}"><span class="art"><canvas data-id="${card.id}" width="1" height="1"${card.is_spell ? ' class="stamp"' : ""} aria-hidden="true"></canvas>${nums}</span><b>${esc(card.display_name)}${count > 1 ? `<em>×${count}</em>` : ""}</b><p>${effectHtml(card)}</p></a></li>`;
+  return `<li><a href="/c/${card.id}"><span class="art"><canvas data-id="${card.id}" width="1" height="1"${card.is_spell ? ' class="stamp"' : ""} aria-hidden="true"></canvas>${nums}</span>${named(card.display_name, "", count > 1 ? `<em>×${count}</em>` : "")}<p>${effectHtml(card)}</p></a></li>`;
 }
 function fillTiles(list, p) {
   let queue = Promise.resolve();

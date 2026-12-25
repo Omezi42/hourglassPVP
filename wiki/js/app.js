@@ -3,7 +3,7 @@ import {currentUser, signOut} from "./auth.js";
 import {cardPage} from "./card.js";
 import {BY_ID, DAYS, askToday, cssVars, dayKey, loadData, paletteOf, todayCard} from "./data.js";
 import {DECK_PATH, deckColor, deckPage} from "./deck.js";
-import {NARROW, html, leave} from "./dom.js";
+import {NARROW, fold, html, leave} from "./dom.js";
 import {releaseTextures} from "./engine.js";
 import {introducePage} from "./introduce.js";
 import {kagePage} from "./kage.js";
@@ -94,5 +94,5 @@ loadData().then(() => {
 });
 route(history.state?.y ?? null).catch(() => {
   document.body.classList.add("ready");
-  root.replaceChildren(html('<p class="none">読み込めませんでした。少し待ってから開き直してください</p>'));
+  root.replaceChildren(html(`<p class="none">${fold("読み込めませんでした。少し待ってから開き直してください")}</p>`));
 });
