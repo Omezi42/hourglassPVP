@@ -1,43 +1,33 @@
-extends SignatureMove
-## 巻き戻し(GameDesign.md 9章):対象の上に時計の文字盤が現れ、長針が逆回りに2周
-## (戻す砂の粒の数)してから、恵与の金色の輪が広がる。
-
-const APPEAR := 0.2
-const REWIND := 0.56
-const RING := 0.3
-const TURNS := 2.0
-const RADIUS := 22.0
-## 文字盤の置き場所(対象の中心から)と、現れるときに降りてくる量。
-const LIFT := 72.0
-const DROP := 12.0
-## 長針の残像。回る速さに比例して長く引く。
-const GHOSTS := 5
-const GHOST_SPAN := 0.9
+extends SandPlay
+## 巻き戻し(GameDesign.md 9章): 対象の頭上に砂の巻き戻しの盤が現れ、逆回りに2周しながら砂粒を足元か
+## ら吸い上げ、止まったところで明るい波紋が広がる
 
 
-func impact_at() -> float:
-	return APPEAR + REWIND
+func _init() -> void:
+	hit = .76
+	total = 1.06
 
 
-func duration() -> float:
-	return impact_at() + RING
-
-
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var intro := ease(phase(t, 0.0, APPEAR), 0.5)
-	var alpha := intro * fade_alpha(t)
-	var center := targets[0] - Vector2(0.0, LIFT + DROP * (1.0 - intro))
-	var radius := RADIUS * (0.6 + 0.4 * intro)
-	var turn := phase(t, APPEAR, REWIND)
-	var hand := -TAU * TURNS * (0.5 - 0.5 * cos(turn * PI))
-	SignaturePaint.clock_dial(item, center, radius, hand, alpha)
-	var trail := GHOST_SPAN * sin(turn * PI)
-	for i in range(1, GHOSTS + 1):
-		var k := float(i) / float(GHOSTS)
-		var tip := center + Vector2.UP.rotated(hand + trail * k) * radius * 0.72
-		item.draw_line(
-			center, tip, Color(UiPalette.BRASS_DEEP, alpha * 0.35 * (1.0 - k)), 1.6, true
+func open() -> void:
+	var hang := crest(0, 78)
+	var dial := actor(92.0, hang, {"source": from})
+	dial.form(0.20).at(0.18).spin(-TAU * 2.0, 0.54, SandActor.SOFT).at(0.76).crumble(
+		0.28, Vector2.ZERO, 70.0
+	)
+	trace(
+		round_path(hang, Vector2(50, 50), 0.0, -2.0),
+		0.20,
+		0.50,
+		150,
+		Vector2.ZERO,
+		{"wild": Vector2(30, 30), "life": 0.26, "fall": 0.1}
+	)
+	for i in 2:
+		trace(
+			span(base(0), hang + Vector2(0, 18) * zoom),
+			0.24 + 0.24 * i,
+			0.24,
+			80,
+			Vector2(0, -60),
+			{"area": Vector2(9, 5), "wild": Vector2(26, 30), "life": 0.28, "fall": 0.0, "size": 3.6}
 		)
-	SignaturePaint.boon_ring(item, targets[0], phase(t, impact_at(), RING), alpha)

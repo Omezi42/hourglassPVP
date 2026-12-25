@@ -245,9 +245,13 @@ func _play_signature(card: CardData, from: Vector2, targets: Array) -> bool:
 	var entries: Array[Dictionary] = []
 	var zoom := 1.0
 	if _origin_slot >= 0 and _origin != CardEnums.EffectOrigin.SPELL:
-		zoom = _screen.view_at(_origin_side, _origin_slot).base_scale
+		var origin_view: CardView = _screen.view_at(_origin_side, _origin_slot)
+		zoom = origin_view.base_scale
+		# 足元は `SandMove` が駒の中心から引くので、余砂でも中心を渡す
+		from = CardFlipBeam.unit_center(origin_view)
 	move.place(from, zoom, _screen.layout.table_rect.position.y)
 	move.style = _style
+	move.owner = _origin_side
 	move.grave_spells = CardCastRules.grave_spell_count(_screen.state, _origin_side)
 	var foe_side := MatchState.other_side(_origin_side)
 	for slot in MatchState.BOARD_SIZE:
@@ -256,8 +260,7 @@ func _play_signature(card: CardData, from: Vector2, targets: Array) -> bool:
 	for entry: Dictionary in targets:
 		entries.append({"side": entry["side"], "slot": entry["slot"]})
 		move.targets.append(_target_position(entry["side"], entry["slot"]))
-		if move is SandMove:
-			(move as SandMove).feet.append(_target_foot(entry["side"], entry["slot"]))
+		move.feet.append(_target_foot(entry["side"], entry["slot"]))
 	_issued += 1
 	var job := {
 		"move": move,
@@ -318,9 +321,7 @@ func _start_signature(job: Dictionary) -> void:
 		return
 	if job["source"] != null and not job.get("wound", false):
 		job["wound"] = true
-		var wait := UnitWindupFx.play(
-			job["source"], SignatureFxPlayer.rate(job["short"]), not job["move"] is SandMove
-		)
+		var wait := UnitWindupFx.play(job["source"], SignatureFxPlayer.rate(job["short"]), false)
 		if wait > 0.0:
 			_winding = true
 			_after(wait, _end_windup.bind(job))

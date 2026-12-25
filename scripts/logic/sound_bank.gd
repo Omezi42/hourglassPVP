@@ -246,7 +246,7 @@ const FAR_SOUNDS: Array[Sfx] = [
 	Sfx.PLACE_HEAVY,
 ]
 const FAR_SUFFIX := "_far"
-## 器が鳴る素材(`HourglassFormData.rings_as`)と、上の砂の割合の段の境目(`tools/build_sfx.py` の `VESSEL_LEVELS`)。
+## 器が鳴る素材(`HourglassFormData.rings_as`)と、上の砂の割合の段の境目(`tools/sfx_parts.py` の `VESSEL_LEVELS`)。
 const VESSELS: Array[String] = ["iron", "brass", "glass", "stone", "wood", "cloth"]
 const VESSEL_STEPS: Array[float] = [0.3, 0.65]
 const VESSEL_PATH := "res://assets/sfx/vessel_%s_%d.wav"

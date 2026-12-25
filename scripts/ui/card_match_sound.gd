@@ -42,8 +42,6 @@ var _held: Array[SoundBank.Sfx] = []
 var _hp: Dictionary = {}
 var _state: MatchState
 var _listening := false
-## 専用の音が着地まで鳴らすため、次の立ち上がりと着地を黙らせる駒。
-var _voiced: Dictionary = {}
 ## 攻撃が当たったフレーム。直後に来る被ダメージは、当たった音と同じ出来事なので鳴らさない。
 var _strike_frame := -1
 
@@ -56,7 +54,6 @@ func _init(screen: Control) -> void:
 func watch(state: MatchState) -> void:
 	_state = state
 	_held.clear()
-	_voiced.clear()
 	_hp = {
 		MatchState.Side.A: int(state.hp[MatchState.Side.A]),
 		MatchState.Side.B: int(state.hp[MatchState.Side.B]),
@@ -101,24 +98,14 @@ func flush() -> void:
 	_held.clear()
 
 
-## `view` の駒は、これから立ち上がって据わるまでの音を、登場の演出が自分で鳴らすか。
-func leave_landing(view: CardView, voiced: bool) -> void:
-	if voiced:
-		_voiced[view] = true
-	else:
-		_voiced.erase(view)
-
-
 func _on_beat(kind: CardUnitFx.Beat, amount: int, view: CardView) -> void:
 	var far := _is_far(view)
 	match kind:
 		CardUnitFx.Beat.RISE:
-			if not _voiced.has(view):
-				SoundBank.play(RISES[amount], far)
+			SoundBank.play(RISES[amount], far)
 		CardUnitFx.Beat.LAND:
-			if not _voiced.erase(view):
-				SoundBank.play(LANDS[amount], far)
-				_ring(view)
+			SoundBank.play(LANDS[amount], far)
+			_ring(view)
 		CardUnitFx.Beat.RUN:
 			SoundBank.play(SoundBank.Sfx.RUN_QUICK if amount > 0 else SoundBank.Sfx.RUN)
 		CardUnitFx.Beat.SETTLE:

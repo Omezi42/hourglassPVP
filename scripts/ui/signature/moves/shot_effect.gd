@@ -1,63 +1,34 @@
-extends SignatureMove
-## サンドショット(GameDesign.md 9章):情報帯の上で砂粒が寄り集まって弾になり、砂の尾を引いて
-## 相手のHPの器へ一直線に撃ち込まれ、当たった所で砂がはじける(打撃)。
-
-const GATHER := 0.22
-const FLIGHT := 0.24
-const BURST := 0.24
-## 弾が固まる位置(情報帯の中心から上へ)と、集まってくる砂粒の数・広がり。
-const LIFT := 34.0
-const GRAINS := 10
-const SPREAD := 34.0
-const BULLET := 6.0
-## 尾の長さ(進みの割合)と、尾を作る点の数。
-const TAIL := 0.26
-const TAIL_POINTS := 9
-const BURST_REACH := 30.0
+extends SandPlay
+## サンドショット(GameDesign.md 9章): 札の砂粒が寄り集まって弾になり、一度引き絞られてから、
+## 砂の尾を引いて相手の体力の溝へ一直線に撃ち込まれ、当たった所で砂がはじける
 
 
-func impact_at() -> float:
-	return GATHER + FLIGHT
+func _init() -> void:
+	hit = .46
+	total = .70
 
 
-func duration() -> float:
-	return impact_at() + BURST
+func forms() -> Array:
+	return [SandForms.disc()]
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var muzzle := from - Vector2(0.0, LIFT)
-	var gather := ease(phase(t, 0.0, GATHER), 2.0)
-	if gather < 1.0:
-		for i in range(GRAINS):
-			var angle := TAU * float(i) / float(GRAINS) + SignaturePaint.jitter(i, 3)
-			var at := muzzle + Vector2.from_angle(angle) * SPREAD * (1.0 - gather)
-			ShapePaint.circle(
-				item.get_canvas_item(), at, 2.0, Color(SignaturePaint.SAND, alpha * gather)
-			)
-		ShapePaint.circle(
-			item.get_canvas_item(), muzzle, BULLET * gather, Color(SignaturePaint.SAND, alpha)
-		)
-		return
-	var flight := ease(phase(t, GATHER, FLIGHT), 1.8)
-	if t < impact_at():
-		for i in range(TAIL_POINTS, 0, -1):
-			var q := maxf(flight - TAIL * float(i) / float(TAIL_POINTS), 0.0)
-			var size := BULLET * 0.7 * (1.0 - float(i) / float(TAIL_POINTS + 1))
-			var color := Color(SignaturePaint.SAND_DARK, alpha * 0.6)
-			ShapePaint.circle(item.get_canvas_item(), muzzle.lerp(targets[0], q), size, color)
-		var head := muzzle.lerp(targets[0], flight)
-		ShapePaint.circle(
-			item.get_canvas_item(), head, BULLET + 1.2, Color(UiPalette.INK_950, alpha * 0.7)
-		)
-		ShapePaint.circle(item.get_canvas_item(), head, BULLET, Color(SignaturePaint.SAND, alpha))
-		return
-	var burst := phase(t, impact_at(), BURST)
-	for i in range(GRAINS):
-		var dir := Vector2.from_angle(TAU * float(i) / float(GRAINS) + SignaturePaint.jitter(i, 7))
-		var at := targets[0] + dir * BURST_REACH * ease(burst, 0.4)
-		ShapePaint.circle(
-			item.get_canvas_item(), at, 2.2 * (1.0 - burst), Color(SignaturePaint.SAND, alpha)
-		)
+func open() -> void:
+	var aim := (targets[0] - from).normalized()
+	var ball := actor(46.0, from, {"shape": forms()[0]})
+	(
+		ball
+		. form(0.20)
+		. at(0.0)
+		. spin(8.0, 0.46)
+		. at(0.18)
+		. fly(from - aim * 34.0, 0.12, SandActor.OUT)
+		. fly(targets[0], 0.14, SandActor.IN)
+		. crumble(0.08)
+	)
+	ball.at(0.30).size(Vector2(1.0, 1.0), 0.0)
+	var draw := {"area": Vector2(6, 6), "spread": Vector2(8, 8), "size": 3.0, "lag": 0.5}
+	for i in 6:
+		var side := Vector2.from_angle(TAU * i / 6.0) * 90.0
+		flow(from + side, from, 0.0, 0.22, 26, 0.0, draw)
+	tail(ball, 0.30, 0.16, 170, {"area": Vector2(14, 14), "size": 3.8, "life": 0.36})
+	puff(targets[0], 0.46, 70, aim * -160.0, {"wild": Vector2(760, 420), "size": 4.0, "life": 0.55})

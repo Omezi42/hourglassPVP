@@ -1,56 +1,32 @@
-extends SignatureMove
-## リピートの設置(GameDesign.md 9章):駒から小さなレコード盤が回りながら、このターンに返った
-## 駒それぞれの足元へ滑り込み、溝の光がひと回りして馴染む(もう一度返せる印)。
-
-const SLIDE := 0.4
-const GROOVE := 0.3
-## 盤の大きさと、足元の位置(駒の中心から)。
-const RADIUS := 14.0
-const FOOT := 46.0
-## 滑る間に回る量と、跳ねる弧の高さ。
-const TURNS := 2.5
-const ARC := 26.0
+extends SandPlay
+## リピートの効果(GameDesign.md 9章): 駒から砂のレコード盤が飛び出し、このターンに返った駒それぞれの
+## 足元へ滑り込んで寝たままひと回りし、砂の面へ馴染む
 
 
-func impact_at() -> float:
-	return SLIDE + GROOVE
+func _init() -> void:
+	hit = .70
+	total = .92
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	var alpha := fade_alpha(t)
-	var slide := ease(phase(t, 0.0, SLIDE), -1.8)
-	var groove := phase(t, SLIDE, GROOVE)
-	for target in targets:
-		var foot := target + Vector2(0.0, FOOT)
-		var at := from.lerp(foot, slide) - Vector2(0.0, ARC * sin(slide * PI))
-		_record(item, at, TAU * TURNS * slide, groove, alpha)
-		SignaturePaint.boon_ring(item, target, phase(t, impact_at(), FADE), alpha)
-
-
-## レコード盤。`spin` は回った角度、`groove` は溝を走る光の進み(0→1でひと回り)。
-func _record(item: CanvasItem, at: Vector2, spin: float, groove: float, alpha: float) -> void:
-	var ci := item.get_canvas_item()
-	UiPaint.fill_circle(ci, at, RADIUS + 1.4, Color(UiPalette.INK_950, alpha * 0.8), 28)
-	UiPaint.fill_circle(ci, at, RADIUS, Color(0.1, 0.08, 0.07, alpha * 0.95), 28)
-	for r in [RADIUS * 0.82, RADIUS * 0.66]:
-		ShapePaint.arc(
-			item.get_canvas_item(), at, r, 0.0, TAU, 28, Color(1, 1, 1, alpha * 0.12), 1.0, true
+func open() -> void:
+	for i in targets.size():
+		var disc := actor(150.0, near(0, 10), {"source": from, "flat": 0.34, "alpha": 0.8})
+		(
+			disc
+			. grow(0.4, 0.0)
+			. form(0.14)
+			. at(0.10)
+			. fly(base(i), 0.26, SandActor.SOFT, 30.0)
+			. meanwhile()
+			. grow(1.0, 0.26)
 		)
-	var shine := Color(1, 1, 1, alpha * 0.3)
-	ShapePaint.arc(item.get_canvas_item(), at, RADIUS * 0.74, spin, spin + 0.8, 8, shine, 1.6, true)
-	UiPaint.fill_circle(ci, at, RADIUS * 0.36, Color(SignaturePaint.BOON, alpha), 16)
-	UiPaint.fill_circle(ci, at, RADIUS * 0.08, Color(UiPalette.INK_950, alpha), 8)
-	if groove > 0.0 and groove < 1.0:
-		var head := spin - PI * 0.5 + TAU * groove
-		var glow := Color(SignaturePaint.BOON, alpha * (1.0 - groove * 0.4))
-		ShapePaint.arc(
-			item.get_canvas_item(),
-			at,
-			RADIUS * 0.74,
-			head - TAU * groove,
-			head,
-			24,
-			glow,
-			2.4,
-			true
+		disc.at(0.10).spin(TAU * 1.5, 0.60, SandActor.OUT).at(0.70).crumble(0.20, Vector2.ZERO, 0.0)
+		tail(disc, 0.10, 0.26, 60, {"area": Vector2(30, 6)})
+		trace(
+			round_path(base(i), Vector2(66, 22), -PI * 0.5, 1.0),
+			0.40,
+			0.28,
+			70,
+			Vector2.ZERO,
+			{"hue": [Color.WHITE, colors[0]], "wild": Vector2(16, 12), "fall": 0.0, "life": 0.22}
 		)

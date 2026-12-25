@@ -30,7 +30,6 @@ func top_extent() -> float:
 func open() -> void:
 	_hung = from - Vector2(0.0, (LIFT + SIDE * 0.46) * zoom)
 	_bell = figure(SIDE * zoom, _hung, from, TOP)
-	var foot := from + Vector2(0.0, CardView.BOARD_ART_SIDE * 0.5 * zoom)
 	for i in RINGS.size():
 		ring(foot, RINGS[i] * zoom, FORM + SWING * (0.25 + 0.5 * i))
 	for i in targets.size():

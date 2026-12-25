@@ -1,50 +1,49 @@
-extends SignatureMove
-## ウォールの登場(GameDesign.md 9章):通常より高くから重く落ちて卓が揺れ、着地した足元から石畳のひびが
-## 四方へ走る(総量11の重さ)。
-
-const CRACK := 0.3
-const HOLD := 0.24
-## ひびの本数と長さ(卓の奥行きに合わせて縦を潰す)、折れ曲がりの数と幅。
-const RAYS := 7
-const REACH := 74.0
-const SQUASH := 0.32
-const KINKS := 4
-const JAG := 6.0
-const CRACK_COLOR := Color(0.16, 0.12, 0.09, 1.0)
+extends SandPlay
+## ウォールの登場(GameDesign.md 9章): 登場で、通常より高くから重く落ちて砂丘が揺れ、
+## 足元から石畳のひびが四方へ走って、砂の石垣が低くせり上がってから崩れる
 
 
-func impact_at() -> float:
-	return CardUnitFx.LAND_DURATION
-
-
-func duration() -> float:
-	return impact_at() + CRACK + HOLD + FADE
-
-
-func heavy_land() -> bool:
-	return true
+func _init() -> void:
+	hit = .30
+	total = 1.06
 
 
 func sound() -> int:
 	return SoundBank.Sfx.SIG_WALL
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if t < impact_at():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var crack := ease(phase(t, impact_at(), CRACK), 0.4)
-	for i in range(RAYS):
-		var angle := TAU * (float(i) + SignaturePaint.jitter(i, 151) * 0.5) / float(RAYS)
-		var dir := Vector2(cos(angle), sin(angle) * SQUASH)
-		var length := REACH * (0.6 + 0.4 * SignaturePaint.jitter(i, 152)) * crack
-		var points := PackedVector2Array([from + dir * CardView.HOLLOW_RADIUS.x * 0.9])
-		for k in range(1, KINKS + 1):
-			var s := float(k) / float(KINKS)
-			var side := (
-				dir.orthogonal().normalized() * (SignaturePaint.jitter(i * 7 + k, 153) - 0.5) * JAG
-			)
-			points.append(points[0] + dir * length * s + side * Vector2(1.0, SQUASH))
-		ShapePaint.polyline(ci, points, Color(CRACK_COLOR, alpha * 0.85), 2.0, true)
-		ShapePaint.polyline(ci, points, Color(SignaturePaint.SAND, alpha * 0.25), 0.8, true)
+func heavy_land() -> bool:
+	return true
+
+
+func forms() -> Array:
+	return [SandForms.part(card, "low", func(at: Vector2) -> bool: return at.y > -0.06)]
+
+
+func open() -> void:
+	var stones := actor(
+		170.0, near(0, 8), {"shape": forms()[0], "pivot": Vector2(0, 0.5), "source": near(0, -10)}
+	)
+	stones.size(Vector2(1.0, 0.06), 0.0).at(0.30).form(0.06).meanwhile().size(
+		Vector2.ONE, 0.16, SandActor.OVER
+	)
+	stones.at(0.72).crumble(0.32, Vector2.ZERO, 60.0)
+	for i in 7:
+		var way := Vector2.from_angle(PI * (0.06 + 0.88 * i / 6.0)) * Vector2(190, 46) * zoom
+		var from_edge := from + way * 0.18
+		line(
+			jagged(from_edge, from + way, 9.0, 4),
+			0.30,
+			0.14,
+			0.52,
+			46,
+			{"hue": [(colors[2] as Color).darkened(0.45)], "size": 3.0}
+		)
+		puff(
+			from + way,
+			0.42,
+			8,
+			Vector2(0, -150),
+			{"hue": dust(from), "floor": from.y + way.y / zoom + 4.0, "size": 4.2, "life": 0.5}
+		)
+	ripple(from, 176.0, 0.30)

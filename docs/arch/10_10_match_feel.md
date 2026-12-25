@@ -92,12 +92,32 @@
 | クラス | 責務 |
 |---|---|
 | `SandShape`(`scripts/ui/sand/sand_shape.gd`) | 像の粒の並び。カードごとのモチーフの白い絵(`assets/hourglasses/emblems/{id}.png`)を升目で拾い、縁・日の当たる所・陰・囲まれた内側に分けて控える。紋章(器の影)は使わない——鐘や槌そのものの形が要るため |
+| `SandForms`(`scripts/ui/signature/sand_forms.gd`) | モチーフの絵そのままではない像。`trimmed()` 飾りの星や線を外したモチーフ、`lattice()` 線だけのモチーフ(後ろの駒を透かす檻など)、`half()`・`part()` モチーフの一部分、`disc()`・`hoop()`・`bar()`・`thorn()`・`coin()`・`slab()` 基本の形、`slip()` 引いた札の形、`vessel()` 器そのものの形。控えの `static var` は `SandMove` や各カードの演出に置かず、ここへ集める(終了時に落ちるため。Pitfalls.md) |
 | `SandFigure`(`scripts/ui/sand/sand_figure.gd`) | 像1体。`gather`(集まる)と `loose`(崩れる)を変えるだけで、粒の計算は頂点シェーダー(`figure.gdshader`)が持つ。1体で1回の描画 |
 | `SandWhirl`(`scripts/ui/sand/sand_whirl.gd`) | 渦を巻く砂の柱(`whirl.gdshader`) |
-| `SandMove`(`scripts/ui/signature/sand_move.gd`) | 1枚ぶんの演出の土台。`figure()`・`spray()`・`ring()` と、型ごとに全カード共通の結果の印(`strike()` 弾けて波紋 / `bless()` 明るい砂と波紋) |
+| `SandMove`(`scripts/ui/signature/sand_move.gd`) | 1枚ぶんの演出の土台。`figure()`・`spray()`・`ring()` と、型ごとに全カード共通の結果の印(`strike()` 弾けて波紋 / `bless()` 明るい砂と波紋)。`deck()` はその側の山札の字の位置。頭上に出す像は `overhead()` に置く(奥の列は卓の上端に当たって下がるので、器を隠さないよう右へよける) |
+| `SandBrush`(`scripts/ui/signature/sand_brush.gd`) | 砂の出し方。時刻は通常の尺の秒、長さは駒の拡大を掛ける前の px。`puff()` 一度に散る / `jet()` 噴き出す / `flow()` 点から点へ流れる / `trace()`・`line()` 道に沿って残る / `tail()` 動く像が引く尾。道は `span()`・`jagged()`・`round_path()`・`spiral()`。色は `body()`(カードの砂)・`hues()`・`fire()`・`water()`・`dust()`。払拭の像は型の色のままだと暗くて形が読めないので、`body()` と `hues()` だけくすみを弱める(粒と波紋は型の色のまま) |
+| `SandPlay`(`scripts/ui/signature/sand_play.gd`) | カードの演出の書き方。**カードごとの演出はこれを継ぐ**。`hit`(着弾)と `total`(全体の尺)を決め、`open()` に像の動きと砂を時刻付きで並べ、`land(index)` が型ごとの結果の印を出す。置き場所は `near()`(出どころ)・`over()`(対象)・`base()`(対象の足元)、順に届く演出は `arrive_in_turn()`・`arrive_as()` |
+| `SandActor`(`scripts/ui/signature/sand_actor.gd`) | 像1体の動きの並び。`form()` 集まる → `fly()`・`turn()`・`size()`・`shake()` など → `crumble()` 崩れる、をつないで書く。`at()` で時刻を決め、`meanwhile()` で前の動きと重ねる |
 
 - 砂粒(`SandGrains`)は出した後に自分の時計で動く。`SandMove.spray()` を通して速さ・重さ・寿命を短縮版の割合(`pace`)へ合わせる
 - 色はカードの砂の色から作り、型の色(払拭・手札戻し・恵与)へ `EmblemStrikeFx.tint()` で寄せる
+- `owner` は効果を起こした側で、呼ぶ側(`CardMatchEffectStrike`・`CardMatchEffects`)が詰める。`deck()`・`hand()` の既定はその側、相手の側は `deck(foe())`。`from` は余砂(壊れたとき)でも駒の中心
+- `forms()` に並べた形は対局の始めに作っておく(`prepare()`)。像に使うときは `actor()` へ `shape` で渡す(渡さなければモチーフ全体になる)
+- 奥の列は相手の体力の溝に近いので、駒の頭上に出す像は溝と数字を隠さない高さへ下げる。置き方は次の3つ
+  - 対象の駒の頭上: `crest(index, lift)`。溝に重ならないところまで下げ、下げたぶん右へよける(相手の駒だけを狙う演出は `over(0, 50)` ほどまでなら `over()` でよい)
+  - 出どころの駒の頭上: `up` に、出どころから像の最上端までの高さを書く(書かないと奥の列でも下がらない)。像は `near()` に置く
+  - 登場: `up` に、いちばん高い像のまん中の、足元からの高さを書く。`near()` が頭より上の像を奥の列で詰める
+- 体力の溝を狙う像は、溝から卓の側(`ahead()` の向き)へ離して置く。上へ離すと、相手の溝では画面の外へ出る
+
+**判定の道具 `tools/fx_review/`**: 固有演出を動画に録り、ブラウザで見比べて採否を記録する(ゲームには入らない)。
+
+| ファイル | 役目 |
+|---|---|
+| `shoot.py` | `python tools/fx_review/shoot.py [演出...] --takes own,foe,again,own_portrait,foe_portrait` で録る。演出のスクリプトか専用の音が前の録画から変わったものだけを録り直す(音を直したら、先に `--import` を通す)。部品(`SandBrush` など)だけを直したときは `--force` を付ける |
+| `record.gd` / `record.tscn` | 対局画面で効果を1つずつ起こす役。盤面は能力の実演の台本(`CardEffectPlan.stage()`)を使い、台本に無いきっかけ(相手が駒を出した・砂術を使ったなど)は `_arrange()` が作る。縦画面は 720x1280 の枠で動かして倒して録り、`shoot.py` が切り出すときに戻す(録画はいつも 1280x720 で書き出されるため) |
+| `server.py` / `index.html` | `python tools/fx_review/server.py` で `http://127.0.0.1:8791/` に判定画面を出す。上の「動き / 音」で、演出の動きと、専用の音(持つ演出だけが並ぶ)を別々に判定する |
+| `verdicts.json` | 判定の記録(git に入れる)。専用の音の判定は、各演出の `sound` に持つ。動画の `out/` は入れない |
 
 ## 10.10.2 メニュー画面群の手触り(GameDesign.md 9章「操作への反応」)
 

@@ -1,69 +1,44 @@
-extends SignatureMove
-## フォージの設置(GameDesign.md 9章):駒の上に小さな坩堝が現れて赤く灼け、傾いて溶けた金色の砂が
-## 細い筋になって対象へ注がれ、届いたところで金色の輪が広がる(恵与)。
-
-const APPEAR := 0.1
-const HEAT := 0.18
-const TILT := 0.12
-const POUR := 0.26
-const RING := 0.32
-## 坩堝の置き場所(駒の中心から)と、口・底の半幅と高さ、傾ける量。
-const LIFT := 62.0
-const MOUTH_HALF := 13.0
-const FOOT_HALF := 8.0
-const DEPTH := 16.0
-const LEAN := 0.8
-## 注ぐ筋の弧の高さと点の数。
-const ARC := 26.0
-const STREAM_POINTS := 14
-const IRON := Color(0.3, 0.28, 0.27, 1.0)
-const GLOW := Color(1.0, 0.36, 0.12, 1.0)
-const MOLTEN := Color(1.0, 0.78, 0.3, 1.0)
+extends SandPlay
+## フォージの効果(GameDesign.md 9章): 設置で、駒の頭上に砂の炉が現れて赤く灼け、
+## 火の粉を上げながら傾いて、溶けた砂が細い筋になって対象へ注がれ、明るい波紋が広がる
 
 
-func impact_at() -> float:
-	return APPEAR + HEAT + TILT + POUR
+func _init() -> void:
+	hit = .66
+	total = .98
+	up = 160.0
 
 
-func duration() -> float:
-	return impact_at() + RING
-
-
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var appear := ease(phase(t, 0.0, APPEAR), 0.5)
-	var heat := phase(t, APPEAR, HEAT)
-	var side := signf(targets[0].x - from.x) if absf(targets[0].x - from.x) > 1.0 else 1.0
-	var angle := side * LEAN * ease(phase(t, APPEAR + HEAT, TILT), 0.6)
-	var center := from - Vector2(0.0, LIFT)
-	var cup := PackedVector2Array()
-	for p: Vector2 in [
-		Vector2(-MOUTH_HALF, -DEPTH * 0.5),
-		Vector2(MOUTH_HALF, -DEPTH * 0.5),
-		Vector2(FOOT_HALF, DEPTH * 0.5),
-		Vector2(-FOOT_HALF, DEPTH * 0.5),
-	]:
-		cup.append(center + p.rotated(angle))
-	var a := alpha * appear
-	var hot := IRON.lerp(GLOW, heat * 0.55)
-	ShapePaint.colored_polygon(ci, cup, Color(hot, a))
-	var closed := cup.duplicate()
-	closed.append(cup[0])
-	ShapePaint.polyline(ci, closed, Color(UiPalette.INK_950, a * 0.8), 1.4, true)
-	var rim := center + Vector2(0.0, -DEPTH * 0.5).rotated(angle)
-	UiPaint.fill_ellipse(ci, rim, Vector2(MOUTH_HALF - 2.0, 3.0), Color(MOLTEN, a * heat), 16)
-	var lip := center + Vector2(side * MOUTH_HALF, -DEPTH * 0.5).rotated(angle)
-	var pour := phase(t, APPEAR + HEAT + TILT, POUR)
-	if pour > 0.0 and t < impact_at() + RING * 0.4:
-		var head := ease(pour, 1.2)
-		var tail := phase(t, impact_at(), RING * 0.4)
-		var points := PackedVector2Array()
-		for i in range(STREAM_POINTS + 1):
-			var s := lerpf(tail, head, float(i) / float(STREAM_POINTS))
-			points.append(lip.lerp(targets[0], s) - Vector2(0.0, ARC * sin(s * PI)))
-		ShapePaint.polyline(ci, points, Color(GLOW, alpha * 0.5), 5.0, true)
-		ShapePaint.polyline(ci, points, Color(MOLTEN, alpha), 2.4, true)
-	SignaturePaint.boon_ring(item, targets[0], phase(t, impact_at(), RING), alpha)
+func open() -> void:
+	var way := side_of(0)
+	var hang := near(0, 94)
+	var kiln := actor(98.0, hang, {"source": from})
+	kiln.form(0.20).at(0.20).shake(Vector2(2, 2), 6.0, 0.16).at(0.32).turn(
+		way * 0.85, 0.12, SandActor.OVER
+	)
+	kiln.at(0.64).crumble(0.30, Vector2.ZERO, 70.0)
+	jet(
+		near(0, 92),
+		0.12,
+		0.44,
+		90,
+		Vector2(0, -170),
+		{
+			"hue": fire(),
+			"area": Vector2(18, 10),
+			"wild": Vector2(130, 110),
+			"fall": 0.3,
+			"size": 3.0
+		}
+	)
+	var lip := hang + Vector2(way * 40.0, 14.0) * zoom
+	flow(
+		lip,
+		over(0, 44),
+		0.38,
+		0.28,
+		240,
+		30.0,
+		{"hue": fire(), "area": Vector2(3, 3), "spread": Vector2(8, 6), "lag": 0.6, "size": 3.8}
+	)
+	puff(over(0, 44), 0.60, 40, Vector2(0, -120), {"hue": fire(), "wild": Vector2(260, 160)})

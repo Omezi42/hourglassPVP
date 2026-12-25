@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>固有演出の判定</title>
+<style>
+  @font-face { font-family: "Zen Kaku Gothic New"; src: url("/font.ttf"); font-weight: 700; }
+  :root {
+    --night: #230a20; --band: #331029; --edge: #5b2746; --sand: #edb868; --cream: #fbeedb;
+    --dim: #c3a3a8; --fix: #e2574c; --ok: #6fb98a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: var(--night); color: var(--cream);
+    font: 700 15px/1.55 "Zen Kaku Gothic New", "Yu Gothic UI", sans-serif; }
+  button, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; }
+  :focus-visible { outline: 3px solid var(--sand); outline-offset: 2px; }
+
+  /* 進み具合。1本 = 1目盛り */
+  #strip { display: flex; height: 22px; background: var(--band); }
+  #strip button { flex: 1; min-width: 0; padding: 0; background: var(--edge); border-right: 1px solid var(--night); }
+  #strip button.wait, #strip button.again { background: var(--sand); }
+  #strip button.ok { background: var(--ok); }
+  #strip button.fix { background: var(--fix); }
+  #strip button.here { box-shadow: inset 0 -7px 0 var(--cream); }
+
+  header, footer { display: flex; align-items: center; gap: 10px 22px; flex-wrap: wrap; padding: 10px 20px; background: var(--band); }
+  header { border-bottom: 2px solid var(--sand); }
+  .group { display: flex; align-items: center; gap: 2px; }
+  .group > span { color: var(--dim); margin-right: 8px; }
+  .group button { padding: 5px 12px; color: var(--dim); border-bottom: 3px solid transparent; }
+  .group button:hover { color: var(--cream); }
+  .group button.on { color: var(--cream); border-color: var(--sand); }
+  .group b { color: var(--sand); margin-left: 4px; }
+
+  main { flex: 1; min-height: 0; overflow: auto; padding: 16px 20px; }
+  #grid { display: grid; grid-template-columns: repeat(var(--columns, 3), 1fr); gap: 18px 16px; }
+  .tile { display: flex; flex-direction: column; }
+  .tile .screen { position: relative; padding: 0; display: block; width: 100%; line-height: 0; }
+  .tile video { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; }
+  #grid.tall video { aspect-ratio: 9 / 16; }
+  .tile.fix .screen { outline: 4px solid var(--fix); }
+  .tile.ok .screen { outline: 4px solid var(--ok); }
+  .tile .key { position: absolute; left: 0; top: 0; min-width: 30px; padding: 2px 9px; line-height: 1.6; background: var(--band); color: var(--sand); }
+  .tile h2 { margin: 7px 0 0; font-size: 18px; line-height: 1.4; display: flex; gap: 12px; align-items: baseline; }
+  .tile h2 button { padding: 0; margin-left: auto; font-size: 14px; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
+  .tile h2 button:hover { color: var(--cream); }
+  .tile p { margin: 0; color: var(--dim); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tile .again { color: var(--sand); }
+
+  .note { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+  .note textarea { flex: 1 0 100%; resize: vertical; min-height: 40px; padding: 6px 9px; background: var(--night); border: 2px solid var(--fix); }
+  .note button { padding: 3px 11px; background: var(--edge); font-size: 14px; }
+  .note button:hover { background: var(--fix); }
+
+  .act { padding: 9px 26px; font-size: 17px; }
+  .act.approve { background: var(--sand); color: var(--night); }
+  .act.approve:hover { background: #ffd08a; }
+  .act.mend { background: var(--fix); color: #fff; }
+  .act.mend:hover { background: #f06f64; }
+  .act.quiet { background: var(--edge); font-size: 15px; padding: 9px 16px; }
+  .act:disabled { opacity: .4; cursor: default; }
+  footer .keys { margin-left: auto; color: var(--dim); font-size: 13px; }
+  #said { color: var(--sand); }
+
+  #single { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; height: 100%; }
+  #stage { display: flex; gap: 10px; min-height: 0; align-items: flex-start; justify-content: center; }
+  #stage figure { margin: 0; flex: 1; min-width: 0; max-height: 100%; }
+  #stage video { width: 100%; max-height: calc(100vh - 215px); object-fit: contain; background: #000; display: block; }
+  #stage figcaption { color: var(--dim); padding: 4px 0; }
+  #about h1 { margin: 0; font-size: 30px; line-height: 1.3; }
+  #about h3 { margin: 18px 0 2px; font-size: 14px; color: var(--sand); }
+  #about p { margin: 0; }
+  #seek { width: 100%; accent-color: var(--sand); }
+  .empty { padding: 60px 0; max-width: 34em; }
+  [hidden] { display: none !important; }
+  @media (max-width: 1000px) { #single { grid-template-columns: 1fr; height: auto; } #grid { --columns: 1 !important; } footer .keys { display: none; } }
+</style>
+</head>
+<body>
+<nav id="strip" aria-label="全部の演出"></nav>
+<header>
+  <div class="group" id="kinds"></div>
+  <div class="group" id="filters"></div>
+  <div class="group" id="takes"></div>
+  <div class="group" id="speeds"><span>速さ</span></div>
+  <div class="group" id="columns"><span>列</span></div>
+  <div class="group"><button id="sound">音を出す</button></div>
+</header>
+<main>
+  <div id="grid"></div>
+  <div id="single" hidden>
+    <div>
+      <div id="stage"></div>
+      <input id="seek" type="range" min="0" max="1000" value="0" aria-label="再生位置">
+    </div>
+    <div id="about"></div>
+  </div>
+</main>
+<footer id="foot"></footer>
+
+<script>
+const STATES = [
+  ["wait", "判定待ち"], ["fix", "直す"], ["ok", "採用"], ["filming", "録画待ち"], ["all", "全部"],
+];
+const TAKES = [
+  ["own", "自分"], ["foe", "相手"], ["again", "2回目"], ["own_portrait", "縦・自分"], ["foe_portrait", "縦・相手"],
+];
+// 専用の音が鳴る録り方(`clips.py` の SOUND_TAKES)
+const SOUND_TAKES = ["own", "foe"];
+const SPEEDS = [[1, "等倍"], [0.5, "半分"], [0.25, "4分の1"]];
+const KINDS = [["move", "動き"], ["sound", "音"]];
+const REASONS = {
+  move: ["何が起きたか分からない", "地味", "うるさい", "速い", "遅い", "小さい", "大きい", "位置がずれる", "色", "音"],
+  sound: ["何の音か分からない", "うるさい", "小さい", "動きとずれる", "長い", "高い", "低い", "安っぽい"],
+};
+const MAX_TILES = 9;
+// 題と札の文(2行)の高さと、段の間の空き
+const CAPTION_PX = 78;
+const GAP_PX = 18;
+const FRAME = 1 / 60;
+const RELOAD_MS = 15000;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let items = [];
+let view = { of: "move", filter: "wait", take: "own", speed: 1, columns: 3, page: 0, single: null, sound: false };
+// 送る前の印。演出 → ひとこと(「直す」にした物だけ)
+let marks = new Map();
+let shown = [];
+let undo = null;
+let paused = false;
+
+const inFilter = (e, filter = view.filter) =>
+  filter === "all" || e.state === filter || (filter === "wait" && e.state === "again");
+const tall = () => view.take.endsWith("_portrait");
+// 縦の動画は細いので、同じ幅へ倍の数を並べる
+const columns = () => view.columns * (tall() ? 2 : 1);
+// 見ていない動画を採用しないよう、画面に収まる段だけを1ページにする
+function perPage() {
+  const width = (document.querySelector("main").clientWidth - 40 - 16 * (columns() - 1)) / columns();
+  const height = width * (tall() ? 16 / 9 : 9 / 16) + CAPTION_PX + GAP_PX;
+  const rows = Math.max(1, Math.floor((document.querySelector("main").clientHeight - 14) / height));
+  return Math.max(columns(), Math.min(MAX_TILES, rows * columns()));
+}
+const listed = () => items.filter((e) => inFilter(e));
+const clipUrl = (e, take) => `/clip/${e.item}/${take}.mp4?v=${e.takes[take].at}`;
+const find = (item) => items.find((e) => e.item === item);
+
+async function load(keep) {
+  const of = view.of;
+  const got = (await (await fetch(`/api/items?of=${of}`)).json()).items;
+  if (of !== view.of) return;
+  items = got;
+  if (view.single || (keep && shown.length)) { drawBars(); return; }
+  draw();
+}
+
+async function judge(entries, said) {
+  undo = entries.map((e) => {
+    const old = find(e.item);
+    const had = old.state === "ok" || old.state === "fix";
+    return { item: e.item, verdict: had ? old.state : null, note: old.note };
+  });
+  await send(entries);
+  $("said").textContent = said;
+}
+
+async function send(entries) {
+  const answer = await fetch("/api/judge", { method: "POST", body: JSON.stringify({ of: view.of, entries }) });
+  if (!answer.ok) { alert("保存できませんでした。" + (await answer.json()).error); return; }
+  for (const e of entries) marks.delete(e.item);
+  await load(false);
+}
+
+function pageItems() {
+  const all = listed();
+  view.page = Math.max(0, Math.min(view.page, Math.ceil(all.length / perPage()) - 1));
+  return all.slice(view.page * perPage(), (view.page + 1) * perPage());
+}
+
+function choices(box, pairs, current, pick) {
+  box.querySelectorAll("button").forEach((b) => b.remove());
+  for (const [value, label, count] of pairs) {
+    const b = document.createElement("button");
+    b.innerHTML = label + (count === undefined ? "" : `<b>${count}</b>`);
+    b.className = value === current ? "on" : "";
+    b.onclick = () => pick(value);
+    box.append(b);
+  }
+}
+
+function drawBars() {
+  const here = new Set((view.single ? [find(view.single)] : shown).map((e) => e.item));
+  $("strip").innerHTML = items.map((e) =>
+    `<button class="${e.state}${here.has(e.item) ? " here" : ""}" title="${esc(e.name)}" aria-label="${esc(e.name)}" data-item="${e.item}"></button>`).join("");
+  choices($("kinds"), KINDS, view.of, pickKind);
+  choices($("filters"), STATES.map(([v, l]) => [v, l, items.filter((e) => inFilter(e, v)).length]), view.filter, (v) => {
+    Object.assign(view, { filter: v, page: 0, single: null }); draw();
+  });
+  const filmed = TAKES.filter(([take]) => (view.of === "move" || SOUND_TAKES.includes(take)) && items.some((e) => e.takes[take]));
+  choices($("takes"), filmed, view.take, (v) => { view.take = v; draw(); });
+  choices($("speeds"), SPEEDS, view.speed, setSpeed);
+  choices($("columns"), [[2, "2"], [3, "3"], [4, "4"]], view.columns, (v) => { view.columns = v; view.page = 0; draw(); });
+  $("columns").hidden = !!view.single;
+  $("sound").className = view.sound ? "on" : "";
+}
+
+// 音は、押した時点から鳴らしてよい(ブラウザは、人が何か押すまで音を出させない)
+async function pickKind(of) {
+  Object.assign(view, { of, page: 0, single: null, sound: of === "sound", take: "own", speed: 1 });
+  marks.clear();
+  undo = null;
+  await load(false);
+}
+
+function setSpeed(value) {
+  view.speed = value;
+  document.querySelectorAll("video").forEach((v) => { v.playbackRate = value; });
+  drawBars();
+}
+
+function player(e, take) {
+  const v = document.createElement("video");
+  Object.assign(v, { loop: true, muted: true, autoplay: !paused, playsInline: true, src: clipUrl(e, take) });
+  v.defaultPlaybackRate = v.playbackRate = view.speed;
+  return v;
+}
+
+function noteBox(item) {
+  const box = document.createElement("div");
+  box.className = "note";
+  const area = document.createElement("textarea");
+  area.placeholder = "どう直すか(空でもよい)";
+  area.value = marks.get(item);
+  area.oninput = () => marks.set(item, area.value);
+  box.append(area);
+  for (const reason of REASONS[view.of]) {
+    const b = document.createElement("button");
+    b.textContent = reason;
+    b.onclick = () => {
+      area.value = (area.value.trim() ? area.value.trim() + "、" : "") + reason;
+      marks.set(item, area.value);
+    };
+    box.append(b);
+  }
+  return box;
+}
+
+function draw() {
+  $("grid").hidden = !!view.single;
+  $("single").hidden = !view.single;
+  document.querySelectorAll("video").forEach((v) => { v.removeAttribute("src"); v.load(); });
+  if (view.single) drawSingle(); else drawGrid();
+  drawBars();
+}
+
+function drawGrid() {
+  shown = pageItems();
+  const grid = $("grid");
+  grid.style.setProperty("--columns", columns());
+  grid.classList.toggle("tall", tall());
+  grid.innerHTML = "";
+  if (!shown.length) {
+    grid.innerHTML = `<div class="empty">ここに入る演出はありません。上の欄で別の組を選んでください。</div>`;
+  }
+  shown.forEach((e, i) => grid.append(tile(e, i)));
+  drawFoot();
+}
+
+function tile(e, index) {
+  const box = document.createElement("section");
+  box.className = "tile " + (marks.has(e.item) ? "fix" : e.state === "ok" ? "ok" : "");
+  const take = e.takes[view.take] ? view.take : null;
+  const screen = document.createElement("button");
+  screen.className = "screen";
+  screen.title = "押すと「直す」の印を付け外しする";
+  if (take) screen.append(player(e, take));
+  else screen.innerHTML = `<video></video>`;
+  screen.insertAdjacentHTML("beforeend", `<span class="key">${index + 1}${take ? "" : " この録り方の動画はまだ無い"}</span>`);
+  screen.onclick = () => toggle(e.item);
+  screen.onmouseenter = () => { const v = screen.querySelector("video"); v.muted = !view.sound; if (view.of === "sound") v.currentTime = 0; };
+  screen.onmouseleave = () => { screen.querySelector("video").muted = true; };
+  box.append(screen);
+  const head = document.createElement("h2");
+  head.innerHTML = `${esc(e.name)}<button>大きく見る</button>`;
+  head.querySelector("button").onclick = () => open(e.item);
+  box.append(head);
+  const about = document.createElement("p");
+  const plain = view.of === "sound" ? e.spec : e.text;
+  about.innerHTML = (e.state === "again" ? `<span class="again">直した後: ${esc(e.note || "ひとことなし")}</span> ` : "") + esc(plain);
+  if (e.state === "fix") about.innerHTML = `<span class="again">直す: ${esc(e.note || "ひとことなし")}</span>`;
+  about.title = plain;
+  box.append(about);
+  if (marks.has(e.item)) box.append(noteBox(e.item));
+  return box;
+}
+
+function toggle(item) {
+  if (marks.has(item)) marks.delete(item); else marks.set(item, find(item).state === "fix" ? find(item).note : "");
+  const at = shown.findIndex((e) => e.item === item);
+  const old = $("grid").children[at];
+  const time = old.querySelector("video").currentTime;
+  const made = tile(shown[at], at);
+  old.replaceWith(made);
+  made.querySelector("video").currentTime = time;
+  made.querySelector("textarea")?.focus();
+  drawFoot();
+}
+
+function drawFoot() {
+  const foot = $("foot");
+  if (view.single) {
+    foot.innerHTML = `<button class="act approve" id="ok">採用</button><button class="act mend" id="fix">直す</button>
+      <button class="act quiet" id="back">一覧へ戻る</button><button class="act quiet" id="undo">取り消す</button><span id="said"></span>
+      <span class="keys">A 採用 / F 直す / ← → 前後の札 / , . コマ送り / Space 止める / S 速さ / Esc 一覧</span>`;
+    $("ok").onclick = () => judgeSingle("ok");
+    $("fix").onclick = () => judgeSingle("fix");
+    $("back").onclick = close;
+  } else {
+    const can = shown.filter((e) => e.takes.own);
+    const bad = can.filter((e) => marks.has(e.item)).length;
+    const pages = Math.max(1, Math.ceil(listed().length / perPage()));
+    foot.innerHTML = `<button class="act approve" id="ok">${bad ? `${bad}本を直すにして、残り${can.length - bad}本を採用` : `この${can.length}本を採用`}</button>
+      <button class="act quiet" id="prev">前へ</button><span>${view.page + 1} / ${pages}</span><button class="act quiet" id="next">次へ</button>
+      <button class="act quiet" id="undo">取り消す</button><span id="said"></span>
+      <span class="keys">${view.of === "sound" ? "動画へ重ねると、その音が頭から鳴る / " : ""}動画を押すか 1〜9 で「直す」 / Enter この画面を確定 / ← → ページ / Space 止める / S 速さ</span>`;
+    $("ok").disabled = !can.length;
+    $("ok").onclick = judgePage;
+    $("prev").onclick = () => { view.page--; draw(); };
+    $("next").onclick = () => { view.page++; draw(); };
+  }
+  $("undo").disabled = !undo;
+  $("undo").onclick = async () => { const back = undo; undo = null; await send(back); $("said").textContent = "取り消しました"; };
+}
+
+function judgePage() {
+  const can = shown.filter((e) => e.takes.own && ["wait", "again", "ok", "fix"].includes(e.state));
+  const entries = can.map((e) => marks.has(e.item)
+    ? { item: e.item, verdict: "fix", note: marks.get(e.item) } : { item: e.item, verdict: "ok", note: "" });
+  const bad = entries.filter((e) => e.verdict === "fix").length;
+  if (view.filter === "ok" || view.filter === "fix" || view.filter === "all") view.page++;
+  judge(entries, `採用 ${entries.length - bad}本、直す ${bad}本を保存しました`);
+}
+
+function open(item) { view.single = item; draw(); }
+function close() { view.single = null; draw(); }
+
+function drawSingle() {
+  const e = find(view.single);
+  const stage = $("stage");
+  stage.innerHTML = "";
+  const main = e.takes[view.take] ? view.take : Object.keys(e.takes)[0];
+  const showing = main ? [main] : [];
+  for (const take of showing) {
+    const box = document.createElement("figure");
+    const v = player(e, take);
+    v.muted = !view.sound || take !== main;
+    v.ontimeupdate = () => { if (take === main && v.duration) $("seek").value = v.currentTime / v.duration * 1000; };
+    box.append(v);
+    box.insertAdjacentHTML("beforeend", `<figcaption>${TAKES.find((t) => t[0] === take)[1]}</figcaption>`);
+    stage.append(box);
+  }
+  if (!showing.length) stage.innerHTML = `<div class="empty">この演出の動画はまだありません。shoot.py で録ると出ます。</div>`;
+  $("about").innerHTML = `<h1>${esc(e.name)}</h1><p>コスト${e.cost}の${e.when}</p>
+    <h3>札の文</h3><p>${esc(e.text)}</p><h3>${view.of === "sound" ? "鳴っているもの" : "演出の説明"}</h3><p>${esc(e.spec)}</p><h3>直すところ</h3>`;
+  if (!marks.has(e.item)) marks.set(e.item, e.note);
+  const note = noteBox(e.item);
+  $("about").append(note);
+  drawFoot();
+}
+
+async function judgeSingle(verdict) {
+  const item = view.single, all = listed(), at = all.findIndex((e) => e.item === item);
+  const next = all[at + 1] || all[at - 1];
+  const note = verdict === "fix" ? marks.get(item) || "" : "";
+  view.single = next ? next.item : null;
+  marks.delete(item);
+  await judge([{ item, verdict, note }], `${find(item).name}を「${verdict === "ok" ? "採用" : "直す"}」にしました`);
+  draw();
+}
+
+function step(by) {
+  if (!view.single) { view.page += by; draw(); return; }
+  const all = listed().length ? listed() : items;
+  const at = all.findIndex((e) => e.item === view.single);
+  marks.delete(view.single);
+  view.single = all[(at + by + all.length) % all.length].item;
+  draw();
+}
+
+function pause() {
+  paused = !paused;
+  document.querySelectorAll("video").forEach((v) => { if (paused) v.pause(); else v.play(); });
+}
+
+$("strip").onclick = (ev) => {
+  const item = ev.target.dataset.item;
+  if (item) open(item);
+};
+$("sound").onclick = () => { view.sound = !view.sound; if (view.single) draw(); else drawBars(); };
+$("seek").oninput = () => {
+  paused = true;
+  document.querySelectorAll("#stage video").forEach((v) => { v.pause(); v.currentTime = $("seek").value / 1000 * v.duration; });
+};
+document.onkeydown = (ev) => {
+  const typing = ev.target.tagName === "TEXTAREA";
+  if (typing && !(ev.key === "Escape" || (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)))) return;
+  if (typing) ev.target.blur();
+  const key = ev.key.toLowerCase();
+  const frame = (by) => {
+    paused = true;
+    document.querySelectorAll("#stage video").forEach((v) => { v.pause(); v.currentTime += by * FRAME; });
+  };
+  const does = {
+    arrowleft: () => step(-1), arrowright: () => step(1), " ": pause,
+    s: () => setSpeed(SPEEDS[(SPEEDS.findIndex((x) => x[0] === view.speed) + 1) % SPEEDS.length][0]),
+  };
+  if (view.single) {
+    Object.assign(does, {
+      a: () => judgeSingle("ok"), f: () => judgeSingle("fix"), escape: close, ",": () => frame(-1), ".": () => frame(1),
+    });
+  } else {
+    does.enter = () => { if (!$("ok").disabled) judgePage(); };
+    if (/^[1-9]$/.test(key) && shown[key - 1]) does[key] = () => toggle(shown[key - 1].item);
+  }
+  if (ev.target.tagName === "BUTTON" && (key === " " || key === "enter") && !typing) ev.target.blur();
+  if (does[key]) { ev.preventDefault(); does[key](); }
+};
+
+let resizing;
+window.onresize = () => { clearTimeout(resizing); resizing = setTimeout(() => { if (!view.single && !marks.size) draw(); }, 300); };
+load(false);
+setInterval(() => load(true), RELOAD_MS);
+</script>
+</body>
+</html>

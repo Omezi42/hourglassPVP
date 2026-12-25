@@ -1,57 +1,58 @@
-extends SignatureMove
-## コロッサスの登場(GameDesign.md 9章):通常より高くから重く落ちて卓が揺れ、足元から地響きの輪が広がり、
-## 砕けた石の欠片が跳ねる(並べた相手を見下ろす巨像の印)。
-
-const QUAKE := 0.5
-## 2つ目の輪が遅れて広がり始める割合。
-const SECOND_RING_DELAY := 0.2
-## 地響きの輪の広がりきる半径と、輪を潰す比。跳ねる欠片の数・高さ・広がり・大きさ。
-const REACH := 120.0
-const SQUASH := 0.32
-const CHIPS := 10
-const BOUNCE := 46.0
-const SPREAD := 90.0
-const CHIP := 3.0
-const CHIP_COLOR := Color(0.55, 0.5, 0.44, 1.0)
-const RING_POINTS := 40
+extends SandPlay
+## コロッサスの登場(GameDesign.md 9章): 登場で高くから重く落ちて砂丘が揺れ、足元から地響きの輪が二重
+## に広がって、砂の柱が左右へ順に噴き上がる
 
 
-func impact_at() -> float:
-	return CardUnitFx.HEAVY_LAND_DURATION
-
-
-func duration() -> float:
-	return impact_at() + QUAKE + FADE
-
-
-func heavy_land() -> bool:
-	return true
+func _init() -> void:
+	hit = .36
+	total = 1.08
 
 
 func sound() -> int:
 	return SoundBank.Sfx.SIG_COLOSSUS
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if t < impact_at():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var quake := phase(t, impact_at(), QUAKE)
-	for i in range(2):
-		var spread := clampf(quake - SECOND_RING_DELAY * float(i), 0.0, 1.0)
-		if spread <= 0.0:
-			continue
-		var radius := REACH * ease(spread, 0.5)
-		var ring := PackedVector2Array()
-		for k in range(RING_POINTS + 1):
-			var angle := TAU * float(k) / float(RING_POINTS)
-			ring.append(from + Vector2(cos(angle) * radius, sin(angle) * radius * SQUASH))
-		var ring_color := Color(SignaturePaint.SAND_DARK, alpha * (1.0 - spread))
-		ShapePaint.polyline(ci, ring, ring_color, 3.0, true)
-	for i in range(CHIPS):
-		var dir := -1.0 if i % 2 == 0 else 1.0
-		var x := dir * SPREAD * (0.3 + 0.7 * SignaturePaint.jitter(i, 191)) * quake
-		var lift := 0.6 + 0.4 * SignaturePaint.jitter(i, 192)
-		var hop := 4.0 * quake * (1.0 - quake) * BOUNCE * lift
-		ShapePaint.circle(ci, from + Vector2(x, -hop), CHIP, Color(CHIP_COLOR, alpha))
+func heavy_land() -> bool:
+	return true
+
+
+func open() -> void:
+	for i in 3:
+		ripple(from, 150.0 + 80.0 * i, 0.36 + 0.10 * i)
+	puff(
+		from,
+		0.36,
+		160,
+		Vector2(0, -260),
+		{
+			"hue": dust(from),
+			"area": Vector2(56, 4),
+			"wild": Vector2(720, 200),
+			"floor": from.y + 6.0,
+			"size": 4.6,
+			"life": 0.6
+		}
+	)
+	for i in 3:
+		for way: float in [-1.0, 1.0]:
+			var spot := near(way * (84.0 + 62.0 * i), 0)
+			var spout := {
+				"hue": dust(from) + colors,
+				"area": Vector2(12, 3),
+				"wild": Vector2(70, 120),
+				"floor": from.y + 6.0,
+				"size": 4.2,
+				"life": 0.5
+			}
+			jet(spot, 0.44 + 0.10 * i, 0.12, 80 - 16 * i, Vector2(0, -330 + 60 * i), spout)
+	var helm := actor(120.0, near(0, 88), {"source": near(0, 60), "alpha": 0.9})
+	(
+		helm
+		. grow(0.8, 0.0)
+		. at(0.62)
+		. form(0.12)
+		. meanwhile()
+		. grow(1.0, 0.14, SandActor.OVER)
+		. at(0.84)
+		. crumble(0.22, Vector2.ZERO, 90.0)
+	)

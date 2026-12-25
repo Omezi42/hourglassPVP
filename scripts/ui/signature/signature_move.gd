@@ -1,6 +1,6 @@
 class_name SignatureMove
 extends RefCounted
-## カードの演出1つぶん(GameDesign.md 9章)。カードごとにこのクラスを継いだスクリプトを
+## カードの演出1つぶん(GameDesign.md 9章)。カードごとに `SandMove`(ふつうは `SandPlay`)を継いだスクリプトを
 ## `scripts/ui/signature/moves/` へ1つ置き、`SignatureLibrary` の表へ1行足す。
 ##
 ## 時間は「通常の尺」の秒で受け取る。短縮版(2回目以降)は `SignatureFxPlayer` が
@@ -71,18 +71,9 @@ func reaches(_index: int, t: float) -> bool:
 	return t >= impact_at()
 
 
-func draw(_item: CanvasItem, _t: float) -> void:
-	pass
-
-
 ## 区間 [start, start + length] の中での進み(0→1)。
 static func phase(t: float, start: float, length: float) -> float:
 	return clampf((t - start) / length, 0.0, 1.0)
-
-
-## 終わりの `FADE` 秒で1→0へ消える量。
-func fade_alpha(t: float) -> float:
-	return 1.0 - phase(t, duration() - FADE, FADE)
 
 
 ## 少し行き過ぎてから戻る(歯車が噛み合う・天秤が傾ききる手応え)。

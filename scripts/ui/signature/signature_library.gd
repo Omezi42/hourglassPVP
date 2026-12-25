@@ -1,6 +1,6 @@
 class_name SignatureLibrary
 extends RefCounted
-## カードの演出の表(GameDesign.md 9章)。カード id → `SignatureMove` を継いだスクリプト。
+## カードの演出の表(GameDesign.md 9章)。カード id → `SandMove` を継いだスクリプト。
 ## **カードに演出を付けるときは `moves/` へ1ファイル置き、ここへ1行足すだけ**にする。
 ## 表に無いカードは紋章の型(`EmblemStrikeFx`)と通常の着地のまま。
 
@@ -268,27 +268,26 @@ const EFFECTS := {
 }
 
 
-static func entrance(card: CardData) -> SignatureMove:
+static func entrance(card: CardData) -> SandMove:
 	return _make(ENTRANCES, card)
 
 
-static func effect(card: CardData) -> SignatureMove:
+static func effect(card: CardData) -> SandMove:
 	return _make(EFFECTS, card)
 
 
 ## そのカードの演出の下ごしらえを頼む(対局の始めに `HourglassPreload` から)。
 static func prepare(card: CardData) -> void:
 	for table: Dictionary in [ENTRANCES, EFFECTS]:
-		var move := _make(table, card) as SandMove
+		var move := _make(table, card)
 		if move != null:
 			# `Callable` は参照を数えないため、ラムダに演出を持たせておく。
 			StillBaker.later(func() -> void: move.prepare())
 
 
-static func _make(table: Dictionary, card: CardData) -> SignatureMove:
+static func _make(table: Dictionary, card: CardData) -> SandMove:
 	if card == null or not table.has(card.id):
 		return null
-	var move: SignatureMove = table[card.id].new()
-	if move is SandMove:
-		(move as SandMove).card = card
+	var move: SandMove = table[card.id].new()
+	move.card = card
 	return move

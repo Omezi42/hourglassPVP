@@ -65,6 +65,10 @@
 - **static だけのクラスに `reload()` のような `Script` の組み込みメソッドと同じ名前の関数を作らない。**
   `ClassName.reload()` はその関数ではなく `GDScript.reload()` を呼び、**スクリプトを読み直して
   static var をすべて初期値へ戻す**。エラーは出ず、「外から代入した static var が効かない」ように見える
+- **対局画面へたどれるスクリプト(`SandMove` や各カードの演出)に `static var` を置かない。**Godot は static var を持つ
+  スクリプトを終了まで手放さないため、参照している対局画面まわりが丸ごと残り、**終了時に Segmentation fault で落ちる**
+  (テストは「passed」と出た後なので `check.sh` は ALL OK のまま。`logs/check_all.log` の `Segmentation fault` で気づく)。
+  控えは `SandShape` や `SandForms` のような、対局画面を参照しない小さなクラスに置く
 - **配列の負の添字は末尾から数え、エラーにならない。**対局画面はプレイヤー(HPの器)を枠 -1 で表すため、
   `view_at(side, -1)` は**最後の枠の駒を返す**。枠を受け取る演出の処理では -1 を先に弾く
 - **`var x := ProjectSettings.get_setting(...)` は Variant 推論の警告でコンパイルが落ちる**
@@ -208,7 +212,9 @@ Discord用のカード画像・実演動画(10.14節)を作る過程で踏んだ
   Godotプロセスが残っていないことを確認する
 - **`--write-movie` の解像度はウィンドウの大きさで、画面より大きくできない。**`--resolution 1080x1920`
   を渡しても画面の大きさ(1280x720)に丸められる。縦長の動画は SubViewport で組み、毎フレーム
-  画像へ保存する(`tools/record_pv_vertical.gd`)。1080x1920のPNG保存は1枚約1秒かかるため、
+  画像へ保存する(`tools/record_pv_vertical.gd`)。**720x1280 なら、SubViewport の絵を90度倒して
+  1280x720 の録画にぴったり収め、切り出すときに `transpose` で戻せる**(`tools/fx_review/record.gd`)。
+  窓の大きさだけを変えると、下が切れた横長の動画がエラーも出さずにできる。1080x1920のPNG保存は1枚約1秒かかるため、
   本数を撮るものは JPEG を `WorkerThreadPool` で並列に書く(`tools/shorts/short_film.gd`)。
   **Callable は `Image` の参照を持たない**ので、書き終わるまで変数で持っておく(持たないと空の画像になる)
 

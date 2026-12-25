@@ -1,50 +1,59 @@
-extends SignatureMove
-## 抜け道の登場(GameDesign.md 9章):駒の足元から光る小道がうねりながら相手の側へ伸び、
-## 先に矢じりが灯ってから消える(守護の脇をすり抜ける印)。
-
-const GROW := 0.42
-const HOLD := 0.18
-## 小道の長さ(上へ)・うねりの幅と回数・点の数、矢じりの大きさ。
-const LENGTH := 150.0
-const WAVE := 18.0
-const TURNS := 1.5
-const STEPS := 28
-const HEAD := 8.0
-const PATH_COLOR := Color(0.62, 0.92, 0.72, 1.0)
+extends SandPlay
+## 抜け道の登場(GameDesign.md 9章): 登場で、駒の足元に砂の迷路が寝て浮かび、光の筋が曲がり角を1つず
+## つ抜けて相手の側へ走り、先に矢じりが灯る(守護の脇をすり抜ける印)
 
 
-func impact_at() -> float:
-	return CardUnitFx.LAND_DURATION
-
-
-func duration() -> float:
-	return impact_at() + GROW + HOLD + FADE
+func _init() -> void:
+	hit = .30
+	total = 1.12
 
 
 func sound() -> int:
 	return SoundBank.Sfx.SIG_BYPASS
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if t < impact_at():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var grow := ease(phase(t, impact_at(), GROW), 0.6)
-	var path := PackedVector2Array()
-	var count := maxi(2, roundi(STEPS * grow))
-	for i in range(count + 1):
-		var s := float(i) / float(STEPS)
-		path.append(from + Vector2(sin(s * TAU * TURNS) * WAVE, -LENGTH * s))
-	ShapePaint.polyline(ci, path, Color(UiPalette.INK_950, alpha * 0.5), 5.0, true)
-	ShapePaint.polyline(ci, path, Color(PATH_COLOR, alpha), 2.4, true)
-	var tip := path[path.size() - 1]
-	var dir := (tip - path[path.size() - 2]).normalized()
-	var head := PackedVector2Array(
-		[
-			tip + dir * HEAD,
-			tip - dir * HEAD * 0.5 + dir.orthogonal() * HEAD * 0.7,
-			tip - dir * HEAD * 0.5 - dir.orthogonal() * HEAD * 0.7,
-		]
+func forms() -> Array:
+	return [SandShape.of(card), SandForms.thorn(0.6)]
+
+
+func open() -> void:
+	var forth := ahead()
+	var maze := actor(210.0, from, {"flat": 0.36})
+	maze.at(0.30).form(0.20).at(0.86).crumble(0.24, Vector2.ZERO, 0.0)
+	ripple(from, 116.0, 0.30)
+	var corners := [
+		Vector2(0, 14),
+		Vector2(88, 14),
+		Vector2(88, forth * 46),
+		Vector2(118, forth * 46),
+		Vector2(118, forth * 128)
+	]
+	var bright := {
+		"hue": [Color.WHITE, colors[0]],
+		"area": Vector2(3, 3),
+		"wild": Vector2(16, 16),
+		"fall": 0.0,
+		"life": 0.42,
+		"size": 3.6
+	}
+	for i in 4:
+		trace(
+			span(from + corners[i] * zoom, from + corners[i + 1] * zoom),
+			0.46 + 0.09 * i,
+			0.09,
+			70,
+			Vector2.ZERO,
+			bright
+		)
+	var tip := actor(
+		30.0,
+		from + corners[4] * zoom,
+		{
+			"shape": forms()[1],
+			"turn": 0.0 if forth < 0.0 else PI,
+			"hue": [Color.WHITE, colors[0], colors[1]]
+		}
 	)
-	ShapePaint.colored_polygon(ci, head, Color(PATH_COLOR, alpha))
+	tip.at(0.80).form(0.05).by(Vector2(0, forth * 26.0), 0.14, SandActor.OUT).at(0.96).crumble(
+		0.14, Vector2.ZERO, 0.0
+	)

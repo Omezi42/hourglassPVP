@@ -1,48 +1,35 @@
-extends SignatureMove
-## バーブの被弾(GameDesign.md 9章):駒から鉤の付いた棘の鎖が対象へ投げつけられ、引っかかったところで
-## 刺さる(打撃)。
-
-const THROW := 0.3
-const CATCH := 0.1
-## 鎖の弧の高さと輪の間隔、棘の長さ、鉤の大きさ。
-const ARC := 34.0
-const LINK := 9.0
-const THORN := 4.0
-const HOOK := 9.0
-const STEEL := Color(0.72, 0.74, 0.8, 1.0)
-const STEEL_DARK := Color(0.36, 0.38, 0.44, 1.0)
+extends SandPlay
+## バーブの効果(GameDesign.md 9章): 被弾で、駒から砂の釣り針が鎖の尾を引いて対象へ投げつけられ、
+## 引っかかったところでぐいと引かれて刺さる
 
 
-func impact_at() -> float:
-	return THROW + CATCH
+func _init() -> void:
+	hit = .40
+	total = .62
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var reach := ease(phase(t, 0.0, THROW), 0.6)
-	var tug := sin(phase(t, THROW, CATCH) * PI)
-	var head := _path(reach, tug)
-	var length := from.distance_to(targets[0]) * reach
-	var links := int(length / LINK)
-	var prev := from
-	for i in range(1, links + 1):
-		var at := _path(reach * float(i) / float(maxi(links, 1)), tug)
-		item.draw_line(prev, at, Color(STEEL_DARK, alpha), 2.4, true)
-		var across := (at - prev).orthogonal().normalized()
-		item.draw_line(at - across * THORN, at + across * THORN, Color(STEEL, alpha), 1.4, true)
-		prev = at
-	var dir := (head - prev).normalized() if head != prev else (targets[0] - from).normalized()
-	var hook := PackedVector2Array()
-	for k in range(9):
-		var a := PI * float(k) / 8.0
-		hook.append(head + dir * sin(a) * HOOK - dir.orthogonal() * (1.0 - cos(a)) * HOOK * 0.5)
-	ShapePaint.polyline(ci, hook, Color(UiPalette.INK_950, alpha), 4.0, true)
-	ShapePaint.polyline(ci, hook, Color(STEEL, alpha), 2.4, true)
-
-
-## 鎖の上の点(0=出どころ、1=対象)。引っかかった瞬間に弧が少しだけ張って縮む。
-func _path(s: float, tug: float) -> Vector2:
-	return from.lerp(targets[0], s) - Vector2(0.0, ARC * (1.0 - tug * 0.7) * sin(s * PI))
+func open() -> void:
+	var way := side_of(0)
+	var hook := actor(74.0, near(way * 20.0, 30), {"source": from, "flip": way < 0.0})
+	var grip := over(0, 8)
+	hook.form(0.14).meanwhile().by(Vector2(way * -20.0, 26), 0.14, SandActor.OUT).at(0.14).fly(
+		grip, 0.20, SandActor.IN, 46.0
+	)
+	(
+		hook
+		. at(0.02)
+		. spin(way * -5.6, 0.32)
+		. at(0.34)
+		. turn(way * -6.0, 0.06)
+		. at(0.40)
+		. by(Vector2(way * -26.0, 8), 0.10, SandActor.OUT)
+		. crumble(0.12, Vector2.ZERO, 50.0)
+	)
+	line(
+		span(near(way * 24.0, 14), grip, -44.0),
+		0.16,
+		0.19,
+		0.26,
+		170,
+		{"size": 3.4, "area": Vector2(2, 3)}
+	)

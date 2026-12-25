@@ -1,44 +1,38 @@
-extends SignatureMove
-## 砂占いの静止(GameDesign.md 9章):離した位置に水晶玉が浮かび、中で砂が渦を巻いてから澄みきり、
-## 玉がひと光りして光の輪が広がる(玉の中に札は見せない。見つかったかは手札側の合図に任せる)。
-
-const APPEAR := 0.12
-const SWIRL := 0.40
-const CLEAR := 0.15
-## 玉の大きさと、浮かぶ高さ(離した位置から上へ)。渦の粒の数と巻き数。
-const RADIUS := 34.0
-const LIFT := 44.0
-const GRAINS := 14
-const TURNS := 2.2
-const GRAIN := 3.0
-const GLASS := Color(0.86, 0.95, 1.0, 1.0)
+extends SandPlay
+## 砂占い(GameDesign.md 9章): 離した位置に砂の水晶玉が浮かび、中で砂が渦を巻いてから澄みきり、
+## 玉から札が1枚抜けて自分の山札へ飛ぶ
 
 
-func impact_at() -> float:
-	return SWIRL + CLEAR
+func _init() -> void:
+	hit = .55
+	total = .77
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var rise := ease(phase(t, 0.0, APPEAR), 0.5)
-	var center := from - Vector2(0.0, LIFT * rise)
-	var radius := RADIUS * (0.5 + 0.5 * rise)
-	var a := alpha * minf(rise * 1.5, 1.0)
-	var swirl := phase(t, 0.0, SWIRL)
-	var clear := phase(t, SWIRL, CLEAR)
-	ShapePaint.circle(ci, center, radius, Color(GLASS, a * 0.16))
-	for i in range(GRAINS):
-		var lane := 0.25 + 0.7 * SignaturePaint.jitter(i, 31)
-		var angle := TAU * TURNS * swirl * (1.0 + lane) + TAU * float(i) / float(GRAINS)
-		var squeeze := lerpf(lane, 0.12, ease(swirl, 1.6))
-		var at := center + Vector2(cos(angle), sin(angle) * 0.8) * radius * 0.8 * squeeze
-		var grain := a * (1.0 - clear)
-		ShapePaint.circle(ci, at, GRAIN, Color(SignaturePaint.SAND, grain))
-	var glow := sin(clear * PI)
-	ShapePaint.circle(ci, center, radius * 0.9, Color(SignaturePaint.RECITE, a * 0.5 * glow))
-	ShapePaint.arc(ci, center, radius, 0.0, TAU, 32, Color(GLASS, a * 0.9), 1.8, true)
-	ShapePaint.arc(
-		ci, center, radius * 0.72, PI * 1.1, PI * 1.5, 8, Color(1, 1, 1, a * 0.8), 1.6, true
+func open() -> void:
+	var ball := actor(116.0, from)
+	ball.form(0.16).at(0.30).grow(1.10, 0.05, SandActor.OUT).grow(1.0, 0.07).at(0.48).crumble(
+		0.26, Vector2.ZERO, 60.0
 	)
-	SignaturePaint.pulse_ring(item, center, phase(t, impact_at(), FADE), alpha)
+	var core := from + Vector2(0, -12) * zoom
+	trace(
+		round_path(core, Vector2(30, 28), 0.0, 2.5),
+		0.08,
+		0.24,
+		170,
+		Vector2.ZERO,
+		{
+			"hue": [Color.WHITE, colors[0], colors[1]],
+			"area": Vector2(6, 6),
+			"wild": Vector2(20, 20),
+			"fall": 0.0,
+			"life": 0.18
+		}
+	)
+	puff(
+		core,
+		0.32,
+		40,
+		Vector2.ZERO,
+		{"hue": [Color.WHITE], "wild": Vector2(360, 360), "fall": 0.0, "life": 0.22}
+	)
+	deal(core, 0.32, 0.23)

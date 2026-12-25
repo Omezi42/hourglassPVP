@@ -1,69 +1,47 @@
-extends SignatureMove
-## ブレイズの恵与(GameDesign.md 9章):落砂で、駒の足元の左右から炎が駒の縁を駆け上がり、頭上で合わさって
-## 一度大きく燃え立ち、金色の輪が広がる(砂がもう1粒落ちる)。
-
-const RACE := 0.34
-const FLARE := 0.3
-## 炎が駆ける楕円の半径、炎の舌の高さと幅、頭上で燃え立つ高さ、火の粉の広がり。
-const OUTLINE := Vector2(42.0, 56.0)
-const TONGUE := 18.0
-const TONGUE_WIDTH := 12.0
-const CROWN := 40.0
-const CROWN_WIDTH := 26.0
+extends SandPlay
+## ブレイズの効果(GameDesign.md 9章): 落砂で、駒の足元の左右から炎の砂が縁を駆け上がり、
+## 頭上で合わさって一度大きく燃え立ち、明るい波紋が広がる
 
 
-func impact_at() -> float:
-	return RACE
+func _init() -> void:
+	hit = .34
+	total = .64
+	up = 150.0
 
 
-func duration() -> float:
-	return impact_at() + FLARE
-
-
-func top_extent() -> float:
-	return (OUTLINE.y + CROWN) * zoom
-
-
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var race := ease(phase(t, 0.0, RACE), 0.7)
-	var radius := OUTLINE * zoom
-	if t < impact_at() + FADE:
-		var trail_alpha := alpha * (1.0 - phase(t, impact_at(), FADE))
-		for side: float in [-1.0, 1.0]:
-			# 真下(PI/2)から真上(-PI/2)へ、左右それぞれ半周を駆け上がる
-			for i in range(4):
-				var k := maxf(race - float(i) * 0.08, 0.0)
-				var a := PI * 0.5 + side * PI * k
-				var at := from + Vector2(cos(a) * radius.x, sin(a) * radius.y)
-				SignaturePaint.flame_tongue(
-					item,
-					at,
-					TONGUE * zoom * (1.0 - float(i) * 0.2),
-					TONGUE_WIDTH * zoom * (1.0 - float(i) * 0.2),
-					side * 3.0 * zoom,
-					trail_alpha * (1.0 - float(i) * 0.22)
-				)
-	var flare := phase(t, impact_at(), FLARE)
-	if flare > 0.0 and flare < 1.0:
-		var top := from - Vector2(0.0, radius.y)
-		var h := CROWN * zoom * sin(minf(flare * 1.8, 1.0) * PI * 0.5)
-		var fa := alpha * (1.0 - flare)
-		SignaturePaint.flame_tongue(
-			item,
-			top + Vector2(-9.0, 4.0) * zoom,
-			h * 0.7,
-			CROWN_WIDTH * 0.6 * zoom,
-			-8.0 * zoom,
-			fa
-		)
-		SignaturePaint.flame_tongue(
-			item, top + Vector2(9.0, 4.0) * zoom, h * 0.7, CROWN_WIDTH * 0.6 * zoom, -4.0 * zoom, fa
-		)
-		SignaturePaint.flame_tongue(
-			item, top + Vector2(0.0, 4.0) * zoom, h, CROWN_WIDTH * zoom, -6.0 * zoom, fa
-		)
-		SignaturePaint.ember_motes(item, top, flare, alpha, 40.0 * zoom, 46.0 * zoom)
-	SignaturePaint.boon_ring(item, targets[0], flare, alpha)
+func open() -> void:
+	var hot := {
+		"hue": fire(),
+		"area": Vector2(6, 5),
+		"wild": Vector2(40, 60),
+		"fall": -0.15,
+		"size": 3.6,
+		"life": 0.3
+	}
+	for way: float in [-1.0, 1.0]:
+		var edge := func(k: float) -> Vector2:
+			return foot + Vector2(way * 66.0 * cos(k * PI * 0.5), -172.0 * k) * zoom
+		trace(edge, 0.0, 0.22, 190, Vector2(0, -60), hot)
+	var blaze := actor(
+		104.0, near(0, 60), {"source": near(0, 40), "hue": fire(), "pivot": Vector2(0, 0.45)}
+	)
+	(
+		blaze
+		. size(Vector2(0.4, 0.2), 0.0)
+		. at(0.16)
+		. form(0.08)
+		. meanwhile()
+		. size(Vector2(1.12, 1.2), 0.14, SandActor.OUT)
+		. size(Vector2(0.96, 0.94), 0.08)
+		. size(Vector2.ONE, 0.06)
+		. at(0.42)
+		. crumble(0.22, Vector2.ZERO, -70.0)
+	)
+	jet(
+		near(0, 96),
+		0.28,
+		0.14,
+		60,
+		Vector2(0, -220),
+		{"hue": fire(), "area": Vector2(22, 8), "wild": Vector2(110, 80), "fall": 0.0, "life": 0.3}
+	)

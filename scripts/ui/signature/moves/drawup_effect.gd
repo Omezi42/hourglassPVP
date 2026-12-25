@@ -1,114 +1,60 @@
-extends SignatureMove
-## 汲み上げ(GameDesign.md 9章)。払拭では、撃った位置にゴムの球を付けた硝子のスポイトが現れ、先から銅の吸い管が相手の駒へ伸び、
-## 球が縮んで膨らむと他人の色の滴が管を登ってスポイトへ吸い上げられ、相手の駒に縮む渦が残る。
-## 続く恵与では、スポイトが味方の駒の頭上に傾いて現れ、吸い上げた滴を2粒落として金色の輪が広がる。
-
-const APPEAR := 0.1
-const REACH := 0.2
-const SUCK := 0.3
-const DROP := 0.26
-const DROPS := 2
-## スポイトの硝子の胴の半寸法、ゴムの球の半径、先の長さ、吸い管の弧の高さ、恵与での位置(対象の中心から)と傾き。
-const BARREL := Vector2(8.0, 24.0)
-const BULB := 12.0
-const NOZZLE := 15.0
-const ARC := 50.0
-const OVER_ALLY := Vector2(0.0, -86.0)
-const TILT := 0.35
-const TOP := 110.0
+extends SandPlay
+## 汲み上げ(GameDesign.md 9章): 離した位置に砂のスポイトが現れて相手の駒へ先を差し、
+## ゴムの球が縮んで膨らむと砂が吸い上がってくすんだ波紋が縮む。続いてスポイトが味方の駒の頭上へ移り、
+## 雫を2粒落として明るい波紋が広がる
 
 
-func top_extent() -> float:
-	return TOP if _giving() else 0.0
+func _init() -> void:
+	hit = .60
+	total = .82
 
 
-func impact_at() -> float:
-	if _giving():
-		return APPEAR + DROP
-	return APPEAR + REACH + SUCK
+func forms() -> Array:
+	return [SandShape.of(card), motif("drip", SandShape.COARSE)]
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t) * minf(phase(t, 0.0, APPEAR) * 1.5, 1.0)
-	var target := targets[0]
-	if _giving():
-		var center := target + OVER_ALLY
-		_dropper(item, center, TILT, 1.0 - phase(t, APPEAR, DROP), 1.0, alpha)
-		var tip := center + Vector2(0.0, BARREL.y + NOZZLE).rotated(TILT)
-		for i in range(DROPS):
-			var fall := phase(t, APPEAR + DROP * 0.45 * float(i), DROP * 0.55)
-			if fall > 0.0 and fall < 1.0:
-				SignaturePaint.water_drop(
-					item,
-					tip.lerp(target + Vector2(0.0, -16.0), fall * fall),
-					4.0,
-					Vector2.DOWN,
-					alpha
-				)
-		SignaturePaint.boon_ring(item, target, phase(t, impact_at(), FADE), alpha)
-		return
-	var center := from + Vector2(0.0, -BARREL.y - BULB)
-	var tip := center + Vector2(0.0, BARREL.y + NOZZLE)
-	var reach := ease(phase(t, APPEAR, REACH), 0.6)
-	var suck := phase(t, APPEAR + REACH, SUCK)
-	var squeeze := sin(suck * PI) * 0.45
-	_dropper(item, center, 0.0, suck, 1.0 - squeeze, alpha)
-	DrawSandPaint.tube(item, tip, target, ARC, reach, alpha * (1.0 - phase(t, impact_at(), FADE)))
-	DrawSandPaint.beads(item, tip, target, ARC, suck, alpha)
-	DrawSandPaint.gulp(item, target, suck, alpha)
-	SignaturePaint.drain_ring(item, target, phase(t, impact_at(), FADE), alpha)
-
-
-## 硝子のスポイト。下へ細る先、`fill` まで他人の色が満ちた胴、`bulb` だけ横に縮むゴムの球。
-func _dropper(
-	item: CanvasItem, center: Vector2, angle: float, fill: float, bulb: float, alpha: float
-) -> void:
-	if alpha <= 0.0:
-		return
-	var ci := item.get_canvas_item()
-	var barrel := PackedVector2Array(
-		[
-			center + Vector2(-BARREL.x, -BARREL.y).rotated(angle),
-			center + Vector2(BARREL.x, -BARREL.y).rotated(angle),
-			center + Vector2(BARREL.x, BARREL.y).rotated(angle),
-			center + Vector2(2.0, BARREL.y + NOZZLE).rotated(angle),
-			center + Vector2(-2.0, BARREL.y + NOZZLE).rotated(angle),
-			center + Vector2(-BARREL.x, BARREL.y).rotated(angle),
-		]
-	)
-	ShapePaint.convex_polygon(
-		ci, ForesightPaint.grown(barrel, center, 2.0), Color(UiPalette.INK_950, alpha)
-	)
-	ShapePaint.convex_polygon(ci, barrel, Color(UiPalette.CRYSTAL, alpha * 0.6))
-	if fill > 0.0:
-		var level := BARREL.y - 2.0 * BARREL.y * clampf(fill, 0.0, 1.0)
-		var liquid := PackedVector2Array(
-			[
-				center + Vector2(-BARREL.x + 1.5, level).rotated(angle),
-				center + Vector2(BARREL.x - 1.5, level).rotated(angle),
-				center + Vector2(BARREL.x - 1.5, BARREL.y).rotated(angle),
-				center + Vector2(-BARREL.x + 1.5, BARREL.y).rotated(angle),
-			]
+func open() -> void:
+	var takes := style != CardEnums.EffectVisualStyle.DESCEND
+	var tip := over(0, 10) if takes else over(0, 56)
+	var lean := wrapf(tip.angle_to_point(from) + PI * 0.75, -PI, PI) if takes else -0.3
+	var bulb := tip + tip.direction_to(from) * 120.0 * zoom
+	var tube := actor(124.0, from, {"source": from, "pivot": Vector2(0.44, 0.44)})
+	tube.form(0.12).at(0.08).fly(tip, 0.20, SandActor.SOFT, 20.0).meanwhile().turn(lean, 0.20)
+	if takes:
+		tube.at(0.30).size(Vector2(0.9, 0.9), 0.08, SandActor.IN).size(
+			Vector2(1.08, 1.08), 0.16, SandActor.OUT
 		)
-		ShapePaint.convex_polygon(ci, liquid, Color(UiPalette.DRAW_FOREIGN, alpha))
-	var top := center + Vector2(0.0, -BARREL.y - BULB * 0.8).rotated(angle)
-	var rubber := PackedVector2Array()
-	for i in range(17):
-		var a := TAU * float(i) / 16.0
-		rubber.append(top + Vector2(cos(a) * BULB * bulb, sin(a) * BULB).rotated(angle))
-	ShapePaint.convex_polygon(
-		ci, ForesightPaint.grown(rubber, top, 2.0), Color(UiPalette.INK_950, alpha)
-	)
-	ShapePaint.convex_polygon(ci, rubber, Color(UiPalette.RUBBER, alpha))
-	ShapePaint.circle(
-		ci,
-		top + Vector2(-BULB * 0.35 * bulb, -BULB * 0.35),
-		2.2,
-		Color(UiPalette.IVORY, alpha * 0.5)
-	)
-
-
-func _giving() -> bool:
-	return style == CardEnums.EffectVisualStyle.DESCEND
+		flow(
+			over(0, 0),
+			bulb,
+			0.36,
+			0.26,
+			210,
+			0.0,
+			{"area": Vector2(40, 42), "spread": Vector2(8, 8), "lag": 0.45, "size": 3.6}
+		)
+		tube.at(0.60).by((from - tip).normalized() * 24.0, 0.10, SandActor.OUT).crumble(
+			0.12, Vector2.ZERO, 40.0
+		)
+		return
+	for i in 2:
+		var leave := 0.34 + 0.12 * i
+		tube.at(leave).size(Vector2(0.9, 0.96), 0.04).size(Vector2.ONE, 0.07)
+		var drop := actor(26.0, tip + Vector2(0, 8) * zoom, {"shape": forms()[1]})
+		(
+			drop
+			. at(leave - 0.06)
+			. form(0.05)
+			. at(leave + 0.02)
+			. fly(over(0, 20), 0.12, SandActor.IN)
+			. size(Vector2(1.6, 0.4), 0.03)
+			. crumble(0.08, Vector2.ZERO, 80.0)
+		)
+		puff(
+			over(0, 16),
+			leave + 0.14,
+			26,
+			Vector2(0, -140),
+			{"wild": Vector2(180, 80), "floor": base(0).y}
+		)
+	tube.at(0.62).crumble(0.20, Vector2.ZERO, 60.0)
