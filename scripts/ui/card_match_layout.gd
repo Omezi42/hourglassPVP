@@ -173,7 +173,8 @@ static func _make_landscape() -> CardMatchLayout:
 	l.rail_rect = Rect2(0, 292, 1280, 58)
 	l.flip_mark_rect = Rect2(0, 292, 372, 58)
 	l.coin_rect = Rect2(396, 302, 124, 34)
-	l.prompt_rect = Rect2(526, 292, 330, 54)
+	# 選べる駒の頭は、高いもので y=319 まで来る。
+	l.prompt_rect = Rect2(526, 295, 330, 23)
 	l.clock_rect = Rect2(860, 292, 98, 54)
 	l.turn_end_rect = Rect2(980, 292, 300, 58)
 	l.table_rect = Rect2(190, 84, 900, 474)

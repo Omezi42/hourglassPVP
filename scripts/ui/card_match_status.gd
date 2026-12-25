@@ -10,12 +10,15 @@ const BUSY_DOTS_INTERVAL := 0.5
 const WAITING_FONT := 22
 const WAITING_FONT_PORTRAIT := 28
 const VERSION_ALPHA := 0.5
-## 案内の2行の高さ(案内の範囲に対する比)と、左の色の線。
+## 縦の案内の2行の高さ(案内の範囲に対する比)と、左の色の線。
 const HEAD_AT := 0.46
 const SUB_AT := 0.86
 const LINE_WIDTH := 3.0
 const LINE_GAP := 12.0
 const LINE_INSET := 7.0
+## 横の案内は1行に並べる。見出しと添え字の間と、色の線の余白。
+const ROW_GAP := 14.0
+const ROW_LINE_INSET := 2.0
 
 var waiting_text := ""
 ## 対象選択の案内。[見出し, 添え字](`CardMatchTargets.prompt()`)。空なら出さない。
@@ -111,6 +114,7 @@ func _draw_waiting() -> void:
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, palette.text)
 
 
+## 横は1行に並べて板の上寄りへ書く(選べる駒の頭が板の下半分まで来るため。`CardMatchLayout.prompt_rect`)。
 func _draw_note(head: String, sub: String, accent: Color) -> void:
 	var layout := CardMatchLayout.current()
 	var rect := layout.prompt_rect
@@ -119,13 +123,16 @@ func _draw_note(head: String, sub: String, accent: Color) -> void:
 	var sub_px := layout.prompt_small_font
 	var head_width := font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, head_px).x
 	var sub_width := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_px).x
-	var left := rect.get_center().x - (maxf(head_width, sub_width) + LINE_GAP) * 0.5
-	var line := Rect2(
-		left, rect.position.y + LINE_INSET, LINE_WIDTH, rect.size.y - LINE_INSET * 2.0
-	)
-	draw_rect(line, accent)
+	var one_row := not layout.portrait
+	var width := head_width + ROW_GAP + sub_width if one_row else maxf(head_width, sub_width)
+	var left := rect.get_center().x - (width + LINE_GAP) * 0.5
+	var inset := ROW_LINE_INSET if one_row else LINE_INSET
+	draw_rect(Rect2(left, rect.position.y + inset, LINE_WIDTH, rect.size.y - inset * 2.0), accent)
 	var head_at := Vector2(left + LINE_GAP, rect.position.y + rect.size.y * HEAD_AT)
 	var sub_at := Vector2(left + LINE_GAP, rect.position.y + rect.size.y * SUB_AT)
+	if one_row:
+		head_at.y = rect.get_center().y + head_px * SandSlab.BASELINE
+		sub_at = head_at + Vector2(head_width + ROW_GAP, 0.0)
 	draw_string(font, head_at, head, HORIZONTAL_ALIGNMENT_LEFT, -1, head_px, accent)
 	var soft := SandPalette.today().soft
 	draw_string(font, sub_at, sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_px, soft)
