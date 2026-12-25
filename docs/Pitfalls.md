@@ -76,6 +76,7 @@
   「その画面を見た」の印を `_ready()` で立てると起動した時点で立ってしまい、初回だけの分岐が
   黙って効かなくなる。印は `Main._show_only()` で実際に出したときに立てる
   (`tools/tests/first_launch_smoke.gd` が見張る)
+- **`_init()` で `set_process(false)` しても、`_process()` を持つノードは準備ができたときに有効へ戻る。**止めておくなら `_ready()` で切る
 - **`scale` を掛けた Control の `pivot_offset` を動かすと、表示位置もずれる。**拡大の起点が変わるため。
 - **全面を覆う Control(既定の `MOUSE_FILTER_STOP`)の下では、マウスのボタンは `_unhandled_input` へ届かない。**
   `_gui_input` を持っていなくても受け止めた時点で処理済みになる。画面のどこで押しても効かせたい操作

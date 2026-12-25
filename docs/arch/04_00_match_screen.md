@@ -127,7 +127,8 @@
 - **`CardWall` は見えている段の `CardTile` だけを作って使い回す**(254枚を全部置くと、部品と絵の控えが端末の記憶を使い切るため)。面の絵は直近 `KEEP` 枚ぶんだけ控え、古いものから `CardFaceArt.release()` で手放す。`release()` はほかで使っている絵を残すので、**札を描く部品は絵(`Texture2D`)を自分の変数にも持つ**
 - `CardTile` の面・字・印は手札と同じ `CardFaceArt.picture()` + `CardFaceInk.paint()`。`name_only` は一言を外して名前を大きくする(縦の一覧)。乗る・押す・首を振るは位置と大きさだけで動かし、描き直さない。`CardSpread` は押せない `CardTile` を敷くだけの並び(「30枚を見る」)
 - `DeckBed` は種類ごとに `DeckPiece` を1つ持ち、`show_deck(deck, moving, coming)` で差分だけを足し引きする。`coming`(飛んでくるカード)は場所だけ空けて待ち、`VesselFlight` が着いたら `land()` で立つ。`seat_rect()` は滑っている途中でも着く先を返す
-- **一覧から運ぶ動きは `DeckCarry` が持つ**(Godotのドラッグ&ドロップは使わない。運ぶ姿を途中で替え、離した所から飛ばすため)。`CardTile._get_drag_data()` は `lifted` を出して null を返し、以後の動きは札の `gui_input` で受ける(押した札が離すまでマウスの相手であり続けるため)。姿は `HandCard` の `melt` で札 ⇄ 器。砂丘へ入ると `entered`、出ると `exited`、砂丘で離すと `dropped(card, from)` を出し、デッキの中身は画面が変える。運んでいる札は `touched` を立て、一覧が送られても使い回さない
+- **一覧の札と砂丘の器を運ぶ動きは `DeckCarry` が持つ**(Godotのドラッグ&ドロップは使わない。運ぶ姿を途中で替え、離した所から飛ばすため)。`CardTile` / `DeckPiece` の `_get_drag_data()` は `lifted` を出して null を返し、以後の動きは `_input()` で受ける(引き抜いた器は、運んでいる間に片づくことがあるため)。姿は `HandCard` の `melt` で札 ⇄ 器。砂丘へ入ると `entered`、出ると `exited`、砂丘で離すと `dropped(card, from)` を出し、デッキの中身は画面が変える。運んでいる札は `touched` を立て、一覧が送られても使い回さない
+- **引き抜いた器は、運んでいるあいだ `_deck` から外しておく**(`DeckBed.hold_out()` が場所だけを残す)。以後は一覧の札を運ぶときと同じ流れになり、砂丘で離すか途中でやめると `put_back` で `_deck` へ戻り、一覧の側で離すと `taken`
 - 札を読むのは、対局の外の画面で共通の `CardReader`(`show_card(card, body)` / `leave()`)
 - 絞り込みと検索は `CardDeckFilter`(窓を兼ねる)が `matches(card)` として合成し、画面は `changed` を受けて並べ直す。テーマの条件は `theme_matches(card, theme)`(空=指定なし / `THEME_BASE` / `CardSetLibrary` のid)で、チップは `theme_groups()`(`ShopCatalog.pack_ids()` の弾ごとのテーマ)から作る
 - **`CardDeckShelf` は1つの `Control` が30枠を `_draw()` で描く**(みんなのデッキの中身)。枠の数は `MatchState.DECK_SIZE` から実行時に読む。攻撃力・体力の丸は `CardStatBadge.pair()`
@@ -173,7 +174,7 @@ v1.0(位相制)の画面・クラス・`data/hourglasses/*.tres` は削除済み
 | 部品(`scripts/ui/home/`) | 責務 |
 |---|---|
 | `HomeHeader` | 名札(`HomeNameplate`。縦は人の印)・残高(`SandMoney`)・お知らせ・ルールブック・メニュー(`HomeMark`) |
-| `TodayGlass` / `TodayName` | 今日の砂時計(`hold(tap)` につないだ `SandTap` の上で、指に付いて回る。角度は首まわりの1つの値で、つかんでいる間はばね、離すと重みのある振り子。`turn_over()` は押したときの半回転。止まっている間は `_process` を切る)/ 「今日のカード {名前}」。読めない間は名前を出さない |
+| `TodayGlass` / `TodayName` | 今日の砂時計(`hold(tap)` につないだ `SandTap` の上で、指に付いて回る。角度は `GlassSwing`(10.24節)。`turn_over()` は押したときの半回転。止まっている間は `_process` を切る)/ 「今日のカード {名前}」。読めない間は名前を出さない |
 | `HomeMissions` / `HomeSolo` | 空の右の2列。`HomeSolo` の言葉は `SoloStatus`、関門の粒は `GateLights`(どちらも選ぶ画面と共用) |
 | `HomePlank` | 板「対戦する」。途中の対局があるときは見出しを「対局へ戻る」へ替えて押すと復帰する。右に段位(`RankStanding`)。待っている人の数は子の `WaitingWatch` が、画面が見えている間だけ一定の間隔で読む |
 | `HomeProp` | 砂に半分埋もれた小物(カード / 本 / 宝箱)と、見出し・状態の1行。触れたときの動きは `_hover`(開いたまま保つ)と `_play`(1度だけ流す)で描き分ける。状態の文が変わったら光らせる。押すと `_press` で沈み、`SandFoot.grow` で足元の砂が盛り上がる。離したときの飛び出しは `_pop` と `_burst`(絵にだけ掛ける) |
