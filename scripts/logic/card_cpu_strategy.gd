@@ -604,10 +604,7 @@ func _expert_lethal_attack(state: MatchState, side: int) -> Dictionary:
 		var unit: CardInstance = state.board[side][slot]
 		if unit == null or not unit.can_attack() or unit.attack <= 0 or unit.face_barred:
 			continue
-		var power := unit.attack
-		if unit.has_keyword(CardEnums.Keyword.DAMAGE_BOOST):
-			power *= 2
-		total += power
+		total += CardDuelEffects.strike_power(unit)
 		if first < 0:
 			first = slot
 	if first >= 0 and total >= state.hp[MatchState.other_side(side)]:

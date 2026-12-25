@@ -697,9 +697,7 @@ func attack(side: int, slot: int, target_slot: int) -> bool:
 	attacker.attacks_this_turn += 1
 	attack_performed.emit(side, slot, target_slot)
 	if target_slot < 0:
-		var power := attacker.attack
-		if attacker.has_keyword(CardEnums.Keyword.DAMAGE_BOOST):
-			power *= 2
+		var power := CardDuelEffects.strike_power(attacker)
 		damage_player(other_side(side), power)
 		_lifesteal(side, attacker, power)
 		_fire_attacked(side, attacker)
@@ -732,14 +730,13 @@ func _resolve_unit_combat(
 	var attacker: CardInstance = board[side][slot]
 	var defender: CardInstance = board[foe_side][target_slot]
 	# **双方に同じ倍率がかかるため、相打ちの対称性は崩れない**(GameDesign.md 27章)。
-	var attacker_power := attacker.attack * clash_damage_multiplier
-	var defender_power := defender.attack * clash_damage_multiplier
-	# 倍撃(コンボ系カード。GameDesign.md 6章)は持っている側だけに掛かるため、
+	# 倍撃(コンボ系カード。GameDesign.md 6章。`strike_power()`)は持っている側だけに掛かるため、
 	# clash_damage_multiplier と違い相打ちの対称性を崩す非対称な強化になる。
-	if attacker.has_keyword(CardEnums.Keyword.DAMAGE_BOOST):
-		attacker_power *= 2
-	if defender.has_keyword(CardEnums.Keyword.DAMAGE_BOOST):
-		defender_power *= 2
+	var attacker_power := CardDuelEffects.strike_power(attacker) * clash_damage_multiplier
+	var defender_power := CardDuelEffects.strike_power(defender) * clash_damage_multiplier
+	# 総量で付く毒砂(ミドル)は、受けた後に見ると反撃で変わった総量で判定してしまう。
+	var attacker_poison := attacker.has_keyword(CardEnums.Keyword.POISON)
+	var defender_poison := defender.has_keyword(CardEnums.Keyword.POISON)
 	if real_attack:
 		defender_power = CardDuelEffects.after_recoil_cut(attacker, defender_power)
 	var defender_health := defender.health
@@ -762,10 +759,10 @@ func _resolve_unit_combat(
 	_apply_pierce(defender, side, defender_power, attacker_health, dealt_to_attacker)
 	_lifesteal(side, attacker, dealt_to_defender)
 	_lifesteal(foe_side, defender, dealt_to_attacker)
-	if dealt_to_defender > 0 and attacker.has_keyword(CardEnums.Keyword.POISON):
+	if dealt_to_defender > 0 and attacker_poison:
 		defender.health = 0
 		unit_poisoned.emit(foe_side, target_slot)
-	if dealt_to_attacker > 0 and defender.has_keyword(CardEnums.Keyword.POISON):
+	if dealt_to_attacker > 0 and defender_poison:
 		attacker.health = 0
 		unit_poisoned.emit(side, slot)
 	CardMirrorEffects.note_slayers(attacker, defender)

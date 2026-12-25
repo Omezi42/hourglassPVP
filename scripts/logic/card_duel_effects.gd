@@ -127,8 +127,8 @@ static func pair_gain(own: CardInstance, foe: CardInstance, to_death: bool) -> f
 	var foe_health := foe.health
 	var own_glass := own.glass_intact
 	var foe_glass := foe.glass_intact
-	var to_foe := _power(own)
-	var to_own := _power(foe)
+	var to_foe := strike_power(own)
+	var to_own := strike_power(foe)
 	for round_index in MAX_ROUNDS:
 		if to_foe > 0:
 			if foe_glass:
@@ -145,7 +145,8 @@ static func pair_gain(own: CardInstance, foe: CardInstance, to_death: bool) -> f
 	return _loss(foe, foe_health) - _loss(own, own_health)
 
 
-static func _power(unit: CardInstance) -> int:
+## 1回の攻撃で与えるダメージ。攻撃力と違うのは、ダメージが2倍になる語を持つときだけ。
+static func strike_power(unit: CardInstance) -> int:
 	return unit.attack * (2 if unit.has_keyword(CardEnums.Keyword.DAMAGE_BOOST) else 1)
 
 
