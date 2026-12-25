@@ -1,7 +1,7 @@
 extends SceneTree
 ## 窓の合格基準(機械で測れるもの。`SandAudit`)を、窓ごとに縦横で確かめる。
-## あわせて、板が砂より上に収まること、閉じると下の画面を押せること、板を下へ引いて閉じる・戻ることを見る
-## (横はマウス、縦は指)。
+## あわせて、板が砂より上に収まること、窓の端の語とボタンが何にも遮られずに押せること、閉じると下の画面を押せること、
+## 板を下へ引いて閉じる・戻ること(横はマウス、縦は指)を見る。
 ## 対局ログは画面いっぱいに開くので、名前の長いカードを並べて端まで送りながら測る。
 ## 引数 `-- landscape` / `-- portrait` で向きを絞る(省略で両方)。
 
@@ -80,6 +80,10 @@ func _windows() -> Dictionary:
 		"取り返せない確認": [ConfirmModal, _open_confirm.bind(true)],
 		"知らせ": [ConfirmModal, _open_notice],
 		"メニュー": [SettingsPanel, plain],
+		"クレジット": [CreditsWindow, plain],
+		"ライセンス": [LicenseWindow, _open_license.bind(LicenseWindow.Tab.ENGINE)],
+		"ライセンス 部品": [LicenseWindow, _open_license.bind(LicenseWindow.Tab.PARTS)],
+		"ライセンス 書体": [LicenseWindow, _open_license.bind(LicenseWindow.Tab.FONTS)],
 		"絞り込み": [CardDeckFilter, plain],
 		"プリセット": [CardPresetPicker, plain],
 		"共有 渡す": [CardDeckSharePanel, _open_share.bind(deck, 0)],
@@ -112,6 +116,7 @@ func _audit_window(name: String, window: SandWindow, open: Callable) -> void:
 	var tag := "%s/%s" % [_side, name]
 	await _audit.check(tag, window, _portrait)
 	_check_above_sand(tag)
+	await _check_reachable(tag, window)
 	await _check_sent(tag, window)
 	await _check_pull(tag, window)
 	window.close()
@@ -261,6 +266,26 @@ func _until_still(window: SandWindow) -> void:
 		await process_frame
 
 
+## 語とボタンの真ん中へカーソルを置き、手前の砂などに遮られていないかを見る。
+func _check_reachable(tag: String, window: SandWindow) -> void:
+	var taps: Array[SandTap] = [window._close_word, window._go]
+	taps.append_array(window._sides)
+	for tap in taps:
+		if not tap.is_visible_in_tree() or tap.disabled:
+			continue
+		var at := tap.get_global_rect().get_center()
+		if tap == window._go:
+			at.y = tap.global_position.y + window._go.text_height * 0.5
+		var move := InputEventMouseMotion.new()
+		move.position = at
+		move.global_position = at
+		_stage.push_input(move, true)
+		await process_frame
+		var label := window._go.title if tap == window._go else (tap as SandWord).label
+		if _stage.gui_get_hovered_control() != tap:
+			_audit.problems.append("%s: 「%s」の真ん中を押せない" % [tag, label])
+
+
 func _check_above_sand(tag: String) -> void:
 	var crest := SandWindow.PORTRAIT_CREST if _portrait else SandWindow.CREST
 	for text: Dictionary in _audit.texts():
@@ -286,6 +311,11 @@ func _open_craft(window: CraftModal) -> void:
 		if CraftModal.craftable(card):
 			window.open(card, true)
 			return
+
+
+func _open_license(window: LicenseWindow, tab: LicenseWindow.Tab) -> void:
+	window.open()
+	window._on_tab(tab)
 
 
 func _open_notices(window: NoticeBoardPanel, tab: int) -> void:

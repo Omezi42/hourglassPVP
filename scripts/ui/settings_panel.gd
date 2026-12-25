@@ -1,6 +1,6 @@
 class_name SettingsPanel
 extends SandWindow
-## メニューの窓。音量・文字の大きさ・演出の長さと、公式の窓口(GameDesign.md 9章)。
+## メニューの窓。音量・文字の大きさ・演出の長さと、公式の窓口、素材のクレジット(GameDesign.md 9章)。
 ## 効果音とBGMは別々に決められる(BGMだけ切って操作音は残す、という遊び方のため)。
 
 ## 公式の窓口。Discordは11章の募集通知と同じサーバー。
@@ -26,12 +26,20 @@ const CAPTION := 130.0
 const TEXT_SIZES := ["標準", "大"]
 const SHORT_FX := ["切", "入"]
 const LINKS := "公式"
+const CREDITS := "クレジット"
+
+var _credits := CreditsWindow.new()
 
 
 func _init() -> void:
 	super()
 	title = "メニュー"
 	wide = WIDE
+
+
+func _ready() -> void:
+	super()
+	add_child(_credits)
 
 
 func open() -> void:
@@ -52,6 +60,7 @@ func _fill() -> void:
 		mark.pressed.connect(OS.shell_open.bind(link["url"]))
 		links.add_child(mark)
 	pair(LINKS, CAPTION, links)
+	set_side(CREDITS, _credits.open)
 
 
 func _add_dial(caption: String, now: float, store: Callable) -> void:

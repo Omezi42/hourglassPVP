@@ -31,6 +31,7 @@
 
 | クラス | 責務 |
 |---|---|
+| `SandDrift` | 手前の砂。押す操作は砂のある所だけで受ける。絵は尾根より上まで透明に広がり、板の下の語とボタンに重なるため |
 | `SandNote` | 折り返す文。`line_box` を渡すと1行の箱の中央へ書く。`heading` で明朝 |
 | `SandChoice` | 並んだ語から1つを選ぶ。1行の高さ `row()`(横40・縦72)いっぱいを押せる。ほかの部品も1行の高さはここから取る |
 | `SandRow` | 押せる1行(名前・説明・右にカードの器か「›」)。CPUの強さ・プリセット・覚える・テーマの日 |
@@ -43,10 +44,15 @@
 
 `ConfirmModal`(確認と知らせ)・`SettingsPanel`・`LearnMenu`・`CardDeckFilter`・`CardPresetPicker`・`CardDeckSharePanel`・`CraftModal`・
 `DailyMissionPanel`・`NoticeBoardPanel`・`WelcomeDaysPanel`・`ShopSetPreview`・`AccountCredentialDialog`・`CardCpuDifficultyPicker`・
-`WordWindow`・`DemoWindow`(図鑑)・`CardCpuSettingsPanel`・`WaitingCpuPrompt`・`CardSeasonCeremonyPanel`・`CardPileViewer`。
+`CreditsWindow`・`LicenseWindow`・`WordWindow`・`DemoWindow`(図鑑)・`CardCpuSettingsPanel`・`WaitingCpuPrompt`・`CardSeasonCeremonyPanel`・`CardPileViewer`。
 
 - どれも `.tscn` を持たず、使う画面が `new()` して最後の子に置く
+- `CreditsWindow`(素材の作者)は `SettingsPanel` の、`LicenseWindow`(全文)は `CreditsWindow` の子として上に重ねる。
+  Godot と部品の全文は `Engine.get_license_text()` / `get_copyright_info()` / `get_license_info()` から出す(版を上げても古くならない)。
+  書体の全文は `assets/fonts/LICENSE_*.txt` を読む。リソースではないため `export_presets.cfg` の `include_filter` と
+  `tools/ensure_export_filters.py` に載せ、pck に入ったかを `tools/verify_web_pck.gd` が確かめる。
+  部品の全文は550段落を超えるため、読み進めたぶんだけ作る(一度に作ると、開くときに画面が止まる)。素材を足したら `assets/CREDITS.md` と `CreditsWindow` の両方へ書く
 - `WaitingCpuPrompt` と、取りやめられない `CardPileViewer.open_choice()` は、`dismiss()` で閉じない
 - `CardPileViewer.open_choice()` は、候補が少なければ `PickCard`、多ければ `CardGrid` で並べる
 
-合格基準(押せる高さ・字の大きさ・重なり・砂に隠れないこと・閉じること・下へ引いて閉じる/戻ること)は `tools/tests/window_ui_audit.gd` が、窓ごとに縦横で測る。対局ログも、名前の長いカードを並べて同じ基準で測る。
+合格基準(押せる高さ・字の大きさ・重なり・砂に隠れないこと・下の語とボタンが遮られずに押せること・閉じること・下へ引いて閉じる/戻ること)は `tools/tests/window_ui_audit.gd` が、窓ごとに縦横で測る。対局ログも、名前の長いカードを並べて同じ基準で測る。
