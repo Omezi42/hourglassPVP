@@ -13,7 +13,7 @@
 - 引くのは `CardWords`(`scripts/logic/card_words.gd`、staticのみ)だけ。守護など5語の説明と「攻撃はできない」「反転はできない」は
   ここが1か所で足し、データには書かない(文言が枚数ぶんに散らばらないように)
 - 場の駒は `CardWords.standing(unit)` / `CardWords.unit_paragraphs(unit)` が、与えられた語・消された状態・与えられた効果を反映して返す
-- 全カードが3つの文を持つこと・文の中の数が効果の数と合うこと・1段の字数・6章で使わないと決めた言い方が無いことは `collection_display_tests.gd` が見る。
+- 全カードが3つの文を持つこと・文の中の数が効果の数と合うこと・1段の字数・6章で使わないと決めた言い方が無いこと・同じことの別の言い方が混ざらないこと(`UNEVEN`)は `collection_display_tests.gd` が見る。
   文を持たなくてよいのは、語だけのカードと何も持たないカードだけ
 
 ## 札を描く部品
@@ -48,6 +48,7 @@
   | `HAND` + `carried` | 指に付いてくる。`landing` が枠を指していればそのくぼみに器で立ち、その枠だけ光る。砂術は `armed` で縁が光る |
   | `TARGETING` / `TARGETING_ALLY` で枠あり | その枠に器で立って待つ |
   | `TARGETING` / `TARGETING_ALLY` で枠なし(砂術) | 持ち上げた場所で構える |
+  | `TURN_END` | 手札は動かない(札を使う選択ではない) |
 
 - **予測**(`SpellForecast` の結果を駒へ出す)は `CardMatchForecast` が持ち、出したものを自分で消す
 - **器で立っていた札から出した駒**は、`CardPlaceFx` が札のほどける場面を飛ばして、浮いた高さから落とす

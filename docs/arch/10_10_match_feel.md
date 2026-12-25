@@ -9,7 +9,7 @@
 | `CardMatchActionHistory`(`scripts/ui/card_match_action_history.gd`) | 直前の手の列。`watch(state)` で `MatchState` の `unit_played` / `spell_cast` / `attack_performed` / `unit_flipped` / `flip_right_used` を受けて積む(自分・CPU・オンラインのどの適用経路でも同じ信号が出るため、経路ごとに積まない)。`_begin_state()` が `_effects.watch()` の隣で呼ぶ。板の上だけでカーソルを受け(`_has_point`)、`CardMatchReader.hover_card()` で詳細を出す。結果パネル・ログより背面へ足す |
 
 - **タイムリミット演出**: `CardMatchClock` の残り時間を監視し、残り15秒を切ると警告パルス(アンバー〜赤)と微細な揺れを付与する。
-- **打点アシスト**: 自陣の攻撃可能ユニットが与えるダメージ(`CardDuelEffects.strike_power()`)の合計、および相手の守護を考慮した直接打点を算出して控えめに表示。
+- **打点アシスト**: 自陣の攻撃可能ユニットが与えるダメージ(`CardDuelEffects.strike_power()`)の合計を控えめに表示。守護に阻まれるかは `MatchState.can_attack_player()` で決め(守護を無視できるときも実際の攻撃と同じ答えになるため)、直接打点には相手プレイヤーを攻撃できない駒を入れない。
 
 ---
 

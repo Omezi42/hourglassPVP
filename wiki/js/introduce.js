@@ -1,7 +1,7 @@
 // デッキを紹介する(GameDesign.md 32章 / Architecture.md 10.21節)。送るのは Cloud Functions の wikiDeckIntro。
 import {currentUser, idToken} from "./auth.js";
 import {paletteOf} from "./data.js";
-import {allLetters, esc, fold, html} from "./dom.js";
+import {allLetters, esc, fold, html, named} from "./dom.js";
 import {UNREADABLE, chip, deskStage, fillChips, ground, leaderOf, notice, waitFor} from "./dunes.js";
 import {authedDoc, authedQuery} from "./firestore.js";
 
@@ -48,7 +48,7 @@ export async function introducePage(root, today) {
   const show = deskStage(root, p, `<form class="desk"><h1>${fold(TITLE)}</h1><p class="soft">${fold("選んだデッキを、コメントを添えて Discord の #デッキ紹介 へ投稿する。")}</p>
     <label>コメント<textarea name="comment" rows="4" maxlength="${COMMENT_MAX_LENGTH}" placeholder="書かなくても投稿できる"></textarea><small>${COMMENT_MAX_LENGTH}字まで</small></label>
     <div class="keys"><button class="key">紹介する</button></div><p class="say" role="status"></p></form>`, faceOf(picked), picked.name);
-  const list = html(`<section class="wide"><h2>紹介するデッキ</h2><p class="hint">${fold("30枚そろったデッキだけが並ぶ。")}</p><ul class="decks">${decks.map((deck, i) => `<li><button data-at="${i}" aria-pressed="${!i}">${chip(faceOf(deck))}<b>${esc(deck.name)}</b></button></li>`).join("")}</ul></section>`);
+  const list = html(`<section class="wide"><h2>紹介するデッキ</h2><p class="hint">${fold("30枚そろったデッキだけが並ぶ。")}</p><ul class="decks">${decks.map((deck, i) => `<li><button data-at="${i}" aria-pressed="${!i}">${chip(faceOf(deck))}${named(deck.name)}</button></li>`).join("")}</ul></section>`);
   ground(root, p).append(list);
   fillChips(list, 128, p);
   list.addEventListener("click", (event) => {

@@ -57,7 +57,7 @@ function gameFrame(build, record) {
 /** 暗い空に立つ板の中で、ゲームが動く。keys は共有のボタン、note はその横の1行。 */
 function theater(root, p, {result, title, lead, build, record, keys = [], note = null}) {
   const stage = html(`<section class="stage replay"><canvas class="scene" aria-hidden="true"></canvas>
-    <div class="head"><h1><span>${result}</span>${fold(title)}</h1><p>${lead.map(esc).join("　")}</p></div>
+    <div class="head"><h1 style="--n:${[...result + title].length + 1}"><span>${result}</span>${fold(title)}</h1><p>${lead.map(esc).join("　")}</p></div>
     <div class="screen"></div><div class="under"><div class="keys"></div></div></section>`);
   const head = stage.querySelector(".head"), screen = stage.querySelector(".screen"), under = stage.querySelector(".under"), row = stage.querySelector(".keys");
   row.append(...keys);

@@ -23,6 +23,7 @@ var _screen: Control
 var _font: Font
 var _px := 14
 var _total_attack := 0
+## 守護に阻まれて、相手プレイヤーを攻撃できないか(抜け道で無視できるなら偽)。
 var _has_guard := false
 var _is_lethal := false
 var _ready_count := 0
@@ -68,21 +69,16 @@ func sync() -> void:
 	_ready_count = 0
 	var my_side: int = _screen.my_side
 	var foe_side := MatchState.other_side(my_side)
+	_has_guard = not state.can_attack_player(my_side)
 
 	for i in MatchState.BOARD_SIZE:
 		var unit: CardInstance = state.board[my_side][i]
-		if unit != null and unit.can_attack():
+		# 直接打点には、相手プレイヤーを攻撃できない駒(籠手など)を入れない。
+		if unit != null and unit.can_attack() and (_has_guard or not unit.face_barred):
 			# 連撃は1ターンに2回殴れるため、残りの回数ぶんを数える。
 			var swings: int = maxi(unit.max_attacks() - unit.attacks_this_turn, 0)
 			_total_attack += CardDuelEffects.strike_power(unit) * swings
 			_ready_count += 1
-
-	_has_guard = false
-	for i in MatchState.BOARD_SIZE:
-		var foe_unit: CardInstance = state.board[foe_side][i]
-		if foe_unit != null and foe_unit.has_keyword(CardEnums.Keyword.GUARD):
-			_has_guard = true
-			break
 
 	var foe_hp: int = state.hp[foe_side]
 	var was_lethal := _is_lethal

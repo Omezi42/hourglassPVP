@@ -501,8 +501,9 @@ func _aim() -> void:
 			_target = {}
 			arrow.end()
 		if selection.is_ally_stage():
-			var own := slot_at(pointer)
-			_screen._targets.ally.point(own.slot if own.get("side", -1) == _screen.my_side else -1)
+			_screen._targets.ally.point(slot_at(pointer))
+		elif selection.is_turn_end():
+			_screen._turn_pick.point(slot_at(pointer))
 		return
 	# タッチでは、指を離している間に向ける先が無い。
 	var live := _press != Press.NONE or not TouchInput.active
@@ -530,10 +531,7 @@ func _aim() -> void:
 		var view: CardView = _screen.view_at(found.side, found.slot)
 		view.brace = true
 		arrow.set_aim(true, CardFlipBeam.unit_center(view))
-	if selection.slot < 0:
-		_screen._forecast.show_cast(selection.hand_index, found)
-	else:
-		_screen._forecast.show_play(selection.hand_index, selection.slot, found)
+	_screen._forecast.show_aim(selection, _screen._targets.ally.card(), found)
 
 
 func _arrow_from() -> Vector2:

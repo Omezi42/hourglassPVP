@@ -10,6 +10,8 @@ const TYPES := [
 	CardEnums.EffectType.FORCE_FOE_ATTACK,
 	CardEnums.EffectType.SWAP_SIDE_WITH_FOE,
 ]
+## 手の `target` に載せる、同士討ちで攻撃する駒の枠。`slot` は攻撃される駒。
+const ATTACKER_KEY := "attacker_slot"
 ## 攻撃させる駒に求める攻撃力の下限(攻撃力0の駒は攻撃させない)。
 const MIN_ATTACKER_ATTACK := 1
 ## CPUの見積もり。奪った駒は相手から消えて自分に付くため、その生涯ダメージの何倍で数えるか。
@@ -61,10 +63,25 @@ static func castable(state: MatchState, side: int, effect: CardEffectData) -> bo
 	if effect.effect_type != CardEnums.EffectType.FORCE_FOE_ATTACK or effect.random_target:
 		return true
 	var foes := state.units(MatchState.other_side(side))
-	return (
-		foes.size() >= 2
-		and foes.any(func(foe: CardInstance) -> bool: return foe.attack >= MIN_ATTACKER_ATTACK)
-	)
+	return foes.size() >= 2 and foes.any(can_be_sent)
+
+
+## 攻撃する側に選べる駒か。
+static func can_be_sent(unit: CardInstance) -> bool:
+	return unit != null and not unit.is_dead() and unit.attack >= MIN_ATTACKER_ATTACK
+
+
+## CPUの砂術の1手読み用。攻撃する駒と攻撃される駒の組をすべて並べる。
+static func candidate_pairs(state: MatchState, side: int) -> Array:
+	var foe_side := MatchState.other_side(side)
+	var found: Array = []
+	for attacker_slot in MatchState.BOARD_SIZE:
+		if not can_be_sent(state.board[foe_side][attacker_slot]):
+			continue
+		for slot in MatchState.BOARD_SIZE:
+			if slot != attacker_slot and state.board[foe_side][slot] != null:
+				found.append({"side": foe_side, "slot": slot, ATTACKER_KEY: attacker_slot})
+	return found
 
 
 ## 駒を from_side の from_slot から to_side の空き枠の左へ移す。移した先の枠を返す(空き枠が無ければ -1)。
@@ -187,7 +204,7 @@ func _force_attack(
 		return
 	var foe_side: int = entries[0]["side"]
 	var defender_slot: int = entries[0]["slot"]
-	var attacker_slot := _attacker_slot(foe_side, defender_slot, effect.random_target)
+	var attacker_slot := _attacker_slot(foe_side, defender_slot, hint, effect.random_target)
 	if attacker_slot < 0:
 		return
 	_resolver._strike(
@@ -196,19 +213,21 @@ func _force_attack(
 	clash(_state, foe_side, attacker_slot, defender_slot)
 
 
-## 攻撃させる駒の枠。守る側以外で攻撃力が下限以上の駒から、ランダムなら引き、そうでなければ攻撃力がいちばん高い駒(同点は左)。
-func _attacker_slot(foe_side: int, defender_slot: int, random_pick: bool) -> int:
+## 攻撃する駒の枠。守る側以外で攻撃力が下限以上の駒から、ランダムなら引き、そうでなければ指定された駒。
+## 指定が無い・もう選べないなら攻撃力がいちばん高い駒(同点は左)。
+func _attacker_slot(foe_side: int, defender_slot: int, hint: Dictionary, random_pick: bool) -> int:
 	var candidates: Array[int] = []
 	for slot in MatchState.BOARD_SIZE:
 		var candidate: CardInstance = _state.board[foe_side][slot]
-		if candidate == null or slot == defender_slot or candidate.is_dead():
-			continue
-		if candidate.attack >= MIN_ATTACKER_ATTACK:
+		if slot != defender_slot and can_be_sent(candidate):
 			candidates.append(slot)
 	if candidates.is_empty():
 		return -1
 	if random_pick:
 		return candidates[_state._rng.randi_range(0, candidates.size() - 1)]
+	var picked := int(hint.get(ATTACKER_KEY, -1))
+	if candidates.has(picked):
+		return picked
 	var best: int = candidates[0]
 	for slot in candidates:
 		if _state.board[foe_side][slot].attack > _state.board[foe_side][best].attack:

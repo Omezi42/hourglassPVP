@@ -35,7 +35,21 @@ extends Resource
 ## 同じく、場の一言へ足す短い文。
 @export var shown_board: String = ""
 ## 対象を1体取る効果で、攻撃力がいちばん高い駒を選ぶ(同点なら左の枠。ポンプ。汲砂の刻)。
-## プレイヤーは選ばず、札には「攻撃力がいちばん高い」と書く(GameDesign.md 6章)。
+## プレイヤーは選ばず、札には「攻撃力がいちばん多い」と書く(GameDesign.md 6章)。
 @export var highest_attack_target: bool = false
 ## TRANSFER_TOTAL_FROM_FOE で自分の砂時計へ足す総量(サイフォン)。-1 なら実際に減らした数と同じだけ足す(ドレイン)。
 @export var transfer_gain: int = -1
+
+
+## 場の1体を、札の決まりではなく使う人が選ぶ効果か(GameDesign.md 6章「だれが1体を選ぶか」)。
+func picks_target() -> bool:
+	if random_target or lowest_health_target or highest_attack_target:
+		return false
+	return (
+		target
+		in [
+			CardEnums.EffectTarget.ENEMY_UNIT,
+			CardEnums.EffectTarget.ALLY_UNIT,
+			CardEnums.EffectTarget.ENEMY_UNIT_OR_PLAYER,
+		]
+	)

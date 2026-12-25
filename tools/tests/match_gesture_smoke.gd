@@ -38,6 +38,7 @@ func _run() -> void:
 			"put_back_by_right_click",
 			"place_and_aim",
 			"aim_two_steps",
+			"aim_foe_pair",
 			"choose_from_grave",
 			"cast_by_drag",
 			"flip_by_pull",
@@ -51,6 +52,10 @@ func _run() -> void:
 			"turn_moves_on_while_holding",
 			"turn_layout_while_holding",
 			"nothing_on_foe_turn",
+			"end_turn_asks_target",
+			"end_turn_remembers_target",
+			"end_turn_cancelled",
+			"end_turn_asks_nobody",
 		]:
 			_where = "%s/%s" % [_title(portrait), name]
 			await call("_case_" + name)
@@ -325,6 +330,22 @@ func _case_aim_two_steps() -> void:
 	_all_home(1)
 
 
+func _case_aim_foe_pair() -> void:
+	var foes := {0: ["tower", 6, 2], 2: ["tower", 6, 0], 4: ["tower", 6, 1]}
+	await _set_up(["infight", "sand"], {}, foes)
+	await _drag([_card_at(0), _foe(4)])
+	_expect(_s._forecast._changes.is_empty(), "組が決まる前に予測が出る")
+	await _button(false)
+	_expect(_s.selection.is_ally_stage(), "攻撃される側を聞かない")
+	await _move(_foe(2))
+	_expect(_s._forecast._changes.size() == 1, "2体目を指しても予測が出ない")
+	await _tap(_foe(2))
+	await _settle()
+	_expect(_theirs(2).health == 5 and _theirs(4).health == 6, "選んだ駒が選んだ駒を攻撃しない")
+	_expect(_theirs(0).health == 6, "選んでいない駒が戦った")
+	_all_home(1)
+
+
 func _case_choose_from_grave() -> void:
 	var state := await _set_up(["relic", "sand"])
 	state.graveyard[_s.my_side] = [CardLibrary.find_by_id("shield")]
@@ -462,3 +483,63 @@ func _case_nothing_on_foe_turn() -> void:
 	await _settle()
 	_expect(_mine(3) == null and _mine(1).health == 4, "相手の番に動かせた")
 	_all_home(2)
+
+
+# --- ターン終了の前に選ぶ ---------------------------------------------------
+
+
+func _press_end() -> void:
+	await _tap((_s._end_turn_button as Control).get_global_rect().get_center())
+
+
+func _case_end_turn_asks_target() -> void:
+	var mine := {0: ["well", 3, 2], 2: ["sand", 3, 1], 4: ["tower", 6, 2]}
+	var state := await _set_up([], mine)
+	await _press_end()
+	_expect(_s.selection.is_turn_end(), "ウェルの対象を聞かない")
+	_expect(state.current_turn == _s.my_side, "選ぶ前にターンが終わった")
+	await _press_end()
+	_expect(_s.selection.is_turn_end(), "選んでいないのにターンが終わった")
+	await _tap(_own(2))
+	await _settle()
+	_expect(_s.selection.is_empty(), "選んだ後も選択が残る")
+	_expect(state.current_turn != _s.my_side, "選んでもターンが終わらない")
+	_expect(_mine(2).health == 3 and _mine(4).health == 5, "選んだ駒の体力が増えない")
+
+
+func _case_end_turn_remembers_target() -> void:
+	var mine := {0: ["well", 5, 0], 2: ["sand", 4, 1], 4: ["tower", 6, 2]}
+	var state := await _set_up([], mine)
+	await _press_end()
+	await _tap(_own(2))
+	await _settle()
+	state.current_turn = _s.my_side
+	_s.refresh()
+	await _press_end()
+	_expect(_s._turn_pick.has_chosen(), "前のターンの対象を選んでいない")
+	await _press_end()
+	await _settle()
+	_expect(state.current_turn != _s.my_side, "もう一度押してもターンが終わらない")
+	_expect(_mine(2).health == 4 and _mine(4).health == 4, "前のターンと同じ駒に働かない")
+
+
+func _case_end_turn_cancelled() -> void:
+	var mine := {0: ["well", 3, 2], 2: ["sand", 3, 1], 4: ["tower", 6, 2]}
+	var state := await _set_up(["sand"], mine)
+	await _press_end()
+	await _tap(_foe(1))
+	_expect(_s.selection.is_empty(), "他を押しても取り消せない")
+	_expect(state.current_turn == _s.my_side, "取り消したのにターンが終わった")
+	await _press_end()
+	await _drag([_card_at(0), _own(3)])
+	await _button(false)
+	await _settle()
+	_expect(_mine(3) != null, "取り消して続きを指せない")
+
+
+func _case_end_turn_asks_nobody() -> void:
+	var state := await _set_up([], {0: ["well", 3, 2], 2: ["sand", 3, 1]})
+	await _press_end()
+	await _settle()
+	_expect(state.current_turn != _s.my_side, "候補が1体なのに聞いた")
+	_expect(_mine(2).health == 3, "1体だけの候補に働かない")

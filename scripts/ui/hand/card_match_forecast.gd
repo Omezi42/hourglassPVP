@@ -21,16 +21,30 @@ func show_cast(index: int, target := {}) -> void:
 	_show(SpellForecast.compute(_screen.state, _screen.my_side, index, target))
 
 
-## 2段の対象選択。味方をまだ指していなければ(`own_slot` が -1)、選んだ相手の側だけを出す。
-func show_pair(selection: CardMatchSelection, own_slot: int) -> void:
-	var target := {"side": selection.foe_side, "slot": selection.foe_slot}
-	if own_slot >= 0:
-		target[CardDuelEffects.OWN_SLOT_KEY] = own_slot
-	if selection.slot < 0:
-		show_cast(selection.hand_index, target)
-	else:
-		show_play(selection.hand_index, selection.slot, target)
-	if own_slot < 0:
+## 対象選択で1体を指した。同士討ちは組が決まるまで結果が決まらないので、2体目が1体しかいないときだけ出す。
+func show_aim(selection: CardMatchSelection, card: CardData, target: Dictionary) -> void:
+	if target.slot >= 0 and CardMatchEffectTarget.picks_foe_pair(card):
+		var others := CardMatchEffectTarget.second_candidates(
+			_screen.state, card, _screen.my_side, selection.slot, target.slot
+		)
+		if others.size() != 1:
+			clear()
+			return
+		target = CardMatchEffectTarget.pair_target(card, target.side, target.slot, others[0])
+	_show_held(selection, target)
+
+
+## 2段の対象選択。味方をまだ指していなければ(`second_slot` が -1)、選んだ相手の側だけを出す。
+## 同士討ちは2体目を指すまで何も出さない。
+func show_pair(selection: CardMatchSelection, card: CardData, second_slot: int) -> void:
+	if second_slot < 0 and CardMatchEffectTarget.picks_foe_pair(card):
+		clear()
+		return
+	var target := CardMatchEffectTarget.pair_target(
+		card, selection.foe_side, selection.foe_slot, second_slot
+	)
+	_show_held(selection, target)
+	if second_slot < 0:
 		_show(
 			_changes.filter(
 				func(change: Dictionary) -> bool: return change["side"] == selection.foe_side
@@ -54,6 +68,14 @@ func clear() -> void:
 func restore() -> void:
 	for change: Dictionary in _changes:
 		_write(change, change["health"], change["dead"])
+
+
+## 選んでいる札を `target` へ使った後。
+func _show_held(selection: CardMatchSelection, target: Dictionary) -> void:
+	if selection.slot < 0:
+		show_cast(selection.hand_index, target)
+	else:
+		show_play(selection.hand_index, selection.slot, target)
 
 
 func _show(changes: Array) -> void:

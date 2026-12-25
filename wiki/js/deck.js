@@ -80,7 +80,7 @@ export async function deckPage(root, color, code) {
 
 /** 頂の高さがコストごとの枚数の砂丘と、日の前に立つデッキの器。 */
 function costDunes(stage, scene, width, height, p, counts, face) {
-  const small = narrow(), title = stage.querySelector("h1"), room = small ? width - 32 : 540;
+  const small = narrow(), title = stage.querySelector("h1"), room = small ? title.clientWidth - 2 : 540;
   // 長い名前も1行に収める
   title.style.fontSize = `${Math.max(Math.min(small ? 52 : 76, room / title.textContent.length), small ? 26 : 34)}px`;
   const edge = small ? 10 : 56, step = (width - edge * 2) / counts.length, base = height - (small ? 104 : 116), full = small ? 150 : 210;

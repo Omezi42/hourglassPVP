@@ -11,6 +11,7 @@ effect_type = 4
 value = 2
 card_id = ""
 keyword = -1
+random_target = true
 
 [resource]
 script = ExtResource("script_card")
@@ -21,9 +22,9 @@ total_sand = 6
 pool_index = 51
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_husk_0")])
-brief_text = "砕けたら\n味方1体 体力+2"
+brief_text = "砕けたらランダムな\n味方1体 体力+2"
 board_text = "砕けたら 味方|1体の体力+2"
-full_text = "砕けたとき:自分の|ほかの1体の|体力+2"
+full_text = "砕けたとき:ランダムな|自分の|ほかの1体の|体力+2"
 flavor_text = "空っぽの殻にもまだ少し砂が残っている。"
 cannot_attack = true
 is_token = false

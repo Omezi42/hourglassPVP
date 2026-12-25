@@ -18,9 +18,8 @@ const LINE_GAP := 12.0
 const LINE_INSET := 7.0
 
 var waiting_text := ""
-var targeting := false
-## 2段の対象選択の札なら、いま何段目か(GameDesign.md 9章。1か2)。普通の対象選択は 0。案内の文言が変わる。
-var stage := 0
+## 対象選択の案内。[見出し, 添え字](`CardMatchTargets.prompt()`)。空なら出さない。
+var prompt: Array = []
 ## 反転を封じられている間(ジェイラー。GameDesign.md 9章)。押せない理由を、対象選択の案内と同じ席へ出す。
 var jailed := false
 var _dot_count := 0
@@ -50,11 +49,10 @@ func _on_dots_timeout() -> void:
 	queue_redraw()
 
 
-func set_targeting(value: bool, p_stage := 0) -> void:
-	if targeting == value and stage == p_stage:
+func set_prompt(value: Array) -> void:
+	if prompt == value:
 		return
-	targeting = value
-	stage = p_stage
+	prompt = value
 	queue_redraw()
 
 
@@ -67,15 +65,15 @@ func set_jailed(value: bool) -> void:
 
 ## 板の中央に案内を出しているか。縦ではその間、コインと時計が席を空ける。
 func prompting() -> bool:
-	return targeting or jailed
+	return not prompt.is_empty() or jailed
 
 
 func _draw() -> void:
 	_draw_version()
 	if not waiting_text.is_empty():
 		_draw_waiting()
-	elif targeting:
-		_draw_target_prompt()
+	elif not prompt.is_empty():
+		_draw_note(prompt[0], prompt[1], SandPalette.select)
 	elif jailed:
 		_draw_note("反転できない", "ジェイラーの封じ", SandPalette.danger)
 
@@ -111,15 +109,6 @@ func _draw_waiting() -> void:
 	at.y += px * SandSlab.BASELINE
 	var text := waiting_text + ".".repeat(_dot_count)
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, palette.text)
-
-
-func _draw_target_prompt() -> void:
-	if stage == 2:
-		_draw_note("味方を選ぶ", "他を押すと戻る", SandPalette.select)
-	elif stage == 1:
-		_draw_note("相手を選ぶ", "他を押すと取消", SandPalette.select)
-	else:
-		_draw_note("対象を選ぶ", "他を押すと取消", SandPalette.select)
 
 
 func _draw_note(head: String, sub: String, accent: Color) -> void:

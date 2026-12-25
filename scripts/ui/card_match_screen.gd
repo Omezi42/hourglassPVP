@@ -144,6 +144,8 @@ var _spell: CardMatchSpell
 var _forecast: CardMatchForecast
 ## 設置効果の対象選択の段取り(GameDesign.md 9章)。
 var _effect_target: CardMatchEffectTarget
+## ターン終了の前の対象選択の段取り(GameDesign.md 9章)。
+var _turn_pick: CardMatchTurnPick
 ## 反転権(GameDesign.md 2章)の段取り。
 var _flip_right: CardMatchFlipRight
 var _feed: CardMatchTurnFeed
@@ -187,6 +189,7 @@ func _ready() -> void:
 	_effects = CardMatchEffects.new(self)
 	_online_ctl = CardMatchOnline.new(self)
 	_targets = CardMatchTargets.new(self)
+	_turn_pick = CardMatchTurnPick.new(self)
 	_spell = CardMatchSpell.new(self)
 	_effect_target = CardMatchEffectTarget.new(self)
 	_clocks = CardMatchClock.new(self)
@@ -212,6 +215,11 @@ func _set_playmats(own_id: String, foe_id: String) -> void:
 
 func _reset_for_new_match() -> void:
 	CardMatchReset.run(self)
+
+
+## 局面を自分で組む見本(`MatchPane`)が、体力を書き換えた直後に呼ぶ。
+func _adopt_hp() -> void:
+	CardMatchReset.adopt_hp(self)
 
 
 ## CPU戦を開始する。`difficulty` 省略時は前回選んだ思考レベルを使う(GameDesign.md 13章)。
@@ -452,7 +460,7 @@ func refresh() -> void:
 	if _damage_assist != null:
 		_damage_assist.sync()
 	_stage.show_turn(state.current_turn == my_side, false)
-	_status.set_targeting(_target_prompt_shown(), _target_stage())
+	_status.set_prompt(_targets.prompt())
 	_status.set_jailed(
 		live and state.current_turn == my_side and CardSealEffects.flip_locked(state, my_side)
 	)
@@ -492,30 +500,6 @@ func _seized_band(unit: CardInstance, board_side: int) -> Color:
 	if unit == null or not CardTurncoatEffects.is_seized(unit, board_side):
 		return Color.TRANSPARENT
 	return SandPalette.good if unit.owner_side == my_side else SandPalette.foe
-
-
-## 2段の対象選択の札を選んでいるなら、いま何段目か(1か2)。そうでなければ 0。
-func _target_stage() -> int:
-	if _selection == null or not _selection.is_targeting() or state == null:
-		return 0
-	var card: CardData = MatchDeckTop.card_at(state, my_side, _selection.hand_index)
-	if (
-		card == null
-		or not CardMatchEffectTarget.needs_ally_pick(
-			CardCastRules.acting_card(state, my_side, card)
-		)
-	):
-		return 0
-	return 2 if _selection.is_ally_stage() else 1
-
-
-## 「対象を選ぶ」の案内を出す間か。札や粒を指に付けている間は「押す」操作が無いため出さない。
-func _target_prompt_shown() -> bool:
-	return (
-		_selection != null
-		and (_selection.is_targeting() or _selection.is_flip_right())
-		and not _selection.carried
-	)
 
 
 func _refresh_buttons() -> void:
@@ -607,8 +591,7 @@ func _on_coin_pressed() -> void:
 
 func _on_end_turn_pressed() -> void:
 	if _my_turn() and _tutorial.gate_end_turn():
-		_put_all_down()
-		_perform(MatchAction.end_turn(my_side))
+		_turn_pick.press_end()
 
 
 ## 手札の札の中心(撮影の道具が使う)。

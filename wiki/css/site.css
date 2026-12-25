@@ -6,7 +6,8 @@
   --gutter: clamp(16px, 4.4vw, 56px);
 }
 * { box-sizing: border-box; min-width: 0; }
-html { scroll-padding-top: 76px; }
+/* iPhone は、横に持つと文字を勝手に大きくし、16px 未満の入力欄に触れると画面を拡大する */
+html { scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--skyTop); color: var(--text); font: 700 16px/1.6 "Arena Gothic", "Zen Kaku Gothic New", "Yu Gothic", sans-serif; overflow-x: clip; }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
 ul, ol { list-style: none; }

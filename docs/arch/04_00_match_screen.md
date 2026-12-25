@@ -22,11 +22,12 @@
 | `PlaymatLibrary` / `SandMat` | マットの定義 / 描画(10.7.1節)。**対局とショップの見本で同じ描画関数を通す**。既定は `NONE_ID`(何も敷かない) |
 | `CardMatchStage` / `MatchRail` / `MatchTurnEnd` / `MatchClockMark` / `MatchFlipMark` / `MatchCoinMark` | 砂丘2面と演出の道具(`SandStage`)を作り、手番の側を明るくする / 砂丘の境の手番の板と、その上のターン終了・持ち時間・反転権の粒・コイン(10.10.0節) |
 | `MatchInfoBand` / `MatchBandPlan` / `MatchHpMark` / `MatchManaMark` | 片方の情報帯(名札・体力の溝・マナの粒・枚数を、枠なしで空と砂へ直に置く)/ その座標 / 体力 / マナ。`hp_bar_rect()` 等の座標の問い合わせ、`drop_handler`(HPへのドロップ。`targetable` のときだけ受ける)、`show_emote()` を持つ |
-| `CardMatchSelection` | いま選んでいるもの(手札 / 自分の枠 / TARGETING / FLIP_RIGHT / 未選択)と `hover_target`(`NO_HOVER` / `FACE` / 相手の枠) |
+| `CardMatchSelection` | いま選んでいるもの(手札 / 自分の枠 / TARGETING / FLIP_RIGHT / TURN_END / 未選択)と `hover_target`(`NO_HOVER` / `FACE` / 相手の枠) |
 | `CardMatchPointer` | 右クリック / Esc での選択の取り消し(`cancel_selection()`)と Space = ターン終了。右クリックと Space は `CardMatchScreen._input()` から、Escはモーダルの「閉じる」を先に通すため `_unhandled_input()` から、何もない所の押下は駒や札やボタンに受け止められなかったものだけが届く `_gui_input()` から受ける。Spaceは対局中は必ず使い切る(フォーカスを持ったボタン=最後に押した投了などへ届かせないため)。相手の体力の溝を狙っているかの切り替え(`set_hover_target()`)もここが持つ |
 | `CardMatchTouch` | 枠・駒・相手の体力を押して決める分岐と、攻撃の適用。引いて決める操作(`CardMatchGesture` / `CardMatchPull`)も最後はここを通す。適用は `MatchState`、段取りは `CardMatchSpell` / `CardMatchEffectTarget` / `CardMatchFlipRight` へ渡す |
-| `SpellForecast` | 砂術を撃った後の予測。対局の写し(`fork()`。`MatchState` は公開メソッドの上限のためここに置く)へ実際に撃って、体力が変わる駒を返す。カードごとの計算を持たない。ランダムな効果(`random_target`)は乱数の状態まで写すと本物の結果が漏れるため空を返す |
+| `SpellForecast` | 砂術を撃った後の予測。対局の写し(`fork()`。`MatchState` は公開メソッドの上限のためここに置く。ノードなので使い終わりに `free()` し、効果の表どうしの持ち合いは `CardEffectResolver.release()` が切る。どちらかを欠くと写し1つにつき約16KBが残る)へ実際に撃って、体力が変わる駒を返す。カードごとの計算を持たない。使う札がランダム(`random_target`)なら空を返す。予測の写しは `MatchState.random_withheld` を立て、巻き込まれた駒のランダムな効果は候補が1体のときだけ解決する(乱数の状態まで写しているため、そのまま解くと本物の結果が漏れる) |
 | `CardSpellReveal` | 自分のドラッグ以外で撃たれた砂術(相手・リプレイ・観戦)の札を卓の中央に大きく出す。`CardMatchEffectStrike` が `spell_cast` で出し、終わるまで紋章の発射を `_queue()` で持ち越す(終わりの `finished` で `flush()`) |
+| `CardMatchTurnPick` | ターン終了を押した後の対象選択。`press_end()` が選ぶ駒を左から順に聞き、そろったら `MatchAction.end_turn(side, picks)` を出す。前のターンに選んだ相手は駒(`CardInstance`)の組で覚え、対局が変われば忘れる |
 | `CardMatchSpell` / `CardMatchEffectTarget` / `CardMatchFlipRight` | 砂術(離して撃つ `release()` / 対象へ撃つ `cast_at()`)/ 設置効果の対象選択 / 反転権 の段取り。反転権のボタンは再生・観戦の「戻る」と同じ位置(両者は同時に見えない)。反転権は `_build()` の中で重ね物(マリガンの暗幕など)より先に作る(後から足すと暗幕より手前に描かれる) |
 | `CardMatchTargets` | 置ける枠・殴れる相手の強調、相打ちの予測(`refresh_own_preview()`)、反転・ターン終了の予測(4.0.2節)、身構え(`CardView.brace`) |
 | `CardMatchOpening` | 対局の始まりの場面(10.10.4節)。`play(own, foe, then)` で見せ、終わりか `stop()` で片付ける。画面の入口は `CardMatchScreen.open_match(then)` |
@@ -65,8 +66,11 @@
 - **引く・運ぶ**: Godot のドラッグ&ドロップは使わず、`MatchSurface` が受けた押下から `CardMatchGesture` が読み取る(離す前に何が起こるかを毎コマ見せ、途中で行き先を変えられるようにするため)
 - **タッチのゆらぎ吸収**: 押してから離すまでの動きが `CardMatchGesture.TAP_SLACK` 以内なら押しただけとみなす
 - **設置効果の対象選択**は `CardMatchSelection.TARGETING`。枠まで決めた時点で止め、相手の駒を押すと `play_card()` の `target` へ渡す。相手の場が空ならそのまま出す。案内は行動の列へ出す(盤面へ重ねると対象の駒を隠す)
-- **2段の対象選択**(GameDesign.md 9章): 味方も選ぶ札かは `CardMatchEffectTarget.needs_ally_pick(card)`(移す先を取る汲砂の刻の効果と戦わせる効果)、選べる味方は `ally_candidates()`(設置する枠を除く)が決める。1段目で相手を選ぶと `CardMatchSelection` が相手の枠を控えて2段目(`TARGETING_ALLY`)へ進み、味方を押すと手の `target` に `CardDuelEffects.OWN_SLOT_KEY` を足して `play_card()` / `cast_at()` へ渡す。候補が1体なら2段目を飛ばしてその枠を載せ、0体なら載せない。2段目で他を押す・右クリックは1段目へ戻す。
-  表示は `CardView.pinned`(台座の層に金の輪 + 左上の「1」の札)・2段目の味方の上でだけ引く砂粒の弧(盤面の手前の重ね物)・`CardMatchStatus` の案内の段ごとの文言
+- **2段の対象選択**(GameDesign.md 9章): もう1体も選ぶ札かは `CardMatchEffectTarget.needs_second_pick(card)`(移す先を取る汲砂の刻の効果・戦わせる効果・同士討ち)、選べる駒は `second_candidates()`(設置する枠を除く)が決める。1段目で相手を選ぶと `CardMatchSelection` が相手の枠を控えて2段目(`TARGETING_ALLY`)へ進み、味方を押すと手の `target` に `CardDuelEffects.OWN_SLOT_KEY` を足して `play_card()` / `cast_at()` へ渡す。候補が1体なら2段目を飛ばしてその枠を載せ、0体なら載せない。2段目で他を押す・右クリックは1段目へ戻す。
+  表示は `CardView.pinned`(台座の層に金の輪 + 左上の「1」の札)・2段目の味方の上でだけ引く砂粒の弧(盤面の手前の重ね物)・`CardMatchStatus` の案内の段ごとの文言(文は `CardMatchTargets.prompt()` が選択から決める)。
+  **同士討ちは2段目も相手の駒**(`CardMatchEffectTarget.picks_foe_pair()`)。1段目が攻撃する駒、2段目が攻撃される駒で、手の `target` は `slot` に攻撃される駒、`CardTurncoatEffects.ATTACKER_KEY` に攻撃する駒を載せる
+  (`slot` を攻撃される駒のままにするのは、攻撃する駒の指定が無い棋譜もそのまま再生できるため)。2段の選択から `target` を組むのは `CardMatchEffectTarget.pair_target()` だけが行う
+- **ターン終了の前の対象選択**は `CardMatchSelection.TURN_END`(`slot` が聞いている駒)。印は `CardView.pinned`(札の字は `pin_tag`。ここでは出さない)と、選んである駒への砂粒の弧
 - **対局の入口**: `DeckFlow.pick_then()` が導線を `Callable` として控え、デッキ選択画面(`CardDeckListScreen` の PICK)で選ばれたら `CardDeckSave.set_selected_index()` を書いてから呼ぶ。保存デッキが無いときだけ選択画面を挟まない。CPU戦は `start_cpu_match()` → `CardMatchCpu` が `Timer`(`CPU_THINK_SECONDS`)→ `CardCpuStrategy.choose_action()` を1手ずつ
 
 ## 4.0.3 演出の仕組み

@@ -10,7 +10,7 @@ extends RefCounted
 ##   {"type": "flip",     "side":, "slot":}
 ##   {"type": "flip_right","side":, "target_side":, "slot":}   反転権(GameDesign.md 2章)
 ##   {"type": "attack",   "side":, "slot":, "target_slot":}   target_slot が -1 なら本体
-##   {"type": "end_turn", "side":}
+##   {"type": "end_turn", "side":, "picks": [枠ごとの対象の枠]}   picks は落砂で選んだときだけ(`TurnEndPicks`)
 ##   {"type": "surrender","side":}
 ##   {"type": "time_up",  "side":}   持ち時間切れ。手番を強制的に終える
 ##   {"type": "timeout",  "side":}   切断とみなした時間切れ(その場で敗北)
@@ -38,8 +38,11 @@ static func attack(side: int, slot: int, target_slot: int) -> Dictionary:
 	return {"type": "attack", "side": side, "slot": slot, "target_slot": target_slot}
 
 
-static func end_turn(side: int) -> Dictionary:
-	return {"type": "end_turn", "side": side}
+static func end_turn(side: int, picks: Array = []) -> Dictionary:
+	var action := {"type": "end_turn", "side": side}
+	if not picks.is_empty():
+		action["picks"] = picks
+	return action
 
 
 static func mulligan(side: int, indices: Array) -> Dictionary:
@@ -76,7 +79,7 @@ static func apply(state: MatchState, action: Dictionary) -> bool:
 		"attack":
 			return state.attack(side, action["slot"], action["target_slot"])
 		"end_turn":
-			state.end_turn()
+			state.end_turn(action.get("picks", []))
 			return true
 		"surrender":
 			state.surrender(side)

@@ -43,17 +43,7 @@ static func side_for(card: CardData, my_side: int) -> int:
 ## 手札の1枚が出したときに対象を1体選ぶ効果。取らないなら null。
 static func targeting_effect(card: CardData) -> CardEffectData:
 	for effect in card.effects_for(CardEnums.Trigger.ON_PLAY):
-		# プレイヤーが選ばない対象(ランダム・体力最少)は対象選択に入らない。
-		if effect.random_target or effect.lowest_health_target or effect.highest_attack_target:
-			continue
-		if (
-			effect.target
-			in [
-				CardEnums.EffectTarget.ENEMY_UNIT,
-				CardEnums.EffectTarget.ALLY_UNIT,
-				CardEnums.EffectTarget.ENEMY_UNIT_OR_PLAYER,
-			]
-		):
+		if effect.picks_target():
 			return effect
 	return null
 
@@ -62,6 +52,8 @@ static func targeting_effect(card: CardData) -> CardEffectData:
 ## 選ばせる(GameDesign.md 6章)。判定は解決側と同じ `eligible_target()` を使う。
 static func can_target(state: MatchState, card: CardData, side: int, slot: int) -> bool:
 	var unit: CardInstance = state.board[side][slot]
+	if picks_foe_pair(card) and not CardTurncoatEffects.can_be_sent(unit):
+		return false
 	return unit != null and CardEffectResolver.eligible_target(unit, targeting_effect(card))
 
 
@@ -71,24 +63,46 @@ static func can_target_face(card: CardData) -> bool:
 	return effect != null and effect.target == CardEnums.EffectTarget.ENEMY_UNIT_OR_PLAYER
 
 
-## 相手の駒の次に、移す先・戦わせる先の自分の駒も選ばせる札か(2段の対象選択。GameDesign.md 9章)。
-static func needs_ally_pick(card: CardData) -> bool:
+## 1体を選んだ後に、もう1体も選ばせる札か(2段の対象選択。GameDesign.md 9章)。
+static func needs_second_pick(card: CardData) -> bool:
 	var effect := targeting_effect(card)
-	return effect != null and ALLY_PICK_TYPES.has(effect.effect_type)
+	return effect != null and (ALLY_PICK_TYPES.has(effect.effect_type) or picks_foe_pair(card))
 
 
-## 2段目で選べる自分の駒の枠。生きている駒だけで、設置する枠(砂術は -1)は含めない。
-static func ally_candidates(
-	state: MatchState, card: CardData, side: int, placing_slot: int
+## 2段とも相手の駒を選ぶ札か(同士討ち)。1段目が攻撃する駒、2段目が攻撃される駒。
+static func picks_foe_pair(card: CardData) -> bool:
+	var effect := targeting_effect(card)
+	return effect != null and effect.effect_type == CardEnums.EffectType.FORCE_FOE_ATTACK
+
+
+## 2段目に選ぶ駒がいる側。
+static func second_side(card: CardData, my_side: int) -> int:
+	return MatchState.other_side(my_side) if picks_foe_pair(card) else my_side
+
+
+## 2段目で選べる駒の枠。生きている駒だけで、設置する枠(砂術は -1)と、同士討ちで1段目に選んだ駒は含めない。
+static func second_candidates(
+	state: MatchState, card: CardData, my_side: int, placing_slot: int, first_slot: int
 ) -> Array[int]:
 	var found: Array[int] = []
-	if not needs_ally_pick(card):
+	if not needs_second_pick(card):
 		return found
+	var side := second_side(card, my_side)
+	var taken := placing_slot if side == my_side else first_slot
 	for slot in MatchState.BOARD_SIZE:
 		var unit: CardInstance = state.board[side][slot]
-		if unit != null and not unit.is_dead() and slot != placing_slot:
+		if unit != null and not unit.is_dead() and slot != taken:
 			found.append(slot)
 	return found
+
+
+## 選んだ駒から、手に載せる対象の指定を組む。2体目が無ければ `second_slot` は -1。
+static func pair_target(card: CardData, side: int, slot: int, second_slot: int) -> Dictionary:
+	if second_slot < 0:
+		return {"side": side, "slot": slot}
+	if picks_foe_pair(card):
+		return {"side": side, "slot": second_slot, CardTurncoatEffects.ATTACKER_KEY: slot}
+	return {"side": side, "slot": slot, CardDuelEffects.OWN_SLOT_KEY: second_slot}
 
 
 ## 対象に選べる駒が1体でもいるか。いなければ対象選択へ入らずそのまま出す(効果は不発)。
@@ -141,31 +155,24 @@ func begin(index: int, slot: int) -> void:
 	_screen._perform(MatchAction.play(_screen.my_side, index, slot))
 
 
-## 対象選択中の砂時計を、選ばれた1体を対象にして出す。自分の駒も選ぶ札は2段目へ進む
+## 対象選択中の砂時計を、選ばれた1体を対象にして出す。もう1体も選ぶ札は2段目へ進む
 ## (候補が1体ならそれを載せて出し、0体なら載せない)。
 func confirm(side: int, slot: int) -> void:
 	var selection: CardMatchSelection = _screen.selection
 	var card: CardData = MatchDeckTop.card_at(_screen.state, _screen.my_side, selection.hand_index)
-	var own := ally_candidates(_screen.state, card, _screen.my_side, selection.slot)
-	if own.size() >= 2:
+	var others := second_candidates(_screen.state, card, _screen.my_side, selection.slot, slot)
+	if others.size() >= 2:
 		selection.await_ally(side, slot)
 		_screen.refresh()
 		return
-	var target := {"side": side, "slot": slot}
-	if own.size() == 1:
-		target[CardDuelEffects.OWN_SLOT_KEY] = own[0]
-	_play_with(target)
+	_play_with(pair_target(card, side, slot, others[0] if others.size() == 1 else -1))
 
 
-## 2段目で選ばれた自分の駒を載せて出す。
-func confirm_ally(own_slot: int) -> void:
+## 2段目で選ばれた駒を載せて出す。
+func confirm_second(second_slot: int) -> void:
 	var selection: CardMatchSelection = _screen.selection
-	var target := {
-		"side": selection.foe_side,
-		"slot": selection.foe_slot,
-		CardDuelEffects.OWN_SLOT_KEY: own_slot
-	}
-	_play_with(target)
+	var card: CardData = MatchDeckTop.card_at(_screen.state, _screen.my_side, selection.hand_index)
+	_play_with(pair_target(card, selection.foe_side, selection.foe_slot, second_slot))
 
 
 func _play_with(target: Dictionary) -> void:

@@ -28,31 +28,35 @@ func release(index: int) -> void:
 	_screen._reader.hide_now()
 
 
-## 相手の駒を選んだ。自分の駒も選ぶ札で候補が2体以上なら2段目へ進み、1体ならそれを載せて撃ち、0体なら載せずに撃つ。
+## 1体目を選んだ。もう1体も選ぶ札で候補が2体以上なら2段目へ進み、1体ならそれを載せて撃ち、0体なら載せずに撃つ。
 func choose(side: int, slot: int) -> void:
 	var s := _screen
-	var card := CardCastRules.acting_card(
-		s.state, s.my_side, MatchDeckTop.card_at(s.state, s.my_side, s.selection.hand_index)
+	var others := CardMatchEffectTarget.second_candidates(
+		s.state, _acting_card(), s.my_side, -1, slot
 	)
-	var own := CardMatchEffectTarget.ally_candidates(s.state, card, s.my_side, -1)
-	if own.size() >= 2:
+	if others.size() >= 2:
 		s._targets.ally.enter(side, slot)
 		return
-	cast_at(side, slot, own[0] if own.size() == 1 else -1)
+	cast_at(side, slot, others[0] if others.size() == 1 else -1)
 
 
-## 対象選択中の砂術を、選ばれた1体へ撃つ。`own_slot` は2段の対象選択で選んだ自分の駒(無ければ -1)。
-func cast_at(side: int, slot: int, own_slot := -1) -> void:
+## 選んでいる砂術。写し詠みは撃ち直す砂術で決める。
+func _acting_card() -> CardData:
+	var s := _screen
+	return CardCastRules.acting_card(
+		s.state, s.my_side, MatchDeckTop.card_at(s.state, s.my_side, s.selection.hand_index)
+	)
+
+
+## 対象選択中の砂術を、選ばれた1体へ撃つ。`second_slot` は2段の対象選択で選んだ2体目(無ければ -1)。
+func cast_at(side: int, slot: int, second_slot := -1) -> void:
 	var index: int = _screen.selection.hand_index
 	# **`_perform()` より先に選択を解除する**(`CardMatchEffectTarget.confirm()` と同じ理由。
 	# 選択を残したまま呼ぶと、`refresh()` が既に手札から消えたカードを読みに行って落ちる)。
 	# **ここでも `_screen.refresh()` を重ねて呼ばない**。単体へダメージを与える砂術
 	# (砕砂等)は紋章が対象へ飛ぶ演出(`CardMatchEffectStrike`)を組んでおり、
 	# `_finish_action()` がその演出が終わるまで `refresh()` を遅らせる。
-	var target := {"side": side, "slot": slot}
-	if own_slot >= 0:
-		target[CardDuelEffects.OWN_SLOT_KEY] = own_slot
-	_cast(index, target)
+	_cast(index, CardMatchEffectTarget.pair_target(_acting_card(), side, slot, second_slot))
 
 
 ## 撃つ。紋章はその札から飛び立つ。
