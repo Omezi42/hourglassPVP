@@ -139,7 +139,8 @@
 /* 横に並べると名前や文の入らない幅では、一覧を1列に、デッキの札をコストごとの行にする */
 @media (max-width: 1180px) {
   .standings.two, .ledger { max-width: 760px; columns: 1; }
-  .versus { grid-template-columns: 64px 1.4em 64px minmax(0, 1fr); } .versus .mine { display: none; }
+  .games a { grid-template-columns: 76px minmax(0, 1fr) 52px 44px 52px 64px; grid-template-rows: auto auto; gap: 2px 14px; align-content: center; } .games strong, .versus, .watch { grid-row: 1 / 3; } .games .n { align-self: end; text-align: left; } .games time { grid-column: 3 / 6; grid-row: 2; align-self: start; text-align: left; } .watch { grid-column: 6; }
+  .versus { grid-template-columns: 64px minmax(0, 1fr) 1.4em 64px minmax(0, 1fr); }
   .columns { display: block; } .column { position: relative; padding: 14px 0 14px 44px; } .column.empty { display: none; } .column .gemcost { display: grid; left: 18px; top: 52px; width: 36px; height: 36px; font-size: 16px; } .column ul { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px 4px; } .column a { padding-inline: 0; } .column b { font-size: min(16px, 100cqw / var(--n)); } .column p { font-size: 12px; }
 }
 @media (max-width: 860px) {
@@ -154,7 +155,7 @@
   .standings li { grid-template-columns: 30px 40px minmax(0, 1fr) 30px 74px; gap: 8px; min-height: 66px; } .standings strong { font-size: 22px; } .standings .tier { font-size: 13px; line-height: 1.3; } .standings .stars { grid-column: 5; grid-row: 1; align-self: end; font-size: 13px; margin-bottom: 6px; } .standings .tier { grid-column: 5; grid-row: 1; align-self: start; margin-top: 12px; text-align: right; } .face { width: 38px; height: 38px; } .who small { display: block; } .medal { --m: 28px; }
   .step .medal { width: var(--m); height: var(--m); } .step { --m: 22px; } .step .medal { --m: inherit; }
   .sunrate b { font-size: 68px; } .sunrate small { font-size: 30px; } .tally { color: var(--text); }
-  .games a { grid-template-columns: 54px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 10px; padding: 8px 0 10px; } .games strong { font-size: 22px; grid-row: 1 / 3; align-self: center; } .versus { display: flex; gap: 4px; } .versus canvas { margin-inline: -8px; } .versus b { margin-left: 8px; } .versus i { display: none; } .games .n { display: none; } .games time { grid-column: 2; text-align: left; } .watch { grid-column: 3; grid-row: 1 / 3; }
+  .games a { grid-template-columns: 54px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 10px; padding: 8px 0 10px; } .games strong { font-size: 22px; grid-row: 1 / 3; align-self: center; } .versus { grid-row: 1; display: flex; gap: 4px; } .versus canvas { margin-inline: -8px; } .versus b { margin-left: 8px; } .versus i, .versus .mine { display: none; } .games .n { display: none; } .games time { grid-column: 2; text-align: left; } .watch { grid-column: 3; grid-row: 1 / 3; }
   .decked .keys { margin-top: 14px; gap: 10px; } .decked .keys .key { font-size: 17px; padding: 12px 18px; } .decked .keys .key:first-child { flex: 1 0 100%; } .decked .keys .quiet { flex: 1; font-size: 15px; padding-inline: 8px; } .decked .head { right: var(--gutter); } .decked .say { margin-top: 8px; }
   .gemcost { width: 32px; height: 32px; font-size: 14px; } .peak { font-size: 18px; }
   .desk { left: 0; right: 0; max-width: none; padding-inline: var(--gutter); color: var(--ink); } .desk .say { color: var(--ink); } .desk .soft, .desk label small { color: var(--inkSoft); }
