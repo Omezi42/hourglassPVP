@@ -9,6 +9,8 @@ const PER_SIDE := 6
 ## 砂丘が同時に持つ器の上限(見えている段と、その前後)。
 const MAX_PIECES := 60
 const SETTLE_SECONDS := 0.4
+## 回した器が止まるまでの上限。
+const TURN_LIMIT_MSEC := 4000
 
 ## `SandAudit` より先に部品を読む(`SandAudit` から読み始めると、終了のときに Godot が落ちる)。
 var _parts := SandWord
@@ -70,6 +72,7 @@ func _audit_screen() -> void:
 	await _measure("コスト順", screen)
 	_check_words(screen)
 	await _check_picks(screen)
+	await _check_turn(screen)
 	screen._on_order_picked(CardListScreen.Order.THEME)
 	await _measure("テーマ順", screen)
 	var bar := screen._dune._scroll.get_v_scroll_bar()
@@ -112,6 +115,25 @@ func _check_picks(screen: CardListScreen) -> void:
 	if screen._selected != last or screen._glass.card != last or screen._card.card != last:
 		_audit.problems.append("%s: 後から押した器が立たない" % _side)
 	await _measure("選び替え", screen)
+
+
+## 大きい1枚は、返ると上下の砂が入れ替わる。返っている途中で別の1枚を立てても、まっすぐ立つ。
+func _check_turn(screen: CardListScreen) -> void:
+	var glass := screen._glass
+	glass.stand(CardLibrary.find_by_id("tower"))
+	var sand := glass._sand
+	glass._swing.angle = PI * 0.7
+	glass._swing.woke.emit()
+	var limit := Time.get_ticks_msec() + TURN_LIMIT_MSEC
+	while glass.is_processing() and Time.get_ticks_msec() < limit:
+		await process_frame
+	if glass._sand != Vector2(sand.y, sand.x) or glass.is_processing():
+		_audit.problems.append("%s: 返しても上下の砂が入れ替わらない" % _side)
+	glass.turn_over()
+	await process_frame
+	glass.stand(screen._selected)
+	if glass._swing.angle != 0.0 or glass._swing.is_flipping():
+		_audit.problems.append("%s: 返っている途中で替えると傾いたまま立つ" % _side)
 
 
 func _audit_windows(screen: CardListScreen) -> void:

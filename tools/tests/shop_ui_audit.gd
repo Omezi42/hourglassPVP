@@ -124,7 +124,10 @@ func _audit_dig(screen: CardShopScreen) -> void:
 	var dig := screen._dig
 	await _until(func() -> bool: return dig._step == PackDig.Step.SEALED, "封をした器が立たない")
 	await _measure("封をした器", screen)
-	_tap(dig)
+	_turn(dig, PI * 0.35)
+	await _until(func() -> bool: return dig._swing.is_still(), "手前で離した器が止まらない")
+	_expect(dig._step == PackDig.Step.SEALED, "横倒しの手前で離しても、封が切れてしまう")
+	_turn(dig, PI * 0.7)
 	await _until(func() -> bool: return dig._step == PackDig.Step.DIG, "山にならない")
 	await _measure("5つの山", screen)
 	dig._piles[0].pressed.emit()
@@ -148,6 +151,10 @@ func _audit_dig(screen: CardShopScreen) -> void:
 	dig._slab.pressed.emit()
 	await _until(func() -> bool: return dig._step == PackDig.Step.SEALED, "つぎのパックが立たない")
 	_expect(dig._index == 1, "つぎのパックへ進まない")
+	_tap(dig)
+	_release(dig)
+	_expect(dig._step == PackDig.Step.TURNING, "押しただけでは返らない")
+	await _until(func() -> bool: return dig._step == PackDig.Step.DIG, "押して返した器が山にならない")
 	dig._close_word.pressed.emit()
 	await _measure("ショップへ戻った", screen)
 	_expect(not dig.visible and screen._main.is_visible_in_tree(), "閉じても棚へ戻らない")
@@ -165,6 +172,27 @@ static func _tap(where: Control) -> void:
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = true
 	where.gui_input.emit(event)
+
+
+static func _release(where: Control) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	where.gui_input.emit(event)
+
+
+## 封をした器の首の真上をつかんで、`angle` まで回した所で離す。
+static func _turn(dig: PackDig, angle: float) -> void:
+	var neck := dig._vessel.position + dig._vessel.neck()
+	var button := InputEventMouseButton.new()
+	button.button_index = MOUSE_BUTTON_LEFT
+	button.position = neck - Vector2(0.0, dig._plan.tall * 0.27)
+	button.pressed = true
+	dig.gui_input.emit(button)
+	dig._swing.dragged = true
+	dig._swing.angle = angle
+	var release := button.duplicate() as InputEventMouseButton
+	release.pressed = false
+	dig.gui_input.emit(release)
 
 
 ## 山の左の端から、山の幅の `share` だけ横へ払って離す。

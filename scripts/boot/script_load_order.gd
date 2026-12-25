@@ -25,6 +25,7 @@ const PATHS: Array[String] = [
 	"res://scripts/logic/hourglass_sand_levels.gd",
 	"res://scripts/ui/hourglass_vessel.gd",
 	"res://scripts/ui/sand/sand_grains.gd",
+	"res://scripts/ui/glass_swing.gd",
 	"res://scripts/logic/sound_bank.gd",
 	"res://scripts/ui/styles/ui_paint.gd",
 	"res://scripts/ui/styles/shape_cache.gd",

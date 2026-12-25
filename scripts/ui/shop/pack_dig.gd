@@ -1,6 +1,6 @@
 class_name PackDig
 extends Control
-## パックの開封(GameDesign.md 21章「開封」)。封をした砂時計を返す → 底が抜けて5つの山になる → 山を払うか押して
+## パックの開封(GameDesign.md 21章「開封」)。封をした砂時計を回して返す → 底が抜けて5つの山になる → 山を払うか押して
 ## 掘り出す → 上限を超えた札は砂粒へ崩れて残高へ飛ぶ。レジェンドの見せ場は `DigLegend` が受け持つ。
 ##
 ## 抽選と保存は開く前に `PackService.open_packs()` が済ませている。ここは結果を見せるだけ。
@@ -111,6 +111,8 @@ var _slab := SandSlab.make("", Vector2(280.0, 56.0), 24, SandSlab.Kind.SMALL)
 var _legend := DigLegend.new()
 var _reader := CardReader.new()
 var _pour: Tween
+## 封をした器の、指に付いて回るガラス。
+var _swing := GlassSwing.new()
 ## 立ち上がっている途中の札の数と、まだ立ち終えていない札の数。
 var _rising := 0
 var _unsettled := 0
@@ -145,6 +147,8 @@ func _ready() -> void:
 	_dig_all.pressed.connect(_dig_rest)
 	_close_word.pressed.connect(_leave)
 	_slab.pressed.connect(_on_slab)
+	_swing.woke.connect(set_process.bind(true))
+	set_process(false)
 
 
 ## `packs` は `PackService.open_packs()` の戻り値の "packs"。`counts_before` は開ける前の所持数(card_id → 枚数)。
@@ -168,6 +172,7 @@ func arrange(portrait: bool) -> void:
 	_money.place(_plan.money_at, _plan.money_px.x, _plan.money_px.y)
 	_vessel.show_pack(_pack, _plan.tall)
 	_vessel.position = _plan.foot
+	_swing.tall = _plan.tall
 	for i in _piles.size():
 		_piles[i].arrange(_plan.spots[i], _plan.card, _plan.caption_px, SandLand.ground_of(POSE))
 	var middle := HORIZONTAL_ALIGNMENT_CENTER
@@ -222,6 +227,8 @@ func _show_pack(index: int) -> void:
 		pile.queue_free()
 	_piles.clear()
 	_touching = false
+	_swing.held = false
+	_swing.settle()
 	_grains.clear()
 	for part: Control in [_dig_all, _close_word, _slab]:
 		part.visible = false
@@ -269,16 +276,40 @@ func _lift_vessel(value: float) -> void:
 	_vessel.position = _plan.foot + Vector2(0.0, _plan.tall * 1.1 * (1.0 - value))
 
 
-## 返して落とし、底が抜けて5つの山になる。
+## 封をした器のガラスが、指に付いて回る。離した後に返りきったら、そのまま砂が落ちる。
+func _process(delta: float) -> void:
+	if _step != Step.SEALED:
+		set_process(false)
+		return
+	var before := _swing.turns
+	_swing.advance(delta)
+	var arrived := _swing.turns != before or absf(_swing.lean()) < GlassSwing.CATCH_TILT
+	if not _swing.held and _swing.is_upturned() and arrived:
+		SoundBank.play(SoundBank.Sfx.FLIP)
+		_pour = create_tween()
+		_run_out()
+		return
+	if _swing.is_still():
+		_swing.settle()
+		set_process(false)
+	_vessel.tilt(_swing.angle)
+
+
+## 押しただけのとき。くるりと返してから落とす。
 func _turn_vessel() -> void:
-	_step = Step.TURNING
-	_words.queue_redraw()
 	SoundBank.play(SoundBank.Sfx.FLIP)
 	_pour = create_tween()
-	_pour.tween_method(_vessel.turn, 0.0, 1.0, TURN_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(
+	_pour.tween_method(_vessel.tilt, 0.0, PI, TURN_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(
 		Tween.EASE_IN_OUT
 	)
-	_pour.tween_callback(_vessel.turn.bind(1.0))
+	_run_out()
+
+
+## 上の部屋の砂を落とし、底が抜けて5つの山になる。
+func _run_out() -> void:
+	_step = Step.TURNING
+	_words.queue_redraw()
+	_pour.tween_callback(_vessel.turned)
 	_pour.tween_method(_vessel.fall, 0.0, 1.0, FALL_SECONDS)
 	_pour.tween_callback(_break_seal)
 	_pour.tween_method(_vessel.loosen, 0.0, 1.0, LOOSEN_SECONDS)
@@ -556,11 +587,13 @@ func put_away() -> void:
 func _on_input(event: InputEvent) -> void:
 	_feel(event, get_global_transform())
 	var button := event as InputEventMouseButton
-	if button == null or not button.pressed or button.button_index != MOUSE_BUTTON_LEFT:
-		return
+	var left := button != null and button.button_index == MOUSE_BUTTON_LEFT
 	if _step == Step.SEALED:
-		_turn_vessel()
-	elif _step == Step.TURNING and _pour != null and _pour.is_valid():
+		var tapped := left and not button.pressed and _swing.held and not _swing.dragged
+		_swing.feel(event, _vessel.position + _vessel.neck())
+		if tapped:
+			_turn_vessel()
+	elif left and button.pressed and _step == Step.TURNING and _pour.is_valid():
 		_pour.set_speed_scale(HURRY)
 
 
