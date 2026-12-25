@@ -6,7 +6,7 @@
 script = ExtResource("script_puzzle")
 id = "stage_9"
 title = "第9問 マナの使いどころ"
-hint = "硬い守護には直接ダメージより効果消し。使う順番でマナが足りなくなる"
+hint = "体力の多い守護は、砕くより封砂で能力を消す。順番しだいではマナが足りない"
 order = 9
 foe_hp = 6
 own_hp = 24
