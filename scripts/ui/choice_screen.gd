@@ -128,7 +128,10 @@ func _init(p_kind: Kind) -> void:
 		_make_battle()
 	else:
 		_make_solo()
+	var sand := PlankSand.new(_pose_name)
+	_view.ledge(0).add_child(sand)
 	for plank in _planks:
+		plank.sand = sand
 		middle.add_child(plank)
 
 
@@ -228,8 +231,7 @@ func _rects() -> Array[Rect2]:
 
 
 func _place_plank(plank: ChoicePlank, rect: Rect2, main: bool) -> void:
-	plank.position = rect.position
-	plank.size = rect.size
+	plank.lay_at(rect, HomeLayout.of(portrait).press_zoom())
 	var fonts := FONTS if kind == Kind.BATTLE else SOLO_FONTS
 	if portrait:
 		fonts = PORTRAIT_FONTS if kind == Kind.BATTLE else PORTRAIT_SOLO_FONTS

@@ -8,6 +8,8 @@ const MARGIN := 56.0
 const GUTTER := 44.0
 const COLUMN := 360.0
 const COLUMN_STEP := COLUMN + GUTTER
+## 板を押し込む深さと砂の量を決めた、板の高さ。
+const PRESS_TALL := 112.0
 
 var portrait := false
 
@@ -116,3 +118,8 @@ func prop_at(index: int) -> Vector2:
 func prop_area(index: int) -> Rect2:
 	var at := prop_at(index)
 	return Rect2(at, Vector2(720.0 - at.x * 2.0 if portrait else COLUMN + 6.0, prop_size.y))
+
+
+## 板を押し込む深さと砂の量の倍率。選ぶ画面の板も、同じ深さにするためこれを使う。
+func press_zoom() -> float:
+	return plank.size.y / PRESS_TALL

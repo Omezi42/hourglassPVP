@@ -1,14 +1,10 @@
 class_name HomePlank
-extends SandSlab
+extends SinkSlab
 ## ホームの板「対戦する」(GameDesign.md 9章)。副題の位置に、待っている人の数・途中の対局・通信待ちの文言を出す。
 ## 途中の対局が残っているときは見出しが「対局へ戻る」になり、押すと選択を挟まず復帰する(11章)。
 
 signal battle_requested
 signal resume_requested(record: Dictionary)
-## 沈む・跳ねる勢いで、上に立つ器の中が揺れる(回る速さ)。
-signal shook(speed: float)
-## 跳ねて板を離れた器が、板へ戻った。
-signal rider_landed
 
 const BATTLE := "対戦する"
 const RESUME := "対局へ戻る"
@@ -25,22 +21,13 @@ const STAR_RADIUS := 0.36
 const RANK_GAP := 14.0
 const NOTE_GAP_Y := 10.0
 const NOTE_STEP := 8.0
-## 沈む深さと砂の量を決めた板の高さ。向きで高さが変わるときは、その比で変える。
-const PRESS_TALL := 112.0
-const PRESS_DEEP := 14.0
-const SHAKE_DOWN := 0.9
-const SHAKE_POP := 2.4
-## 傾いているあいだ、上の面の奥と手前の縁に重ねるぼかした線(板の上端からの高さ・半分の太さ)。細い線が段に見えるため。
-const RIMS: Array[Vector2] = [Vector2(-MAIN_LIP, 1.8), Vector2(0.7, 2.0)]
-## 線の色を、板の色からどれだけ砂色へ寄せるか。
-const RIM_WARMTH: Array[float] = [0.10, 0.78]
 
 var watch := WaitingWatch.new()
 var resuming := false
 ## デッキが足りていて、対局に入れる。
 var ready_to_battle := true
-## 板に押された砂。手前の砂より前の層へ、画面が置く。
-var sand := PlankSand.new()
+## 上に立つ今日の砂時計。
+var rider := _sink.carry()
 var _busy := false
 var _dots := 0
 var _dots_timer := Timer.new()
@@ -48,50 +35,29 @@ var _message := ""
 var _standing: RankStanding
 var _layout: HomeLayout
 var _rank := Control.new()
-var _rim := Control.new()
-var _sink := PlankPress.new()
-## 押して離したことが決まった。
-var _fired := false
-var _inside := false
 
 
 func _init() -> void:
 	super()
-	kind = Kind.MAIN
 	label = BATTLE
-	for part: Control in [_rim, _rank]:
-		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		part.anchor_right = 1.0
-		part.anchor_bottom = 1.0
-		add_child(part)
-	_rim.draw.connect(_draw_rim)
+	_rank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rank.anchor_right = 1.0
+	_rank.anchor_bottom = 1.0
 	_rank.draw.connect(_draw_rank)
+	add_child(_rank)
 	add_child(watch)
 	add_child(_dots_timer)
 	_dots_timer.wait_time = DOTS_SECONDS
 	_dots_timer.timeout.connect(_step_dots)
 	watch.counted.connect(_write)
-	felt.connect(_on_felt)
-	button_up.connect(_on_up)
-	gui_input.connect(_on_input)
+	felt.connect(func() -> void: _rank.position.y = lift())
 	pressed.connect(_on_pressed)
-	_sink.landed.connect(func() -> void: rider_landed.emit())
-
-
-## `_init` で切っても、準備ができたときにエンジンが有効へ戻す。
-func _ready() -> void:
-	set_process(false)
 
 
 func arrange(layout: HomeLayout) -> void:
 	_layout = layout
-	size = layout.plank.size
-	pivot_offset = size * 0.5
-	sand.zoom = size.y / PRESS_TALL
-	_sink.deep = PRESS_DEEP * sand.zoom
-	_sink.half = size.x * 0.5
-	_sink.rider = _share_of(layout.glass_at.x - layout.plank.position.x)
-	_lie_flat()
+	lay_at(layout.plank, layout.press_zoom())
+	rider.at = _share_of(layout.glass_at.x - layout.plank.position.x)
 	tracking = layout.plank_tracking
 	note_font = layout.plank_note
 	note_x = layout.plank_note_x
@@ -99,21 +65,11 @@ func arrange(layout: HomeLayout) -> void:
 	_fit_label()
 	queue_redraw()
 	_rank.queue_redraw()
-	_rim.queue_redraw()
 
 
-## 上に立つ器の、いまの足元の沈み(下が正)と傾き。
+## 上に立つ器の、いまの足元の沈み(下が正)。
 func rider_drop() -> float:
-	return lift() + _sink.rider_drop()
-
-
-func rider_lean() -> float:
-	return _sink.rider_lean()
-
-
-## 端が1px動くほど傾いているか(0〜1)。
-func slant() -> float:
-	return minf(absf(_sink.tilt()) * _sink.half, 1.0)
+	return lift() + _sink.drop_of(rider)
 
 
 ## 段位・途中の対局・デッキの枚数を読み直す。
@@ -162,104 +118,7 @@ func _fit_label() -> void:
 	font_size = px if width <= room else floori(px * room / width)
 
 
-func _process(delta: float) -> void:
-	# 押しているあいだに押せなくなると、離した知らせが届かない。
-	if disabled and _sink.held:
-		_let_go()
-	_sink.advance(delta)
-	if _sink.is_still():
-		_lie_flat()
-		return
-	_lay()
-
-
-func _lie_flat() -> void:
-	_sink.settle()
-	set_process(false)
-	_lay()
-
-
-func _lay() -> void:
-	if _layout == null:
-		return
-	position = _layout.plank.position + Vector2(0.0, _sink.depth())
-	rotation = _sink.tilt()
-	_rim.modulate.a = slant()
-	sand.heap(_finger_x(), _sink.share())
-	felt.emit()
-
-
-func _on_felt() -> void:
-	_rank.position.y = lift()
-	_rim.position.y = lift()
-
-
-func _press_down(at: float) -> void:
-	_fired = false
-	_inside = true
-	_sink.grip(_share_of(at))
-	reach.y = _sink.deep * (1.0 + PlankPress.TILT)
-	sand.push_out(_finger_x())
-	shook.emit(-SHAKE_DOWN * _side())
-	set_process(true)
-
-
-## 押したまま外へずらすと、離す前から浮き上がる。
-## 押したことをここで受けるのは、押したまま隠れた次の1回だけ `button_down` が出ないため。
-func _on_input(event: InputEvent) -> void:
-	var button := event as InputEventMouseButton
-	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
-		if not disabled:
-			_press_down(button.position.x)
-		return
-	var motion := event as InputEventMouseMotion
-	if motion == null or not _sink.held:
-		return
-	var inside := _has_point(motion.position)
-	_sink.move(_share_of(motion.position.x), inside)
-	if inside != _inside:
-		_inside = inside
-		_aim_press(float(inside))
-		_aim_hover(float(inside))
-
-
-## `pressed` は `button_up` より先に出る。
-func _on_up() -> void:
-	_let_go()
-	if not _fired:
-		return
-	sand.shake_off(_finger_x(), _layout.plank.position.x, size.x)
-	shook.emit(SHAKE_POP * _side())
-
-
-func _let_go() -> void:
-	reach.y = 0.0
-	_sink.let_go(_fired)
-
-
-## 隠れると、離した知らせが届かないことがある。
-func _settle() -> void:
-	super()
-	if not is_visible_in_tree():
-		reach.y = 0.0
-		_lie_flat()
-
-
-func _share_of(x: float) -> float:
-	return x / _sink.half - 1.0
-
-
-## 指が、上に立つ器の右(1)か左(-1)か。
-func _side() -> float:
-	return signf(_sink.finger - _sink.rider)
-
-
-func _finger_x() -> float:
-	return _layout.plank.position.x + (_sink.finger + 1.0) * _sink.half
-
-
 func _on_pressed() -> void:
-	_fired = true
 	if not resuming:
 		battle_requested.emit()
 		return
@@ -292,27 +151,6 @@ func _set_busy(busy: bool) -> void:
 func _step_dots() -> void:
 	_dots = (_dots % DOTS_MAX) + 1
 	_write()
-
-
-func _draw_rim() -> void:
-	var palette := SandPalette.today()
-	for i in RIMS.size():
-		var y := RIMS[i].x
-		var inset := -y * LIP_INSET if y < 0.0 else 0.0
-		var color := palette.plate_top.lerp(palette.accent, RIM_WARMTH[i])
-		var clear := Color(color, 0.0)
-		for way: float in [-1.0, 1.0]:
-			var edge := y + way * RIMS[i].y
-			var points := PackedVector2Array(
-				[
-					Vector2(inset, edge),
-					Vector2(size.x - inset, edge),
-					Vector2(size.x - inset, y),
-					Vector2(inset, y),
-				]
-			)
-			var colors := PackedColorArray([clear, clear, color, color])
-			ShapePaint.polygon(_rim.get_canvas_item(), points, colors)
 
 
 func _draw_rank() -> void:
