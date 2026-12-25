@@ -41,8 +41,6 @@ var _punch: Tween
 func _init(p_card: CardData) -> void:
 	super()
 	card = p_card
-	# 運んできた札を、器の上でも置けるようにする。
-	mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_body)
 	add_child(_pair)
 	felt.connect(_lay)
