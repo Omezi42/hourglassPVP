@@ -28,11 +28,15 @@ func _test_press(assert_true: Callable) -> void:
 	_run(press, HOLD_FRAMES)
 	assert_true.call(press.share() > NEARLY, "PlankPress: the plank sinks")
 	assert_true.call(press.tilt() < 0.0, "PlankPress: the side under the finger is deeper")
-	assert_true.call(press.rider_drop() > press.depth(), "PlankPress: the rider sinks with it")
+	assert_true.call(
+		press.drop_of(press.riders[0]) > press.depth(), "PlankPress: the rider sinks with it"
+	)
 	press.move(-RIDER, true)
 	_run(press, HOLD_FRAMES)
 	assert_true.call(press.tilt() > 0.0, "PlankPress: the tilt follows the finger")
-	assert_true.call(press.rider_drop() < press.depth(), "PlankPress: the far side rises")
+	assert_true.call(
+		press.drop_of(press.riders[0]) < press.depth(), "PlankPress: the far side rises"
+	)
 
 
 ## 外へ出ると、離す前に浮き上がる。跳ねはしない。戻れば沈む。
@@ -72,9 +76,8 @@ func _made() -> PlankPress:
 	var press := PlankPress.new()
 	press.deep = DEEP
 	press.half = HALF
-	press.rider = RIDER
 	_landings = 0
-	press.landed.connect(func() -> void: _landings += 1)
+	press.carry(RIDER).landed.connect(func() -> void: _landings += 1)
 	return press
 
 

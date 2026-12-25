@@ -1,10 +1,8 @@
 class_name PlankSand
 extends SandGrains
 ## 板に押された砂(Architecture.md 4.0.7節)。押した所の両脇の盛り上がりと、板の縁から出る粒。
-## 手前の砂より前の層へ、画面の左上を原点にして置く。
+## 画面に1つ、手前の砂より前の層へ、画面の左上を原点にして置く。
 
-## 地形の姿の名前。
-const POSE := "home"
 ## 押した所からの横のずれ・高さ・幅。
 const HEAPS: Array[Vector3] = [Vector3(-105.0, 11.0, 150.0), Vector3(118.0, 9.0, 135.0)]
 const SIZE := 3.2
@@ -30,12 +28,21 @@ const WARM_SIDE := 8
 
 ## 砂の量と勢いの倍率(板の大きさに合わせる)。
 var zoom := 1.0
-## いま盛り上げている所と割合。
-var _heaped := Vector2.ZERO
+## 地形の姿の名前。
+var _pose_name := ""
+## 沈んでいる板ごとの、押された所と割合。
+var _heaps: Dictionary[SinkSlab, Vector2] = {}
+## いま地形へ足してある盛り上がり。
+var _shown: Array[Vector3] = []
+
+
+func _init(pose_name: String) -> void:
+	super()
+	_pose_name = pose_name
 
 
 ## 砂粒を初めて描くコマは、シェーダーの準備で長く止まる(Web版で90ms近く)。押した瞬間に当たらないよう、
-## ホームを作ったとき(タイトルの裏)に1度描いておく。
+## 置いたとき(ホームはタイトルの裏)に1度描いておく。
 func _ready() -> void:
 	StillBaker.render(WARM_KEY, Vector2i.ONE * WARM_SIDE, _one_grain)
 
@@ -48,17 +55,32 @@ static func _one_grain() -> Control:
 	return held
 
 
-## `x` の両脇を、`share` の割合だけ盛り上げる。0で平らに戻す。
-func heap(x: float, share: float) -> void:
-	var wanted := Vector2(x if share > 0.0 else 0.0, share)
-	if wanted.is_equal_approx(_heaped):
-		return
-	var extra: Array[Vector3] = []
+## `x` の所で、手前の砂が `y` より上まで来ているか。
+func reaches(x: float, y: float) -> bool:
+	return y > SandLand.front_of(_pose_name, -1).top_at(x)
+
+
+## `slab` に押された `x` の両脇を、`share` の割合だけ盛り上げる。0で平らに戻す。
+func heap(slab: SinkSlab, x: float, share: float) -> void:
 	if share > 0.0:
+		_heaps[slab] = Vector2(x, share)
+	else:
+		_heaps.erase(slab)
+	var extra: Array[Vector3] = []
+	for pushed: Vector2 in _heaps.values():
 		for one in HEAPS:
-			extra.append(Vector3(x + one.x * zoom, one.y * zoom * share, one.z * zoom))
-	if SandLand.heap(POSE, extra):
-		_heaped = wanted
+			extra.append(Vector3(pushed.x + one.x * zoom, one.y * zoom * pushed.y, one.z * zoom))
+	if not _is_shown(extra) and SandLand.heap(_pose_name, extra):
+		_shown = extra
+
+
+func _is_shown(extra: Array[Vector3]) -> bool:
+	if extra.size() != _shown.size():
+		return false
+	for i in extra.size():
+		if not extra[i].is_equal_approx(_shown[i]):
+			return false
+	return true
 
 
 func push_out(x: float) -> void:
@@ -85,6 +107,6 @@ func _fling(x: float, count: int, area: Vector2, push: Vector2, seconds: float) 
 	how.spread = SPREAD * zoom
 	how.life = seconds
 	how.size = SIZE * zoom
-	var top := SandLand.front_of(POSE, -1).top_at(x)
+	var top := SandLand.front_of(_pose_name, -1).top_at(x)
 	how.floor_y = top + SETTLE
 	burst(Vector2(x, top - RISE), how)

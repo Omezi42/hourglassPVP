@@ -23,6 +23,8 @@ func run(assert_true: Callable, root: Window) -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	TouchScroll.enable(scroll)
 	var rows := VBoxContainer.new()
+	# 流れて止まる位置はコマの長さで変わる。どこで止まっても行を押せるよう、すき間を空けない。
+	rows.add_theme_constant_override("separation", 0)
 	scroll.add_child(rows)
 	root.add_child(scroll)
 	for i in ROWS:
