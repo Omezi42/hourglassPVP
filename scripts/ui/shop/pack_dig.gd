@@ -1,6 +1,6 @@
 class_name PackDig
 extends Control
-## パックの開封(GameDesign.md 21章「開封」)。封をした砂時計を返す → 底が抜けて5つの山になる → 山を押して
+## パックの開封(GameDesign.md 21章「開封」)。封をした砂時計を返す → 底が抜けて5つの山になる → 山を払うか押して
 ## 掘り出す → 上限を超えた札は砂粒へ崩れて残高へ飛ぶ。レジェンドの見せ場は `DigLegend` が受け持つ。
 ##
 ## 抽選と保存は開く前に `PackService.open_packs()` が済ませている。ここは結果を見せるだけ。
@@ -42,6 +42,24 @@ const DIG_SPEED := Vector2(230.0, -150.0)
 const SPARK_GRAINS := 44
 const CRUMBLE_GRAINS := 70
 const WAX_GRAINS := 22
+## ここまで払ったら、残りは自分で崩れて札が立つ。
+const ENOUGH := 0.62
+## 押しただけの指のぶれと見なす長さ。
+const SLACK := 8.0
+## 払える高さ(山の高さに対する比と、足元より下の長さ)。
+const SWEEP_ABOVE := 1.6
+const SWEEP_BELOW := 34.0
+## 払うと飛ぶ砂: 1粒ぶんの長さ・指の動き1pxあたりの勢いとその上限・上向きの勢い・散らばり。
+const PER_GRAIN := 5.0
+const SWEEP_PUSH := 26.0
+const SWEEP_FASTEST := 420.0
+const SWEEP_LIFT := -150.0
+const SWEEP_SPREAD := Vector2(150.0, 120.0)
+## 触れただけでこぼれる砂。
+const TOUCH_GRAINS := 7
+const TOUCH_LIFT := -60.0
+## 砂を掻く音を鳴らす間隔(払った長さ)。
+const BRUSH_EVERY := 56.0
 
 
 ## 向きごとの置き場所。
@@ -93,6 +111,16 @@ var _slab := SandSlab.make("", Vector2(280.0, 56.0), 24, SandSlab.Kind.SMALL)
 var _legend := DigLegend.new()
 var _reader := CardReader.new()
 var _pour: Tween
+## 立ち上がっている途中の札の数と、まだ立ち終えていない札の数。
+var _rising := 0
+var _unsettled := 0
+## 山の上を払っている指。
+var _touching := false
+var _sweeping := false
+var _from := Vector2.ZERO
+var _last := Vector2.ZERO
+var _owed := 0.0
+var _rubbed := 0.0
 
 
 func _init() -> void:
@@ -193,12 +221,15 @@ func _show_pack(index: int) -> void:
 	for pile in _piles:
 		pile.queue_free()
 	_piles.clear()
+	_touching = false
 	_grains.clear()
 	for part: Control in [_dig_all, _close_word, _slab]:
 		part.visible = false
 	var entry: Dictionary = _packs[index]
 	var ids: Array = entry.get("cards", [])
 	var overflow: Array = entry.get("overflow", [])
+	_rising = 0
+	_unsettled = ids.size()
 	for i in ids.size():
 		_add_pile(CardLibrary.find_by_id(str(ids[i])), i < overflow.size() and bool(overflow[i]))
 	arrange(_portrait)
@@ -226,6 +257,9 @@ func _add_pile(card: CardData, overflow: bool) -> void:
 	pile.pressed.connect(_on_pile.bind(pile))
 	pile.aimed.connect(func(tile: CardTile) -> void: _reader.show_card(tile.card, pile.card_rect()))
 	pile.left.connect(_reader.leave)
+	pile.gui_input.connect(
+		func(event: InputEvent) -> void: _feel(event, pile.get_global_transform())
+	)
 	_pile_layer.add_child(pile)
 	_piles.append(pile)
 
@@ -303,13 +337,87 @@ func _spill() -> void:
 
 
 func _on_pile(pile: DigPile) -> void:
-	if _step == Step.DIG and not pile.dug:
-		_unearth(pile)
+	if _step == Step.DIG and not pile.taken:
+		_unearth(pile, true)
+
+
+## 山の上を払う指。押した山が指の相手であり続けるので、山と画面の両方から受ける。`place` は受けた側の座標。
+func _feel(event: InputEvent, place: Transform2D) -> void:
+	var button := event as InputEventMouseButton
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
+		_touching = button.pressed and _step == Step.DIG
+		if _touching:
+			_sweeping = false
+			_from = place * button.position
+			_last = _from
+			_rubbed = BRUSH_EVERY
+			_trickle()
+		return
+	var motion := event as InputEventMouseMotion
+	if motion == null or not _touching or _step != Step.DIG:
+		return
+	var at := place * motion.position
+	if not _sweeping:
+		if at.distance_to(_from) < SLACK:
+			return
+		_sweeping = true
+		for pile in _piles:
+			# 払った指を離しても、山を押した扱いにしない。
+			pile.notification(Control.NOTIFICATION_SCROLL_BEGIN)
+	for pile in _piles:
+		_sweep(pile, at)
+	_last = at
+
+
+func _sweep(pile: DigPile, at: Vector2) -> void:
+	if pile.taken or _step != Step.DIG:
+		return
+	var foot := pile.foot()
+	var tall := foot.y - pile.peak().y
+	if at.y < foot.y - tall * SWEEP_ABOVE or at.y > foot.y + SWEEP_BELOW:
+		return
+	var low := foot.x - pile.half()
+	var high := foot.x + pile.half()
+	var x := clampf(at.x, low, high)
+	var by := x - clampf(_last.x, low, high)
+	if is_zero_approx(by):
+		return
+	pile.sweep(by)
+	_owed += absf(by) / PER_GRAIN
+	var count := int(_owed)
+	_owed -= count
+	var push := clampf(by * SWEEP_PUSH, -SWEEP_FASTEST, SWEEP_FASTEST)
+	_throw(Vector2(x, foot.y - tall * 0.35), count, Vector2(push, SWEEP_LIFT), foot.y)
+	_rubbed += absf(by)
+	if _rubbed >= BRUSH_EVERY:
+		_rubbed = 0.0
+		SoundBank.play(SoundBank.Sfx.DIG_BRUSH)
+	if pile.cleared >= ENOUGH:
+		_unearth(pile, false)
+
+
+## 触れた所の砂が、少しこぼれる。
+func _trickle() -> void:
+	for pile in _piles:
+		if not pile.taken and absf(_from.x - pile.foot().x) < pile.half():
+			_throw(_from, TOUCH_GRAINS, Vector2(0.0, TOUCH_LIFT), pile.foot().y)
+
+
+func _throw(at: Vector2, count: int, push: Vector2, floor_y: float) -> void:
+	if count <= 0:
+		return
+	var palette := SandPalette.today()
+	var colors := [palette.sand_hi, palette.sand_mid, palette.sand_low]
+	var spray := SandGrains.spray(count, colors, Vector2(12.0, 14.0), push)
+	spray.spread = SWEEP_SPREAD
+	spray.size = 3.8
+	spray.floor_y = floor_y + 12.0
+	_grains.burst(at, spray)
 
 
 func _next_buried() -> DigPile:
 	for pile in _piles:
-		if not pile.dug:
+		if not pile.taken:
 			return pile
 	return null
 
@@ -318,36 +426,48 @@ func _next_buried() -> DigPile:
 func _dig_rest() -> void:
 	if _step != Step.DIG:
 		return
+	_step = Step.BUSY
 	_dig_all.visible = false
 	var next := _next_buried()
 	while next != null:
-		await _unearth(next)
+		await _unearth(next, true)
 		next = _next_buried()
 
 
-func _unearth(pile: DigPile) -> void:
-	_step = Step.BUSY
-	match pile.card.rarity:
-		CardEnums.Rarity.LEGENDARY:
-			var more := _dig_all.visible
-			_dig_all.visible = false
-			await _legend.show_off(pile, _piles, _grains, _portrait)
-			_dig_all.visible = more
-		CardEnums.Rarity.EPIC:
-			SoundBank.play(SoundBank.Sfx.RISE_HEAVY)
-			var tween := create_tween().set_ease(Tween.EASE_IN)
-			tween.tween_method(pile.swell, 0.0, 1.0, SWELL_SECONDS)
-			await tween.finished
-			await _raise(pile)
-		_:
-			await _raise(pile)
+## 掘り出す。続けて払えるよう、立ち終わるのを待たずに次の山へ進める。
+## レジェンドだけは、ほかが立ち終えてから1枚で見せる。`swells` はエピックの山をふくらませてから崩すか。
+func _unearth(pile: DigPile, swells: bool) -> void:
+	pile.taken = true
+	var legend := pile.card.rarity == CardEnums.Rarity.LEGENDARY
+	var goes_on := legend and _step == Step.DIG
+	if legend:
+		_step = Step.BUSY
+		_dig_all.visible = false
+		while _rising > 0:
+			await get_tree().process_frame
+		await _legend.show_off(pile, _piles, _grains, _portrait)
+	_rising += 1
+	if not pile.dug:
+		if swells and pile.card.rarity == CardEnums.Rarity.EPIC:
+			await _swell(pile)
+		await _raise(pile)
 	await pile.tell().finished
 	if pile.overflow:
 		await _crumble(pile)
-	if _next_buried() == null:
+	_rising -= 1
+	_unsettled -= 1
+	if _unsettled == 0:
 		_finish()
-	else:
+	elif goes_on:
 		_step = Step.DIG
+		_dig_all.visible = true
+
+
+func _swell(pile: DigPile) -> void:
+	SoundBank.play(SoundBank.Sfx.RISE_HEAVY)
+	var tween := create_tween().set_ease(Tween.EASE_IN)
+	tween.tween_method(pile.swell, 0.0, 1.0, SWELL_SECONDS)
+	await tween.finished
 
 
 ## 砂が左右へ払われ、札が立つ。レア以上はその色の砂粒が弾ける。
@@ -434,6 +554,7 @@ func put_away() -> void:
 
 
 func _on_input(event: InputEvent) -> void:
+	_feel(event, get_global_transform())
 	var button := event as InputEventMouseButton
 	if button == null or not button.pressed or button.button_index != MOUSE_BUTTON_LEFT:
 		return

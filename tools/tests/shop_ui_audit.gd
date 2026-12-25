@@ -134,6 +134,12 @@ func _audit_dig(screen: CardShopScreen) -> void:
 	await _measure("レジェンド", screen)
 	_tap(dig._legend)
 	await _until(func() -> bool: return dig._step == PackDig.Step.DIG, "列へ戻らない")
+	_sweep(dig, dig._piles[2], 0.3)
+	var half_way := dig._piles[2].cleared
+	_expect(half_way > 0.0 and not dig._piles[2].taken, "途中まで払った山が、そのまま残らない")
+	_sweep(dig, dig._piles[2], 1.0)
+	_expect(dig._piles[2].taken and dig._step == PackDig.Step.DIG, "払いきっても掘り出せない")
+	_expect(not dig._piles[1].taken and not dig._piles[3].taken, "払っていない山まで掘り出した")
 	dig._dig_all.pressed.emit()
 	await _until(func() -> bool: return dig._step == PackDig.Step.DONE, "掘り終わらない")
 	await _measure("掘り終わり", screen)
@@ -159,6 +165,21 @@ static func _tap(where: Control) -> void:
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = true
 	where.gui_input.emit(event)
+
+
+## 山の左の端から、山の幅の `share` だけ横へ払って離す。
+static func _sweep(dig: PackDig, pile: DigPile, share: float) -> void:
+	var from := pile.foot() - Vector2(pile.half(), 20.0)
+	for pressed: bool in [true, false]:
+		var button := InputEventMouseButton.new()
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.pressed = pressed
+		button.position = from
+		if not pressed:
+			var motion := InputEventMouseMotion.new()
+			motion.position = from + Vector2(pile.half() * 2.0 * share, 0.0)
+			dig._feel(motion, Transform2D.IDENTITY)
+		dig._feel(button, Transform2D.IDENTITY)
 
 
 func _until(done: Callable, what: String) -> void:
