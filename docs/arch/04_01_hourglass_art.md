@@ -116,7 +116,7 @@ pckから除外した後も true を返すことがあり、有無の判定に�
 
 **誘導対局の結果の画面の出口。**`CardMatchResult` が誘導対局のときだけ「ログ」「ホームへ」を隠し、板を「最初の関門へ」にする。押すと `CardMatchScreen.gate_pressed` が出て、`Main._on_tutorial_gate_requested()` が対局を捨てて関門の画面へ進む。誘導対局へ入った日(`UiState.first_play_date()`)は `Main._on_title_start_requested()` が初回だけ控える。
 
-**始まりの体力を24から書き換える対局は、書き換えた直後に `CardMatchReset.adopt_hp()` を呼ぶ**(誘導対局・ソロモード・CPU戦の設定。パズルは `CardMatchLog.adopt_hp()` だけ)。情報帯とログは `_begin_state()` の中で一度24を見ており、覚え直させないと差を被弾として出す。
+**始まりの体力を24から書き換える対局は、書き換えた直後に `CardMatchReset.adopt_hp()` を呼ぶ**(誘導対局・ソロモード・CPU戦の設定。能力の実演と画面の見かたは `CardMatchScreen._adopt_hp()` から。パズルは `CardMatchLog.adopt_hp()` だけ)。情報帯とログは `_begin_state()` の中で一度24を見ており、覚え直させないと差を被弾として出す。
 
 **段階を終えたときの一言には、その場の実際の数値を差し込む。**駒の名前・砂の前後・
 相打ちで双方が削れた量を `MatchState` から読んで前置きにする。

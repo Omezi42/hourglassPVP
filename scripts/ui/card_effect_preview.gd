@@ -80,9 +80,7 @@ func _play_step(kind: int, generation: int) -> void:
 	await _settle()
 	if generation != _generation:
 		return
-	_begin()
-	var actions := CardEffectPlan.stage(_screen.state, _screen.my_side, _card, kind)
-	_screen.refresh()
+	var actions := _lay(kind)
 	await _wait(LEAD_SECONDS)
 	for action in actions:
 		if generation != _generation:
@@ -90,6 +88,15 @@ func _play_step(kind: int, generation: int) -> void:
 		_screen._perform(action)
 		await _settle()
 	await _wait(HOLD_SECONDS)
+
+
+## 段の局面を組み、指す手を返す。
+func _lay(kind: int) -> Array[Dictionary]:
+	_begin()
+	var actions := CardEffectPlan.stage(_screen.state, _screen.my_side, _card, kind)
+	_screen._adopt_hp()
+	_screen.refresh()
+	return actions
 
 
 func _settle() -> void:

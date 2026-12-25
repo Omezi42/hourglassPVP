@@ -16,6 +16,7 @@ func run(assert_true: Callable) -> void:
 	_test_glass_film_starts_on_the_vessel(assert_true)
 	_test_results_wait_for_their_effect(assert_true)
 	_test_flip_keeps_the_owed_look(assert_true)
+	_test_sample_boards_open_without_damage(assert_true)
 
 
 ## 揺れは必ず元の位置へ戻る。**基準を控えずに position へ足すと戻らなくなる**ため、
@@ -232,3 +233,29 @@ func _test_flip_keeps_the_owed_look(assert_true: Callable) -> void:
 	view.stats.release()
 	assert_true.call(view.shown.glass_intact and view.stats.health == unit.health, "回りきると合う")
 	view.free()
+
+
+## 体力を書き換えて始まる見本(能力の実演・画面の見かた)が、24との差を受けたダメージとして出さないこと。
+func _test_sample_boards_open_without_damage(assert_true: Callable) -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var demo := CardEffectPreview.new()
+	root.add_child(demo)
+	demo._card = CardLibrary.find_by_id("sand")
+	demo._ensure_screen()
+	var opens_still := func(pane: MatchPane, what: String) -> void:
+		var screen := pane._screen
+		var foe := MatchState.other_side(screen.my_side)
+		for pair: Array in [[screen._own_bar, screen.my_side], [screen._foe_bar, foe]]:
+			var mark: MatchHpMark = pair[0]._hp
+			assert_true.call(mark.hp == screen.state.hp[pair[1]], "%s: 書き換えた体力が出る" % what)
+			assert_true.call(not mark._float.visible, "%s: 始まりに体力の増減を出さない" % what)
+	# 2段目からは、前の段の体力からも動かさない。
+	for step in ["1段目", "2段目"]:
+		demo._lay(CardEffectPlan.Kind.PLAY)
+		opens_still.call(demo, "能力の実演の" + step)
+	demo.free()
+	var guide := GuideBoard.new()
+	root.add_child(guide)
+	guide.show_part(GuideScene.whole(), "foe_hp", false)
+	opens_still.call(guide, "画面の見かた")
+	guide.free()

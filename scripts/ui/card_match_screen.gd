@@ -214,6 +214,11 @@ func _reset_for_new_match() -> void:
 	CardMatchReset.run(self)
 
 
+## 局面を自分で組む見本(`MatchPane`)が、体力を書き換えた直後に呼ぶ。
+func _adopt_hp() -> void:
+	CardMatchReset.adopt_hp(self)
+
+
 ## CPU戦を開始する。`difficulty` 省略時は前回選んだ思考レベルを使う(GameDesign.md 13章)。
 ## `tutorial_script` を渡すと誘導対局として始める(GameDesign.md 18章)。CPUの手を
 ## 台本から出す `TutorialCpuStrategy` に差し替え、マリガンの札の選択を塞ぐ。

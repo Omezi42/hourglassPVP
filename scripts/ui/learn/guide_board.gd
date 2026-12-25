@@ -144,6 +144,7 @@ func _apply(moving: bool) -> void:
 func _lay() -> void:
 	_begin()
 	_scene.pour_into(_screen.state, _screen.my_side)
+	_screen._adopt_hp()
 	_screen._hand.reset()
 	_screen._interactive = true
 	_screen._own_bar.display_name = OWN_NAME
