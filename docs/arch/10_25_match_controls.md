@@ -37,7 +37,7 @@
 | `CardMatchPull`(`scripts/ui/hand/card_match_pull.gd`) | 自分の駒を引く操作(手前=反転、相手へ=攻撃) |
 | `CardMatchFlipRight`(`scripts/ui/card_match_flip_right.gd`) | 反転権のボタンと、そこからつまんで運ぶ粒 |
 | `CardMatchHand`(`scripts/ui/hand/card_match_hand.gd`) | 手札の並びと札の動き(ばね)。`sync()` が状態の手札と札を合わせ、使った札は `send_off()` で送り出し、`sent_off(使えたか)` で抜くか戻すかを決める。場へ出す演出(`CardPlaceFx`)は `hand_over(枠)` で飛んでいる札を受け取る |
-| `CardMatchReader`(`scripts/ui/hand/card_match_reader.gd`) | 駒の脇・直前の手・ログのカード名の近くへ立てる読む札と、下の端の状態の1行 |
+| `CardMatchReader`(`scripts/ui/hand/card_match_reader.gd`) | 駒の脇・直前の手・ログの器の近くへ立てる読む札と、下の端の状態の1行 |
 | `CardMatchTouch` | 押して決める側の分岐(枠・駒・相手の体力)と攻撃の適用。引いて決める側も最後は同じ関数を通す |
 
 - **選択と札の姿の対応**(`CardMatchHand` が読む)
