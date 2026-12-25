@@ -99,9 +99,9 @@ func _choose(set_id: String) -> void:
 	allow_go(true)
 
 
-func dismiss() -> void:
-	if not _busy:
-		close()
+## 通信の途中では閉じない。
+func can_leave() -> bool:
+	return not _busy
 
 
 func _on_go() -> void:

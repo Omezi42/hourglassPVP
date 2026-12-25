@@ -57,8 +57,12 @@ func _fill() -> void:
 
 
 ## 知らせは、板の外やEscでは閉じない(読んだことにしないため)。
+func can_leave() -> bool:
+	return not _cancel_text.is_empty()
+
+
 func dismiss() -> void:
-	if _cancel_text.is_empty() or not is_open():
+	if not can_leave() or not is_open():
 		return
 	close()
 	cancelled.emit()

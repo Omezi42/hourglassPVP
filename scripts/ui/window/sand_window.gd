@@ -79,6 +79,9 @@ var _grains := SandGrains.new()
 var _rise: Tween
 var _risen := 0.0
 var _closing := false
+## 押すと `dismiss()` する控えの1手(「やめる」)。
+var _leave: SandWord
+var _pull := WindowPull.new(self)
 
 
 func _init() -> void:
@@ -100,6 +103,7 @@ func _init() -> void:
 		_plate.add_child(part)
 	for part: CanvasItem in [_dim, _plate, _drift, _grains]:
 		add_child(part)
+	add_child(_pull)
 
 
 func _ready() -> void:
@@ -126,14 +130,22 @@ func close() -> void:
 	_closing = true
 	mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	_stop()
+	if _pull.sink():
+		return
 	_rise = create_tween().set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
 	_rise.tween_method(_stand, _risen, 0.0, SINK_SECONDS)
 	_rise.tween_callback(_gone)
 
 
-## 板の外・Esc・「閉じる」で閉じる。閉じるほかにすることがある窓は、継いだ側で足す。
+## 板の外・Esc・「閉じる」・下へ払って閉じる。閉じるほかにすることがある窓は、継いだ側で足す。
 func dismiss() -> void:
-	close()
+	if can_leave():
+		close()
+
+
+## いま `dismiss()` で閉じられるか。
+func can_leave() -> bool:
+	return true
 
 
 func is_open() -> bool:
@@ -142,6 +154,7 @@ func is_open() -> bool:
 
 ## 中身を作り直して、板の大きさを合わせる。
 func refill() -> void:
+	_pull.reset()
 	portrait = ScreenOrientation.is_portrait()
 	unit = UNIT_PORTRAIT if portrait else 1.0
 	for child in body.get_children():
@@ -150,6 +163,7 @@ func refill() -> void:
 	for word in _sides:
 		word.queue_free()
 	_sides.clear()
+	_leave = null
 	_go.visible = false
 	_go.danger = false
 	_go_action = Callable()
@@ -200,6 +214,8 @@ func set_side(text: String, action: Callable) -> SandWord:
 	word.pressed.connect(action)
 	_foot.add_child(word)
 	_sides.append(word)
+	if action == dismiss:
+		_leave = word
 	return word
 
 
@@ -268,9 +284,8 @@ func fit() -> void:
 
 ## 中身を送らずに置ける背丈の上限。`set_go()` と `set_side()` を済ませてから読む。
 func spare() -> float:
-	var crest := PORTRAIT_CREST if portrait else CREST
 	var top := PORTRAIT_TOP_MARGIN if portrait else TOP_MARGIN
-	return crest - top - LIP * unit - _head() - _foot_tall()
+	return _crest() - top - LIP * unit - _head() - _foot_tall()
 
 
 func _head() -> int:
@@ -359,18 +374,44 @@ static func _sand_scene() -> SandScene:
 	return _sand
 
 
+func _crest() -> float:
+	return PORTRAIT_CREST if portrait else CREST
+
+
 func _stand(risen: float) -> void:
+	stand(risen, risen, risen)
+
+
+## 板の高さ・手前の砂の高さ・後ろの暗さを、別々に決める(どれも 0 = 閉じた姿、1 = 立った姿)。
+func stand(risen: float, sand: float, night: float) -> void:
 	_risen = risen
-	_dim.modulate.a = risen
-	var crest := PORTRAIT_CREST if portrait else CREST
-	var hidden := size.y + LIP * unit
+	_dim.modulate.a = night
 	_plate.position = Vector2(
-		roundf((size.x - _plate.size.x) * 0.5),
-		lerpf(hidden, crest - (_plate.size.y - BURIED * unit), risen)
+		roundf((size.x - _plate.size.x) * 0.5), _crest() - standing() + depth() * (1.0 - risen)
 	)
 	_drift.position.y = (
-		(_sand_scene().pictures()[1] as TextureRect).position.y + SAND_RISE * unit * (1.0 - risen)
+		(_sand_scene().pictures()[1] as TextureRect).position.y + SAND_RISE * unit * (1.0 - sand)
 	)
+
+
+# --- 板を引く手応え(`WindowPull`)が読むもの ---------------------------------------
+
+
+## 砂の上に出ている板の背丈。
+func standing() -> float:
+	return _plate.size.y - BURIED * unit
+
+
+## 立った板が、見えなくなるまで沈む長さ。
+func depth() -> float:
+	return size.y + LIP * unit - _crest() + standing()
+
+
+## 押すと閉じる字。
+func leave_word() -> SandWord:
+	if _leave != null:
+		return _leave
+	return _close_word if _close_word.visible else null
 
 
 func _gone() -> void:
@@ -383,14 +424,13 @@ func _gone() -> void:
 ## 板が砂を割って出るときに、裾から砂が跳ねる。
 func _blow() -> void:
 	var palette := SandPalette.today()
-	var crest := PORTRAIT_CREST if portrait else CREST
 	var colors := [palette.sand_hi, palette.sand_mid, palette.sand_low]
 	var spray := SandGrains.spray(
 		DUST, colors, Vector2(_plate.size.x * 0.5, 4.0), Vector2(0.0, DUST_SPEED * unit)
 	)
 	spray.spread = DUST_SPREAD * unit
 	spray.life = DUST_LIFE
-	_grains.burst(Vector2(size.x * 0.5, crest + 8.0), spray)
+	_grains.burst(Vector2(size.x * 0.5, _crest() + 8.0), spray)
 
 
 func _on_dim_input(event: InputEvent) -> void:

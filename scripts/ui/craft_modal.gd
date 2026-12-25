@@ -39,9 +39,9 @@ func open(card: CardData, with_shop := false) -> void:
 	rise()
 
 
-func dismiss() -> void:
-	if not _busy:
-		close()
+## 通信の途中では閉じない。
+func can_leave() -> bool:
+	return not _busy
 
 
 ## 生成できるカードか(公開済みの弾のカード)。基本セット・ソロモード限定・未公開は生成しない。

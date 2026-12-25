@@ -85,8 +85,12 @@ func open_choice(
 	rise()
 
 
+func can_leave() -> bool:
+	return not (_choosing() and _forced)
+
+
 func dismiss() -> void:
-	if _choosing() and _forced:
+	if not can_leave():
 		return
 	var on_cancel := _on_cancel
 	_let_go()

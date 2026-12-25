@@ -87,9 +87,9 @@ func _add_field(caption: String, hint: String, now: String, store: Callable) -> 
 	return edit
 
 
-func dismiss() -> void:
-	if not _busy:
-		close()
+## 通信の途中では閉じない。
+func can_leave() -> bool:
+	return not _busy
 
 
 func _on_submit() -> void:

@@ -30,6 +30,6 @@ func _fill() -> void:
 	set_go(GO, match_pressed.emit)
 
 
-## 板の外を押しても閉じない(対局の指し手と間違えて、相手を逃さないため)。
-func dismiss() -> void:
-	pass
+## 板の外を押しても、下へ払っても閉じない(対局の指し手と間違えて、相手を逃さないため)。
+func can_leave() -> bool:
+	return false
