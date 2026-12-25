@@ -14,6 +14,8 @@ const BODY_ROOM := 0.80
 const WAVE := 5.0
 const WAVE_STEP := 1.9
 const SPARE_ROWS := 1
+## 絵を先に作っておく段の数(見えている段の前と後ろ)。速く送ると、出てから作り始めたのでは間に合わない。
+const READY_ROWS := 5
 ## 尾根へ近づいた段を薄れさせる範囲(足元の、砂の縁からの高さ)。器の高さに対する比。
 const FADE := Vector2(0.62, 1.02)
 ## 端から順に立つ、1つごとの遅れとその上限。
@@ -63,6 +65,8 @@ var _pieces: Dictionary[CardData, AlmanacPiece] = {}
 var _idle: Array[AlmanacPiece] = []
 var _chosen: CardData
 var _ground: SandGround
+## 絵の用意を頼んだときの、見えている先頭の段。
+var _ready_from: Row
 ## 一覧が端の先へ出ている長さ。
 var _over := 0.0
 var _scroll := ScrollContainer.new()
@@ -153,6 +157,7 @@ func _build(moving: bool) -> void:
 		if row.heading != null:
 			row.heading.queue_free()
 	_rows.clear()
+	_ready_from = null
 	var top := 0.0
 	var number := 1
 	for section in _sections:
@@ -213,6 +218,25 @@ func _sync(moving: bool) -> void:
 				_pieces[card].choose(card == _chosen, false)
 				_pieces[card].glide(at)
 	_follow(offset)
+	if not shown.is_empty() and shown[0] != _ready_from:
+		_prepare(shown)
+
+
+## 見えている段の先と手前の絵を、近い段から頼む。進んでいる向きを先にする。
+func _prepare(shown: Array[Row]) -> void:
+	var first := _rows.find(shown[0])
+	var last := first + shown.size() - 1
+	var back := _ready_from != null and shown[0].top < _ready_from.top
+	_ready_from = shown[0]
+	var order: Array[int] = []
+	for step in range(1, READY_ROWS + 1):
+		order.append(first - step if back else last + step)
+	for step in range(1, READY_ROWS + 1):
+		order.append(last + step if back else first - step)
+	for at in order:
+		if at >= 0 and at < _rows.size():
+			for card in _rows[at].cards:
+				AlmanacPiece.prepare(_plan.tall, card)
 
 
 ## 名前の長いカードへ、同じ段の短いカードから幅を回す(どの名前も同じ大きさで読めるように)。
