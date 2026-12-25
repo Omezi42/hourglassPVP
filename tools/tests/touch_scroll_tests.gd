@@ -52,8 +52,8 @@ func run(assert_true: Callable, root: Window) -> void:
 	await _test_glide(assert_true, root, scroll)
 	await _test_edge(assert_true, root, scroll, rows)
 	await _test_wheel(assert_true, root, scroll)
-
 	scroll.queue_free()
+	await _test_nested(assert_true, root)
 	root.size = window_size
 
 
@@ -113,6 +113,36 @@ func _test_wheel(assert_true: Callable, root: Window, scroll: ScrollContainer) -
 	assert_true.call(
 		scroll.scroll_vertical == goal, "TouchScroll: the wheel arrives one notch away"
 	)
+
+
+## 一覧の中の一覧は、内側が端へ着くまで外側を動かさない。
+func _test_nested(assert_true: Callable, root: Window) -> void:
+	var lists: Array[ScrollContainer] = []
+	for i in 2:
+		var scroll := ScrollContainer.new()
+		scroll.size = VIEW
+		scroll.custom_minimum_size = VIEW
+		TouchScroll.enable(scroll)
+		lists.append(scroll)
+	var body := VBoxContainer.new()
+	lists[0].add_child(body)
+	body.add_child(lists[1])
+	var rest := Control.new()
+	rest.custom_minimum_size = VIEW
+	body.add_child(rest)
+	var inside := Control.new()
+	inside.custom_minimum_size = VIEW + Vector2(0.0, 100.0)
+	lists[1].add_child(inside)
+	root.add_child(lists[0])
+	await _frames(root, 2)
+	for expected: Vector2i in [Vector2i(0, 60), Vector2i(0, 100), Vector2i(60, 100)]:
+		_touch(root, Vector2(150, 300), true)
+		_drag(root, Vector2(150, 240), Vector2(0, -60))
+		var at := Vector2i(lists[0].scroll_vertical, lists[1].scroll_vertical)
+		assert_true.call(at == expected, "TouchScroll: one list moves at a time %s" % at)
+		_touch(root, Vector2(150, 240), false)
+		await _frames(root, 40)
+	lists[0].queue_free()
 
 
 func _frames(root: Window, count: int) -> void:

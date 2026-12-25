@@ -134,7 +134,7 @@ func _on_gui_input(event: InputEvent, control: Control) -> void:
 			_end(control)
 	elif event is InputEventScreenDrag and event.index == 0:
 		if _tracking:
-			_drag(event)
+			_drag(event, control)
 		control.accept_event()
 	elif event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
 		_guard_press(event as InputEventMouseButton, control)
@@ -183,7 +183,7 @@ func _begin() -> void:
 	_run(Mode.HELD)
 
 
-func _drag(event: InputEventScreenDrag) -> void:
+func _drag(event: InputEventScreenDrag, control: Control) -> void:
 	_since_move = 0.0
 	if _axis != Vector2.ZERO:
 		if _scrolled:
@@ -194,7 +194,7 @@ func _drag(event: InputEventScreenDrag) -> void:
 	if _accum.length() < DEADZONE:
 		return
 	_axis = Vector2.RIGHT if absf(_accum.x) > absf(_accum.y) else Vector2.DOWN
-	if not _can_scroll(_axis):
+	if not _can_scroll(_axis) or not _leads(control, _axis, -_accum.dot(_axis)):
 		return
 	_scrolled = true
 	_sending = true
@@ -227,6 +227,29 @@ func _end(control: Control) -> void:
 func _can_scroll(axis: Vector2) -> bool:
 	var mode := _scroll.horizontal_scroll_mode if axis.x != 0.0 else _scroll.vertical_scroll_mode
 	return mode != ScrollContainer.SCROLL_MODE_DISABLED
+
+
+## 一覧の中に一覧があるとき、動くのは1つだけ。内側から順に、`by` の向きへまだ送れるもの。
+## どれも送れなければ、いちばん内側(端の先へ引く手応えを返す)。
+func _leads(control: Control, axis: Vector2, by: float) -> bool:
+	var innermost: TouchScroll = null
+	var node: Node = control
+	while node != null:
+		var touch: TouchScroll = node.get_meta(META_KEY) if node.has_meta(META_KEY) else null
+		if touch != null and touch._can_scroll(axis):
+			if touch._has_room(axis, by):
+				return touch == self
+			if innermost == null or innermost._limit_of(axis) <= 0.0:
+				innermost = touch
+		node = node.get_parent()
+	return innermost == self
+
+
+func _has_room(axis: Vector2, by: float) -> bool:
+	var at := float(_scroll.scroll_horizontal if axis.x != 0.0 else _scroll.scroll_vertical)
+	if _mode == Mode.CHASE and _way == axis:
+		at = _goal
+	return at < _limit_of(axis) - 0.5 if by > 0.0 else at > 0.5
 
 
 ## 指の動きだけ送る。端の先では重くなり、戻すときは先に引いたぶんから使い切る。
@@ -268,7 +291,7 @@ func _on_wheel(button: InputEventMouseButton, control: Control) -> void:
 	if is_zero_approx(turn):
 		return
 	var axis := _wheel_axis(button.shift_pressed)
-	if axis == Vector2.ZERO:
+	if axis == Vector2.ZERO or not _leads(control, axis, turn):
 		return
 	control.accept_event()
 	if button.pressed and not _tracking:
