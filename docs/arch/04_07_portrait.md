@@ -88,4 +88,8 @@
 - **指スクロール**: `TouchScroll.enable(scroll)` を一覧の `ScrollContainer` ごとに1回呼ぶ。`SceneTree.node_added` で中身の
   `Control` 全部の `gui_input` へ見張りを掛け(シグナルは各Control自身の処理より先に呼ばれる)、`InputEventScreenDrag` で動かす。
   遊びを超えたら `NOTIFICATION_SCROLL_BEGIN` を配って押し込みを解き(BaseButton・`ClickArea`)、離す入力を `accept_event()` で
-  握りつぶす(`PressTracker` の確定を防ぐ)。ドラッグで運べる札は `TouchScroll.is_touching()` 中の縦の動きでは運ばない
+  握りつぶす(`PressTracker` の確定を防ぐ)。ドラッグで運べる札は `TouchScroll.is_touching()` 中の縦の動きでは運ばない。
+  動きは1本の軸の位置・速さ・端の先へ出た量で持ち、動いている間だけ `process_frame` で進める(離した後は速さが指数で弱まり、端の先はばねで戻る)。
+  ほかのコードが `scroll_vertical` を変えたら、その場で手を引く。端の先へ出た量は中身の位置を直にずらして見せ、`stretched` で知らせる
+  (足元の砂を画面の座標で描く `AlmanacDune` が合わせてずらす)。マウスのホイールも同じ部品が受け、行き先へ追い付く。
+  一覧の中に一覧があるときは、内側から順に、その向きへまだ送れる1つだけが動く(`_leads()`)

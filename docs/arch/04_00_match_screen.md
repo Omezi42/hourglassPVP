@@ -30,7 +30,7 @@
 | `CardMatchSpell` / `CardMatchEffectTarget` / `CardMatchFlipRight` | 砂術(離して撃つ `release()` / 対象へ撃つ `cast_at()`)/ 設置効果の対象選択 / 反転権 の段取り。反転権のボタンは再生・観戦の「戻る」と同じ位置(両者は同時に見えない)。反転権は `_build()` の中で重ね物(マリガンの暗幕など)より先に作る(後から足すと暗幕より手前に描かれる) |
 | `CardMatchTargets` | 置ける枠・殴れる相手の強調、相打ちの予測(`refresh_own_preview()`)、反転・ターン終了の予測(4.0.2節)、身構え(`CardView.brace`) |
 | `CardMatchOpening` | 対局の始まりの場面(10.10.4節)。`play(own, foe, then)` で見せ、終わりか `stop()` で片付ける。画面の入口は `CardMatchScreen.open_match(then)` |
-| `CardMatchMulligan` / `MulliganSand` / `MulliganPickMark` | マリガン画面 / 札の段ごとに敷く砂の面(`raise()` 札がせり上がる・`puff()` 沈む札の砂煙)/ 引き直す札の印。選んだ枚数を `mulligan_confirmed(indices)` で返し、適用は `MatchState`。引き直す札は砂へ沈める。札の姿勢(ホバー・押下・沈み)は `_pose()` が位置と拡大を1本の tween で決める。確定後と誘導対局では札の `mouse_filter` を IGNORE にする。`close()` は畳む演出、即時に閉じるなら `close(true)`。盤面の操作可否は `is_open()` |
+| `CardMatchMulligan` / `MulliganSand` / `MulliganPickMark` | マリガン画面 / 札の段ごとに敷く砂の面(`raise()` 札がせり上がる・`puff()` 沈む札の砂煙)/ 引き直す札の印。選んだ枚数を `mulligan_confirmed(indices)` で返し、適用は `MatchState`。引き直す札は砂へ沈める。札の高さ(沈み・ホバーの浮き)は `MulliganSink` のばねが毎コマ決め、拡大だけを `_pose()` の tween が動かす(押し込む指に付いてくる動きと、押して沈む動きを1つの値で繋ぐため)。引いた長さと沈みの対応(半分で先へ倒れる)も `MulliganSink` が持つ。確定後と誘導対局では札の `mouse_filter` を IGNORE にする。`close()` は畳む演出、即時に閉じるなら `close(true)`。盤面の操作可否は `is_open()` |
 | `CardMatchLog` / `CardMatchLogMoves` / `CardMatchLogBlock` / `CardMatchLogCell` | 記録と、読み返す画面 / 記録を「1ターン → 1手 → 器」へ組み直す(static。描画を持たない)/ 1ターンぶんの地層(並べる・字と矢印を書く)/ 器1つ(絵・乗る反応・押す)。長さは `CardMatchLogLook` が横と縦で1組ずつ持つ。記録は1件ごとに文・種別・側・手番の側・ターン番号・カードと、数字(HPの増減と残り・反転したあとの攻撃力と体力)を控え、**画面は文から読み取らない**。`unit_ticked` / `fatigue_damage` / 手番の終わりの `trigger_fired` のあとの記録には `ending` を付け、最後の1手から離す。地層の絵2枚(自分・相手)は `SandStrata` が1度だけ描く |
 | `CardMatchTurnFeed` | 相手の1手の実況。`CardMatchLog.recorded` が渡す文をそのまま駒の近くへ出す。相手の段位と主なテーマは `FoeStanding`(`scripts/logic/foe_standing.gd`)が作り、始まりの場面が出す |
 | `CardMatchStrike` / `CardMatchShake` | 攻撃の演出の進行役(被ダメージ・音を当たる瞬間まで持ち越す)/ 盤面の揺れ |
@@ -128,6 +128,8 @@
 - **`CardWall` は見えている段の `CardTile` だけを作って使い回す**(254枚を全部置くと、部品と絵の控えが端末の記憶を使い切るため)。面の絵は直近 `KEEP` 枚ぶんだけ控え、古いものから `CardFaceArt.release()` で手放す。`release()` はほかで使っている絵を残すので、**札を描く部品は絵(`Texture2D`)を自分の変数にも持つ**
 - `CardTile` の面・字・印は手札と同じ `CardFaceArt.picture()` + `CardFaceInk.paint()`。`name_only` は一言を外して名前を大きくする(縦の一覧)。乗る・押す・首を振るは位置と大きさだけで動かし、描き直さない。`CardSpread` は押せない `CardTile` を敷くだけの並び(「30枚を見る」)
 - `DeckBed` は種類ごとに `DeckPiece` を1つ持ち、`show_deck(deck, moving, coming)` で差分だけを足し引きする。`coming`(飛んでくるカード)は場所だけ空けて待ち、`VesselFlight` が着いたら `land()` で立つ。`seat_rect()` は滑っている途中でも着く先を返す
+- **一覧の札と砂丘の器を運ぶ動きは `DeckCarry` が持つ**(Godotのドラッグ&ドロップは使わない。運ぶ姿を途中で替え、離した所から飛ばすため)。`CardTile` / `DeckPiece` の `_get_drag_data()` は `lifted` を出して null を返し、以後の動きは `_input()` で受ける(引き抜いた器は、運んでいる間に片づくことがあるため)。姿は `HandCard` の `melt` で札 ⇄ 器。砂丘へ入ると `entered`、出ると `exited`、砂丘で離すと `dropped(card, from)` を出し、デッキの中身は画面が変える。運んでいる札は `touched` を立て、一覧が送られても使い回さない
+- **引き抜いた器は、運んでいるあいだ `_deck` から外しておく**(`DeckBed.hold_out()` が場所だけを残す)。以後は一覧の札を運ぶときと同じ流れになり、砂丘で離すか途中でやめると `put_back` で `_deck` へ戻り、一覧の側で離すと `taken`
 - 札を読むのは、対局の外の画面で共通の `CardReader`(`show_card(card, body)` / `leave()`)
 - 絞り込みと検索は `CardDeckFilter`(窓を兼ねる)が `matches(card)` として合成し、画面は `changed` を受けて並べ直す。テーマの条件は `theme_matches(card, theme)`(空=指定なし / `THEME_BASE` / `CardSetLibrary` のid)で、チップは `theme_groups()`(`ShopCatalog.pack_ids()` の弾ごとのテーマ)から作る
 - ショップの一覧(`CardShopScreen` の中央)は品のタイル(硝子)を場所の壁の上へ直に並べ、パネルの面を持たない(面の中へ面を入れないため)。選んだ品の枠は水色の線
@@ -172,10 +174,10 @@ v1.0(位相制)の画面・クラス・`data/hourglasses/*.tres` は削除済み
 | 部品(`scripts/ui/home/`) | 責務 |
 |---|---|
 | `HomeHeader` | 名札(`HomeNameplate`。縦は人の印)・残高(`SandMoney`)・お知らせ・ルールブック・メニュー(`HomeMark`) |
-| `TodayGlass` / `TodayName` | 今日の砂時計(`turn_over()` で半回転)/ 「今日のカード {名前}」。読めない間は名前を出さない |
+| `TodayGlass` / `TodayName` | 今日の砂時計(`hold(tap)` につないだ `SandTap` の上で、指に付いて回る。角度は `GlassSwing`(10.24節)。`turn_over()` は押したときの半回転。止まっている間は `_process` を切る)/ 「今日のカード {名前}」。読めない間は名前を出さない |
 | `HomeMissions` / `HomeSolo` | 空の右の2列。`HomeSolo` の言葉は `SoloStatus`、関門の粒は `GateLights`(どちらも選ぶ画面と共用) |
 | `HomePlank` | 板「対戦する」。途中の対局があるときは見出しを「対局へ戻る」へ替えて押すと復帰する。右に段位(`RankStanding`)。待っている人の数は子の `WaitingWatch` が、画面が見えている間だけ一定の間隔で読む |
-| `HomeProp` | 砂に半分埋もれた小物(カード / 本 / 宝箱)と、見出し・状態の1行。触れたときの動きは `_hover`(開いたまま保つ)と `_play`(1度だけ流す)で描き分ける。状態の文が変わったら光らせる |
+| `HomeProp` | 砂に半分埋もれた小物(カード / 本 / 宝箱)と、見出し・状態の1行。触れたときの動きは `_hover`(開いたまま保つ)と `_play`(1度だけ流す)で描き分ける。状態の文が変わったら光らせる。押すと `_press` で沈み、`SandFoot.grow` で足元の砂が盛り上がる。離したときの飛び出しは `_pop` と `_burst`(絵にだけ掛ける) |
 | `NextMark` | 「つぎはここ」。どの入口に付けるかは `NextStep.current()`(`scripts/logic/next_step.gd`)が決める |
 | `SkyMotes` | 空の砂粒。1度だけ描き、動きは頂点シェーダー(毎コマ描き直さないため) |
 

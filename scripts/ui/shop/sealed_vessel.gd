@@ -42,14 +42,16 @@ func seal() -> void:
 	loosen(0.0)
 
 
-## ガラスを返す(0〜1)。封はガラスと一緒に回る。
-func turn(gone: float) -> void:
-	_seal.rotation = PI * gone
-	if gone < 1.0:
-		vessel.pour(0.0, FULL, PI * gone)
-	else:
-		_seal.rotation = 0.0
-		vessel.pour(FULL, 0.0)
+## ガラスを傾ける(ラジアン)。封はガラスと一緒に回る。
+func tilt(angle: float) -> void:
+	_seal.rotation = angle
+	vessel.pour(0.0, FULL, angle)
+
+
+## 返りきって、砂が上の部屋にある。
+func turned() -> void:
+	_seal.rotation = 0.0
+	vessel.pour(FULL, 0.0)
 
 
 ## 上の部屋から落ちた割合(0〜1)。

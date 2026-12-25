@@ -113,7 +113,7 @@
 | ホームのタブの横滑り | `_select_tab()` のフェードへ、タブの並び順で符号を決めた横移動を足す |
 | 砂の画面の入口に触れる・押す / 状態の光り | `SandTap`(乗る・押すの進み 0〜1 を持つ土台。板・小物・字だけの入口・今日の砂時計が継ぐ)/ `HomeProp.show_note()` が前と違う文になったときだけ光らせる |
 | 砂金チップの着地 | `HomeScreen._fly_reward()` が `CardFlightFx` で飛ばしてから `SandMoney.bump()` |
-| デッキ編集の出し入れ | `VesselFlight.fly()` が器を弧で飛ばし、着いたら `DeckBed.land()`。入らない札は `CardTile.refuse()`(首振りは `RefuseShake` と同じ値)と `DeckPlank.punch()` |
+| デッキ編集の出し入れ | `VesselFlight.fly()` が器を弧で飛ばし、着いたら `DeckBed.land()`。運ぶ動きは `DeckCarry`。入らない札は `CardTile.refuse()`(首振りは `RefuseShake` と同じ値)と `DeckPlank.punch()` |
 | デッキ編集の枚数の跳ね / 30枚の光り | `CardTile.punch()`・`DeckPiece.set_count()` / `DeckPlank.show_count()` が30に達した回だけ `SandGroove.flash` |
 | 図鑑の選び替え / ホバー傾き / 並び替えのスライド | `AlmanacGlass.leave()` → `VesselFlight.fly_shape()` → `arrive()` / `AlmanacGlass` の `felt` / `AlmanacPiece.glide()` |
 | ショップ・アカウント | 購入は残高の砂金が品へ流れ(`SandGrains.stream`)、届くと見本が跳ねる(`ShopExhibit.hop()`)/ アカウントは選ぶと見本が跳ね(`AccountSample.hop()`)、日の中のアイコンが砂粒から組み直る(`AccountFace`) |

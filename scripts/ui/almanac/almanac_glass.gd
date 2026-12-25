@@ -1,10 +1,12 @@
 class_name AlmanacGlass
 extends SandTap
-## 日の前に立つ、選んだ1枚(GameDesign.md 9章「砂時計図鑑」)。押すと枠はそのままに中のガラスが半回転する。
-## 砂の量はそのカードの体力と攻撃力。砂術は絵だけで、裏返らない。
+## 日の前に立つ、選んだ1枚(GameDesign.md 9章「砂時計図鑑」)。枠はそのままに、中のガラスが指に付いて回る
+## (`GlassSwing`)。押すと半回転する。砂の量はそのカードの体力と攻撃力。砂術は絵だけで、回らない。
 
 const TILT := 0.05
+## 半回転で跳ねる高さと、つかんで持ち上がる高さ。
 const HOP := 14.0
+const LIFT := 10.0
 const TURN_SECONDS := 0.55
 const FALL_SECONDS := 0.26
 const FADE_SECONDS := 0.16
@@ -17,15 +19,16 @@ const DUST_SPREAD := Vector2(150.0, 90.0)
 ## 押せる幅(高さに対する比)。
 const WIDE := 0.66
 const SPELL_TILT := -0.04
+const SETTLED := 0.01
 
 var card: CardData
 var _tall := 0.0
 var _vessel: HourglassVessel
 var _picture := PaintedShape.new(_paint_picture)
 var _grains := SandGrains.new()
-## 上と下の部屋の砂。裏返すたびに入れ替わる。
+## 上と下の部屋の砂。返るたびに入れ替わる。
 var _sand := Vector2.ZERO
-var _turn: Tween
+var _swing := GlassSwing.new()
 var _show: Tween
 
 
@@ -35,11 +38,21 @@ func _init() -> void:
 	add_child(_grains)
 	pressed.connect(turn_over)
 	felt.connect(_lean)
+	_swing.hold(self, neck)
+	_swing.woke.connect(_wake)
+	_swing.tipped.connect(SoundBank.play.bind(SoundBank.Sfx.FLIP))
+	_swing.landed.connect(func() -> void: GlassSwing.kick(_grains, _foot(), _tall))
+
+
+## `_init` で切っても、準備ができたときにエンジンが有効へ戻す。
+func _ready() -> void:
+	set_process(false)
 
 
 ## 足元の中央と高さ。
 func arrange(foot: Vector2, tall: float) -> void:
 	_tall = tall
+	_swing.tall = tall
 	size = Vector2(tall * WIDE, tall)
 	position = foot - Vector2(size.x * 0.5, tall)
 	_picture.position = _foot()
@@ -70,14 +83,14 @@ func stand(p_card: CardData) -> void:
 	add_child(_vessel)
 	move_child(_vessel, 0)
 	_sand = Vector2(card.initial_health(), card.initial_attack)
-	_set_turn(0.0)
+	_pose()
 
 
 ## いまの1枚が砂に崩れて消える。
 func leave() -> void:
 	card = null
 	disabled = true
-	_stop(_turn)
+	_let_go()
 	_stop(_show)
 	if _vessel == null:
 		_show = create_tween()
@@ -107,24 +120,51 @@ func arrive(p_card: CardData) -> void:
 
 ## くるりと半回転する。
 func turn_over() -> void:
-	if _vessel == null or (_turn != null and _turn.is_valid()):
+	if _vessel == null or _swing.is_flipping():
 		return
 	SoundBank.play(SoundBank.Sfx.FLIP)
-	_turn = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
-	_turn.tween_method(_set_turn, 0.0, 1.0, TURN_SECONDS)
-	_turn.tween_callback(_turned)
+	_swing.flip(self, TURN_SECONDS)
 
 
-func _turned() -> void:
-	_sand = Vector2(_sand.y, _sand.x)
-	_set_turn(0.0)
+## 首の位置(この部品の中)。
+func neck() -> Vector2:
+	if _vessel == null:
+		return _foot()
+	var form := HourglassForms.form(_vessel.art_key)
+	return _foot() + (form.neck - Vector2(0.0, HourglassForms.FOOT_Y)) * _vessel.scale
 
 
-func _set_turn(value: float) -> void:
-	_vessel.position.y = _tall - sin(PI * clampf(value, 0.0, 1.0)) * HOP
-	var still := is_zero_approx(value)
-	var flow := 1.0 if still and _sand.x > 0.0 else 0.0
-	_vessel.pour_stats(_sand.x, _sand.y, card.total_sand, PI * value, flow)
+func _wake() -> void:
+	set_process(_vessel != null)
+
+
+## 指を離させて、まっすぐに戻す。
+func _let_go() -> void:
+	_swing.held = false
+	_swing.settle()
+	_swing.lift = 0.0
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	if _vessel == null:
+		return
+	_swing.advance(delta)
+	if _swing.is_still():
+		if _swing.settle():
+			_sand = Vector2(_sand.y, _sand.x)
+		if _swing.lift < SETTLED:
+			_swing.lift = 0.0
+			set_process(false)
+	_pose()
+
+
+func _pose() -> void:
+	var hop := HOP * absf(sin(_swing.angle)) if _swing.is_flipping() else LIFT * _swing.lift
+	_vessel.position.y = _tall - hop
+	var sand := Vector2(_sand.y, _sand.x) if _swing.is_upturned() else _sand
+	var flow := _swing.flow() if sand.x > 0.0 else 0.0
+	_vessel.pour_stats(sand.x, sand.y, card.total_sand, _swing.lean(), flow)
 
 
 func _set_drop(value: float) -> void:
@@ -144,7 +184,7 @@ func _foot() -> Vector2:
 
 
 func _clear() -> void:
-	_stop(_turn)
+	_let_go()
 	_stop(_show)
 	if _vessel != null:
 		_vessel.queue_free()

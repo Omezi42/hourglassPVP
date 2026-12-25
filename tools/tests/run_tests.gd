@@ -69,6 +69,7 @@ const FirstDayNotesTests = preload("res://tools/tests/first_day_notes_tests.gd")
 const NoticeGiftTests = preload("res://tools/tests/notice_gift_tests.gd")
 const TurnForecastTests = preload("res://tools/tests/turn_forecast_tests.gd")
 const TouchScrollTests = preload("res://tools/tests/touch_scroll_tests.gd")
+const GlassSwingTests = preload("res://tools/tests/glass_swing_tests.gd")
 
 const PART_ARG := "--part="
 const PARTS := ["rules", "chain", "screens", "online"]
@@ -217,6 +218,7 @@ func _run_online() -> void:
 	await read_failure.run(_assert_true)
 	var touch_scroll := TouchScrollTests.new()
 	await touch_scroll.run(_assert_true, root)
+	GlassSwingTests.new().run(_assert_true)
 
 
 func _test_match_clock_ticks_down_and_times_out() -> void:

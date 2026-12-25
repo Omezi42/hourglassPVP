@@ -8,9 +8,6 @@ signal confirmed(indices: Array)
 ## 盤面の手札の扇を隠す/戻す合図。`duration` が0なら即時。
 signal fan_requested(shown: bool, duration: float)
 
-## 札の姿勢が変わる理由。尺と補間が理由ごとに違う。
-enum PoseKind { HOVER, PRESS, SETTLE, PICK }
-
 ## 初期手札は対局の手札より大きく並べ、効果の文まで読めるようにする(詳細パネルはマリガン中に出さない)。
 const CARD_SCALE := 1.35
 const CARD_SIZE := CardView.HAND_SIZE_PX * CARD_SCALE
@@ -38,10 +35,7 @@ const TITLE_FONT := 40
 const HINT_FONT := 20
 ## 縦の砂の模様の大きさ(`SandPose.pattern_scale`)。
 const PORTRAIT_PATTERN := 1.25
-## 引き直すカードは砂へ沈めて、押したことが手札の並びの中で分かるようにする(札の高さに対する比)。
-const PICKED_SINK := 0.14
-const PICK_DURATION := 0.14
-## 札の姿勢(`_pose()`)。乗せると浮いて少し膨らみ、押している間は沈む(駒と同じ0.08秒)。
+## 札の大きさ(`_pose()`)。乗せると少し膨らみ、押している間は縮む(駒と同じ0.08秒)。高さは `MulliganSink` が決める。
 ## 拡大の軸は札の中心。札の間隔が狭いため、手札の1.22倍にはしない。
 const HOVER_LIFT := 8.0
 const PORTRAIT_HOVER_LIFT := 10.0
@@ -49,7 +43,6 @@ const HOVER_SCALE := 1.04
 const PRESS_SCALE := 0.97
 const HOVER_DURATION := 0.10
 const PRESS_DURATION := 0.08
-const SETTLE_DURATION := 0.16
 ## 確定ボタンの文言が変わったとき、ボタンが小さく脈打つ。
 const BUTTON_PULSE_SCALE := 1.05
 const BUTTON_PULSE_UP := 0.06
@@ -100,6 +93,7 @@ var _button: SandSlab
 var _waiting := false
 var _dim: ColorRect
 var _sand: MulliganSand
+var _sink: MulliganSink
 var _tween: Tween
 var _pose_tweens: Dictionary = {}
 var _swap_tween: Tween
@@ -109,6 +103,8 @@ var _button_tween: Tween
 var _close_tween: Tween
 var _hovered := -1
 var _pressed := -1
+## 押し込んで離した(同じ指の「押した」で、もう一度切り替えない)。
+var _was_pushed := false
 var _portrait := false
 ## 閉じる演出の間は下の盤面を操作でき、この画面はもう何も受け付けない。
 var _closing := false
@@ -196,10 +192,25 @@ func _lay_sand() -> void:
 	_sand.lay(_screen_size, bottoms, PORTRAIT_PATTERN if _portrait else 1.0)
 	for i in _views.size():
 		_views[i].reparent(_sand.row(_row_of(i)), false)
+	_lay_feet()
+
+
+## 沈んだ札の前へ盛り上がる砂を、札ごとに置く。
+func _lay_feet() -> void:
+	var corners: Array[Vector2] = []
+	var grounds: Array[SandGround] = []
+	for i in _views.size():
+		var row := _row_of(i)
+		corners.append(Vector2(_column_x(i), _row_top(row) + _card_size.y))
+		grounds.append(_sand.ground(row))
+	_sink.lay(corners, grounds, _card_size)
 
 
 ## `_columns` 枚ごとに折り返し、端数の行も中央へ寄せる。
 func _place_cards() -> void:
+	for i in _views.size():
+		_sink.aim(i, _picked[i])
+	_sink.settle()
 	for i in _views.size():
 		_views[i].position = Vector2(_column_x(i), _row_y(i))
 
@@ -222,8 +233,8 @@ func _column_x(index: int) -> float:
 
 
 func _row_y(index: int) -> float:
-	var picked: bool = index < _picked.size() and _picked[index]
-	return _row_top(_row_of(index)) + (_card_size.y * PICKED_SINK if picked else 0.0)
+	var lift := PORTRAIT_HOVER_LIFT if _portrait else HOVER_LIFT
+	return _row_top(_row_of(index)) + _sink.drop(index, lift)
 
 
 ## 初期手札を並べて開く。`has_coin` は後手がコインを持って始めるか(2章)。
@@ -239,6 +250,7 @@ func show_hand(cards: Array, is_first: bool, has_coin: bool) -> void:
 	_sand.dye()
 	_waiting = false
 	_picked.clear()
+	_sink.clear()
 	for view in _views:
 		view.queue_free()
 	_views.clear()
@@ -266,6 +278,7 @@ func show_hand(cards: Array, is_first: bool, has_coin: bool) -> void:
 		_views.append(view)
 		_marks.append(mark)
 		_picked.append(false)
+	_lay_feet()
 	_place_cards()
 	_refresh(false)
 	visible = true
@@ -393,6 +406,7 @@ func is_open() -> bool:
 func _start_close() -> void:
 	_stop_tweens()
 	_closing = true
+	_sink.hide_feet()
 	fan_requested.emit(true, CardMatchLayout.OVERLAY_DIM_FADE)
 	_hovered = -1
 	_pressed = -1
@@ -477,8 +491,11 @@ func _reactive() -> bool:
 
 ## 配りの途中は札の位置を配りの動きが決めているため、姿勢を動かさない。
 func _posable() -> bool:
-	var dealing := _tween != null and _tween.is_valid() and _tween.is_running()
-	return _reactive() and not _intro_playing and not dealing
+	return _reactive() and not _intro_playing and not _is_dealing()
+
+
+func _is_dealing() -> bool:
+	return _tween != null and _tween.is_valid() and _tween.is_running()
 
 
 func _on_card_entered(view: CardView) -> void:
@@ -489,7 +506,7 @@ func _on_card_entered(view: CardView) -> void:
 	# 選んだ札は `enabled=false` で、札自身はホバー音を鳴らさない。未選択の札と同じ音をここで出す。
 	if _picked[index]:
 		SoundBank.play(SoundBank.Sfx.HOVER)
-	_pose(index, PoseKind.HOVER)
+	_pose(index)
 
 
 func _on_card_exited(view: CardView) -> void:
@@ -498,36 +515,67 @@ func _on_card_exited(view: CardView) -> void:
 		return
 	_hovered = -1
 	_pressed = -1
-	_pose(index, PoseKind.SETTLE)
+	_pose(index)
 
 
 func _on_card_input(event: InputEvent, view: CardView) -> void:
-	var button := event as InputEventMouseButton
-	if button == null or button.button_index != MOUSE_BUTTON_LEFT:
-		return
 	var index := _views.find(view)
 	if index < 0:
 		return
+	var motion := event as InputEventMouseMotion
+	if motion != null and _sink.is_held(index):
+		_sink.push(_height_of(motion, view))
+	var button := event as InputEventMouseButton
+	if button == null or button.button_index != MOUSE_BUTTON_LEFT:
+		return
 	if button.pressed:
+		_was_pushed = false
 		if _posable():
 			_pressed = index
-			_pose(index, PoseKind.PRESS)
-	elif _pressed == index:
+			_sink.grab(index, _height_of(button, view), _picked[index])
+			_pose(index)
+		return
+	if _sink.is_held(index):
+		_let_go(index)
+	if _pressed == index:
 		_pressed = -1
-		_pose(index, PoseKind.HOVER if _hovered == index else PoseKind.SETTLE)
+		_pose(index)
+
+
+## 指の、札の段の中の高さ。札は大きさが変わるので、札の中の位置から直す。
+static func _height_of(event: InputEventMouse, view: CardView) -> float:
+	var middle := view.pivot_offset.y
+	return view.position.y + middle + (event.position.y - middle) * view.scale.y
+
+
+## 押し込んで離した。沈みの深いほうへ決める。
+func _let_go(index: int) -> void:
+	_was_pushed = _sink.dragged() == index
+	var picked := _sink.let_go()
+	if _was_pushed and picked != _picked[index]:
+		_picked[index] = picked
+		_refresh()
+
+
+## 半分を越えた瞬間に印が出る。離すまでは決まらず、戻せる。
+func _on_tipped(index: int, down: bool) -> void:
+	_marks[index].set_shown(down)
+	_puff(index)
+	SoundBank.play(SoundBank.Sfx.BUTTON if down else SoundBank.Sfx.BUTTON_SOFT)
 
 
 func _on_card_pressed(view: CardView) -> void:
 	if _waiting or picking_disabled or _intro_playing or _closing:
 		return
 	var index := _views.find(view)
-	if index < 0:
+	# 押し込んだ札は、離した所で決め終えている。
+	if index < 0 or _was_pushed:
 		return
 	SoundBank.play(SoundBank.Sfx.BUTTON)
 	_picked[index] = not _picked[index]
 	_refresh()
 	_puff(index)
-	_pose(index, PoseKind.PICK if _picked[index] else PoseKind.SETTLE)
+	_pose(index)
 
 
 ## 確定ボタンの位置。誘導対局が押す場所として囲む(GameDesign.md 18章)。
@@ -559,40 +607,37 @@ func _lock_in() -> void:
 	_lock_tween.set_parallel(true)
 	var tint := Color.WHITE.darkened(LOCK_DIM)
 	for i in _views.size():
-		_pose(i, PoseKind.SETTLE)
+		_pose(i)
 		_lock_tween.tween_property(_views[i], "self_modulate", tint, LOCK_DURATION)
 
 
-## 札の姿勢を1つに決める: 沈み(選んだ)・ホバーの持ち上げ・押下の縮み。位置と拡大を1本の tween で動かす。
-func _pose(index: int, kind: PoseKind) -> void:
+## 札の姿勢を決め直す。大きさは tween、高さ(沈み・ホバーの浮き)はばねが動かす。
+func _pose(index: int) -> void:
 	var view: CardView = _views[index]
-	var y := _row_y(index)
-	if _hovered == index:
-		y -= PORTRAIT_HOVER_LIFT if _portrait else HOVER_LIFT
 	var factor := 1.0
 	if _pressed == index:
 		factor = PRESS_SCALE
 	elif _hovered == index:
 		factor = HOVER_SCALE
-	var duration := SETTLE_DURATION
-	var trans := Tween.TRANS_BACK
-	match kind:
-		PoseKind.HOVER:
-			duration = HOVER_DURATION
-			trans = Tween.TRANS_CUBIC
-		PoseKind.PRESS:
-			duration = PRESS_DURATION
-			trans = Tween.TRANS_SINE
-		PoseKind.PICK:
-			duration = PICK_DURATION
-			trans = Tween.TRANS_SINE
+	if not _sink.is_held(index):
+		_sink.aim(index, _picked[index])
+	set_process(true)
 	_kill(_pose_tweens.get(view))
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.set_trans(trans).set_ease(Tween.EASE_OUT)
-	tween.tween_property(view, "position:y", y, duration)
-	tween.tween_property(view, "scale", Vector2.ONE * factor, duration)
+	var tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var seconds := PRESS_DURATION if _pressed == index else HOVER_DURATION
+	tween.tween_property(view, "scale", Vector2.ONE * factor, seconds)
 	_pose_tweens[view] = tween
+
+
+## 配りと畳む演出の間は、札の高さをその演出が決めている。
+func _process(delta: float) -> void:
+	if _closing or _intro_playing or _is_dealing():
+		return
+	var moving := _sink.advance(delta, _hovered if _pressed != _hovered else -1)
+	for i in _views.size():
+		_views[i].position.y = _row_y(i)
+	if not moving:
+		set_process(false)
 
 
 ## 向きを変えたときは、動いている姿勢を止めて素の大きさへ戻す。
@@ -706,6 +751,9 @@ func _build() -> void:
 	add_child(_dim)
 	_sand = MulliganSand.new()
 	add_child(_sand)
+	_sink = MulliganSink.new()
+	_sink.tipped.connect(_on_tipped)
+	_sand.add_sink(_sink)
 	_turn_order = _make_line()
 	_title = _make_line()
 	_hint = _make_line()

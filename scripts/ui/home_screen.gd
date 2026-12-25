@@ -83,7 +83,7 @@ func _connect_entries() -> void:
 	)
 	_plank.felt.connect(func() -> void: _glass.position.y = _layout.glass_at.y + _plank.lift())
 	_plank.watch.counted.connect(look_up_today)
-	_glass_tap.pressed.connect(_glass.turn_over)
+	_glass.hold(_glass_tap)
 	_today.pressed.connect(func() -> void: spotlight_requested.emit(_spotlight))
 	_missions.pressed.connect(_on_mission_requested)
 	_solo.pressed.connect(func() -> void: solo_requested.emit())

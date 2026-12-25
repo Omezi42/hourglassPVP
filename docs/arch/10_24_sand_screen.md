@@ -12,6 +12,7 @@
 | `SandScreen`(`scripts/ui/sand/sand_screen.gd`) | 空・板・砂の画面の土台。奥から 空 → `middle` → 手前の砂 → `face`。継ぐ側は `_compose()` で部品を置く。`settle()` で地形を自分の姿にし、`hand_over(次)` で次の画面へ渡す |
 | `SandLand` / `SandView` | 全画面で1つの地形(static)/ その絵を1つの画面に貼る。画面の数だけ絵を持たず、画面が替わっても地形がつながったまま動く。`SandView.ledge(i)` は i番目の面の手前・次の面の奥。そのうち `standing(i)` は、画面が替わるときに `middle` と一緒に薄れる(稜線に立つ器。砂に埋まる板は薄れないので `ledge(i)` へ直に置く)。`SandLand.move_disc()` は、開いている画面の日だけを動かす。対局と結果は上へ重なるため自分の `SandScene` を持つ。手前の砂の尾根を画面の値から作るときは `SandLand.set_crest()`(動かさずに姿だけ替える)と `mold()`(いまの地形もその場で替える。動かすあいだ毎コマ呼ぶ)。描く範囲は姿の `SandFront.top` のままなので、届きうるいちばん高い所を `top` に書いておく |
 | `SandTap`(`scripts/ui/sand/sand_tap.gd`) | 押せる物の土台(`Button`)。乗る・押すの進みを尺で動かし、変わったら `felt` を出す。見た目は継ぐ側が描く |
+| `GlassSwing`(`scripts/ui/glass_swing.gd`) | 首を軸に指へ付いて回るガラスの角度。つかんでいる間はばね、離すと重みのある振り子。`hold(tap, neck)` で `SandTap` につなぐか、`feel(event, neck)` へ入力を渡す。描くのは持ち主で、`lean()`(傾き)・`is_upturned()`(上下の部屋が入れ替わっているか)・`flow()`(首の砂)を読む。`TodayGlass`・`AlmanacGlass`・`PackDig` が使う |
 | `SandWord` / `SandText` / `SandMoney` | 字だけの入口(「‹ 戻る先」など)/ 字の描き方(見出しの明朝・縦書き・折り返し・幅に収める。static)/ 砂金の残高 |
 | `SandSlab`(`scripts/ui/sand/sand_slab.gd`) | 黒い板(`SandTap` を継ぐ)。主と小の2種。砂へ埋まる下端、乗ると2pxせり上がり押すと沈む動き、押せないときの字の沈みを持つ。`note` が板の中の説明、`tail` が右端の添え書き(「3/11」) |
 | `SandGo`(`scripts/ui/sand/sand_go.gd`) | 板の端に嵌まった砂色の「いま押す1手」(「挑む」「保存する」)。押せないときは板に沈んだ色になり、理由の1行を添える |

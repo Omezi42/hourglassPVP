@@ -10,6 +10,32 @@ func run(assert_true: Callable) -> void:
 	_test_mulligan_never_returns_the_same_cards()
 	_test_mulligan_is_order_independent()
 	_test_mulligan_match_replays_from_the_record()
+	_test_pushing_a_card_into_the_sand()
+
+
+## 札を押し込む指: 手前で離すと戻り、半分を越えて離すと沈み、引き上げると戻る。
+func _test_pushing_a_card_into_the_sand() -> void:
+	var sink := MulliganSink.new()
+	var corners: Array[Vector2] = [Vector2.ZERO]
+	var grounds: Array[SandGround] = [SandGround.loose()]
+	var card := Vector2(100.0, 140.0)
+	var full := card.y * MulliganSink.REACH
+	sink.lay(corners, grounds, card)
+	for step: Array in [
+		[false, 0.3, false], [false, 0.8, true], [true, -0.3, true], [true, -0.8, false]
+	]:
+		sink.grab(0, 0.0, step[0])
+		sink.push(full * step[1])
+		_assert.call(sink.dragged() == 0, "MulliganSink: the finger holds the card")
+		_assert.call(sink.let_go() == step[2], "MulliganSink: %s" % [step])
+	sink.aim(0, true)
+	for i in 120:
+		sink.advance(1.0 / 60.0, -1)
+	_assert.call(
+		is_equal_approx(sink.drop(0), card.y * MulliganSink.DEPTH), "MulliganSink: the card sinks"
+	)
+	_assert.call(not sink.advance(1.0 / 60.0, -1), "MulliganSink: a card at rest stops moving")
+	sink.free()
 
 
 ## 同じカードを30枚並べた検証用デッキ。
