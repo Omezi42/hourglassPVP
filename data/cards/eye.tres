@@ -19,7 +19,6 @@ total_sand = 6
 pool_index = 9
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_eye_0")])
-rules_text = "設置:相手の砂時計1体の体力と攻撃力を入れ替える"
 brief_text = "1体の体力と\n攻撃力を入れ替え"
 full_text = "出したとき:相手の1体の、|体力と攻撃力を|入れ替える"
 flavor_text = "目が合った器は天地を取り違える。"

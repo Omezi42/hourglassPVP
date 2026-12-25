@@ -23,7 +23,6 @@ set_id = "grave_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_vigil_0")])
-rules_text = "自分の他の砂時計が破壊されるたび、相手プレイヤーに1ダメージ"
 brief_text = "味方が砕けるたび\n相手に1ダメージ"
 board_text = "味方が砕けると 相手に1ダメージ"
 full_text = "自分のほかの砂時計が砕けるたび:相手に1ダメージ"

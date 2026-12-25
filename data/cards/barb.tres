@@ -21,7 +21,6 @@ total_sand = 7
 pool_index = 28
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_barb_0")])
-rules_text = "被弾:相手の砂時計1体に1ダメージ"
 brief_text = "傷つくと\n1体に1ダメージ"
 board_text = "傷つくと 相手|1体に1ダメージ"
 full_text = "傷ついたとき:相手の1体に|1ダメージ"

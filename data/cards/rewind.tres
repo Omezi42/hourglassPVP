@@ -30,7 +30,6 @@ set_id = "still_time"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_rewind_0"), SubResource("Effect_rewind_1")])
-rules_text = "自分の砂時計1体の砂が2粒上へ戻り、総量+1"
 brief_text = "味方の砂を2粒\n戻し 体力+1"
 full_text = "自分の1体の砂を|2粒上へ戻し、|体力+1|(砂1粒で|体力+1、攻撃力-1)"
 flavor_text = "こぼれた砂粒がひとつずつ口へ帰っていく。"

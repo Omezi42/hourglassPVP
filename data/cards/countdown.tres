@@ -21,7 +21,6 @@ set_id = "fuse_sand"
 rarity = 3
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_countdown_0")])
-rules_text = "攻撃できない。余砂:場のすべての砂時計を破壊する"
 brief_text = "砕けたら\n敵味方すべて砕く"
 board_text = "砕けたら 敵も味方も砕く"
 full_text = "砕けたとき:敵味方の|砂時計を|すべて砕く"

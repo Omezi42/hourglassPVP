@@ -8,6 +8,8 @@ extends SandTap
 signal picked(tile: CardTile)
 signal aimed(tile: CardTile)
 signal left
+## 運ぼうとした。`at` は指の位置(画面の上)。
+signal lifted(tile: CardTile, at: Vector2)
 
 const HOLD_SECONDS := 0.28
 const RISE := 5.0
@@ -21,7 +23,7 @@ const LONE_COUNT_PX := 19.0
 const LOCK_RADIUS := 17.0
 const PUNCH := 0.32
 const PUNCH_SECONDS := 0.24
-const LIFTED := 1.08
+const LIFTED := 1.12
 ## 飛び出す器の高さ(札の砂の線までの高さに対する比)。
 const VESSEL_RATIO := 0.86
 
@@ -199,22 +201,27 @@ func _gui_input(event: InputEvent) -> void:
 		touched = touch.pressed
 
 
-## 指では縦の動きを一覧の送りに譲り、横へ動かしたときだけ持ち上がる。
+## 指では縦の動きを一覧の送りに譲り、横へ動かしたときだけ持ち上がる。運ぶ動きは `DeckCarry` が持つ。
 func _get_drag_data(at: Vector2) -> Variant:
-	if card == null or not can_add():
+	if card == null or not can_add() or TouchScroll.is_sending():
 		return null
 	var moved := get_local_mouse_position() - at
-	if TouchScroll.is_touching() and absf(moved.y) > absf(moved.x):
+	if TouchScroll.is_touching() and absf(moved.y) >= absf(moved.x):
 		return null
+	lifted.emit(self, get_global_transform() * get_local_mouse_position())
+	return null
+
+
+## 持ち上げられた。離しても選んだことにせず、一覧が送られても使い回させない。
+func take_up() -> void:
 	_stop_hold()
+	_held = true
+	touched = true
 	left.emit()
-	var holder := Control.new()
-	var lifted := HandCard.new(card)
-	lifted.unit = unit * LIFTED
-	lifted.lay()
-	holder.add_child(lifted)
-	set_drag_preview(holder)
-	return {"stock_card": card}
+
+
+func let_down() -> void:
+	touched = false
 
 
 # --- 描画 ---------------------------------------------------------------

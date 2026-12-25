@@ -2,9 +2,6 @@ class_name CardCastRules
 extends RefCounted
 ## 墓地を読む効果と「撃てる砂術か」の判定(すべて static)。盤面を書き換えない読み取りだけを持つ。
 
-## 対局中の写し詠みの札の文に添える、いま撃ち直す砂術(GameDesign.md 6章)。
-const RECAST_NOTE := "(いま撃ち直すのは%s)"
-
 
 ## 墓地から選べる位置(GameDesign.md 6章「墓地を読む効果」)。`spells` が偽なら砂時計
 ## (トークンは選べない)、真なら砂術だけを選べる。
@@ -83,23 +80,6 @@ static func castable(state: MatchState, side: int, card: CardData) -> bool:
 ## クレッシェンドの与えるダメージ。札の値に、このターン自分の砂時計が反転した回数を足す。
 static func flip_damage(state: MatchState, side: int, effect: CardEffectData) -> int:
 	return effect.value + int(state.flips_this_turn.get(side, 0))
-
-
-## 対局中に見せる札の文。反転の回数で伸びるダメージは、札の「%dダメージ」をいまの値へ置き換える
-## (数えながら遊ばせないため。GameDesign.md 6章)。写し詠みには、いま撃ち直す砂術を添える。
-static func live_rules_text(state: MatchState, side: int, card: CardData) -> String:
-	var text := card.rules_text
-	if recasts(card):
-		var source := recast_source(state, side)
-		if source != null:
-			text += RECAST_NOTE % source.display_name
-	text += CardPourSandEffects.live_note(state, side, card)
-	for effect in card.effects_for(CardEnums.Trigger.ON_PLAY):
-		if effect.effect_type == CardEnums.EffectType.DAMAGE_PLAYER_PLUS_FLIPS:
-			text = text.replace(
-				"%dダメージ" % effect.value, "%dダメージ" % flip_damage(state, side, effect)
-			)
-	return text
 
 
 ## 撃ち直す砂術(GameDesign.md 6章「墓地の砂術を撃ち直す効果」)。墓地でいちばん新しい砂術のうち、

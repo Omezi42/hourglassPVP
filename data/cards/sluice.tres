@@ -13,7 +13,6 @@ set_id = "pour_sand"
 rarity = 2
 keywords = Array[int]([])
 effects = Array[Resource]([])
-rules_text = "常在:自分の手番の終わりに残したマナを、次の手番へ持ち越す(上限7)"
 brief_text = "余ったマナを\n次へ持ち越す"
 board_text = "余ったマナを 持ち越す"
 full_text = "自分のターンの終わりに:使わなかった|マナを、|次の自分の|ターンへ持ち越す|(7まで)"

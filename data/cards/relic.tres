@@ -23,7 +23,6 @@ set_id = "grave_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_relic_0")])
-rules_text = "設置:自分の墓地の砂時計1体を選び、手札に戻す"
 brief_text = "墓地の1体を\n手札へ戻す"
 full_text = "出したとき:自分の墓地の|砂時計を|1体選んで、|手札に戻す"
 flavor_text = "砕けた器の欠片を拾って懐にしまう。"

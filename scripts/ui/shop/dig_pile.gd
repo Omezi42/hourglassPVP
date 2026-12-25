@@ -28,10 +28,29 @@ const CAPTION_DROP := 1.7
 const NOTE_DROP := 1.45
 const NOTE_RATIO := 0.84
 const FADED := 0.34
+## 払いきる長さ(札の幅に対する比)と、払いきったときに札が出ている高さ・山が低くなる割合・山が寄る幅。
+const REACH := 0.95
+const PEEK := 0.55
+const LEVEL := 0.74
+const SHOVE := 0.09
+## 押しているあいだ、山がへこむ割合。
+const DENT := 0.12
+## 払うと光が広がる量と、立ち上がるあいだに広がりきる幅。
+const BEAM_CLEARED := 1.8
+const BEAM_PARTED := 2.6
+## 払って出てきた札の裾に寄る砂。
+const DRIFT := 1.3
+const DRIFT_PACE := 8.0
+## 払ったぶんだけ、残りの立ち上がりを短くする割合。
+const QUICKEN := 0.45
 
 var card: CardData
 var overflow := false
 var dug := false
+## 掘り出しが決まった(立ち上がる順を待っているあいだも含む)。
+var taken := false
+## 払った量(0〜1)。
+var cleared := 0.0
 var caption := ""
 var note := ""
 var tile := CardTile.new()
@@ -41,7 +60,11 @@ var _px := 16
 var _grown := 0.0
 var _beam := PaintedShape.new(_paint_beam)
 var _hole := Control.new()
+var _drift := SandFoot.new(SandFoot.Part.DRIFT)
 var _mound := SandFoot.new(SandFoot.Part.PILE)
+var _mound_at := 0.0
+## 山が払われて寄った向き(-1〜1)。
+var _way := 0.0
 var _words := PaintedShape.new(_paint_words)
 var _pulse: Tween
 
@@ -53,7 +76,7 @@ func _init(p_card: CardData, p_overflow: bool) -> void:
 	_hole.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hole.clip_contents = true
 	_hole.add_child(tile)
-	for part: CanvasItem in [_beam, _hole, _mound, _words]:
+	for part: CanvasItem in [_beam, _hole, _drift, _mound, _words]:
 		add_child(part)
 	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.aimed.connect(aimed.emit)
@@ -79,12 +102,16 @@ func arrange(foot: Vector2, wide: float, px: int, ground: SandGround) -> void:
 	_hole.size = Vector2(tile.size.x + HEADROOM * 2.0, tile.size.y + HEADROOM)
 	_hole.position = _base() - Vector2(_hole.size.x * 0.5, _hole.size.y)
 	_mound.settle(ground, foot, _base(), wide * PILE / SandFoot.HALF_WIDTH * 0.5, 1.0)
+	_mound_at = _mound.position.x
+	_drift.settle(ground, foot, _base(), wide * DRIFT, 1.0)
 	_beam.position = _base()
 	_words.position = _base()
 	_beam.repaint()
 	_words.repaint()
-	_rise(1.0 if dug else 0.0)
-	_shape()
+	if dug:
+		_rest()
+	else:
+		_shape()
 
 
 ## 山が盛り上がる(0〜1)。
@@ -93,30 +120,31 @@ func grow(value: float) -> void:
 	_shape()
 
 
-## 札を砂から立てる。
+## 指が山の上を横へ動いた長さ(向き付き)だけ、砂がよける。
+func sweep(by: float) -> void:
+	var share := by / (_wide * REACH)
+	cleared = minf(cleared + absf(share), 1.0)
+	_way = clampf(_way + share, -1.0, 1.0)
+	_shape()
+
+
+## 札を砂から立てる。払って途中まで出ていれば、そこから続ける。
 func dig() -> Tween:
-	dug = true
-	disabled = true
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var seconds := RISE_SECONDS * (1.0 - QUICKEN * cleared)
+	var from := _peek()
+	var before := [_mound.grow, _mound.position.x, _beam.scale.x, _drift.grow]
+	_close()
 	var tween := create_tween().set_parallel(true)
-	tween.tween_method(_part, 1.0, 0.0, RISE_SECONDS * 0.7).set_ease(Tween.EASE_OUT)
-	(
-		tween
-		. tween_method(_rise, 0.0, 1.0, RISE_SECONDS)
-		. set_delay(RISE_SECONDS * 0.16)
-		. set_ease(Tween.EASE_OUT)
-		. set_trans(Tween.TRANS_BACK)
-	)
+	tween.tween_method(_part.bind(before), 1.0, 0.0, seconds * 0.7).set_ease(Tween.EASE_OUT)
+	var rise := tween.tween_method(_rise, from, 1.0, seconds)
+	rise.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	return tween
 
 
 ## 札が立ち終えた姿にする(レジェンドが列へ戻ったとき)。
 func stand() -> void:
-	dug = true
-	disabled = true
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_rise(1.0)
-	_shape()
+	_close()
+	_rest()
 
 
 ## 山がふくらみ、光が隙間から溢れる(エピック)。
@@ -154,9 +182,43 @@ func _base() -> Vector2:
 	return _foot - position
 
 
-func _part(value: float) -> void:
-	_mound.grow = lerpf(REST_PILE, _grown, value)
-	_beam.scale = Vector2(1.0 + (1.0 - value) * 1.6, value)
+func half() -> float:
+	return _wide * PILE * 0.5
+
+
+func foot() -> Vector2:
+	return _foot
+
+
+## もう押せない。
+func _close() -> void:
+	dug = true
+	taken = true
+	disabled = true
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## 払って見えている札の高さ。レジェンドは見せ場まで出さず、光だけを広げる。
+func _peek() -> float:
+	return 0.0 if card.rarity == CardEnums.Rarity.LEGENDARY else cleared * PEEK
+
+
+## 砂が左右へ払われる(1 → 0)。`before` は払われる前の、山の高さ・位置・光の幅・裾の砂。
+func _part(value: float, before: Array) -> void:
+	_mound.grow = lerpf(REST_PILE, before[0], value)
+	_mound.position.x = lerpf(_mound_at, before[1], value)
+	_beam.scale = Vector2(lerpf(BEAM_PARTED, before[2], value), value)
+	_drift.grow = before[3] * value
+	_drift.visible = _drift.grow > FLAT
+
+
+func _rest() -> void:
+	_mound.visible = true
+	_mound.grow = REST_PILE
+	_mound.position.x = _mound_at
+	_beam.visible = false
+	_drift.visible = false
+	_rise(1.0)
 
 
 func _rise(value: float) -> void:
@@ -167,14 +229,17 @@ func _rise(value: float) -> void:
 
 
 func _shape() -> void:
-	_mound.visible = dug or _grown > FLAT
 	if dug:
-		_mound.grow = REST_PILE
-		_beam.visible = false
 		return
-	_mound.grow = _grown * (1.0 + HOVER_SWELL * _hover * (1.0 - _press))
-	_beam.scale = Vector2(1.0, _grown)
+	_mound.visible = _grown > FLAT
+	var swell_up := HOVER_SWELL * _hover * (1.0 - _press)
+	_mound.grow = _grown * (1.0 + swell_up) * (1.0 - LEVEL * cleared) * (1.0 - DENT * _press)
+	_mound.position.x = _mound_at + _way * _wide * SHOVE
+	_drift.grow = minf(_peek() * DRIFT_PACE, 1.0) * _grown
+	_drift.visible = _drift.grow > FLAT
+	_beam.scale = Vector2(1.0 + BEAM_CLEARED * cleared, _grown)
 	_beam.visible = card.rarity != CardEnums.Rarity.COMMON
+	_rise(_peek())
 
 
 ## 頂から細く漏れる光。山の後ろに描き、足元は砂に隠れる。

@@ -54,13 +54,13 @@ func _test_brief_fits_the_face() -> void:
 		_assert.call(rows <= CardWords.BRIEF_ROWS, "%s の手札の一言が2段に収まる" % card.id)
 
 
-## 効果を持つ札が、仮の文(「出したとき 効果」)のまま出ない。文に書いた数が効果の数と合っている。
+## 語のほかに能力を持つ札は、文を書いてある。文に書いた数が効果の数と合っている。
 func _test_every_card_says_what_it_does() -> void:
 	for card: CardData in CardLibrary.all_cards():
 		var said_out := CardWords.as_text(card)
 		_assert.call(not said_out.is_empty(), "%s はゲームの外へも文を出せる" % card.id)
 		_assert.call(not CardWords.FOLD in said_out, "%s の外へ出す文に折り目が残らない" % card.id)
-		if card.rules_text.is_empty():
+		if card.category_name().is_empty():
 			continue
 		_assert.call(not card.brief_text.is_empty(), "%s の手札の一言がある" % card.id)
 		_assert.call(not card.full_text.is_empty(), "%s の全文がある" % card.id)
@@ -76,7 +76,7 @@ func _test_every_card_says_what_it_does() -> void:
 ## 手札の一言は、いちばん狭い札でも縮まずに入る。場の一言は2段に折れる。
 func _test_words_fit_their_places() -> void:
 	for card: CardData in CardLibrary.all_cards():
-		for row in card.brief_text.split(CardWords.LINE, false):
+		for row in CardWords.brief(card):
 			var wide := CardFaceType.plain_width(row)
 			_assert.call(wide <= BRIEF_WIDTH, "%s の一言「%s」が長い(%.1f字)" % [card.id, row, wide])
 		for part in CardFaceType.two_rows(card.board_text):

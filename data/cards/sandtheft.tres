@@ -21,7 +21,6 @@ set_id = "draw_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_sandtheft_0")])
-rules_text = "相手の砂時計1体の攻撃力をすべて抜き、抜けた数だけ自分のHPを回復する"
 brief_text = "相手の攻撃力を0に\nそのぶんHPを回復"
 full_text = "相手の1体の|攻撃力を|0にする。|減ったぶん、|自分のHPを|回復する"
 flavor_text = "振り上げた腕から力だけが抜けた"

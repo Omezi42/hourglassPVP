@@ -28,7 +28,6 @@ set_id = "fuse_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_timebomb_0"), SubResource("Effect_timebomb_1")])
-rules_text = "攻撃できない。余砂:相手の砂時計すべてと相手プレイヤーに3ダメージ"
 brief_text = "砕けたら\n相手全体に3ダメージ"
 board_text = "砕けたら 相手|全体に3ダメージ"
 full_text = "砕けたとき:相手の砂時計|すべてと、|相手に3ダメージ"

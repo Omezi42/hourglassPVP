@@ -114,6 +114,8 @@ enum Sfx {
 	STAR,
 	RANK_FILL,
 	RANK_UP,
+	BUTTON_SOFT,
+	DIG_BRUSH,
 }
 
 const SETTINGS_PATH := "user://sound_settings.json"
@@ -228,6 +230,8 @@ const SFX_PATHS := {
 	Sfx.RANK_UP: "res://assets/sfx/rank_up.wav",
 	Sfx.LEGEND_RISE: "res://assets/sfx/legend_rise.wav",
 	Sfx.LEGEND: "res://assets/sfx/legend.wav",
+	Sfx.BUTTON_SOFT: "res://assets/sfx/press_soft.wav",
+	Sfx.DIG_BRUSH: "res://assets/sfx/dig_brush.wav",
 	Sfx.VESSEL: "res://assets/sfx/vessel_glass_1.wav",
 }
 ## 奥の丘(相手側)で鳴る版を持つ音。ファイル名の末尾に `FAR_SUFFIX` が付く。

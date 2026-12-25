@@ -14,7 +14,6 @@ set_id = "sweep_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([])
-rules_text = "相手の砂時計1体につき、このカードのコストが1下がる"
 brief_text = "相手の数だけ\nコストが下がる"
 full_text = "相手の砂時計1体につき:コスト-1"
 flavor_text = "敵の数を数えながら巨人は目を覚ます。"

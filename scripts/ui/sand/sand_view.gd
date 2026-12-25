@@ -9,6 +9,8 @@ var _pose_name := ""
 var _panes: Array[TextureRect] = []
 ## 面ごとの、その手前の層。使う面だけ作る。
 var _ledges: Array[Control] = []
+## `middle` と一緒に薄れる層。面の番号で引く。
+var _standing: Dictionary[int, Control] = {}
 
 
 func _init(pose_name: String) -> void:
@@ -32,6 +34,23 @@ func ledge(front: int) -> Control:
 		add_child(layer)
 		_line_up()
 	return _ledges[front]
+
+
+## `ledge(front)` のうち、画面が替わるときに `middle` と一緒に薄れる所。器はここへ、砂に埋まる板は `ledge()` へ置く。
+func standing(front: int) -> Control:
+	if not _standing.has(front):
+		var layer := Control.new()
+		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.modulate.a = middle.modulate.a
+		_standing[front] = layer
+		ledge(front).add_child(layer)
+	return _standing[front]
+
+
+func fade(alpha: float) -> void:
+	middle.modulate.a = alpha
+	for layer: Control in _standing.values():
+		layer.modulate.a = alpha
 
 
 ## この画面に貼った地形だけを、色を掛けて暗くする(時が止まる見せ場)。

@@ -22,7 +22,6 @@ set_id = "blaze_sand"
 rarity = 0
 keywords = Array[int]([6])
 effects = Array[Resource]([SubResource("Effect_torch_0")])
-rules_text = "設置:自分のHPを2失う"
 brief_text = "疾走\nHPを2失う"
 full_text = "出したとき:自分のHPを|2失う"
 flavor_text = "消える前の火のほうが明るい"

@@ -22,7 +22,6 @@ set_id = "seal_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_stasis_hold_0")])
-rules_text = "設置:相手の砂時計1体に静止を与える(攻撃力がそれ以上伸びない)"
 brief_text = "1体に\n静止をつける"
 full_text = "出したとき:相手の1体に|静止をつける"
 flavor_text = "伸びかけた影がそこで止まった"

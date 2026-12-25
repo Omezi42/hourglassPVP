@@ -21,7 +21,6 @@ set_id = "peek_sand"
 rarity = 3
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_phantom_0")])
-rules_text = "設置:相手の手札を見て1枚選び、その写しを手札に加える"
 brief_text = "相手の手札を見て\n1枚の写しを手札へ"
 full_text = "出したとき:相手の手札を見て|1枚選び、|その写しを|自分の手札に|加える"
 flavor_text = "一番欲しいものを選ぶのは見た者の特権だ"

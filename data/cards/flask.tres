@@ -21,7 +21,6 @@ total_sand = 4
 pool_index = 50
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_flask_0")])
-rules_text = "余砂:自分のHPを3回復する"
 brief_text = "砕けたら\nHPを3回復"
 board_text = "砕けたら HP+3"
 full_text = "砕けたとき:自分のHPを|3回復する"

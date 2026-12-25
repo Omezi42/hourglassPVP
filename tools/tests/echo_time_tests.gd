@@ -327,9 +327,7 @@ func _test_crescendo_counts_own_flips_this_turn() -> void:
 	state.use_flip_right(MatchState.Side.A, MatchState.Side.B, 0)
 	var crescendo := CardLibrary.find_by_id("crescendo")
 	_assert.call(
-		CardCastRules.live_rules_text(state, MatchState.Side.A, crescendo).begins_with(
-			"相手プレイヤーに4ダメージ"
-		),
+		"4ダメージ" in str(CardWords.live_paragraphs(state, MatchState.Side.A, crescendo)),
 		"手札の札の数字は、このターンの自分の反転の回数で伸びる"
 	)
 	var before := int(state.hp[MatchState.Side.B])

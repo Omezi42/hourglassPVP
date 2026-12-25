@@ -19,7 +19,6 @@ total_sand = 6
 pool_index = 7
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_sword_0")])
-rules_text = "設置:相手プレイヤーに2ダメージ"
 brief_text = "相手に\n2ダメージ"
 full_text = "出したとき:相手に2ダメージ"
 flavor_text = "鞘を払う音は斬ったあとに聞こえた。"

@@ -23,7 +23,6 @@ set_id = "chase_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_bola_0")])
-rules_text = "設置:体力が2以下の相手の砂時計1体を破壊する"
 brief_text = "体力2以下の\n1体を砕く"
 full_text = "出したとき:体力が2以下の|相手の1体を砕く"
 flavor_text = "絡みついた紐が小さな器の足を払う。"

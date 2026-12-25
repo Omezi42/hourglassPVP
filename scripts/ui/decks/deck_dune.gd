@@ -22,6 +22,9 @@ const RISE_SECONDS := 0.17
 const SWAP_SECONDS := WAVE_SECONDS + RISE_SECONDS
 
 var _view: SandView
+## 立つ地形の姿と、縦でそのぶん下げる量(みんなのデッキの1件)。
+var _pose := POSE
+var _portrait_drop := 0.0
 var _reader: CardReader
 var _portrait := false
 var _stands: Array[DeckStand] = []
@@ -30,9 +33,11 @@ var _aimed: DeckStand
 var _swap: Tween
 
 
-func _init(view: SandView, reader: CardReader) -> void:
+func _init(view: SandView, reader: CardReader, pose := POSE, portrait_drop := 0.0) -> void:
 	_view = view
 	_reader = reader
+	_pose = pose
+	_portrait_drop = portrait_drop
 	mouse_exited.connect(_aim.bind(null))
 
 
@@ -61,10 +66,18 @@ func show_deck(cards: Array, moving: bool) -> void:
 func arrange(portrait: bool) -> void:
 	_portrait = portrait
 	var area := PORTRAIT_AREA if portrait else AREA
-	position = area.position
+	position = area.position + Vector2(0.0, _portrait_drop if portrait else 0.0)
 	size = area.size
 	_finish()
 	_line_up()
+
+
+## `card` の器が見えている範囲(画面の上)。
+func body_of(card: CardData) -> Rect2:
+	for stand in _stands:
+		if stand.card == card:
+			return stand.body()
+	return Rect2()
 
 
 ## デッキの砂時計を、種類ごとに1つ、コスト順に。
@@ -88,12 +101,12 @@ func _line_up() -> void:
 		var row := i / maxi(per_row, 1)
 		var in_row := mini(per_row, _stands.size() - row * per_row)
 		var x := (span.x + span.y) * 0.5 + (i % per_row - (in_row - 1) * 0.5) * step
-		var layer := _view.middle if row == 0 else _view.ledge(row - 1)
+		var layer := _view.middle if row == 0 else _view.standing(row - 1)
 		if _stands[i].get_parent() == null:
 			layer.add_child(_stands[i])
 		elif _stands[i].get_parent() != layer:
 			_stands[i].reparent(layer, false)
-		_stands[i].settle(Vector2(x, SandLand.front_of(POSE, row).crest_at(x)), tall)
+		_stands[i].settle(Vector2(x, SandLand.front_of(_pose, row).crest_at(x)), tall)
 
 
 func _step(gone: float) -> void:

@@ -14,7 +14,6 @@ set_id = "back_water"
 rarity = 0
 keywords = Array[int]([0])
 effects = Array[Resource]([])
-rules_text = "相手の砂時計が自分の砂時計より多いあいだ、静止を持つ"
 brief_text = "守護\n相手が多いと静止"
 board_text = "相手が多いと 静止"
 full_text = "相手の砂時計のほうが多いあいだ:静止を持つ|(砂が落ちない)"

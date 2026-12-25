@@ -22,7 +22,6 @@ set_id = "mirror_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_portrait_0")])
-rules_text = "余砂:この砂時計が写しでなければ、この砂時計の写し(総量2)を出す"
 brief_text = "砕けたら\n自分の写しが出る"
 board_text = "砕けたら 自分の写しが出る"
 full_text = "砕けたとき:この砂時計の、|体力2の写しを|1体出す|(写しからは出ない)"

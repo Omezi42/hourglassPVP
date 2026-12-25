@@ -1,6 +1,6 @@
 class_name CardMatchReader
 extends RefCounted
-## 読む札(GameDesign.md 9章「札で読む」)。場の駒の脇、直前の手・ログのカード名の近くに、手札と同じ札が立つ。
+## 読む札(GameDesign.md 9章「札で読む」)。場の駒の脇、直前の手・ログの器の近くに、手札と同じ札が立つ。
 ## 場の駒は攻撃力と体力をいまの値で出し、下の端に「いまの状態」を1行添える(何をすべきかは書かない)。
 ## 札は入力を受けない。離れれば消え、中を押しに行く先が無いため。
 
@@ -82,7 +82,7 @@ func show_unit(side: int, slot: int) -> void:
 	_stand(from, from + Vector2(away * toward, 0.0))
 
 
-## 直前の手の列・ログのカード名。指の近くに出す。
+## 直前の手の列・ログの器。指の近くに出す。
 func show_card(card: CardData, off_board := false) -> void:
 	if card == null or (not off_board and not allowed()):
 		hide_now()

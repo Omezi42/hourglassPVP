@@ -12,8 +12,6 @@ const TYPES := [
 	CardEnums.EffectType.COPY_FOE_TRAITS,
 	CardEnums.EffectType.REPLACE_WITH_TOKEN,
 ]
-## 写し取った効果を札の文の末尾へ足すときの見出し。
-const COPIED_NOTE := "写し取った効果:%s"
 ## CPUの見積もり。写し・化けた駒を、生涯ダメージの何倍で数えるか。砕けたときに働く写しは起きるとは限らないため割り引く。
 const COPY_FACTOR := 1.0
 const DEATH_FACTOR := 0.6
@@ -226,7 +224,7 @@ func _copy_traits(
 		for copied in foe.effects_for(trigger):
 			var granted: CardEffectData = copied.duplicate()
 			if granted.shown_text.is_empty() and not noted:
-				granted.shown_text = COPIED_NOTE % source_card(foe).rules_text
+				granted.shown_text = CardWords.copied(source_card(foe))
 				granted.shown_board = source_card(foe).board_text
 				noted = true
 			unit.grant_effect(granted)

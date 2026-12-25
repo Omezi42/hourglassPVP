@@ -6,7 +6,7 @@
 script = ExtResource("script_puzzle")
 id = "stage_8"
 title = "第8問 突破するより黙らせる"
-hint = "殴っても崩せない守護は、封砂で効果を消せば道が開く"
+hint = "攻撃しても砕けない守護は、封砂で能力を消せば素通りできる"
 order = 8
 foe_hp = 6
 own_hp = 24

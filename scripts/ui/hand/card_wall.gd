@@ -6,6 +6,7 @@ extends Control
 signal picked(tile: CardTile)
 signal aimed(tile: CardTile)
 signal left
+signal lifted(tile: CardTile, at: Vector2)
 
 const BAR_ROOM := 16.0
 ## 見えている範囲の上下に、先に作っておく段。
@@ -115,6 +116,7 @@ func _bring(index: int) -> void:
 		tile.picked.connect(picked.emit)
 		tile.aimed.connect(aimed.emit)
 		tile.left.connect(left.emit)
+		tile.lifted.connect(lifted.emit)
 		_field.add_child(tile)
 	else:
 		tile = _idle.pop_back()

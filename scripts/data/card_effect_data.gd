@@ -29,7 +29,8 @@ extends Resource
 @export var lowest_health_target: bool = false
 ## GRANT_EFFECT で対象へ与える効果(導火線)。他の効果では使わない。
 @export var granted_effect: CardEffectData
-## 与えた効果を札の文の末尾へ足して見せる一文(導火線。GameDesign.md 6章「効果を与える効果」)。granted_effect の側へ書く。
+## 与えた効果を札の全文の末尾へ足して見せる段落(導火線。GameDesign.md 6章「効果を与える効果」)。書き方は `CardData.full_text` と同じ。
+## granted_effect の側へ書く。
 @export var shown_text: String = ""
 ## 同じく、場の一言へ足す短い文。
 @export var shown_board: String = ""

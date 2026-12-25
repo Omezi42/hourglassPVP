@@ -240,14 +240,30 @@ static func paint(canvas: PaintedShape, tall: float, of: CardData, tilt := SPELL
 	if not of.is_spell:
 		SandMarks.likeness(canvas, Vector2.ZERO, tall, of)
 		return
-	var high := tall * SPELL_TALL
-	var face := Vector2(high * CardView.HAND_SIZE_PX.x / CardView.HAND_SIZE_PX.y, high)
-	var pixels := face.x * ScreenOrientation.pixel_scale()
-	var picture := CardFaceArt.picture(of, CardView.HAND_SIZE_PX, pixels)
+	var face := _spell_face(tall)
+	var picture := _spell_picture(of, face, StillBaker.Rank.NOW)
 	canvas.draw_set_transform(Vector2.ZERO, tilt)
-	var box := Rect2(Vector2(-face.x * 0.5, -high), face)
+	var box := Rect2(Vector2(-face.x * 0.5, -face.y), face)
 	canvas.draw_texture_rect(picture, CardFaceArt.picture_rect(box), false)
 	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## `paint()` が使う絵を、出る前に作っておくよう頼む。
+static func prepare(tall: float, of: CardData) -> void:
+	if of.is_spell:
+		_spell_picture(of, _spell_face(tall), StillBaker.Rank.LATER)
+	else:
+		HourglassArt.texture(of.art_key(), HourglassArt.State.FALLING, StillBaker.Rank.LATER)
+
+
+static func _spell_face(tall: float) -> Vector2:
+	var high := tall * SPELL_TALL
+	return Vector2(high * CardView.HAND_SIZE_PX.x / CardView.HAND_SIZE_PX.y, high)
+
+
+static func _spell_picture(of: CardData, face: Vector2, rank: StillBaker.Rank) -> Texture2D:
+	var pixels := face.x * ScreenOrientation.pixel_scale()
+	return CardFaceArt.picture(of, CardView.HAND_SIZE_PX, pixels, rank)
 
 
 func _paint_marks(shape: PaintedShape) -> void:

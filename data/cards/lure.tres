@@ -23,7 +23,6 @@ set_id = "turncoat"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_lure_0")])
-rules_text = "設置:総量が4以下の相手の砂時計1体を奪う"
 brief_text = "砂が4粒までの\n1体を奪う"
 full_text = "出したとき:体力と攻撃力を|足して4以下の|相手の1体を奪う"
 flavor_text = "ついていった砂は二度と振り向かない"

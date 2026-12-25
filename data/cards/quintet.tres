@@ -26,7 +26,6 @@ set_id = "combo_five"
 rarity = 3
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_quintet_0")])
-rules_text = "設置:自分の他の砂時計すべての総量を5にする"
 brief_text = "味方全員の砂を\n5粒にする"
 full_text = "出したとき:自分のほかの|砂時計すべてを、|体力と攻撃力を|足して5にする|(差は体力で|合わせる)"
 flavor_text = "五人そろえば、音はひとつになる。"

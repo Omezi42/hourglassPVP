@@ -21,7 +21,6 @@ total_sand = 6
 pool_index = 27
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_balm_0")])
-rules_text = "被弾:自分のHPを2回復する"
 brief_text = "傷つくと\nHPを2回復"
 board_text = "傷つくと HP+2"
 full_text = "傷ついたとき:自分のHPを|2回復する"

@@ -11,6 +11,5 @@ total_sand = 2
 pool_index = 0
 keywords = Array[int]([])
 effects = Array[Resource]([])
-rules_text = ""
 cannot_attack = false
 is_token = true

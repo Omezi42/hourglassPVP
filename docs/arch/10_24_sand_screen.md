@@ -10,8 +10,9 @@
 | `SandScene`(`scripts/ui/sand/sand_scene.gd`) | 地形。画面は `SandPose`(日の位置と大きさ・地平線・手前の砂の高さ・砂丘の形)を渡すだけ。画面が替わると0.3秒で次の姿へ動く。`bare` にすると空を描かず砂の面だけになる(マリガンの札の段・始まりの場面の幕) |
 | `SandFront` / `SandGround` / `SandFoot` | 手前の砂の面1枚 / 物が立つ砂の面の色と模様の組 / 器の足元の影と吹き寄せた砂 |
 | `SandScreen`(`scripts/ui/sand/sand_screen.gd`) | 空・板・砂の画面の土台。奥から 空 → `middle` → 手前の砂 → `face`。継ぐ側は `_compose()` で部品を置く。`settle()` で地形を自分の姿にし、`hand_over(次)` で次の画面へ渡す |
-| `SandLand` / `SandView` | 全画面で1つの地形(static)/ その絵を1つの画面に貼る。画面の数だけ絵を持たず、画面が替わっても地形がつながったまま動く。`SandView.ledge(i)` は i番目の面の手前・次の面の奥(稜線に立つ器)。`SandLand.move_disc()` は、開いている画面の日だけを動かす。対局と結果は上へ重なるため自分の `SandScene` を持つ。手前の砂の尾根を画面の値から作るときは `SandLand.set_crest()`(動かさずに姿だけ替える)と `mold()`(いまの地形もその場で替える。動かすあいだ毎コマ呼ぶ)。描く範囲は姿の `SandFront.top` のままなので、届きうるいちばん高い所を `top` に書いておく |
+| `SandLand` / `SandView` | 全画面で1つの地形(static)/ その絵を1つの画面に貼る。画面の数だけ絵を持たず、画面が替わっても地形がつながったまま動く。`SandView.ledge(i)` は i番目の面の手前・次の面の奥。そのうち `standing(i)` は、画面が替わるときに `middle` と一緒に薄れる(稜線に立つ器。砂に埋まる板は薄れないので `ledge(i)` へ直に置く)。`SandLand.move_disc()` は、開いている画面の日だけを動かす。対局と結果は上へ重なるため自分の `SandScene` を持つ。手前の砂の尾根を画面の値から作るときは `SandLand.set_crest()`(動かさずに姿だけ替える)と `mold()`(いまの地形もその場で替える。動かすあいだ毎コマ呼ぶ)。描く範囲は姿の `SandFront.top` のままなので、届きうるいちばん高い所を `top` に書いておく |
 | `SandTap`(`scripts/ui/sand/sand_tap.gd`) | 押せる物の土台(`Button`)。乗る・押すの進みを尺で動かし、変わったら `felt` を出す。見た目は継ぐ側が描く |
+| `GlassSwing`(`scripts/ui/glass_swing.gd`) | 首を軸に指へ付いて回るガラスの角度。つかんでいる間はばね、離すと重みのある振り子。`hold(tap, neck)` で `SandTap` につなぐか、`feel(event, neck)` へ入力を渡す。描くのは持ち主で、`lean()`(傾き)・`is_upturned()`(上下の部屋が入れ替わっているか)・`flow()`(首の砂)を読む。`TodayGlass`・`AlmanacGlass`・`PackDig` が使う |
 | `SandWord` / `SandText` / `SandMoney` | 字だけの入口(「‹ 戻る先」など)/ 字の描き方(見出しの明朝・縦書き・折り返し・幅に収める。static)/ 砂金の残高 |
 | `SandSlab`(`scripts/ui/sand/sand_slab.gd`) | 黒い板(`SandTap` を継ぐ)。主と小の2種。砂へ埋まる下端、乗ると2pxせり上がり押すと沈む動き、押せないときの字の沈みを持つ。`note` が板の中の説明、`tail` が右端の添え書き(「3/11」) |
 | `SandGo`(`scripts/ui/sand/sand_go.gd`) | 板の端に嵌まった砂色の「いま押す1手」(「挑む」「保存する」)。押せないときは板に沈んだ色になり、理由の1行を添える |
@@ -20,7 +21,7 @@
 | `SandStage`(`scripts/ui/sand/sand_stage.gd`) | 演出が使う道具の組(砂粒・跡・両者の砂の面)。場の駒と進行役が同じ組を持ち、座標はすべて画面の上の位置 |
 | `SandLine`(`scripts/ui/sand/sand_line.gd`) | 空と砂へ直に置く1行の字。幅を超えるときは並びごと縮める |
 | `SandGroove`(`scripts/ui/sand/sand_groove.gd`) | 砂の溜まった溝(体力・枚数・進み具合・天井)。減った砂が縁からこぼれる動きを持つ |
-| `SandStrata`(`scripts/ui/sand/sand_strata.gd`) | 砂の地層の絵2枚(自分の明るい砂・相手の冷えた砂)。1度だけ描き、対局ログの区画が必要な高さだけ切り出して貼る |
+| `SandStrata`(`scripts/ui/sand/sand_strata.gd`) | 砂の地層の絵2枚(自分の明るい砂・相手の冷えた砂)。1度だけ描き、対局ログの1ターンが必要な高さだけ切り出して貼る。`mound()` は同じ絵から小さな砂の山を切り出し、倒れた器の下半分へかぶせる |
 | `SandScroll`(`scripts/ui/sand/sand_scroll.gd`) | 砂の面の上の細いスクロールの棒 |
 
 `SandPose` は Resource で、画面ごとに `resources/sand_poses/{画面}.tres` へ置く(数字をコードへ書かないため)。

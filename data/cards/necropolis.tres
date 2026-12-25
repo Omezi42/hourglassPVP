@@ -26,7 +26,6 @@ set_id = "grave_sand"
 rarity = 3
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_necropolis_0")])
-rules_text = "設置:空いている枠すべてに、自分の墓地からランダムな砂時計を出す"
 brief_text = "墓地の砂時計を\n空きの数だけ出す"
 full_text = "出したとき:空いている|くぼみすべてに、|自分の墓地の|砂時計を|ランダムに出す"
 flavor_text = "門をくぐった者は、みな同じ砂へ帰ってくる。"

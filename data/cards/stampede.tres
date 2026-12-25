@@ -30,7 +30,6 @@ set_id = "blaze_sand"
 rarity = 2
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_stampede_0"), SubResource("Effect_stampede_1")])
-rules_text = "設置:自分のHPを3失い、手札からランダムなコスト2以下の砂時計を2体まで場に出して疾走を与える"
 brief_text = "HPを3失い\n手札から2体出す"
 full_text = "出したとき:自分のHPを|3失う。|手札から|コスト2以下の|砂時計を|ランダムに|2体まで出し、|疾走をつける"
 flavor_text = "地平線ごと迫ってくる"

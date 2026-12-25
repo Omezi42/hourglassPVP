@@ -9,7 +9,7 @@
 - 全体の出口(Master)に `AudioEffectHardLimiter` を置き、音が重なったときの割れを防ぐ。**Web版の既定の再生方式(サンプル再生)ではバスのエフェクトが効かない**(音量とミュートは効く)。音源に余裕を持たせてあるため、Web版ではリミッター無しで割れないことを前提にする
 - 音量設定は `user://sound_settings.json` へJSONで永続化する。`SoundBank._sfx_volume`/`_bgm_volume`(いずれも0.0〜1.0のfloat。既定は0.8/0.7)は `static var` の初期化式でクラス初回アクセス時に自動読み込みされるため、`ensure_ready()` を待たずに早期から正しい値を返せる(ホーム画面の設定ボタンは `Main` より先に `_ready()` が走るため、ここで読んでおかないと初期表示に反映されない)。`get_sfx_volume()`/`set_sfx_volume()`・`get_bgm_volume()`/`set_bgm_volume()` で参照・変更する。`is_muted()` は `_sfx_volume <= 0.0` の派生として残している
 - ホーム画面右上に `SettingsButton`(`Button`)を配置し、押すと `SettingsPanel`(窓。10.26節)が開く。溝2本(`SandDial`。いずれも0〜100%。効果音は `SoundBank.set_sfx_volume()`、BGMは `SoundBank.set_bgm_volume()` を随時更新する)で音量を操作し、その下に公式の窓口(Discord / X / YouTube)への導線を横1列に置く(GameDesign.md 9章)
-- **ボタンの見た目はハンバーガー(`UiPaint.Emblem.MENU` / `img_icon_menu_*.tres`)とし、文言を持たない。**`StyleBox` はリソース参照のため `.tscn` のパッチ(値がJSON)では差し替えられず、`HomeScreen._ready()` が `CodedButton.apply_styles()` で指定する。窓口は `LinkMark`(マークと名前)を `SettingsPanel.OFFICIAL_LINKS` の順に並べる
+- **メニューの入口は印と文字(`HomeMark`、`UiPaint.Emblem.MENU`)。**窓口は `LinkMark`(マークと名前)を `SettingsPanel.OFFICIAL_LINKS` の順に並べる
 - **`EmblemPlacement.CENTER` の紋章は、単位座標の上限(±0.85)まで使ってはいけない。**`draw_emblem` へ渡る `size` はボタン矩形の 0.42 倍(半径)であり、±0.85 まで描くと額縁の内側の凹んだパネルからはみ出して枠へ載り上がる。±0.55 程度に留める
 - **外部サービスのマーク(`UiPaint.Emblem.DISCORD` / `X` / `YOUTUBE`)は多角形で似せず、公式のシンボル(`assets/ui/brands/*_mark.svg`)を白のテクスチャとして敷く。**他の紋章と同じ真鍮の浮き彫りにしないのは、ブランドのマークを塗り替えないため(どのサービスの規定も白の単色を認めており、3つを同じ見た目にそろえられる)。SVGは `svg/scale=8`(192px)でインポートし、出所は `assets/CREDITS.md` へ記録する
 - **文字の大きさ「標準 / 大」**は `TextSize`(`scripts/logic/text_size.gd`、staticのみ。`user://text_size.json`)が持ち、`SettingsPanel` が音量の下に `SandChoice` の行で置く。部品は描くとき・出すときに `TextSize.factor()`(1.0 / 1.25)を読む: `HandCardPaint._labels()`(名前の帯の高さ・名前とキーワードの文字。`CardView._look()` に倍率を含めて描き直す)/ `CardMatchReader._fit_scale()` と `CardDeckEditorScreen._show_detail()`(縦の拡大に掛け、収める範囲に入りきらない長い文のカードは入るところまで倍率を戻す)/ `CardMatchTutorial.apply_layout()`(文字を f 倍、帯を f² 倍の高さ)/ `CardMatchLayout.stat_text_factor()`(場のバッジの円。横は `factor()`、縦は `PORTRAIT_STAT_LARGE_FACTOR` = 1.1。`CardMatchArrange._place_rows()` が `stat_scale` へ掛け、`CardMatchGeometry.unit_stat_rects()` と予測の泡もその `stat_scale` に従う)。対局中に設定は変えられないため、開くたびに読めば足りる
@@ -17,6 +17,7 @@
 - **リンクを開くのは `OS.shell_open()`**。Web書き出しでは `window.open` になるため、押した操作を起点にしないとブラウザに塞がれる(BGMの自動再生制限と同じ事情)。開く先のURLは `SettingsPanel.OFFICIAL_LINKS` の1箇所だけが持つ
 - **効果音は `tools/build_sfx.py`(Python + numpy/scipy/soundfile)が書き出す**(GameDesign.md 9章)。
   - **砂**は `drift(秒, 形, mass)` の1つだけで作る。CC0の砂の録音を粒の濃さをならしてから4つの高さで重ね、`mass`(動く量)が大きいほど低い層を足す。種類を増やさず量だけで変えるため
+  - 指で払う砂(`dig_brush`)は短い1掻きを、払った長さが一定量たまるごとに鳴らす(鳴らし続ける音を持たず、速く払うほど詰まって聞こえるように)。`press_soft` は押下音を小さく書き出したもの(再生時に音量を変えないため)
   - **器**は `vessel(素材, 上の砂の割合)`。素材ごとの倍音比と高さ(`VESSEL_BASE`)を持ち、砂が少ないほど高く長く鳴らす。どの素材にもガラスの胴の鳴りを薄く重ねる
   - **日の音**(手番・決着・始まり)は `bowl(音の高さ)`(うなりのある鉢)
   - 奥の丘の音は `far()`(3600Hzより上を落とす)を通し、名前の末尾に `_far` を付けて22.05kHzで書き出す(高い音が無く、容量を半分にできるため)

@@ -64,6 +64,17 @@ func row(index: int) -> Control:
 	return _rows[index]
 
 
+func ground(index: int) -> SandGround:
+	var front := _pose.fronts[index]
+	return SandGround.of(front, SandPalette.today(), size.y, _pose.pattern_scale)
+
+
+## 沈む札の足元の砂。砂の面より手前、舞う粒より奥に描く。
+func add_sink(sink: MulliganSink) -> void:
+	add_child(sink)
+	move_child(sink, _grains.get_index())
+
+
 ## 砂の面を下からせり上げる / 沈める。
 func raise(amount: float) -> void:
 	_raised = amount

@@ -23,7 +23,6 @@ set_id = "still_time"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_anvil_0")])
-rules_text = "被弾:この砂時計の砂が1粒上へ戻る"
 brief_text = "傷つくと\n砂が1粒戻る"
 board_text = "傷つくと 砂が1粒戻る"
 full_text = "傷ついたとき:砂が1粒上へ戻る|(体力+1、攻撃力-1)"

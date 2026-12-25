@@ -22,14 +22,7 @@ UI側に散らさないため、語と enum の対応はここだけが持つ。
 **能力の「語にする/しない」は enum ではなく `NAMED` で分ける。**2枚以上のカードに
 載っている能力だけを語として見せ、1枚しか無いものは効果の文で書く(GameDesign.md 6章)。
 戦闘処理はどちらも同じフラグで動くため、**enum を分けずに表示だけを切り替える**。
-文字列は用途ごとに持つ。
-
-| 関数 | 長さ | 使う場所 |
-|---|---|---|
-| `keyword_name()` | 語(2〜3字) | 語にする能力 |
-| `keyword_description()` | 一文 | Discord のカード画像 |
-
-`CardData.named_keywords()` / `plain_keywords()` が振り分ける。辞書の見出しと説明は `KeywordEntries` が持つ(4.3節)。
+語の名前は `keyword_name()` が返す。辞書の見出しと説明は `KeywordEntries` が持つ(4.3節)。
 札と駒に出す文は `CardWords` が返す(10.25節)。
 
 ## 2.2 `CardData`(Resource, `.tres`)
@@ -49,7 +42,6 @@ UI側に散らさないため、語と enum の対応はここだけが持つ。
 | `rarity` | enum | レアリティ(コモン/レア/エピック/レジェンド)。弾のカードだけが持ち、基本セットは未使用。確率・レートは `PackDefinition` / `RarityTable`(10.8.1節)が持ち、カードには書かない。GameDesign.md 8章 |
 | `keywords` | Array[Keyword] | 常在キーワード。0個でよい(バニラ) |
 | `effects` | Array[CardEffectData] | キーワードで表せない固有効果。0個でよい |
-| `rules_text` | String | 効果の一文(分類名つき)。キーワードだけのカードは空。対局と一覧の札は下の3つを読み、これは調整ツールと、文をまだ書いていないカードの代用に使う |
 | `brief_text` / `board_text` / `full_text` | String | 手札の一言・場の一言・全文(10.25節) |
 | `flavor_text` | String | フレーバーテキスト(GameDesign.md 1章)。対局の処理は読まない。出すのは図鑑(`AlmanacCard`)だけ。空でよい。`Hourglasses.md` へは写さない(書く場所を1つにするため) |
 | `cannot_attack` | bool | 攻撃できない代わりに総量が大きい駒(GameDesign.md 6章)。守護と違い**語にしない**ため `keywords` ではなくフラグで持つ |
@@ -63,8 +55,8 @@ UI側に散らさないため、語と enum の対応はここだけが持つ。
 `emblem` である**(GameDesign.md 9章)。紋章は能力の分類ではなくカードのモチーフを表すので、
 `keywords` や `effects` から導出しない。
 
-`describe()` が「キーワード名 / 固有効果の文」を組み立てるため、UI側は表示文字列を
-自分で作らない。
+文を組み立てるのは `CardWords` だけで(10.25節)、UI側は表示文字列を自分で作らない。
+大きさを分けて書けない所(ログ・調査ツール・ゲームの外)へは `CardWords.as_text()` を出す。
 
 **`pool_index` はファイル名や一覧の並びから導出しない**(GameDesign.md 9章)。`CardLibrary` は
 `data/cards/` を名前順に走査するため、既定の並びは id のアルファベット順であり追加順ではない。

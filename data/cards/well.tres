@@ -21,7 +21,6 @@ total_sand = 5
 pool_index = 32
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_well_0")])
-rules_text = "落砂:自分の他の砂時計1体の総量+1"
 brief_text = "毎ターン\n味方1体 体力+1"
 board_text = "毎ターン 味方|1体の体力+1"
 full_text = "自分のターンの終わりに:自分の|ほかの1体の|体力+1"

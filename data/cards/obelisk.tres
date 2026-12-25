@@ -21,7 +21,6 @@ total_sand = 3
 pool_index = 58
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_obelisk_0")])
-rules_text = "落砂:相手の砂時計すべてに1ダメージ"
 brief_text = "毎ターン\n相手全員に1ダメージ"
 board_text = "毎ターン 相手|全員に1ダメージ"
 full_text = "自分のターンの終わりに:相手の砂時計|すべてに|1ダメージ"

@@ -38,7 +38,7 @@ func run(assert_true: Callable) -> void:
 	_test_special_win_plumbing()
 	_test_promise_draws_then_pays()
 	_test_promise_returned_or_silenced_does_not_pay()
-	_test_live_rules_note()
+	_test_live_note()
 	_test_cpu_plays_pour_cards()
 	_test_cpu_values()
 
@@ -353,22 +353,16 @@ func _test_promise_returned_or_silenced_does_not_pay() -> void:
 	_assert.call(int(back.hp[A]) == back_hp, "手札へ戻されたら払わない")
 
 
-func _test_live_rules_note() -> void:
+func _test_live_note() -> void:
 	var state := _new_match(["cask", "overflow", "deluge", "sand"], 7)
-	var cask := CardLibrary.find_by_id("cask")
-	_assert.call(
-		CardCastRules.live_rules_text(state, A, cask).ends_with("(いま使うと +5)"), "キャスクの文にいま使うと得る量が添う"
-	)
-	var overflow := CardLibrary.find_by_id("overflow")
-	_assert.call(
-		CardCastRules.live_rules_text(state, A, overflow).ends_with("(いま使うと 6ダメージ)"), "溢れ砂の文に添う"
-	)
-	var deluge := CardLibrary.find_by_id("deluge")
-	_assert.call(
-		CardCastRules.live_rules_text(state, A, deluge).ends_with("(いま使うと +2)"), "デリュージの文に添う"
-	)
+	var notes := {"cask": "(いま使うと +5)", "overflow": "(いま使うと 6ダメージ)", "deluge": "(いま使うと +2)"}
+	for id: String in notes:
+		var blocks := CardWords.live_paragraphs(state, A, CardLibrary.find_by_id(id))
+		_assert.call(blocks[-1][1] == notes[id], "%s の全文に、いま使うと得る量が添う" % id)
 	var plain := CardLibrary.find_by_id("sand")
-	_assert.call(CardCastRules.live_rules_text(state, A, plain) == plain.rules_text, "ほかの札には添わない")
+	_assert.call(
+		CardWords.live_paragraphs(state, A, plain) == CardWords.paragraphs(plain), "ほかの札には添わない"
+	)
 
 
 func _test_cpu_plays_pour_cards() -> void:

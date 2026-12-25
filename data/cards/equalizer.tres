@@ -26,7 +26,6 @@ set_id = "chase_sand"
 rarity = 3
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_equalizer_0")])
-rules_text = "設置:相手の砂時計が自分より多ければ、その差の数だけ相手の砂時計をランダムに破壊する"
 brief_text = "相手が多いぶん\nランダムに砕く"
 full_text = "出したとき:相手の砂時計が|自分より|多ければ、|その差の数だけ|ランダムに砕く"
 flavor_text = "出すぎた音から、順に絞っていく。"

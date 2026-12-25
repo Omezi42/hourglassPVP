@@ -23,6 +23,21 @@ const LINE_WIDTH := 1.5
 const FLASH_SECONDS := 0.9
 ## 触れたときに1度だけ流す動き(カードを揃え直す)の尺。
 const PLAY_SECONDS := 0.34
+## 押しているあいだに沈む深さ(絵の座標)と、足元の砂が盛り上がる量。
+const DEEP := 24.0
+const BULGE := 1.1
+## 離したときに飛び出す高さと尺・蓋や表紙が開ききる量と、開く / 閉じる尺。
+const POP := 13.0
+const POP_SECONDS := 0.20
+const BURST := 1.9
+const BURST_SECONDS := Vector2(0.10, 0.25)
+## 沈む・飛び出すときに左右へ出る砂の粒数と勢い。
+const SINK_GRAINS := 8
+const SINK_PUSH := Vector2(95.0, -55.0)
+const POP_GRAINS := 15
+const POP_PUSH := Vector2(80.0, -210.0)
+const SPILL_SPREAD := Vector2(80.0, 70.0)
+const SPILL_SIDE := 0.34
 ## 切り口へ寄せる砂。小物の幅に対する、砂の物差し(`SandFoot`)の高さと、中心のずれ。
 const BANK := 1.12
 const BANK_SHIFT := -0.02
@@ -47,8 +62,14 @@ var _note := ""
 var _layout: HomeLayout
 var _clip := Control.new()
 var _bank := SandFoot.new(SandFoot.Part.DRIFT)
+var _grains := SandGrains.new()
 var _play := 1.0
 var _flash := 0.0
+var _pop := 0.0
+## 離した瞬間に蓋や表紙が開く量(絵にだけ掛け、見出しには掛けない)。
+var _burst := 0.0
+var _fired := false
+var _inside := false
 var _play_tween: Tween
 var _flash_tween: Tween
 
@@ -67,8 +88,13 @@ func _init() -> void:
 	_clip.draw.connect(_draw_object)
 	add_child(_clip)
 	add_child(_bank)
-	felt.connect(_clip.queue_redraw)
+	add_child(_grains)
+	felt.connect(_on_felt)
 	mouse_entered.connect(_start_play)
+	button_down.connect(_on_down)
+	button_up.connect(_on_up)
+	pressed.connect(_on_pressed)
+	gui_input.connect(_on_input)
 
 
 func arrange(layout: HomeLayout, index: int, ground: SandGround) -> void:
@@ -80,7 +106,7 @@ func arrange(layout: HomeLayout, index: int, ground: SandGround) -> void:
 	_clip.position = -CLIP_MARGIN
 	_clip.size = Vector2(box.x + CLIP_MARGIN.x * 2.0, CLIP_MARGIN.y + box.y * SHOWN)
 	_clip.queue_redraw()
-	var foot := Vector2(box.x * (0.5 + BANK_SHIFT), box.y * SHOWN)
+	var foot := _foot()
 	_bank.settle(ground, position + foot, foot, box.x * BANK, 1.0)
 	queue_redraw()
 
@@ -96,6 +122,71 @@ func show_note(text: String) -> void:
 		_flash_tween.kill()
 	_flash_tween = create_tween()
 	_flash_tween.tween_method(_set_flash, 1.0, 0.0, FLASH_SECONDS)
+
+
+func _foot() -> Vector2:
+	return Vector2(_layout.prop_size.x * (0.5 + BANK_SHIFT), _layout.prop_size.y * SHOWN)
+
+
+func _on_felt() -> void:
+	_bank.grow = 1.0 + BULGE * _press
+	_clip.queue_redraw()
+
+
+func _on_down() -> void:
+	_fired = false
+	_inside = true
+	_spill(SINK_GRAINS, SINK_PUSH)
+
+
+func _on_pressed() -> void:
+	_fired = true
+
+
+## 押したまま外へずらすと、離す前から浮き上がる。
+func _on_input(event: InputEvent) -> void:
+	var motion := event as InputEventMouseMotion
+	if motion == null or not motion.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		return
+	var inside := _has_point(motion.position)
+	if inside != _inside:
+		_inside = inside
+		_aim_press(float(inside))
+		_aim_hover(float(inside))
+
+
+## `pressed` は `button_up` より先に出る。
+func _on_up() -> void:
+	if not _fired or not is_inside_tree():
+		return
+	_spill(POP_GRAINS, POP_PUSH)
+	_start_play()
+	create_tween().tween_method(_set_pop, 0.0, 1.0, POP_SECONDS)
+	var tween := create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_method(_set_burst, _hover, BURST, BURST_SECONDS.x)
+	tween.tween_method(_set_burst, BURST, 0.0, BURST_SECONDS.y)
+
+
+func _set_pop(value: float) -> void:
+	_pop = value
+	_clip.queue_redraw()
+
+
+func _set_burst(value: float) -> void:
+	_burst = value
+	_clip.queue_redraw()
+
+
+func _spill(count: int, push: Vector2) -> void:
+	var palette := SandPalette.today()
+	var colors := [palette.sand_hi, palette.sand_mid]
+	for way: float in [-1.0, 1.0]:
+		var spray := SandGrains.spray(count, colors, Vector2(12, 2), push * Vector2(way, 1.0))
+		spray.spread = SPILL_SPREAD
+		spray.life = 0.5
+		spray.size = 3.0
+		spray.floor_y = _foot().y + 8.0
+		_grains.burst(_foot() + Vector2(way * _layout.prop_size.x * SPILL_SIDE, -3.0), spray)
 
 
 func _start_play() -> void:
@@ -140,8 +231,8 @@ func _draw_object() -> void:
 	if _layout == null:
 		return
 	var zoom := minf(_layout.prop_size.x / DESIGN.x, _layout.prop_size.y / DESIGN.y)
-	var at := CLIP_MARGIN + Vector2(0.0, _press * PRESS_SINK)
-	_clip.draw_set_transform(at, 0.0, Vector2(zoom, zoom))
+	var sink := _press * DEEP - sin(PI * _pop) * POP
+	_clip.draw_set_transform(CLIP_MARGIN + Vector2(0.0, sink * zoom), 0.0, Vector2(zoom, zoom))
 	match kind:
 		Kind.CARDS:
 			_draw_cards()
@@ -150,6 +241,11 @@ func _draw_object() -> void:
 		Kind.CHEST:
 			_draw_chest()
 	_clip.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## 絵の開き具合。
+func _open() -> float:
+	return maxf(_hover, _burst)
 
 
 func _shape(points: PackedVector2Array, top: Color, low: Color, edge := 0.0) -> void:
@@ -194,7 +290,7 @@ static func _glyph(center: Vector2, half: Vector2, angle: float) -> PackedVector
 func _draw_cards() -> void:
 	var palette := SandPalette.today()
 	var gather := sin(PI * _play)
-	var spread := (1.0 + CARD_SPREAD * _hover) * (1.0 - CARD_GATHER * gather)
+	var spread := (1.0 + CARD_SPREAD * _open()) * (1.0 - CARD_GATHER * gather)
 	var snap := sin(PI * 3.0 * _play) * (1.0 - _play) * CARD_SNAP
 	var front: Vector2 = CARDS[2][0]
 	for i in CARDS.size():
@@ -239,11 +335,11 @@ func _draw_book() -> void:
 	for k in 4:
 		var along := thick * (k + 1) / 5.0
 		_clip.draw_line(top_right + along, low_right + along, Color(palette.ink_soft, 0.45), 1.0)
-	if _hover > 0.0:
+	if _open() > 0.0:
 		var page := PackedVector2Array([top_left, top_right, low_right, low_left])
 		_shape(page, palette.text, palette.sand_hi, 1.6)
-		top_right += BOOK_OPEN * _hover * Vector2(1.0, -1.0)
-		low_right += BOOK_OPEN * _hover
+		top_right += BOOK_OPEN * _open() * Vector2(1.0, -1.0)
+		low_right += BOOK_OPEN * _open()
 	var cover := PackedVector2Array([top_left, top_right, low_right, low_left])
 	_shape(cover, palette.plate_top, palette.plate_low, 2.0)
 	var middle := (top_left + low_right) * 0.5
@@ -257,7 +353,7 @@ func _draw_book() -> void:
 		Color(palette.accent, 0.5),
 		1.5
 	)
-	var narrow := 1.0 - 0.18 * _hover
+	var narrow := 1.0 - 0.18 * _open()
 	var glyph := _glyph(middle + Vector2(3.0, -6.0), Vector2(15.0 * narrow, 23.0), -0.11)
 	_shape(glyph, palette.sand_hi, palette.sand_mid)
 
@@ -266,7 +362,7 @@ func _draw_book() -> void:
 func _draw_chest() -> void:
 	var palette := SandPalette.today()
 	var ci := _clip.get_canvas_item()
-	var lift := Vector2(0.0, -CHEST_LIFT * _hover)
+	var lift := Vector2(0.0, -CHEST_LIFT * _open())
 	_shade(UiKit.rr(Rect2(12.0, 50.0, 110.0, 60.0), 3.0), Vector2(6.0, 4.0))
 	var lid := PackedVector2Array(
 		[
@@ -283,8 +379,8 @@ func _draw_chest() -> void:
 	for point in lid:
 		lining.append(Vector2(67.0, 36.0) + (point - Vector2(67.0, 36.0)) * 0.87)
 	UiKit.stroke(ci, lining, Color(palette.accent, 0.7), 1.6)
-	var glow := Vector2(60.0, 34.0) * (1.0 + 0.35 * _hover)
-	UiKit.glow(ci, Vector2(67.0, 44.0), glow, Color(palette.accent, 0.55 + 0.35 * _hover))
+	var glow := Vector2(60.0, 34.0) * (1.0 + 0.35 * _open())
+	UiKit.glow(ci, Vector2(67.0, 44.0), glow, Color(palette.accent, 0.55 + 0.35 * _open()))
 	_draw_rays(palette)
 	var pile := PackedVector2Array(
 		[
@@ -312,12 +408,12 @@ func _draw_chest() -> void:
 
 
 func _draw_rays(palette: SandPalette) -> void:
-	if _hover <= 0.0:
+	if _open() <= 0.0:
 		return
 	var from := Vector2(67.0, 44.0)
 	for i in CHEST_RAYS:
 		var angle := (float(i) / (CHEST_RAYS - 1) - 0.5) * 1.7
-		var reach_to := Vector2(0.0, -58.0 * _hover).rotated(angle)
+		var reach_to := Vector2(0.0, -58.0 * _open()).rotated(angle)
 		var side := reach_to.orthogonal().normalized() * 5.0
 		(
 			ShapePaint
@@ -326,7 +422,7 @@ func _draw_rays(palette: SandPalette) -> void:
 				PackedVector2Array([from, from + reach_to - side, from + reach_to + side]),
 				PackedColorArray(
 					[
-						Color(palette.accent, 0.5 * _hover),
+						Color(palette.accent, 0.5 * _open()),
 						Color(palette.accent, 0.0),
 						Color(palette.accent, 0.0),
 					]

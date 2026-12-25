@@ -24,7 +24,6 @@ set_id = "still_time"
 rarity = 2
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_clocktower_0")])
-rules_text = "落砂:相手プレイヤーに、この砂時計の攻撃力ぶんのダメージ"
 brief_text = "毎ターン相手に\n攻撃力ぶんダメージ"
 board_text = "毎ターン 相手に|攻撃力ぶん"
 full_text = "自分のターンの終わりに:相手に、|この砂時計の|攻撃力ぶんの|ダメージ"

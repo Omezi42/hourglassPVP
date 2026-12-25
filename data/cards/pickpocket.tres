@@ -21,7 +21,6 @@ set_id = "peek_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_pickpocket_0")])
-rules_text = "余砂:相手の山札の一番上の写しを手札に加える"
 brief_text = "砕けたら相手の\n山札を1枚写す"
 board_text = "砕けたら 相手の|山札を1枚写す"
 full_text = "砕けたとき:相手の山札の|一番上の写しを、|手札に加える"

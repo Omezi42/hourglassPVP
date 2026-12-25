@@ -26,7 +26,6 @@ set_id = "echo_time"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_encore_0")])
-rules_text = "設置:反転権を1回得る"
 brief_text = "反転権を\n1回増やす"
 full_text = "出したとき:反転権を|1回増やす"
 flavor_text = "拍手が止まないので幕はもう一度上がる。"

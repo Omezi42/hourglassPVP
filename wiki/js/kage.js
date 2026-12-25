@@ -33,8 +33,8 @@ export function kagePage(root, today) {
   // 答えの色が漏れないよう、画面は今日のカードの色のまま
   const p = paletteOf(today), pool = CARDS.filter((card) => !card.is_spell);
   const stage = html(`<section class="stage open"><canvas class="scene" aria-hidden="true"></canvas><img class="shade" alt="今日の影"><div class="stand" hidden></div>
-    <div class="about quiz"><h1>この影は、どの砂時計か</h1>
-      <p class="flavor">外すたびに後ろの日へ砂が積もり、6回で満ちる。</p>
+    <div class="about quiz"><h1>この影は、<wbr>どの砂時計か</h1>
+      <p class="flavor">外すたびに<wbr>後ろの日へ<wbr>砂が積もり、<wbr>6回で満ちる。</p>
       <form autocomplete="off"><input id="guess" type="text" placeholder="砂時計の名前" aria-label="砂時計の名前" enterkeyhint="done"><button class="key">答える</button><div class="picks" hidden></div></form>
       <ol class="tries" aria-live="polite"></ol><div class="end"></div></div></section>`);
   root.append(stage);
@@ -78,7 +78,7 @@ export function kagePage(root, today) {
   }
   function addRow(card) {
     const mine = eraOf(card), same = mine === eraOf(answer);
-    const hints = hint("コスト", card.cost, answer.cost, "もっと重い", "もっと軽い") + hint("総量", card.total_sand, answer.total_sand, "もっと多い", "もっと少ない") +
+    const hints = hint("コスト", card.cost, answer.cost, "もっと重い", "もっと軽い") + hint("砂の数", card.total_sand, answer.total_sand, "もっと多い", "もっと少ない") +
       `<em class="${same ? "hit" : ""}">${esc(mine.name)} ${same ? "同じ" : "ちがう"}</em>`;
     list.append(html(`<li><b>${esc(card.display_name)}</b>${card === answer ? '<em class="hit">的中</em>' : hints}</li>`));
   }

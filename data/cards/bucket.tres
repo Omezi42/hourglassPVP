@@ -21,7 +21,6 @@ set_id = "draw_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_bucket_0")])
-rules_text = "設置:相手の砂時計1体の砂が1粒上へ戻る"
 brief_text = "1体の砂を\n1粒戻す"
 full_text = "出したとき:相手の1体の砂を|1粒上へ戻す|(体力+1、攻撃力-1)"
 flavor_text = "ひと汲みでも井戸は減る"

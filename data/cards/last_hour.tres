@@ -22,7 +22,6 @@ set_id = "back_water"
 rarity = 3
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_last_hour_0")])
-rules_text = "設置:自分のHPが相手より少ないぶんだけ、ランダムな相手の砂時計に1ダメージずつ与える"
 brief_text = "HPの差の数だけ\nランダムに1ダメージ"
 full_text = "出したとき:自分のHPが|相手より|少ない数だけ、|ランダムな|相手の1体に|1ダメージ"
 flavor_text = "最後の一刻にだけ鳴る鐘"

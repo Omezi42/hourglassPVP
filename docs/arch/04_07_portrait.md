@@ -35,7 +35,7 @@
 - マリガン(`apply_layout()`)は見出し〜確定ボタンの一群を縦の中央へ置き、札を `PORTRAIT_COLUMNS`(2)列・`PORTRAIT_CARD_SCALE`(2.0)倍で折り返す。
   一群の高さは `content_height()` が初期手札の最大枚数から出す(先手・後手で一群が動かないように)
 - 結果パネル(`CardMatchResult.apply_layout()`)は縦で `PORTRAIT_PANEL_SIZE`(幅 `PortraitModal.WIDTH`)に組み、`PortraitModal.SCALE` 倍にする。入場の拡大はこの倍率へ戻す
-- ログ(`CardMatchLog.apply_layout()`)は縦で画面をほぼ覆い(`log_panel_size`)、中身を1.4倍(`log_scale`)にする。詳細パネルは横と同じ詰めた表示のまま
+- ログ(`CardMatchLog.apply_layout()`)は横も縦も画面いっぱいで、縦は `CardMatchLogLook` の縦の組へ持ち替えて組み直す
 - 再生の操作(`CardMatchReplay.apply_layout()`)は縦で `CardMatchLayout.replay_center` を中心に3列2段。拡大せず、板の見えている高さに収まる大きさと字へ持ち替える。
   遅れて作るため、作った直後にも `apply_layout()` を呼ぶ
 - 関門の札: `CardMatchArrange.place_history()` が直前の手の列を置き、縦のソロモードでは `set_layout(layout, 1)` で末尾の1件を空け、
@@ -47,8 +47,6 @@
 ## タイトル・ホーム・デッキ一覧
 
 - 砂の画面(`SandScreen`): `apply_orientation()` が地形の姿を `{画面}_portrait` へ替え、継ぐ側の `_compose()` が縦横それぞれの位置で組み直す。ホームの位置は `HomeLayout.of(true)`(空の左に今日の砂時計、右にミッションとソロモードを上下に → 板 → 砂に小物3つを上から)、選ぶ画面は板を画面の幅いっぱいにして上から積む
-- `ScreenHeader.apply_orientation()`: 縦で文字と「戻る」を大きくし、`ActionSlot` を `Row` から外してヘッダーの下の行へ置く。
-  内容の上端は `portrait_content_top()`(主アクションの行の有無で変わる)。各画面が自分の `apply_orientation()` から呼ぶ
 - `CardDeckListScreen` / `CardDeckEditorScreen`: 砂の画面なので、部品ごとの `arrange(portrait)` が縦の位置と大きさの組(`PORTRAIT_*`)へ替える。
   縦の一覧は5列で `CardTile` の `name_only`、入れたカードは5列で縦に送る
 
@@ -57,7 +55,6 @@
 - `CardListScreen`: 砂の画面なので、部品ごとの `arrange(portrait)` が縦の位置と大きさの組へ替える(10.27節)。実演は縦では `DemoWindow` で開く
 - `KeywordDictScreen` / `RuleScreen` / `ScreenGuideScreen`: 砂の画面なので、座標の組(`Plan`)ごと替える(4.2節〜4.4節)
 - `MatchPane`(能力の実演・止めた盤面)は、縦では中の対局画面も縦に組み直す(`_turn()`。`CardMatchLayout.current()` は画面全体で1つなので、片方だけ横のままにできない)
-- `EmptyState` は縦で中身を `PORTRAIT_ZOOM`(1.5)倍で描く
 - 画面を縦横で撮るのは `tools/capture_screen_layout`(非ヘッドレス。`class_name` か `.tscn` を並べる)
 
 ## その他の画面
@@ -68,10 +65,10 @@
 ## モーダル
 
 - `PortraitModal`(static のみ): 縦ではパネルを論理幅 `WIDTH`(480)で組み、`fit()` で `SCALE`(1.4)倍に中心から拡大する。
-  使うのは対局ログなど、`SandWindow`(10.26節。長さを `unit` 倍で組む)でないものだけ。
+  使うのは `CardChallengeResult` のように、`SandWindow`(10.26節。長さを `unit` 倍で組む)でないものだけ。
   **コンテナの子は渡さない**(コンテナが `scale` を1へ戻す)。`CenterContainer` で中央へ置くモーダルはその箱ごと渡す
 - **縦のパネルの中身は最小幅が論理幅(480)からパネルの余白を引いた幅に収める。**収まらないと `size` は最小幅へ広がり、拡大後に画面の右端を越える(コンテナの外のパネルは縮まない)。横幅を持つ行(ボタン・タブ・説明の最小幅)は縦で幅を詰め、折り返す文には最小幅を与える
-- `ModalMotion`(`scripts/ui/modal_motion.gd`、static のみ): モーダルの出入りの共通部品。`show(root, panel)` / `hide(root, panel, on_done)` が `root` を透かして出し入れし、`panel` の倍率を「基準の倍率(縦の `fit()` の1.4)× 0.96→1」で毎フレーム書く。閉じ始めに `mouse_behavior_recursive` を切って下の画面を押せるようにする。`CardDeckPeek`・`CardMatchLog` がつなぐ。暗幕の色は `UiPalette.MODAL_DIM`
+- `ModalMotion`(`scripts/ui/modal_motion.gd`、static のみ): モーダルの出入りの共通部品。`show(root, panel)` / `hide(root, panel, on_done)` が `root` を透かして出し入れし、`panel` の倍率を「基準の倍率(縦の `fit()` の1.4)× 0.96→1」で毎フレーム書く。閉じ始めに `mouse_behavior_recursive` を切って下の画面を押せるようにする。`CardDeckPeek`・`CardMatchLog` がつなぐ(画面いっぱいのログは `panel` に null を渡し、透かすだけにする)。暗幕の色は `UiPalette.MODAL_DIM`
 - モーダルは画面ではないため `Main` から呼ばれない。開くたびに組み直し、開いている間の向きの変化は `PortraitModal.watch()` が受ける(状態は保つ。木から外れている間は受けない)
 - 全面に置く `CenterContainer` は `size` を代入せずアンカーで張る(代入するとその時点の最小幅で広がったまま縮まない。Pitfalls.md)
 - 対象: `CardChallengeResult`。拡大しても目安に足りない文字だけ縦の大きさを持つ
@@ -85,10 +82,14 @@
 - タッチかどうかは `TouchInput.active`(static)。対局画面の `_input()` が入力ごとに `TouchInput.note()` へ渡し、
   `InputEventScreenTouch` かエミュレートされたマウス(`device == DEVICE_ID_EMULATION`)なら true。向きとは独立に持つ
 - タッチのときは、押していない間は何も指していないものとして扱う(タッチから作られたカーソルの位置が、指を離しても残るため)
-- ログのカード名: タッチのときはホバーではなく `meta_clicked` で詳細を出す。行の押下で「名前以外を押した」を
-  遅延で仮置きし、同じ押下で `meta_clicked` が来たら取り消す(押下と `meta_clicked` の順序に依らず、同じ名前の2度押しで消える)
+- ログの器: タッチのときは `PressTracker` で「離して確定」を待ってから札を出す(押した時点で出すと、一覧を送ろうとした指で毎回出るため)。
+  器の外で離したとき・`TouchScroll` が送り始めたときは消す
 - 反転の予測は「反転」ボタンを出した時点、ターン終了の予測は `button_down` で出し `button_up` で消す(タッチのときだけ)
 - **指スクロール**: `TouchScroll.enable(scroll)` を一覧の `ScrollContainer` ごとに1回呼ぶ。`SceneTree.node_added` で中身の
   `Control` 全部の `gui_input` へ見張りを掛け(シグナルは各Control自身の処理より先に呼ばれる)、`InputEventScreenDrag` で動かす。
   遊びを超えたら `NOTIFICATION_SCROLL_BEGIN` を配って押し込みを解き(BaseButton・`ClickArea`)、離す入力を `accept_event()` で
-  握りつぶす(`PressTracker` の確定を防ぐ)。ドラッグで運べる札は `TouchScroll.is_touching()` 中の縦の動きでは運ばない
+  握りつぶす(`PressTracker` の確定を防ぐ)。ドラッグで運べる札は `TouchScroll.is_touching()` 中の縦の動きでは運ばない。
+  動きは1本の軸の位置・速さ・端の先へ出た量で持ち、動いている間だけ `process_frame` で進める(離した後は速さが指数で弱まり、端の先はばねで戻る)。
+  ほかのコードが `scroll_vertical` を変えたら、その場で手を引く。端の先へ出た量は中身の位置を直にずらして見せ、`stretched` で知らせる
+  (足元の砂を画面の座標で描く `AlmanacDune` が合わせてずらす)。マウスのホイールも同じ部品が受け、行き先へ追い付く。
+  一覧の中に一覧があるときは、内側から順に、その向きへまだ送れる1つだけが動く(`_leads()`)

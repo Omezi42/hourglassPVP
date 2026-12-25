@@ -28,7 +28,6 @@ set_id = "duel_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_gauntlet_0"), SubResource("Effect_gauntlet_1")])
-rules_text = "自分の砂時計1体の攻撃力+2。このターン、その砂時計は相手プレイヤーを攻撃できない"
 brief_text = "味方1体の\n攻撃力+2"
 full_text = "自分の1体の|攻撃力+2。|このターンは、|相手の砂時計しか|攻撃できない"
 flavor_text = "拳を握るのは一度でいい"

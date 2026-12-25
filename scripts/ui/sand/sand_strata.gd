@@ -1,7 +1,7 @@
 class_name SandStrata
 extends Control
 ## 砂の地層の絵2枚(Architecture.md 10.24節)。自分の側の明るい砂と、相手の側の冷えた砂。
-## 上の縁が尾根になった絵を1度だけ描き、対局ログの区画が必要な高さだけ切り出して貼る。
+## 上の縁が尾根になった絵を1度だけ描き、対局ログの1ターンが必要な高さだけ切り出して貼る。
 
 ## 尾根のうねりが収まる、上の縁の余白。
 const RIDGE := 26.0
@@ -9,6 +9,18 @@ const RIDGE := 26.0
 const DEPTH := 420.0
 ## 尾根の盛り上がり(x=幅に対する位置 / y=高さ / z=幅)。
 const DRIFT := Vector3(0.24, 7.0, 190.0)
+## 小さな砂の山(`mound()`)。長さは載せる器の高さに対する比で、横の半分・盛り上がり・そのうねり・足元より下。
+const MOUND_HALF := 0.72
+const MOUND_TALL := 0.19
+const MOUND_WAVE := 0.03
+const MOUND_WAVES := 11.0
+const MOUND_DEEP := 0.34
+const MOUND_SINK := 3.0
+const MOUND_STEPS := 28
+## 山の稜線の光。両端は砂へ消えるように、この数だけ残して引く。
+const MOUND_LIT := 1.4
+const MOUND_LIT_ALPHA := 0.8
+const MOUND_LIT_TRIM := 3
 
 var _warm := SandScene.Layer.new(SandScene.FRONT_SHADER)
 var _cold := SandScene.Layer.new(SandScene.FRONT_SHADER)
@@ -69,3 +81,38 @@ func lay(canvas: Control, height: float, warm: bool, flipped: bool) -> void:
 		canvas.draw_set_transform(Vector2(_tile.x, 0.0), 0.0, Vector2(-1.0, 1.0))
 	canvas.draw_texture_rect_region(texture, rect, source)
 	canvas.draw_set_transform(Vector2.ZERO)
+
+
+## 倒れた器の下半分へかぶせる、小さな砂の山。`shape` の原点が山の足元の中央で、地層の中では `at` にあたる。
+## `height` は載っている地層の高さ。同じ絵を同じ位置から切り出すので、まわりの砂と模様が続く。
+func mound(
+	shape: CanvasItem, at: Vector2, tall: float, height: float, warm: bool, flipped: bool
+) -> void:
+	var ridge := RIDGE * _scale
+	var deep := maxf(_tile.y, height + ridge * 2.0)
+	var uv := func(point: Vector2) -> Vector2:
+		var across := (point.x + at.x) / _tile.x
+		return Vector2(1.0 - across if flipped else across, (point.y + at.y + ridge) / deep)
+	var crest := PackedVector2Array()
+	for i in MOUND_STEPS + 1:
+		var t := i / float(MOUND_STEPS)
+		var swell := MOUND_TALL + MOUND_WAVE * sin(t * MOUND_WAVES + at.x)
+		var rise := pow(sin(t * PI), 1.5) * swell * tall
+		crest.append(Vector2(lerpf(-MOUND_HALF, MOUND_HALF, t) * tall, MOUND_SINK - rise))
+	var texture := (_warm if warm else _cold).texture.get_rid()
+	var white := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+	var foot := MOUND_DEEP * tall
+	for i in MOUND_STEPS:
+		var a := crest[i]
+		var b := crest[i + 1]
+		var quad := PackedVector2Array([a, b, Vector2(b.x, foot), Vector2(a.x, foot)])
+		var uvs := PackedVector2Array()
+		for point in quad:
+			uvs.append(uv.call(point))
+		RenderingServer.canvas_item_add_primitive(
+			shape.get_canvas_item(), quad, white, uvs, texture
+		)
+	var palette := SandPalette.today()
+	var lit := Color(palette.sand_hi if warm else palette.cold[0], MOUND_LIT_ALPHA)
+	var line := crest.slice(MOUND_LIT_TRIM, crest.size() - MOUND_LIT_TRIM)
+	ShapePaint.polyline(shape.get_canvas_item(), line, lit, MOUND_LIT * _scale, true)

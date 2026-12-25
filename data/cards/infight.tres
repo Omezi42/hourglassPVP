@@ -21,7 +21,6 @@ set_id = "turncoat"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_infight_0")])
-rules_text = "相手の砂時計1体に、相手の別の砂時計1体を攻撃させる(相打ち)"
 brief_text = "相手の2体を\n戦わせる"
 full_text = "相手の1体に、|相手の別の1体を|攻撃させる|(どちらも|ダメージを受ける)"
 flavor_text = "隣の器が敵に見えた"

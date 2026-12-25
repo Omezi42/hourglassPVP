@@ -24,9 +24,7 @@ extends Resource
 @export var keywords: Array[CardEnums.Keyword] = []
 ## キーワードで表せない固有効果。0個でよい。
 @export var effects: Array[CardEffectData] = []
-## 効果の一文(分類の名前つき)。キーワードだけのカードは空でよい。札の面は下の3つを読む。
-@export var rules_text: String = ""
-## 手札の一言。改行で2段まで(GameDesign.md 6章「札での書き方」)。空なら `CardWords` が代わりの文を作る。
+## 手札の一言。改行で2段まで(GameDesign.md 6章「札での書き方」)。語だけのカードは空でよい(`CardWords` が語の一言を出す)。
 @export_multiline var brief_text: String = ""
 ## 場の駒の名前の下に出す一言。これから起こることだけを書く。空白は縦で2段に折ってよい所。
 @export var board_text: String = ""
@@ -142,6 +140,7 @@ func category_name() -> String:
 		or foe_cost_up > 0
 		or attack_recoil_cut > 0
 		or sees_foe_deck_top
+		or ally_flip_triggers_twice
 	):
 		return "常在"
 	return ""
@@ -152,43 +151,4 @@ func effects_for(trigger: int) -> Array[CardEffectData]:
 	for effect in effects:
 		if effect != null and effect.trigger == trigger:
 			found.append(effect)
-	return found
-
-
-## デッキ編集・墓地の一覧に出す1行。語にする能力は語で、語にしない能力は
-## 説明文で書く(GameDesign.md 6章)。札と駒に出す文は `CardWords` が返す。
-func describe() -> String:
-	var parts: PackedStringArray = []
-	if is_spell:
-		return rules_text if not rules_text.is_empty() else "効果なし"
-	if cannot_attack:
-		parts.append("攻撃できない")
-	if cannot_flip:
-		parts.append("反転できない")
-	for keyword in named_keywords():
-		parts.append(CardEnums.keyword_name(keyword))
-	for keyword in plain_keywords():
-		parts.append(CardEnums.keyword_description(keyword))
-	if not rules_text.is_empty():
-		parts.append(rules_text)
-	if parts.is_empty():
-		return "効果なし"
-	return " / ".join(parts)
-
-
-## 語として見せるキーワードだけ。カードの面に出す。
-func named_keywords() -> Array:
-	var found: Array = []
-	for keyword in keywords:
-		if CardEnums.is_named(keyword):
-			found.append(keyword)
-	return found
-
-
-## 語にしないキーワード。カードの面には短い言い換えで出す。
-func plain_keywords() -> Array:
-	var found: Array = []
-	for keyword in keywords:
-		if not CardEnums.is_named(keyword):
-			found.append(keyword)
 	return found

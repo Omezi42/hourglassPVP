@@ -21,7 +21,6 @@ set_id = "seal_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_cage_0")])
-rules_text = "設置:相手の砂時計1体は、この砂時計が場にいるあいだ攻撃できない"
 brief_text = "1体を\n攻撃できなくする"
 board_text = "相手1体は 攻撃できない"
 full_text = "出したとき:相手の1体は、|この砂時計が|いるあいだ|攻撃できない"

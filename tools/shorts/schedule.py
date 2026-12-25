@@ -97,7 +97,7 @@ def card_post(card: dict) -> tuple[str, str]:
 
 def puzzle_post(number: int, stage: dict) -> tuple[str, str]:
     body = (
-        f"【とどめ問題 #{number}】\n相手の体力はあと{stage['foe_hp']}。このターンで勝ちきれる？\n"
+        f"【とどめ問題 #{number}】\n相手のHPはあと{stage['foe_hp']}。このターンで勝ちきれる？\n"
         f"答えは動画の後半で！{DAILY_NOTE}\n\n{FOOTER}\n"
     )
     return with_hashtags(body), f"【とどめ問題 #{number}】このターンで勝ちきれる？｜砂時計アリーナ {YOUTUBE_TITLE_HASHTAGS}"

@@ -9,7 +9,7 @@ trigger = 2
 target = 2
 effect_type = 1
 value = 1
-shown_text = "余砂:相手の砂時計すべてに1ダメージ"
+shown_text = "砕けたとき:相手の砂時計|すべてに|1ダメージ"
 shown_board = "砕けたら 相手|全員に1ダメージ"
 
 [sub_resource type="Resource" id="Effect_fuseline_0"]
@@ -31,7 +31,6 @@ set_id = "fuse_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_fuseline_0")])
-rules_text = "自分の砂時計1体に「余砂:相手の砂時計すべてに1ダメージ」を与える"
 brief_text = "味方が砕けたとき\n相手全員に1ダメージ"
 full_text = "自分の1体に、|この効果をつける\n砕けたとき:相手の砂時計|すべてに|1ダメージ"
 flavor_text = "誰の足元まで伸びているのか"

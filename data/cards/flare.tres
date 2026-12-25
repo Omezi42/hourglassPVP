@@ -29,7 +29,6 @@ set_id = "blaze_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_flare_0"), SubResource("Effect_flare_1")])
-rules_text = "設置:自分のHPを2失い、自分の他の砂時計すべてに疾走を与える"
 brief_text = "HPを2失い\n味方全員に疾走"
 full_text = "出したとき:自分のHPを|2失い、|自分のほかの|砂時計すべてに|疾走をつける"
 flavor_text = "空が白んだのを合図に全員が駆け出した"

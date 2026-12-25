@@ -15,7 +15,6 @@ set_id = "fuse_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([])
-rules_text = ""
 flavor_text = "空から落ちてくる砂は止まらない"
 cannot_attack = false
 is_token = false

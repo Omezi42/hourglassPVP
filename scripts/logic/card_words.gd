@@ -33,7 +33,7 @@ const MEANING := {
 const BRIEF := {
 	CardEnums.Keyword.GUARD: "守護",
 	CardEnums.Keyword.GLASS: "硝子\nダメージを1度防ぐ",
-	CardEnums.Keyword.PIERCE: "貫通 余ったダメージは\n相手のHPへ",
+	CardEnums.Keyword.PIERCE: "貫通 余ったぶんの\nダメージは相手へ",
 	CardEnums.Keyword.QUICK: "疾走\nすぐ攻撃できる",
 	CardEnums.Keyword.STILL: "静止\n砂が落ちない",
 	CardEnums.Keyword.POISON: "傷つけた相手を\nかならず砕く",
@@ -52,7 +52,7 @@ const STANDING := {
 	CardEnums.Keyword.DOUBLE_STRIKE: "2回攻撃",
 	CardEnums.Keyword.DAMAGE_BOOST: "ダメージ2倍",
 }
-## `rules_text` の分類の名前と、札での言い方。文をまだ書いていないカードの代用に使う。
+## 分類の名前と、札での言い方(絞り込みの語が読む)。
 const WHEN := {
 	"設置": "出したとき",
 	"反転": "反転したとき",
@@ -61,18 +61,8 @@ const WHEN := {
 	"被弾": "傷ついたとき",
 	"常在": "",
 }
-const WHEN_BRIEF := {
-	"設置": "出したとき\n効果",
-	"反転": "反転すると\n効果",
-	"余砂": "砕けたら\n効果",
-	"落砂": "毎ターン\n効果",
-	"被弾": "傷つくと\n効果",
-	"常在": "いるあいだ\n効果",
-}
-const RULES_SPLIT := "。"
-## 写し取った効果(ドッペルほか)の頭と、「いつ」の前に添える言葉。
-const COPIED_HEAD := "写し取った効果:"
-const COPIED_WHEN := "写した効果 "
+## 写し取った効果(マスク)の「いつ」の前に添える言葉。
+const COPIED := "写した効果"
 const BRIEF_ROWS := 2
 
 
@@ -83,8 +73,6 @@ static func brief(card: CardData) -> PackedStringArray:
 	var text := ""
 	if not card.keywords.is_empty():
 		text = LINE.join(card.keywords.map(func(k: int) -> String: return BRIEF.get(k, "")))
-	elif not card.rules_text.is_empty():
-		text = "砂術" if card.is_spell else str(WHEN_BRIEF.get(_rules_head(card.rules_text), ""))
 	elif card.cannot_attack:
 		text = NO_ATTACK
 	return text.split(LINE, false).slice(0, BRIEF_ROWS)
@@ -112,7 +100,7 @@ static func paragraphs(card: CardData) -> Array:
 	var found := []
 	for keyword in card.keywords:
 		found.append(MEANING[keyword])
-	found.append_array(_written(card))
+	found.append_array(_blocks(card.full_text))
 	found.append_array(_limits(card))
 	# 文の中で名指しした語だけ、意味を添える。
 	var said := str(found)
@@ -180,12 +168,21 @@ static func unit_paragraphs(unit: CardInstance) -> Array:
 		return found
 	for keyword in _own_keywords(unit):
 		found.append(MEANING[keyword])
-	found.append_array(_written(unit.data))
+	found.append_array(_blocks(unit.data.full_text))
 	found.append_array(_limits(unit.data))
 	for effect in unit.granted_effects:
 		if not effect.shown_text.is_empty():
-			found.append_array(_reworded(effect.shown_text))
+			found.append_array(_blocks(effect.shown_text))
 	return found
+
+
+## 写し取った駒の全文。出したときの効果は写しても働かないので除く。
+static func copied(card: CardData) -> String:
+	var lines: PackedStringArray = []
+	for line in card.full_text.split(LINE, false):
+		if not line.begins_with(WHEN["設置"] + SPLIT):
+			lines.append(COPIED + (" " if SPLIT in line else SPLIT) + line)
+	return LINE.join(lines)
 
 
 ## 1行の文にする(読み上げ・一覧の検索など、折り返しを自分で決める所のため)。
@@ -221,31 +218,10 @@ static func _limits(card: CardData) -> Array:
 	return found
 
 
-static func _written(card: CardData) -> Array:
-	if card.full_text.is_empty():
-		return _reworded(card.rules_text)
+## 全文の書き方(1行が1段落の「いつ:何が起こる」)を段落に分ける。
+static func _blocks(text: String) -> Array:
 	var found := []
-	for line in card.full_text.split(LINE, false):
+	for line in text.split(LINE, false):
 		var cut := line.find(SPLIT)
 		found.append(["", line] if cut < 0 else [line.left(cut), line.substr(cut + 1)])
 	return found
-
-
-## `rules_text`(「設置:…。余砂:…」)を札での言い方の段落にする。
-static func _reworded(rules: String) -> Array:
-	var found := []
-	var copied := COPIED_WHEN if rules.begins_with(COPIED_HEAD) else ""
-	for sentence in rules.trim_prefix(COPIED_HEAD).split(RULES_SPLIT, false):
-		if sentence == "攻撃できない" or sentence == "反転できない":
-			continue
-		var head := _rules_head(sentence)
-		if head.is_empty():
-			found.append([copied, sentence])
-		else:
-			found.append([copied + WHEN[head], sentence.substr(head.length() + 1)])
-	return found
-
-
-static func _rules_head(rules: String) -> String:
-	var head := rules.left(maxi(rules.find(SPLIT), 0))
-	return head if WHEN.has(head) else ""

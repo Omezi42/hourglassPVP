@@ -23,7 +23,6 @@ set_id = "chant_sand"
 rarity = 2
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_recite_0")])
-rules_text = "自分の墓地でいちばん新しい砂術(写し詠みを除く)を、コストを払わずにもう一度撃つ"
 brief_text = "最後の砂術を\nもう一度使う"
 full_text = "自分の墓地の|いちばん新しい|砂術を、|コストを払わずに|もう一度使う|(写し詠みは除く)"
 flavor_text = "師の声をそのまま真似ただけで火が灯った。"

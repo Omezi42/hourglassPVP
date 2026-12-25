@@ -21,7 +21,6 @@ set_id = "seal_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_chain_0")])
-rules_text = "設置:相手の砂時計1体は、次の相手の手番に攻撃できない"
 brief_text = "1体は次のターン\n攻撃できない"
 full_text = "出したとき:相手の1体は、|次の相手の|ターンに|攻撃できない"
 flavor_text = "落ちかけた一粒が宙で止まった"

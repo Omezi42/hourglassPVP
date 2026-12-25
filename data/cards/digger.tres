@@ -21,7 +21,6 @@ set_id = "foresight_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_digger_0")])
-rules_text = "設置:自分の山札の上から4枚を墓地へ置き、その中でコストがいちばん高い砂時計1枚を手札に加える"
 brief_text = "山札の4枚から\n1体を手札へ"
 full_text = "出したとき:自分の山札の|上から4枚を|墓地へ置き、|その中で|いちばん|コストの高い|砂時計を|手札に加える"
 flavor_text = "埋まっていた器のいちばん重いものを持ち帰る"

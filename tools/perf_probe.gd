@@ -61,12 +61,12 @@ func _run() -> void:
 	await _tick()
 	await _measure_static("title", Callable())
 	await _measure_static("home", func() -> void: _main._show_only(_main.home_screen))
-	await _measure_static("deck_list", func() -> void: _main._on_deck_list_requested())
+	await _measure_static("deck_list", func() -> void: _main.deck_flow.open_list())
 	await _measure_static(
 		"deck_editor",
 		func() -> void:
 			var index := 0 if not CardDeckSave.list_decks().is_empty() else -1
-			_main._on_deck_edit_requested(index)
+			_main.deck_flow.edit(index)
 	)
 	await _measure_match()
 	_write_results()

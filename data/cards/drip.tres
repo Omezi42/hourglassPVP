@@ -21,7 +21,6 @@ total_sand = 8
 pool_index = 31
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_drip_0")])
-rules_text = "落砂:自分の砂時計すべての砂が1粒落ちる"
 brief_text = "毎ターン\n味方の砂が落ちる"
 board_text = "毎ターン 味方の砂が落ちる"
 full_text = "自分のターンの終わりに:自分の砂時計|すべての砂が、|もう1粒落ちる|(体力-1、攻撃力+1)"
