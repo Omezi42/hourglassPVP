@@ -61,8 +61,8 @@ func _init() -> void:
 	multimesh.use_custom_data = true
 	multimesh.mesh = quad
 	multimesh.instance_count = GRAIN_LIMIT
-	visible = false
-	set_process(false)
+	# 確保しただけの置き場には、前に描いた物の値が残っている
+	clear()
 
 
 static func spray(count: int, colors: Array, area: Vector2, velocity: Vector2) -> Spray:
