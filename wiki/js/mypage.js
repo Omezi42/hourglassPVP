@@ -2,7 +2,7 @@
 import {currentUser} from "./auth.js";
 import {BY_ID, compareByCost, paletteOf} from "./data.js";
 import {drawScene} from "./engine.js";
-import {allLetters, esc, html, narrow} from "./dom.js";
+import {allLetters, esc, fold, html, narrow} from "./dom.js";
 import {UNREADABLE, chip, drawRidge, ends, facts, fillChips, ground, leaderOf, notice, percent, plant, rateRow, ridge, share, unroll, waitFor, when} from "./dunes.js";
 import {authedBatchGet, authedDoc, authedQuery} from "./firestore.js";
 import {CPU_KIND_KEY, KIND_LABELS, RECORD_FIELDS, analyze, deckKey, toMyGame} from "./mypage_stats.js";
@@ -68,7 +68,7 @@ export async function mypagePage(root, today) {
 
   const box = ground(root, p), add = (markup) => { const section = html(markup); box.append(section); return section; };
   const table = (title, kind, rows, shown = rows.length, unit = "", hint = "") => {
-    const section = add(`<section class="wide"><h2>${title}</h2>${hint && `<p class="hint">${hint}</p>`}<ol class="ledger ${kind}"></ol></section>`);
+    const section = add(`<section class="wide"><h2>${fold(title)}</h2>${hint && `<p class="hint">${fold(hint)}</p>`}<ol class="ledger ${kind}"></ol></section>`);
     unroll(section.querySelector("ol"), rows, shown, unit, () => fillChips(section, 46, p));
   };
   const rowOf = (group, name, card = null) => rateRow({card, name, count: `${group.games}局`, wins: group.wins, decided: group.decided, faint: group.games < STEADY_GAMES});
@@ -109,6 +109,6 @@ function sunAndDunes(stage, scene, width, height, p, result, nameOf) {
   Object.assign(stage.querySelector(".tally").style, small ? {left: 0, width: "100%", top: `${disc[1] + r + 12}px`} : {left: `${disc[0] - r}px`, width: `${r * 2}px`, top: `${base + 14}px`});
   stage.querySelector(".behind").replaceChildren(html(`<span class="half fromleft" style="top:${base - full / 2}px;left:${small ? 0 : from - 60}px"><b>勝率50%</b></span>`));
   const labels = stage.querySelector(".labels");
-  labels.innerHTML = decks.map((deck, i) => `<div class="mound${deck.games < STEADY_GAMES ? " faint" : ""}"><span class="deckname" style="left:${xs[i] - step / 2}px;width:${step}px;top:${base + 4}px"><strong>${percent(deck.wins, deck.decided)}</strong><b>${esc(nameOf(deck.sample.myDeck, 1))}</b><span>${deck.games}局</span></span></div>`).join("");
+  labels.innerHTML = decks.map((deck, i) => `<div class="mound${deck.games < STEADY_GAMES ? " faint" : ""}"><span class="deckname" style="left:${xs[i] - step / 2}px;width:${step}px;top:${base + 4}px"><strong>${percent(deck.wins, deck.decided)}</strong><b>${fold(nameOf(deck.sample.myDeck, 1))}</b><span>${deck.games}局</span></span></div>`).join("");
   decks.forEach((deck, i) => { const leader = leaderOf(deck.sample.myDeck); if (leader) plant(labels.children[i], leader, xs[i], peaks[i][1], small ? 84 : 122, p); });
 }

@@ -1,7 +1,7 @@
 // アプリ版(PWA)の service worker(Architecture.md 4.6節)。
 // make_portal.py が __ENGINE__ を Godot の版に置き換えて build/app/sw.js を作る。
 const CACHE = 'sunadokei-app-' + __ENGINE__;
-const OFFLINE = './offline.html';
+const OFFLINE = './offline.html?v=2';
 const CACHEABLE = /\.(wasm|js|png)$/;
 
 self.addEventListener('install', (event) => {

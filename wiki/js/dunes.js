@@ -1,7 +1,7 @@
 // 数字が形になる砂丘と、残りのページの共通の部品(Architecture.md 10.21節「数字が形になる砂丘」)。
 import {drawLayer, drawOnce, drawScene, drawStamp, loadImage, markUrl} from "./engine.js";
 import {BY_ID, compareByCost, formOf} from "./data.js";
-import {ease, esc, html, narrow, onLeave, run} from "./dom.js";
+import {ease, esc, fold, html, named, narrow, onLeave, run} from "./dom.js";
 import {layout, poseOf, spread, standTop} from "./stage.js";
 
 const PATIENCE_MS = 400, RISE_MS = 420;
@@ -118,7 +118,7 @@ function lean(rate) {
 }
 /** 勝率の表の1行。card があれば器を添えてカードのページへ、part は採用率。 */
 export function rateRow({card, name, count, part = "", wins, decided, faint = false}) {
-  const cells = `${card ? chip(card) : ""}<b>${esc(name)}</b><span class="n">${count}</span>${part ? `<span class="n part">${part}</span>` : ""}${lean(decided ? wins / decided : 0.5)}<strong>${percent(wins, decided)}</strong>`;
+  const cells = `${card ? chip(card) : ""}${card ? named(name) : `<b>${fold(name)}</b>`}<span class="n">${count}</span>${part ? `<span class="n part">${part}</span>` : ""}${lean(decided ? wins / decided : 0.5)}<strong>${percent(wins, decided)}</strong>`;
   return `<li${faint ? ' class="faint"' : ""}>${card ? `<a href="/c/${card.id}">${cells}</a>` : `<span>${cells}</span>`}</li>`;
 }
 /** 長い表は先頭だけを出し、残りは押したら並べる。added は、行を足すたびに呼ぶ。 */
@@ -139,7 +139,7 @@ export function unroll(list, rows, shown, unit, added = () => {}) {
 // ---- 待つ・断る ----
 /** 空と砂だけの舞台に、題名と1行を出す。 */
 export function notice(root, p, title, text) {
-  const stage = html(`<section class="stage"><canvas class="scene" aria-hidden="true"></canvas><div class="head"><h1>${esc(title)}</h1><p role="status">${esc(text)}</p></div></section>`);
+  const stage = html(`<section class="stage"><canvas class="scene" aria-hidden="true"></canvas><div class="head"><h1>${fold(title)}</h1><p role="status">${fold(text)}</p></div></section>`);
   root.replaceChildren(stage);
   layout(stage, () => (narrow() ? 640 : 620), (width, height, scene) => {
     const small = narrow(), pose = poseOf(width, height), ground = height - 150;

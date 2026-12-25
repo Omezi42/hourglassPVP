@@ -53,7 +53,7 @@ const SETS: Dictionary = {
 	{
 		"id": "combo_five",
 		"display_name": "五砂の刻",
-		"description": "総量がちょうど5になった一瞬に懸けるコンボ系5枚",
+		"description": "砂がちょうど5粒になった一瞬に懸けるコンボ系5枚",
 		"card_ids": ["middle", "phase", "key", "cycle", "crest", "quintet"],
 		"price": 500,
 	},

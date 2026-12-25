@@ -15,7 +15,9 @@ config/version="2026.12.10"
 run/main_scene="res://scenes/boot.tscn"
 run/main_scene.bench="res://tools/bench/match_bench.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
+boot_splash/bg_color=Color(0.16862746, 0.023529412, 0.1254902, 1)
+boot_splash/image="res://assets/boot/splash.png"
 config/build_id="20261210-091830"
 
 [display]

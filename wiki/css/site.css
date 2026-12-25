@@ -14,6 +14,8 @@ a { color: inherit; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--select); outline-offset: 3px; }
+/* 語の途中で折らない。折ってよい所には js/dom.js の fold() が印を入れる */
+h1, h2, h3, p, dd, small, .ledger b, .deckname b, .slab span { word-break: keep-all; overflow-wrap: anywhere; }
 h1, h2, h3, .mincho { font-family: var(--mincho); font-weight: 900; line-height: 1.15; }
 
 /* 上の帯: 空へ直に置く */
@@ -53,7 +55,7 @@ h1, h2, h3, .mincho { font-family: var(--mincho); font-weight: 900; line-height:
 .block + .block { margin-top: .35em; }
 .block span { display: inline-block; }
 .block small { display: block; font-size: .72em; line-height: 1.5; color: var(--soft); }
-.shelf .block small { font-size: .85em; color: inherit; }
+.shelf .block small, .column .block small { font-size: .85em; color: inherit; }
 .about .flavor { color: var(--soft); max-width: 30em; }
 .say { min-height: 1.6em; font-size: 16px; color: var(--accent); }
 .keys { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -110,7 +112,8 @@ h1, h2, h3, .mincho { font-family: var(--mincho); font-weight: 900; line-height:
 .shelf a:hover b { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
 .shelf img { height: 128px; max-width: 120px; object-fit: contain; margin-bottom: 10px; filter: drop-shadow(5px 5px 3px color-mix(in oklab, var(--ink) 40%, transparent)); }
 .shelf .art canvas.stamp { margin-bottom: 14px; }
-.shelf b { font-size: 17px; line-height: 1.3; }
+.shelf li, .column li { container-type: inline-size; }
+.shelf b { font-size: min(17px, (100cqw - var(--lead, 0px)) / var(--n)); line-height: 1.3; } .shelf .led { --lead: 17px; }
 .shelf p { margin-top: 2px; font-size: 13px; line-height: 1.45; text-align: center; color: var(--inkSoft); max-width: 13em; }
 .mini { position: absolute; bottom: 4px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 14px; line-height: 1; box-shadow: 0 0 0 2px var(--ink); }
 .mini.atk { left: calc(50% - 60px); background: var(--atk); } .mini.hp { right: calc(50% - 60px); background: var(--hp); }
@@ -167,7 +170,6 @@ body.ready { background: var(--plateLow); }
 /* 影あて */
 .quiz { display: grid; gap: 14px; }
 .quiz h1 { font-size: clamp(34px, 4.4vw, 52px); }
-.quiz h1, .quiz .flavor, .won { word-break: keep-all; overflow-wrap: anywhere; }
 .quiz form { display: flex; gap: 10px; max-width: 440px; position: relative; }
 .quiz form[hidden] { display: none; }
 .quiz input { flex: 1; height: 52px; padding: 0 16px; border: 0; background: var(--plateLow); box-shadow: inset 0 2px 5px rgb(0 0 0 / .5), inset 0 -1px 0 var(--plateTop); font-size: 18px; }
@@ -253,7 +255,7 @@ body.ready { background: var(--plateLow); }
   .era header { writing-mode: horizontal-tb; flex-direction: column; gap: 0; min-height: 0; margin-bottom: 14px; }
   .era h3 { font-size: 29px; }
   .shelf { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 20px 6px; }
-  .shelf .art { height: 142px; }
+  .shelf .art { height: 142px; } .shelf p { font-size: 12.5px; margin-inline: -5px; } .shelf .led { --lead: 7px; margin-inline: -5px; }
   .mini.atk { left: calc(50% - 52px); } .mini.hp { right: calc(50% - 52px); } .mini.cost { left: calc(50% - 54px); }
   .core { width: 11px; right: 4px; }
   .core:not(.moving) a[aria-current] span { opacity: 0; }

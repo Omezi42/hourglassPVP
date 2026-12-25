@@ -6,6 +6,12 @@ export function html(markup) {
   return template.content.firstElementChild;
 }
 export const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const JOIN = "\u2060";
+/** 文を、語の区切り(助詞・句読点の後ろ)でだけ折れるようにする。css/site.css の word-break: keep-all と組で働く。「攻撃力+1」「#紹介」は離さない。 */
+export const fold = (text) => esc(String(text).replace(/#|(?=[+-]\d)/g, `$&${JOIN}`))
+  .replace(/(から|まで|より|[はがをにでとのもへなてたる、。・」])(?=[一-龠ァ-ヶA-Za-z0-9「#])|(?=など)/g, "$1<wbr>");
+/** 枠に収まる大きさで1行に出す名前。字の大きさは、css が文字数(--n)と、前に付ける印の有無から決める。 */
+export const named = (name, lead = "", tail = "") => `<b${lead ? ' class="led"' : ""} style="--n:${[...name].length}">${lead}${esc(name)}${tail && `<wbr>${tail}`}</b>`;
 
 const COPIED_MS = 1500;
 /** 押すと text() の返した文を写すボタン。text() が空を返したら写さない。 */

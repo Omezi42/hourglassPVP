@@ -1,21 +1,21 @@
 // 図鑑: 新しい刻ほど上に積もった地層(GameDesign.md 32章「図鑑」)。
 import {drawLayer, drawOnce, drawStamp, loadImage, markUrl} from "./engine.js";
 import {BY_ID, CARDS, ERAS, cardsIn, css, cssVars, eraOf, formOf, healthOf, paletteOf, wordsOf} from "./data.js";
-import {esc, html, narrow, onLeave, still} from "./dom.js";
+import {esc, fold, html, named, narrow, onLeave, still} from "./dom.js";
 import {keepUrl} from "./nav.js";
 import {effectHtml} from "./stage.js";
 import {placed} from "./toy.js";
 
 const TOP_COST = 8, TILE_HEIGHT = 140, STAMP_SIZE = 96, LIP = 44, CALM_FRAMES = 10;
 // 棚の高さの見積もり: 1枚ぶんの幅・1段の高さ・棚の左右に空く幅。SHELF_PAD は棚の余白(css/site.css の .shelf と同じ値)
-const SHELF = {wide: [162, 300, 300], small: [110, 305, 40]}, SHELF_PAD = 8, SHELVES_KEY = "wiki_shelves";
+const SHELF = {wide: [162, 300, 300], small: [110, 284, 40]}, SHELF_PAD = 8, SHELVES_KEY = "wiki_shelves";
 const KINDS = [["all", "すべて"], ["glass", "砂時計"], ["spell", "砂術"]];
 const paleOf = (era) => paletteOf(BY_ID[era.art]);
 
 export function tile(card) {
   const nums = card.is_spell ? "" : `<span class="mini atk">${card.initial_attack}</span><span class="mini hp">${healthOf(card)}</span>`;
   const gem = eraOf(card).wave ? `<i class="gem r${card.rarity}"></i>` : "";
-  return `<li data-id="${card.id}"><a href="/c/${card.id}"><span class="art"><canvas width="1" height="1"${card.is_spell ? ' class="stamp"' : ""}></canvas><span class="mini cost">${card.cost}</span>${nums}</span><b>${gem}${esc(card.display_name)}</b><p>${effectHtml(card)}</p></a></li>`;
+  return `<li data-id="${card.id}"><a href="/c/${card.id}"><span class="art"><canvas width="1" height="1"${card.is_spell ? ' class="stamp"' : ""}></canvas><span class="mini cost">${card.cost}</span>${nums}</span>${named(card.display_name, gem)}<p>${effectHtml(card)}</p></a></li>`;
 }
 
 /** 1つずつ描いて、あいだに操作を受ける。形は先にまとめて頼んでおく。 */
@@ -79,9 +79,9 @@ export function zukan(ready) {
       <div class="kinds" role="group" aria-label="種類">${KINDS.map(([key, label]) => `<button data-kind="${key}" aria-pressed="${pick.kind === key}">${label}</button>`).join("")}</div>
       <span class="count" aria-live="polite"></span></div>
     ${ERAS.map((era, i) => `<section class="era" id="era-${i}" data-at="${i}" style="${cssVars(paleOf(era))}"><canvas aria-hidden="true"></canvas>
-      <header><h3>${esc(era.name)}</h3><p>${[era.wave, era.about].filter(Boolean).map(esc).join("　")}</p></header>
+      <header><h3>${esc(era.name)}</h3><p>${[era.wave, era.about].filter(Boolean).map(fold).join("　")}</p></header>
       <ul class="shelf" style="--tall:${talls[i]}px">${cardsIn(era).map(tile).join("")}</ul></section>`).join("")}
-    <p class="none" hidden>この条件のカードはありません。語を短くするか、コストの印を外すと見つかります</p>
+    <p class="none" hidden>${fold("この条件のカードはありません。語を短くするか、コストの印を外すと見つかります")}</p>
     <nav class="core" aria-label="刻へ移る">${ERAS.map((era, i) => `<a href="#era-${i}" data-to="era-${i}" style="--n:${cardsIn(era).length};--sandMid:${css(paleOf(era).sandMid)}"><span>${esc(era.name)}</span></a>`).join("")}</nav>
   </section>`);
   const layers = [...box.querySelectorAll(".era")], core = box.querySelector(".core"), count = box.querySelector(".count");

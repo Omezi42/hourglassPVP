@@ -1,7 +1,7 @@
 // 日と砂丘の舞台。トップ・カードのページ・影あてが使う。
 import {FOOT, drawLayer, drawScene, drawStamp, loadImage, markUrl} from "./engine.js";
 import {formOf, paletteOf} from "./data.js";
-import {esc, html, narrow, onLeave} from "./dom.js";
+import {esc, fold, html, narrow, onLeave} from "./dom.js";
 import {OPENING, makeToy} from "./toy.js";
 
 /** 器の canvas は、影のぶん左右に余白を持つ(engine.js の vessel と同じ割合)。 */
@@ -37,9 +37,12 @@ export function layout(stage, height, build) {
 
 const SLAB = 176, ABOUT_GAP = 22;
 const NOTE = /\([^)]*\)/g;
+// 図鑑の棚の幅に入らない長い文節は、その中の語の区切りでも折る
+const SHELF_LETTERS = 8;
+const phrase = (text) => (text.length > SHELF_LETTERS ? fold(text) : fold(text).replaceAll("<wbr>", ""));
 /** 札の全文。段落は [いつ, 何が起こる] で、「|」は折り返してよい文節の切れ目。 */
 export const effectHtml = (card) => card.text.map(([when, what]) =>
-  `<span class="block">${when ? `<small>${esc(when)}</small>` : ""}${esc(what).replaceAll("|", "<wbr>").replace(NOTE, "<span>$&</span>")}</span>`).join("") || "効果なし";
+  `<span class="block">${when ? `<small>${fold(when)}</small>` : ""}${what.split("|").map(phrase).join("<wbr>").replace(NOTE, "<span>$&</span>")}</span>`).join("") || "効果なし";
 
 /** そのカードの器が日の前に立つ舞台。slab(黒い板)を渡すとトップの組み方になる。`ready` は、器に触れるようになったら終わる。 */
 export function cardStage(root, card, slab = null) {
@@ -52,7 +55,7 @@ export function cardStage(root, card, slab = null) {
     <div class="about">
       <p class="cost">コスト<i>${card.cost}</i></p>
       <p class="effect">${effectHtml(card)}</p>
-      <p class="flavor">${esc(card.flavor)}</p>
+      <p class="flavor">${fold(card.flavor)}</p>
       ${card.is_spell ? "" : `<p class="say" aria-live="polite">${OPENING}</p>
       <div class="keys"><button class="key" id="advance" disabled>1ターン進める</button><button class="key" id="flip" disabled>反転する</button></div>`}
       ${today ? `<a class="word" href="/c/${card.id}">${esc(card.display_name)}のページ</a>` : ""}

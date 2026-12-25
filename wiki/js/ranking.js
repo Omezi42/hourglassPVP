@@ -1,7 +1,7 @@
 // ランキング(GameDesign.md 32章)。ゲーム内のランキング(28章)と同じ上位30人を、段位の坂に立つ旗と表で出す。
 import {paletteOf} from "./data.js";
 import {drawScene} from "./engine.js";
-import {allLetters, esc, html, narrow} from "./dom.js";
+import {allLetters, esc, fold, html, narrow} from "./dom.js";
 import {UNREADABLE, drawRidge, ground, notice, waitFor, when} from "./dunes.js";
 import {readPublicStats} from "./firestore.js";
 import {layout, poseOf} from "./stage.js";
@@ -33,7 +33,7 @@ export async function rankingPage(root, today) {
   root.append(stage);
   layout(stage, () => (narrow() ? 600 : 690), (width, height, scene) => slope(stage, scene, width, height, p, rows));
   ground(root, p).append(html(`<section><ol class="standings${rows.length > TWO_COLUMNS ? " two" : ""}">${rows.map((row, i) => standing(row, i, titles[row.title])).join("")}</ol>
-    <p class="hint">毎日5時に数え直す。最終更新 ${when(ranking.updated_at)}。いまの順位はゲームのランク画面で見られる。</p></section>`));
+    <p class="hint">${fold(`毎日5時に数え直す。最終更新 ${when(ranking.updated_at)}。いまの順位はゲームのランク画面で見られる。`)}</p></section>`));
 }
 
 function standing(row, i, title) {

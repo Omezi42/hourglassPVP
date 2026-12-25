@@ -1,7 +1,7 @@
 // トップ: 今日のカードの砂時計・毎日の2つ・図鑑(GameDesign.md 32章「トップ」)。
 import {drawLayer, markUrl} from "./engine.js";
 import {BY_ID, DAYS, css, dayKey, formOf, paletteOf} from "./data.js";
-import {html, narrow} from "./dom.js";
+import {fold, html, narrow} from "./dom.js";
 import {kageStatus} from "./kage.js";
 import {loadTome} from "./tome.js";
 import {cardStage} from "./stage.js";
@@ -14,7 +14,7 @@ export function topPage(root, today) {
     ${day?.tome ? '<a href="/tome"><div><strong>今日の1問</strong><span id="tome-line"></span></div></a>' : ""}</div>`);
   if (day?.kage) formOf(BY_ID[day.kage]).then((form) => { slab.querySelector("img").src = markUrl(form, css(p.accent)); });
   if (day?.tome) loadTome().then((tome) => { slab.querySelector("#tome-line").textContent = `相手のHP${tome.foe_hp}を、この手番で0にする`; });
-  const lead = html('<div class="zukan-lead"><h2>図鑑</h2><p>新しい刻ほど上に、古い刻ほど深くに積もっている。</p></div>');
+  const lead = html(`<div class="zukan-lead"><h2>図鑑</h2><p>${fold("新しい刻ほど上に、古い刻ほど深くに積もっている。")}</p></div>`);
   const stage = cardStage(root, today, slab);
   root.append(zukan(stage.ready));
   // 横長では板を砂丘の中へ、縦長では舞台のすぐ下へ
