@@ -6,6 +6,7 @@ extends Control
 signal picked(piece: DeckPiece)
 signal aimed(piece: DeckPiece)
 signal left
+signal lifted(piece: DeckPiece, at: Vector2)
 
 const AREA := Rect2(0.0, 512.0, 1280.0, 204.0)
 const PORTRAIT_AREA := Rect2(4.0, 858.0, 712.0, 418.0)
@@ -94,6 +95,7 @@ func _add(card: CardData) -> DeckPiece:
 	piece.picked.connect(picked.emit)
 	piece.aimed.connect(aimed.emit)
 	piece.left.connect(left.emit)
+	piece.lifted.connect(lifted.emit)
 	_pieces.append(piece)
 	_field.add_child(piece)
 	# 置き場所が決まるまでは、滑らずにその場へ出る。
@@ -125,6 +127,15 @@ func land(card: CardData, count: int) -> void:
 		return
 	piece.stand_up()
 	piece.set_count(count)
+
+
+## 1枚が引き抜かれた。`count` は残りの枚数。残りが無ければ、場所だけを空けて待つ。
+func hold_out(card: CardData, count: int) -> void:
+	var piece := piece_of(card)
+	if count > 0:
+		piece.set_count(count)
+	else:
+		piece.rise(0.0)
 
 
 ## そのカードの器が落ち着く範囲(画面の上)。滑っている途中でも、着く先を返す。
@@ -175,6 +186,7 @@ func _lay_row(
 	for i in pieces.size():
 		var piece := pieces[i]
 		piece.fit(Vector2(widths[i], pitch.y), tall, name_px, drop)
+		piece.yields = _portrait
 		var goal := at
 		if not _portrait and pitch.y > TWO_PITCH:
 			goal.y += ARCH * (1.0 - sin(PI * (at.x + widths[i] * 0.5) / size.x))

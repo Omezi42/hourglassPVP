@@ -2,11 +2,13 @@ class_name DeckPiece
 extends SandTap
 ## 編成中のデッキに入れたカード1種(GameDesign.md 9章「デッキ編集」)。砂の上に立つ小さな器と、
 ## コスト・攻撃力・体力・名前・枚数。同名の2枚は1つにまとめて「×2」を添える。
-## 触れる(タッチは押さえる)と読め、押すと1枚が一覧へ戻る。
+## 触れる(タッチは押さえる)と読め、押すと1枚が一覧へ戻り、引くと引き抜ける。
 
 signal picked(piece: DeckPiece)
 signal aimed(piece: DeckPiece)
 signal left
+## 引き抜こうとした。`at` は指の位置(画面の上)。
+signal lifted(piece: DeckPiece, at: Vector2)
 
 const HOLD_SECONDS := 0.28
 const RISE := 0.05
@@ -24,6 +26,8 @@ var card: CardData
 var count := 1
 ## 並びの中の自分の場所。
 var goal := Vector2.ZERO
+## 指の縦の動きは、並びの送りに譲る。
+var yields := false
 var _tall := 80.0
 var _name_px := 15
 var _name_drop := 20.0
@@ -165,6 +169,22 @@ func _on_pressed() -> void:
 	if not _held:
 		picked.emit(self)
 	_held = false
+
+
+## 運ぶ動きは `DeckCarry` が持つ。
+func _get_drag_data(at: Vector2) -> Variant:
+	var moved := get_local_mouse_position() - at
+	if yields and TouchScroll.is_touching() and absf(moved.y) >= absf(moved.x):
+		return null
+	lifted.emit(self, get_global_transform() * get_local_mouse_position())
+	return null
+
+
+## 引き抜かれた。離しても押したことにしない。
+func take_up() -> void:
+	_stop(_hold)
+	_held = true
+	left.emit()
 
 
 static func _stop(tween: Tween) -> void:

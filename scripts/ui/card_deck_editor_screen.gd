@@ -68,7 +68,7 @@ var _wall := CardWall.new()
 var _plank := DeckPlank.new()
 var _bed := DeckBed.new()
 var _reader := CardReader.new()
-var _carry := DeckCarry.new(_bed)
+var _carry := DeckCarry.new(_bed, _wall)
 
 
 func _init() -> void:
@@ -100,9 +100,12 @@ func _ready() -> void:
 	_bed.aimed.connect(func(piece: DeckPiece) -> void: _read(piece.card, piece.body_rect()))
 	_bed.left.connect(_reader.leave)
 	_wall.lifted.connect(_on_lifted)
+	_bed.lifted.connect(_on_pulled)
 	_carry.entered.connect(_make_room)
 	_carry.exited.connect(func(_card: CardData) -> void: _bed.show_deck(_deck, true))
 	_carry.dropped.connect(_on_carried)
+	_carry.put_back.connect(_bring)
+	_carry.taken.connect(func(_card: CardData) -> void: _tell_taken())
 	_build_modals()
 	apply_orientation(ScreenOrientation.is_portrait())
 	open()
@@ -280,6 +283,23 @@ func _make_room(card: CardData) -> void:
 func _on_carried(card: CardData, from: Rect2) -> void:
 	SoundBank.play(SoundBank.Sfx.BUTTON)
 	_bring(card, from)
+
+
+## 砂丘の器を引き抜いた。運んでいるあいだはデッキから外しておき、砂丘で離せば `_bring()` で戻る。
+func _on_pulled(piece: DeckPiece, at: Vector2) -> void:
+	if _carry.is_carrying():
+		return
+	var card := piece.card
+	_carry.pull(piece, at)
+	_deck.remove_at(_deck.find(card))
+	_bed.hold_out(card, _deck.count(card))
+	_reader.hide_now()
+
+
+func _tell_taken() -> void:
+	SoundBank.play(SoundBank.Sfx.BUTTON)
+	_plank.show_count(_deck.size(), true)
+	_wall.refresh()
 
 
 func _take_out(card: CardData) -> void:
