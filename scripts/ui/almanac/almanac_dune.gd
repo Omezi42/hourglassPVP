@@ -63,6 +63,8 @@ var _pieces: Dictionary[CardData, AlmanacPiece] = {}
 var _idle: Array[AlmanacPiece] = []
 var _chosen: CardData
 var _ground: SandGround
+## 一覧が端の先へ出ている長さ。
+var _over := 0.0
 var _scroll := ScrollContainer.new()
 var _field := Control.new()
 var _grains := SandGrains.new()
@@ -78,7 +80,7 @@ func _init(pose := POSE) -> void:
 	_scroll.add_child(_field)
 	add_child(_scroll)
 	add_child(_grains)
-	TouchScroll.enable(_scroll)
+	TouchScroll.enable(_scroll).stretched.connect(_on_stretched)
 	_scroll.get_v_scroll_bar().value_changed.connect(func(_value: float) -> void: _sync(false))
 
 
@@ -269,11 +271,18 @@ func _put_away(card: CardData) -> void:
 
 ## 器の足元の、画面の上の位置。
 func _on_screen(piece: AlmanacPiece) -> Vector2:
-	return position + piece.goal + piece.foot() - Vector2(0.0, _scroll.scroll_vertical)
+	return position + piece.goal + piece.foot() - Vector2(0.0, _scroll.scroll_vertical + _over)
+
+
+func _on_stretched(over: float) -> void:
+	if over != _over:
+		_over = over
+		_follow(_scroll.scroll_vertical)
 
 
 ## 送った量に合わせて、足元の砂を地形へ合わせ直し、尾根へ近づいた段を薄れさせる。
-func _follow(offset: float) -> void:
+func _follow(sent: float) -> void:
+	var offset := sent + _over
 	for piece: AlmanacPiece in _pieces.values():
 		piece.slide(_on_screen(piece))
 		piece.modulate.a = _shade(piece.goal.y + piece.foot().y - offset)

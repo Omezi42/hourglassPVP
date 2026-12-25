@@ -1,10 +1,12 @@
 extends RefCounted
 ## `TouchScroll`: ボタンの上からでも指で一覧を動かせ、動かした指を離しても押した扱いにならない。
+## 離すと流れ、流れを止めた指は押した扱いにならず、端の先では重く付いてきて戻る。ホイールは行き先へ追い付く。
 ## 入力は本物と同じ順(タッチから作られたマウス → タッチ)で画面へ流す。
 
 const ROW_HEIGHT := 80.0
 const ROWS := 20
 const VIEW := Vector2(300, 400)
+const LIMIT_MSEC := 3000
 
 var _pressed := 0
 
@@ -47,8 +49,81 @@ func run(assert_true: Callable, root: Window) -> void:
 	_touch(root, start, false)
 	assert_true.call(_pressed == 1, "TouchScroll: a plain tap still presses the button")
 
+	await _test_glide(assert_true, root, scroll)
+	await _test_edge(assert_true, root, scroll, rows)
+	await _test_wheel(assert_true, root, scroll)
+
 	scroll.queue_free()
 	root.size = window_size
+
+
+func _test_glide(assert_true: Callable, root: Window, scroll: ScrollContainer) -> void:
+	_pressed = 0
+	scroll.scroll_vertical = 100
+	var start := Vector2(150, 300)
+	_touch(root, start, true)
+	for step in 4:
+		_drag(root, start - Vector2(0, 20 * (step + 1)), Vector2(0, -20), Vector2(0, -1500))
+	_touch(root, start - Vector2(0, 80), false)
+	var released := scroll.scroll_vertical
+	await _frames(root, 4)
+	assert_true.call(scroll.scroll_vertical > released, "TouchScroll: the list keeps flowing")
+	_touch(root, start, true)
+	var caught := scroll.scroll_vertical
+	await _frames(root, 4)
+	_touch(root, start, false)
+	assert_true.call(scroll.scroll_vertical == caught, "TouchScroll: touching stops the flow")
+	assert_true.call(_pressed == 0, "TouchScroll: the finger that stops the flow does not press")
+	await _frames(root, 2)
+	_touch(root, start, true)
+	_touch(root, start, false)
+	assert_true.call(_pressed == 1, "TouchScroll: the next tap presses again")
+
+
+func _test_edge(
+	assert_true: Callable, root: Window, scroll: ScrollContainer, rows: Control
+) -> void:
+	scroll.scroll_vertical = 0
+	await _frames(root, 2)
+	var start := Vector2(150, 100)
+	_touch(root, start, true)
+	for step in 10:
+		_drag(root, start + Vector2(0, 20 * (step + 1)), Vector2(0, 20))
+	var out := rows.position.y
+	assert_true.call(out > 20.0 and out < 120.0, "TouchScroll: the edge follows with weight")
+	_touch(root, start + Vector2(0, 200), false)
+	await _wait(root, func() -> bool: return is_zero_approx(rows.position.y))
+	assert_true.call(is_zero_approx(rows.position.y), "TouchScroll: the edge comes back")
+
+
+func _test_wheel(assert_true: Callable, root: Window, scroll: ScrollContainer) -> void:
+	scroll.scroll_vertical = 0
+	await _frames(root, 2)
+	for pressed: bool in [true, false]:
+		var turn := InputEventMouseButton.new()
+		turn.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		turn.pressed = pressed
+		turn.factor = 1.0
+		turn.position = Vector2(150, 200)
+		turn.global_position = turn.position
+		root.push_input(turn)
+	var goal := roundi(VIEW.y * TouchScroll.NOTCH)
+	assert_true.call(scroll.scroll_vertical < goal, "TouchScroll: the wheel does not jump")
+	await _wait(root, func() -> bool: return scroll.scroll_vertical == goal)
+	assert_true.call(
+		scroll.scroll_vertical == goal, "TouchScroll: the wheel arrives one notch away"
+	)
+
+
+func _frames(root: Window, count: int) -> void:
+	for i in count:
+		await root.get_tree().process_frame
+
+
+func _wait(root: Window, done: Callable) -> void:
+	var limit := Time.get_ticks_msec() + LIMIT_MSEC
+	while not done.call() and Time.get_ticks_msec() < limit:
+		await root.get_tree().process_frame
 
 
 func _touch(root: Window, at: Vector2, pressed: bool) -> void:
@@ -67,7 +142,7 @@ func _touch(root: Window, at: Vector2, pressed: bool) -> void:
 	root.push_input(touch)
 
 
-func _drag(root: Window, at: Vector2, relative: Vector2) -> void:
+func _drag(root: Window, at: Vector2, relative: Vector2, velocity := Vector2.ZERO) -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.device = InputEvent.DEVICE_ID_EMULATION
 	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
@@ -78,4 +153,5 @@ func _drag(root: Window, at: Vector2, relative: Vector2) -> void:
 	var drag := InputEventScreenDrag.new()
 	drag.position = at
 	drag.relative = relative
+	drag.velocity = velocity
 	root.push_input(drag)
