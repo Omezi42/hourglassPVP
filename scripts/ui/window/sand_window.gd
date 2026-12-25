@@ -74,7 +74,7 @@ var _go_action := Callable()
 var _sides: Array[SandWord] = []
 var _side_texts: Array = []
 var _close_word := SandWord.make(CLOSE, SandWord.On.NIGHT)
-var _drift := TextureRect.new()
+var _drift := SandDrift.new()
 var _grains := SandGrains.new()
 var _rise: Tween
 var _risen := 0.0
@@ -92,8 +92,6 @@ func _init() -> void:
 	TouchScroll.enable(_scroll)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(body)
-	_drift.mouse_filter = Control.MOUSE_FILTER_STOP
-	_drift.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_go.pressed.connect(func() -> void: _go_action.call())
 	_close_word.pressed.connect(dismiss)
 	for part: CanvasItem in [_face, _scroll, _go, _foot, _close_word]:
@@ -343,10 +341,7 @@ func _lay_sand() -> void:
 	var scene := _sand_scene()
 	var pose: SandPose = load(SandLand.POSE_PATH % (POSE + (SandLand.PORTRAIT if portrait else "")))
 	scene.show_pose(pose, SandPalette.today(), PortraitModal.screen_size())
-	var picture: TextureRect = scene.pictures()[1]
-	_drift.texture = picture.texture
-	_drift.position = picture.position
-	_drift.size = picture.size
+	_drift.lay(scene.pictures()[1], pose.fronts.back())
 
 
 static func _sand_scene() -> SandScene:
