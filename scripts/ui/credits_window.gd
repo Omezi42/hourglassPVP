@@ -19,7 +19,7 @@ const GROUPS := [
 			["ゴルトベルク変奏曲より「アリア」", "J.S.バッハ作曲、Kimiko Ishizaka 演奏"],
 		]
 	],
-	["効果音", [["Vrymaa、Kinoton、qubodup、kyles、ahill86、Kenney", ""]]],
+	["効果音", [["Vrymaa", ""]]],
 	["アイコン", [["icooon-mono", ""]]],
 	["書体", [["Zen Kaku Gothic New、Zen Old Mincho", ""]]],
 	["エンジン", [["Godot Engine", ""]]],
