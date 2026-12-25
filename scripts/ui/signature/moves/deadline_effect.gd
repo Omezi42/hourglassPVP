@@ -32,7 +32,7 @@ func open() -> void:
 				}
 			)
 		return
-	var hang := over(0, 86)
+	var hang := crest(0, 96) + Vector2(0, 10) * zoom
 	var clock := actor(96.0, hang, {"source": from, "hue": fire()})
 	clock.form(0.16).at(0.42).by(Vector2(0, -10), 0.05).fly(over(0, 0), 0.07, SandActor.IN).crumble(
 		0.10

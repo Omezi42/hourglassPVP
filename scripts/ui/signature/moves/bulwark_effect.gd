@@ -20,9 +20,10 @@ func forms() -> Array:
 
 func open() -> void:
 	var seat := over(0, -14)
+	var drop := over(0, 0).y - crest(0, 120).y
 	for i in 3:
 		var row := actor(
-			168.0, seat + Vector2(0, -90 - 20 * i) * zoom, {"shape": forms()[i], "source": from}
+			168.0, seat - Vector2(0, drop * (0.6 + 0.2 * i)), {"shape": forms()[i], "source": from}
 		)
 		row.at(0.03 + 0.07 * i).form(0.10).at(0.10 + 0.08 * i).fly(seat, 0.11, SandActor.IN).shake(
 			Vector2(0, 4), 1.0, 0.08

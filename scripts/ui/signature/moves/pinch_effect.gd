@@ -18,7 +18,7 @@ func forms() -> Array:
 
 
 func open() -> void:
-	var hold := over(0, 86)
+	var hold := Vector2(over(0, 0).x, crest(0, 86).y)
 	for i in 2:
 		var way := -1.0 if i == 0 else 1.0
 		var finger := actor(

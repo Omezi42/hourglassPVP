@@ -21,6 +21,9 @@ const SETTLE_GRAINS := 46
 const RING_STEPS := 40
 const STEP_ASIDE := 66.0
 const RING_FLAT := 0.34
+## 奥の列の頭上に出す像の、半分の高さの目安と、相手の体力の溝とのあき。
+const HALF_FIGURE := 50.0
+const ROOF_GAP := 8.0
 
 var card: CardData
 var stage: SandStage
@@ -31,7 +34,7 @@ var owner := MatchState.Side.A
 var pace := 1.0
 ## 対象の足元。体力の溝を狙うときは `Vector2.INF`。`targets` と同じ順。
 var feet: Array[Vector2] = []
-## 効果の出どころの駒の足元と、卓の上端を避けて `from` が下へ寄せられた量。
+## 出どころの駒の足元(登場では `from` と同じ)と、卓の上端を避けて `from` が下へ寄せられた量。
 var foot := Vector2.ZERO
 var lowered := 0.0
 ## 型の色へ寄せた、カードの砂の色(明・中・暗)。
@@ -99,6 +102,22 @@ func struck() -> void:
 ## 駒の頭上に出す像の置き場所。`lift` は駒のまん中からの高さ。下へ寄せられたときは、器を隠さないよう右へよける。
 func overhead(lift: float) -> Vector2:
 	return from + Vector2(minf(lowered, STEP_ASIDE * zoom), -lift * zoom)
+
+
+## 対象の駒の頭上に出す像の置き場所。奥の列では相手の体力の溝に重ならないところまで下げ、下げたぶん右へよける。
+func crest(index: int, lift: float, aside := 0.0) -> Vector2:
+	var room := (targets[index].y - _roof()) / zoom - HALF_FIGURE
+	var cut := maxf(lift - room, 0.0)
+	return targets[index] + Vector2(aside + minf(cut, STEP_ASIDE), cut - lift) * zoom
+
+
+## 上の情報帯の体力の溝の下端。像はこれより上へ出さない。
+func _roof() -> float:
+	var lowest := INF
+	for side: int in [MatchState.Side.A, MatchState.Side.B]:
+		var bar: MatchInfoBand = host.get_parent().bar_for(side)
+		lowest = minf(lowest, (bar.get_transform() * bar.hp_bar_rect()).end.y)
+	return lowest + ROOF_GAP
 
 
 # --- 部品 ---------------------------------------------------------------

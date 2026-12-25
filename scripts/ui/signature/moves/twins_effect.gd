@@ -6,7 +6,7 @@ extends SandPlay
 func _init() -> void:
 	hit = .72
 	total = .94
-	up = 90.0
+	up = 140.0
 
 
 func forms() -> Array:
@@ -27,7 +27,7 @@ func open() -> void:
 			(
 				fruit
 				. at(0.44)
-				. fly(over(0, 30), 0.28, SandActor.SOFT, 80.0)
+				. fly(over(0, 30), 0.28, SandActor.SOFT, 46.0)
 				. meanwhile()
 				. turn(way * 2.0, 0.28)
 				. crumble(0.12, Vector2.ZERO, 90.0)

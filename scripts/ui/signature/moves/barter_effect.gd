@@ -54,7 +54,7 @@ func open() -> void:
 		. at(0.14)
 		. size(Vector2(1.1, 0.9), 0.05)
 		. at(0.20)
-		. fly(over(0, 0), 0.24, SandActor.SOFT, 70.0)
+		. fly(over(0, 0), 0.24, SandActor.SOFT, 40.0)
 		. meanwhile()
 		. turn(side_of(0) * TAU, 0.24, SandActor.EVEN)
 		. crumble(0.10)

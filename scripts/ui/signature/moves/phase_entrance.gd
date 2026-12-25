@@ -13,12 +13,16 @@ func sound() -> int:
 
 
 func open() -> void:
-	var cross := near(0, 156)
+	var cross := near(0, 138)
 	for way: float in [-1.0, 1.0]:
 		var bolt := actor(
 			104.0,
-			near(way * 170.0, 226),
-			{"flip": way > 0.0, "turn": way * 0.5, "source": near(way * 210.0, 260)}
+			cross + Vector2(way * 190.0, -30) * zoom,
+			{
+				"flip": way > 0.0,
+				"turn": way * 0.5,
+				"source": cross + Vector2(way * 230.0, -40) * zoom
+			}
 		)
 		bolt.at(0.08).form(0.14).at(0.24).fly(cross, 0.10, SandActor.IN).meanwhile().turn(
 			way * -0.25, 0.10

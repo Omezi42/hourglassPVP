@@ -6,7 +6,7 @@ extends SandPlay
 func _init() -> void:
 	hit = .52
 	total = .74
-	up = 104.0
+	up = 142.0
 
 
 func forms() -> Array:

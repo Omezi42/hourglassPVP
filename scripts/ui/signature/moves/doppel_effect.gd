@@ -23,7 +23,7 @@ func open() -> void:
 			. at(0.26)
 			. by(Vector2(way * 40.0, 0), 0.14, SandActor.OUT)
 			. at(0.42)
-			. fly(over(0, 0), 0.26, SandActor.SOFT, 80.0)
+			. fly(over(0, 0), 0.26, SandActor.SOFT, 46.0)
 			. meanwhile()
 			. fade(1.0, 0.2)
 			. crumble(0.14, Vector2.ZERO, 90.0)

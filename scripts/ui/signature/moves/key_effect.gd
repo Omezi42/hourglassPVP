@@ -13,7 +13,7 @@ func open() -> void:
 		var hole := over(0, 6)
 		var way := -side_of(0) if absf(targets[0].x - from.x) > 1.0 else 1.0
 		var key := actor(
-			96.0, hole + Vector2(60, -60) * zoom, {"source": from, "pivot": Vector2(-0.34, 0.34)}
+			96.0, hole + Vector2(70, -28) * zoom, {"source": from, "pivot": Vector2(-0.34, 0.34)}
 		)
 		key.form(0.12).at(0.10).fly(hole, 0.08, SandActor.IN).at(0.19).turn(
 			way * PI * 0.5, 0.11, SandActor.SOFT

@@ -9,12 +9,13 @@ func _init() -> void:
 
 
 func open() -> void:
+	var raised := crest(0, 100) + Vector2(0, 16) * zoom
 	var fist := actor(100.0, from)
 	(
 		fist
 		. form(0.12)
 		. at(0.10)
-		. fly(over(0, 84), 0.16, SandActor.SOFT, 20.0)
+		. fly(raised, 0.16, SandActor.SOFT, 20.0)
 		. at(0.28)
 		. by(Vector2(0, -16), 0.06, SandActor.OUT)
 		. at(0.35)

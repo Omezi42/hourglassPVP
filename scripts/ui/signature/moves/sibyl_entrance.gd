@@ -6,6 +6,7 @@ extends SandPlay
 func _init() -> void:
 	hit = .30
 	total = 1.16
+	up = 172.0
 
 
 func sound() -> int:

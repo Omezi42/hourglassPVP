@@ -38,7 +38,8 @@ func open() -> void:
 				}
 			)
 		return
-	var hang := over(0, 92, 46.0)
+	var hang := crest(0, 92, 46.0)
+	var slide := (targets[0].x - hang.x) / zoom + 46.0
 	var can := actor(112.0, hang, {"shape": forms()[0], "source": from})
 	(
 		can
@@ -57,7 +58,7 @@ func open() -> void:
 		0.24,
 		0.26,
 		230,
-		Vector2(-50, 210),
+		Vector2(-50.0 + slide * 2.4, 210),
 		{
 			"area": Vector2(16, 5),
 			"wild": Vector2(90, 60),

@@ -17,7 +17,7 @@ func open() -> void:
 	var gray := hues(UiPalette.STORM_CLOUD)
 	for i in targets.size():
 		var way := -1.0 if i % 2 == 0 else 1.0
-		var sky := over(i, 118)
+		var sky := crest(i, 118)
 		var cloud := actor(
 			150.0,
 			sky + Vector2(way * 60.0, 0) * zoom,
@@ -35,7 +35,7 @@ func open() -> void:
 			. crumble(0.20, Vector2(way * 40.0, 0), -20.0)
 		)
 		jet(
-			sky + Vector2(0, 14) * zoom,
+			Vector2(base(i).x, sky.y + 14.0 * zoom),
 			0.22,
 			0.30,
 			200,

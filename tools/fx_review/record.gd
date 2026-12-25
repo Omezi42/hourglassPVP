@@ -7,6 +7,9 @@ extends Control
 ##     -- <書き出す json> <landscape|portrait> <演出:録り方> ...
 ## 演出は `moves/` のファイル名(hammer_effect)。録り方は own(自分)/ foe(相手)/ again(同じ対局の2回目の短縮版)。
 
+## Godot の録画はいつもプロジェクトの設定の大きさ(1280x720)で書き出す。縦画面は別の枠で動かし、
+## 時計回りに倒して映す(`shoot.py` が切り出すときに戻す)。
+const PORTRAIT_SIZE := Vector2i(720, 1280)
 const SETTLE_FRAMES := 30
 const LEAD_FRAMES := 24
 const TAIL_FRAMES := 54
@@ -35,9 +38,24 @@ func _ready() -> void:
 	CardMatchLayout.choose(portrait)
 	_screen = CardMatchScreen.new()
 	_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(_screen)
+	(_lying_frame() if portrait else self).add_child(_screen)
 	_screen.apply_orientation(portrait)
 	_run.call_deferred(args)
+
+
+## 縦画面を動かす枠。倒した絵で画面いっぱいに映す。
+func _lying_frame() -> SubViewport:
+	var frame := SubViewport.new()
+	frame.size = PORTRAIT_SIZE
+	frame.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(frame)
+	var view := Sprite2D.new()
+	view.texture = frame.get_texture()
+	view.rotation = PI / 2.0
+	view.position = Vector2(PORTRAIT_SIZE.y, PORTRAIT_SIZE.x) / 2.0
+	add_child(view)
+	_screen.theme = theme
+	return frame
 
 
 func _run(args: PackedStringArray) -> void:

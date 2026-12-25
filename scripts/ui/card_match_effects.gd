@@ -152,6 +152,7 @@ func _play_entrance(view: CardView, data: CardData, move: SandMove, stood: bool)
 	var short := _seen_entrances.has(data.id)
 	_seen_entrances[data.id] = true
 	move.from = view.motion.foot()
+	move.foot = move.from
 	move.zoom = view.base_scale
 	var weight := (
 		CardUnitFx.Weight.HEAVY if move.heavy_land() else CardUnitFx.weight_for_cost(data.cost)

@@ -23,7 +23,7 @@ import clips
 GODOT = os.environ.get("GODOT", r"C:\Users\omezi\Documents\Godot_v4.6.2-stable_win64_console.exe")
 FPS = 60
 # 1回の起動で録る本数。多すぎると途中で落ちたときの録り直しと、一時ファイルが大きくなる。
-BATCH = 8
+BATCH = 24
 # Godot を同時に動かす本数(ほかの作業の検査と重なるため、2本まで)。
 AT_ONCE = 2
 SECONDS_PER_SHOT = 60
@@ -36,7 +36,6 @@ DEFAULT_TAKES = "own,foe,again"
 def record(batch: list[tuple[str, str]], portrait: bool, work: Path) -> list[dict]:
     """1回の起動で続けて録り、演出の出たコマの控えを返す。"""
     movie, info = work / "movie.avi", work / "shots.json"
-    size = "720x1280" if portrait else "1280x720"
     env = dict(os.environ, APPDATA=str(work / "appdata"))  # 実データ(user://)に触らせない
     (work / "appdata").mkdir()
     asked = [f"{item}:{take.removesuffix(clips.PORTRAIT)}" for item, take in batch]
@@ -44,7 +43,7 @@ def record(batch: list[tuple[str, str]], portrait: bool, work: Path) -> list[dic
     with log.open("w", encoding="utf-8") as out:
         try:
             subprocess.run(
-                [GODOT, "--path", str(clips.ROOT), "--resolution", size, "--write-movie", str(movie),
+                [GODOT, "--path", str(clips.ROOT), "--write-movie", str(movie),
                  "--fixed-fps", str(FPS), "res://tools/fx_review/record.tscn", "--",
                  str(info), "portrait" if portrait else "landscape", *asked],
                 stdout=out, stderr=subprocess.STDOUT, env=env, timeout=120 + SECONDS_PER_SHOT * len(batch),
@@ -64,9 +63,11 @@ def cut(movie: Path, shot: dict, item: str, take: str) -> None:
     path = clips.clip_path(item, take)
     path.parent.mkdir(parents=True, exist_ok=True)
     spare = path.with_suffix(".tmp.mp4")
+    # 縦画面は時計回りに倒して録ってある(`record.gd` の `_lying_frame()`)。
+    upright = ["-vf", "transpose=2"] if take.endswith(clips.PORTRAIT) else []
     subprocess.run(
         ["ffmpeg", "-v", "error", "-y", "-ss", f"{start / FPS:.4f}", "-t", f"{(end - start) / FPS:.4f}",
-         "-i", str(movie), "-c:v", "libx264", "-crf", "24", "-preset", "veryfast", "-g", "10",
+         "-i", str(movie), *upright, "-c:v", "libx264", "-crf", "24", "-preset", "veryfast", "-g", "10",
          "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(spare)],
         check=True,
     )
@@ -117,7 +118,7 @@ def main() -> None:
     parser.add_argument("--jobs", type=int, default=AT_ONCE, help="Godot を同時に動かす本数")
     args = parser.parse_args()
     jobs = wanted(args)
-    # 縦と横は窓の大きさが違うので、同じ起動に混ぜない。
+    # 縦と横は画面の組み方が違うので、同じ起動に混ぜない。
     batches = []
     for portrait in (False, True):
         same = [job for job in jobs if job[1].endswith(clips.PORTRAIT) == portrait]

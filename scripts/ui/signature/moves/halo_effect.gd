@@ -10,18 +10,20 @@ func _init() -> void:
 
 func open() -> void:
 	var pale := hues(UiPalette.GLASS_TINT)
-	var circlet := whirl(230, over(0, 170), 4.0, Vector2(42, 46), 3.4)
+	var high := Vector2(over(0, 0).x, crest(0, 170).y)
+	var brow := Vector2(high.x, crest(0, 92).y)
+	var circlet := whirl(230, high, 4.0, Vector2(42, 46), 3.4)
 	(
 		circlet
 		. form(0.16)
 		. meanwhile()
-		. fly(over(0, 92), 0.28, SandActor.OUT)
+		. fly(brow, 0.28, SandActor.OUT)
 		. at(0.56)
 		. grow(1.25, 0.24)
 		. meanwhile()
 		. crumble(0.24)
 	)
-	flow(from, over(0, 160), 0.0, 0.18, 80, 40.0, {"spread": Vector2(44, 8)})
+	flow(from, high, 0.0, 0.18, 80, 40.0, {"spread": Vector2(44, 8)})
 	for way: float in [-1.0, 1.0]:
 		var shell := func(k: float) -> Vector2:
 			return over(0, 0) + Vector2(way * 66.0 * cos(PI * (k - 0.5)), 84.0 - 172.0 * k) * zoom

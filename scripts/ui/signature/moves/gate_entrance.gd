@@ -26,7 +26,7 @@ func open() -> void:
 		Vector2.ONE, 0.24, SandActor.OUT
 	)
 	var beam := actor(
-		196.0, near(0, 70), {"shape": forms()[1], "pivot": Vector2(0, 0.5), "source": near(0, 240)}
+		196.0, near(0, 4), {"shape": forms()[1], "pivot": Vector2(0, 0.5), "source": near(0, 190)}
 	)
 	beam.at(0.16).form(0.16).at(0.30).fly(foot_at, 0.12, SandActor.IN)
 	for each: SandActor in [posts, beam]:

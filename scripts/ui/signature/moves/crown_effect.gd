@@ -10,12 +10,12 @@ func _init() -> void:
 
 
 func open() -> void:
-	var head := over(0, 74)
+	var head := over(0, 66)
 	var crown := actor(78.0, near(0, 30), {"source": from})
 	crown.form(0.18).meanwhile().by(Vector2(0, 74), 0.0).at(0.0).fly(
 		near(0, 104), 0.22, SandActor.OUT
 	)
-	crown.at(0.24).fly(head + Vector2(0, -34) * zoom, 0.24, SandActor.SOFT, 40.0).meanwhile().sway(
+	crown.at(0.24).fly(head + Vector2(0, -24) * zoom, 0.24, SandActor.SOFT, 18.0).meanwhile().sway(
 		0.28, 1.0, 0.24
 	)
 	crown.at(0.48).fly(head, 0.10, SandActor.IN).size(Vector2(1.14, 0.8), 0.05).size(

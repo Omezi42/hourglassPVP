@@ -18,7 +18,7 @@ func forms() -> Array:
 
 func open() -> void:
 	var blue := water()
-	var bridge := actor(100.0, near(0, 112), {"source": near(0, 70), "pivot": Vector2(0, 0.48)})
+	var bridge := actor(94.0, near(0, 98), {"source": near(0, 70), "pivot": Vector2(0, 0.48)})
 	(
 		bridge
 		. size(Vector2(1.0, 0.3), 0.0)
@@ -29,8 +29,8 @@ func open() -> void:
 		. at(0.94)
 		. crumble(0.22, Vector2.ZERO, 80.0)
 	)
-	var left := near(-48, 208)
-	var right := near(48, 208)
+	var left := near(-45, 188)
+	var right := near(45, 188)
 	trace(
 		span(left, right),
 		0.50,

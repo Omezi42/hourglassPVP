@@ -9,7 +9,7 @@ func _init() -> void:
 
 
 func open() -> void:
-	var hang := over(0, 78)
+	var hang := crest(0, 78)
 	var dial := actor(92.0, hang, {"source": from})
 	dial.form(0.20).at(0.18).spin(-TAU * 2.0, 0.54, SandActor.SOFT).at(0.76).crumble(
 		0.28, Vector2.ZERO, 70.0
@@ -24,7 +24,7 @@ func open() -> void:
 	)
 	for i in 2:
 		trace(
-			span(base(0), over(0, 60)),
+			span(base(0), hang + Vector2(0, 18) * zoom),
 			0.24 + 0.24 * i,
 			0.24,
 			80,

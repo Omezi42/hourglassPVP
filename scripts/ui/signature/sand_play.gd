@@ -11,8 +11,10 @@ const SLIP_SMALL := 0.55
 const SLIP_ARC := 54.0
 const SLIP_TURN := 0.5
 const SLIP_GONE := 0.1
+## 登場で、器の頭の高さ(足元から)。
+const HEAD := 140.0
 
-## 届く時刻・全体の尺・`from` から上へ出る高さ。
+## 届く時刻・全体の尺・`from` から上へ出る高さ(登場では、いちばん高い像のまん中の高さ)。
 var hit := 0.5
 var total := 0.8
 var up := 0.0
@@ -22,6 +24,8 @@ var arrivals: Array[float] = []
 var _actors: Array[SandActor] = []
 var _cues: Array[Dictionary] = []
 var _landed: Array[bool] = []
+## 登場で、像のまん中を置いてよいいちばん上の高さ。
+var _ceiling := INF
 
 
 func impact_at() -> float:
@@ -52,6 +56,9 @@ func forms() -> Array:
 func begin(p_host: Node, p_stage: SandStage, p_pace: float) -> void:
 	_landed.resize(targets.size())
 	_landed.fill(false)
+	host = p_host
+	if _is_entrance():
+		_ceiling = maxf((from.y - _roof()) / zoom - HALF_FIGURE, HEAD)
 	super(p_host, p_stage, p_pace)
 
 
@@ -97,9 +104,17 @@ func land(index: int) -> void:
 
 
 ## 出どころの駒(登場では足元)から。`high` は上へ。頭上の像は `overhead()` と同じだけ脇へよける。
+## 登場では、頭より上の像を奥の列で相手の体力の溝に重ならない高さまで詰める。
 func near(aside: float, high: float) -> Vector2:
-	var step := minf(lowered, STEP_ASIDE * zoom) if high > 0.0 else 0.0
-	return from + Vector2(aside * zoom + step, -high * zoom)
+	var step := minf(lowered / zoom, STEP_ASIDE) if high > 0.0 else 0.0
+	if _is_entrance() and high > HEAD and up > _ceiling:
+		step = minf(up - _ceiling, STEP_ASIDE)
+		high = remap(high, HEAD, up, HEAD, _ceiling)
+	return from + Vector2(aside + step, -high) * zoom
+
+
+func _is_entrance() -> bool:
+	return from == foot
 
 
 ## 対象の駒のまん中から。

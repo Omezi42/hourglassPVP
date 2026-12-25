@@ -11,7 +11,7 @@ func _init() -> void:
 func open() -> void:
 	var pale := [Color.WHITE, UiPalette.CRYSTAL, colors[0]]
 	var way := side_of(0)
-	var hold := over(0, 128)
+	var hold := crest(0, 128)
 	var shaker := actor(74.0, near(0, 60), {"source": from})
 	shaker.form(0.16).at(0.10).fly(hold, 0.24, SandActor.SOFT, 24.0).meanwhile().turn(
 		way * 2.7, 0.24
@@ -31,7 +31,7 @@ func open() -> void:
 			hold + Vector2(0, 40) * zoom,
 			0.42 + 0.12 * i,
 			60,
-			Vector2(0, 170),
+			Vector2((over(0, 0).x - hold.x) * 3.0 / zoom, 170),
 			{
 				"hue": pale,
 				"area": Vector2(14, 4),

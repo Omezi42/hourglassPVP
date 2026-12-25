@@ -13,7 +13,8 @@ func open() -> void:
 		flow(from + Vector2(-60, 20) * zoom, from, 0.0, 0.16, 60, 20.0, {"spread": Vector2(20, 20)})
 		deal(from, 0.18, 0.32)
 		return
-	var stone := actor(172.0, base(0), {"source": over(0, 150), "pivot": Vector2(0, 0.46)})
+	var sky := Vector2(over(0, 0).x, crest(0, 150).y)
+	var stone := actor(172.0, base(0), {"source": sky, "pivot": Vector2(0, 0.46)})
 	(
 		stone
 		. form(0.34)
@@ -24,7 +25,7 @@ func open() -> void:
 		. crumble(0.20, Vector2.ZERO, 90.0)
 	)
 	jet(
-		over(0, 120),
+		sky,
 		0.0,
 		0.28,
 		200,

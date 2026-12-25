@@ -6,6 +6,7 @@ extends SandPlay
 func _init() -> void:
 	hit = .30
 	total = 1.04
+	up = 262.0
 
 
 func sound() -> int:
@@ -17,7 +18,7 @@ func forms() -> Array:
 
 
 func open() -> void:
-	var head := near(0, 168)
+	var head := near(0, 140)
 	var hat := actor(112.0, near(26, 262), {"source": near(26, 290)})
 	hat.at(0.20).form(0.18).at(0.26).fly(near(-12, 210), 0.16, SandActor.SOFT).fly(
 		head, 0.14, SandActor.IN

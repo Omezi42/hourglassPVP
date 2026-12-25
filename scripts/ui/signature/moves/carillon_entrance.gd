@@ -37,11 +37,11 @@ func open() -> void:
 	)
 	ripple(from, 170.0, 0.36)
 	for i in 7:
-		var top := near(-108.0 + 36.0 * i, 222.0 - 6.0 * absf(i - 3.0))
+		var top := near(-108.0 + 36.0 * i, 200.0 - 5.0 * absf(i - 3.0))
 		var bell := actor(
 			46.0 - 3.4 * i,
 			top,
-			{"shape": forms()[0], "source": top + Vector2(0, 40) * zoom, "pivot": Vector2(0, -0.46)}
+			{"shape": forms()[0], "source": top + Vector2(0, 30) * zoom, "pivot": Vector2(0, -0.46)}
 		)
 		var beat := 0.50 + 0.065 * i
 		bell.at(0.36 + 0.02 * i).form(0.12).at(beat).sway(0.6, 1.5, 0.24).at(0.96).crumble(

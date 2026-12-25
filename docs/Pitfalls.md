@@ -211,7 +211,9 @@ Discord用のカード画像・実演動画(10.14節)を作る過程で踏んだ
   Godotプロセスが残っていないことを確認する
 - **`--write-movie` の解像度はウィンドウの大きさで、画面より大きくできない。**`--resolution 1080x1920`
   を渡しても画面の大きさ(1280x720)に丸められる。縦長の動画は SubViewport で組み、毎フレーム
-  画像へ保存する(`tools/record_pv_vertical.gd`)。1080x1920のPNG保存は1枚約1秒かかるため、
+  画像へ保存する(`tools/record_pv_vertical.gd`)。**720x1280 なら、SubViewport の絵を90度倒して
+  1280x720 の録画にぴったり収め、切り出すときに `transpose` で戻せる**(`tools/fx_review/record.gd`)。
+  窓の大きさだけを変えると、下が切れた横長の動画がエラーも出さずにできる。1080x1920のPNG保存は1枚約1秒かかるため、
   本数を撮るものは JPEG を `WorkerThreadPool` で並列に書く(`tools/shorts/short_film.gd`)。
   **Callable は `Image` の参照を持たない**ので、書き終わるまで変数で持っておく(持たないと空の画像になる)
 

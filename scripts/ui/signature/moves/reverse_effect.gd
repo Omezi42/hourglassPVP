@@ -13,7 +13,7 @@ func forms() -> Array:
 
 
 func open() -> void:
-	var hang := over(0, 84)
+	var hang := targets[0] + Vector2(0, ahead() * 84.0) * zoom
 	var dial := actor(150.0, hang, {"shape": forms()[1], "source": from, "alpha": 0.7})
 	dial.form(0.24).at(0.10).spin(-TAU, 0.50, SandActor.SOFT).at(0.60).crumble(
 		0.24, Vector2.ZERO, 40.0
@@ -29,5 +29,10 @@ func open() -> void:
 		0.34,
 		130,
 		Vector2(0, 60),
-		{"area": Vector2(3, 3), "wild": Vector2(24, 20), "floor": targets[0].y, "life": 0.5}
+		{
+			"area": Vector2(3, 3),
+			"wild": Vector2(24, 20),
+			"floor": maxf(targets[0].y, hang.y + 40.0 * zoom),
+			"life": 0.5
+		}
 	)

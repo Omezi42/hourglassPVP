@@ -40,7 +40,7 @@ func open() -> void:
 		drop
 		. form(0.12)
 		. at(0.12)
-		. fly(over(0, 96), 0.18, SandActor.SOFT, 40.0)
+		. fly(crest(0, 96), 0.18, SandActor.SOFT, 20.0)
 		. size(Vector2(0.8, 1.2), 0.04)
 		. at(0.34)
 		. fly(over(0, 24), 0.12, SandActor.IN)
