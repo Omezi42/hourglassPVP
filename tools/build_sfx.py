@@ -440,6 +440,12 @@ def ui_press():
     return layer(lowpass(x, 4200), drift(.2, lambda t: np.exp(-t / .03), .3), -10, .02)
 
 
+def dig_brush():
+    """開封の山を指で払う1掻き。続けて重ねても1つの流れに聞こえるよう、立ち上がりも終わりも丸くする。"""
+    d = 0.22
+    return drift(d, lambda t: np.sin(np.pi * np.clip(t / d, 0, 1)) ** 1.5, .45, 500, 9000)
+
+
 DEAL_TAP = 0.075
 
 
@@ -1471,6 +1477,8 @@ SOUNDS = [
     ("hover", ui_hover, -32, 0.0),
     ("deal", deal, -36, 0.0),
     ("press", ui_press, -22, 0.05),
+    ("press_soft", ui_press, -30, 0.05),
+    ("dig_brush", dig_brush, -28, 0.05),
     ("shift", shift, -27, 0.10),
     ("card_reveal", reveal, -28, 0.05),
     ("card_melt", card_melt, -23, 0.10),
