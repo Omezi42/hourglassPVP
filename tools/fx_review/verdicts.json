@@ -1,8 +1,446 @@
 {
+ "aeon_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "d76eceefb20b",
+  "verdict": "ok"
+ },
+ "alarm_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "7bc69a915a55",
+  "verdict": "ok"
+ },
+ "amber_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "4859f12d0af0",
+  "verdict": "ok"
+ },
+ "amphora_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "007d3c657317",
+  "verdict": "ok"
+ },
+ "anchor_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "7438dd9226b2",
+  "verdict": "ok"
+ },
+ "anvil_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "614b5b4f4620",
+  "verdict": "ok"
+ },
+ "aquifer_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "0868db2ccc32",
+  "verdict": "ok"
+ },
+ "archive_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "b9084da272e6",
+  "verdict": "ok"
+ },
+ "awaken_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "7cbfd49ca414",
+  "verdict": "ok"
+ },
+ "backwater_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "9f680940f3ef",
+  "verdict": "ok"
+ },
+ "balm_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "4b7f9b665667",
+  "verdict": "ok"
+ },
+ "barb_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "fdfc3db6c091",
+  "verdict": "ok"
+ },
+ "barter_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "da013b3862a1",
+  "verdict": "ok"
+ },
+ "bastion_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "cddb39847c0e",
+  "verdict": "ok"
+ },
+ "bell_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "b8dfdfef1062",
+  "verdict": "ok"
+ },
+ "blank_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "2ab28e324dc8",
+  "verdict": "ok"
+ },
+ "blaze_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "876ad4e3301b",
+  "verdict": "ok"
+ },
+ "block_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "8b9bc48a8869",
+  "verdict": "ok"
+ },
+ "bloom_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "2f1e29109fbe",
+  "verdict": "ok"
+ },
+ "boiler_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "2900032b2de4",
+  "verdict": "ok"
+ },
+ "bola_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "9418fb92d71c",
+  "verdict": "ok"
+ },
+ "borrow_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "ef45b9b73e59",
+  "verdict": "ok"
+ },
+ "bucket_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "87e6f878f3a1",
+  "verdict": "ok"
+ },
+ "bulwark_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "7022b1c71d51",
+  "verdict": "ok"
+ },
+ "burial_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "5289a31cfe64",
+  "verdict": "ok"
+ },
+ "burst_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "b0661de01f5b",
+  "verdict": "ok"
+ },
+ "bypass_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "95cf901789e8",
+  "verdict": "ok"
+ },
+ "cage_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "dfc0eb00cc71",
+  "verdict": "ok"
+ },
+ "cairn_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "8c7ab7693efc",
+  "verdict": "ok"
+ },
+ "call_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "f54e675ba90a",
+  "verdict": "ok"
+ },
+ "candle_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "3f3cf5f9ad89",
+  "verdict": "ok"
+ },
+ "canon_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "e2ad24f77222",
+  "verdict": "ok"
+ },
+ "carillon_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "faece118c7d0",
+  "verdict": "ok"
+ },
+ "cask_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "d547b2ac6b82",
+  "verdict": "ok"
+ },
+ "chain_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "c2f7e6a893b8",
+  "verdict": "ok"
+ },
+ "champion_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "b3ec77744990",
+  "verdict": "ok"
+ },
+ "chant_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "6cd934f5cf79",
+  "verdict": "ok"
+ },
+ "charm_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "b587f86bec5c",
+  "verdict": "ok"
+ },
+ "chaser_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "c0e06a192a7f",
+  "verdict": "ok"
+ },
+ "chime_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "328bcf38f1f9",
+  "verdict": "ok"
+ },
+ "chorus_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "0df1846870f7",
+  "verdict": "ok"
+ },
+ "chronos_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "a600fa78fc8f",
+  "verdict": "ok"
+ },
+ "clocktower_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "f7fc9bbc2d2f",
+  "verdict": "ok"
+ },
+ "clockwork_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "300208b2e932",
+  "verdict": "ok"
+ },
+ "collapse_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "43cf3f7b2796",
+  "verdict": "ok"
+ },
+ "colossus_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "e56bbca17ed3",
+  "verdict": "ok"
+ },
+ "copysand_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "565ebc6a93c6",
+  "verdict": "ok"
+ },
+ "countdown_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "5bdd58142781",
+  "verdict": "ok"
+ },
+ "crack_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "41f744420952",
+  "verdict": "ok"
+ },
+ "crescendo_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "317422f7198c",
+  "verdict": "ok"
+ },
+ "crest_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "4470d94ccc9d",
+  "verdict": "ok"
+ },
+ "crown_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "5edb10277ca1",
+  "verdict": "ok"
+ },
+ "cycle_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "e99d2149f14a",
+  "verdict": "ok"
+ },
  "dash_entrance": {
   "note": "",
   "on": "2026-12-25",
   "source": "c98930a86391",
+  "verdict": "ok"
+ },
+ "dawn_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "46b18374482f",
+  "verdict": "ok"
+ },
+ "deadline_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "7c2af8004fe0",
+  "verdict": "ok"
+ },
+ "deathmatch_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "89447a74b463",
+  "verdict": "ok"
+ },
+ "decanter_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "a76f399a98a6",
+  "verdict": "ok"
+ },
+ "defect_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "914d4a633e16",
+  "verdict": "ok"
+ },
+ "delay_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "d1cbcb798aa8",
+  "verdict": "ok"
+ },
+ "deluge_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "0dbd566f40b7",
+  "verdict": "ok"
+ },
+ "digger_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "6139c4772eee",
+  "verdict": "ok"
+ },
+ "divine_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "62e0afdd05d0",
+  "verdict": "ok"
+ },
+ "doll_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "a15487b34796",
+  "verdict": "ok"
+ },
+ "doppel_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "fd5acbfe92eb",
+  "verdict": "ok"
+ },
+ "drain_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "96e52dcbac9d",
+  "verdict": "ok"
+ },
+ "drawup_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "6652ff58ef11",
+  "verdict": "ok"
+ },
+ "dreameater_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "cd4be9839b26",
+  "verdict": "ok"
+ },
+ "drift_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "c7e048e8d964",
+  "verdict": "ok"
+ },
+ "drill_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "1041663da716",
+  "verdict": "ok"
+ },
+ "drip_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "c777cc5e5cd0",
+  "verdict": "ok"
+ },
+ "duel_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "7b015dcd62aa",
+  "verdict": "ok"
+ },
+ "duelist_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "b1421d460316",
+  "verdict": "ok"
+ },
+ "dust_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "a927e9beaca0",
   "verdict": "ok"
  },
  "echo_effect": {
@@ -11,10 +449,874 @@
   "source": "0d9279210093",
   "verdict": "ok"
  },
+ "ember_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "f43e2d4c74ae",
+  "verdict": "ok"
+ },
+ "encore_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "e460a5872f73",
+  "verdict": "ok"
+ },
+ "epicenter_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "edf3d81412f8",
+  "verdict": "ok"
+ },
+ "equalizer_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "b85e720b360b",
+  "verdict": "ok"
+ },
+ "eye_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "672dcbddad95",
+  "verdict": "ok"
+ },
+ "fastforward_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "2fc09e5ce958",
+  "verdict": "ok"
+ },
+ "fencer_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "9b41d57098cb",
+  "verdict": "ok"
+ },
+ "flare_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "a5603288f962",
+  "verdict": "ok"
+ },
+ "flask_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "2f19eaf7574a",
+  "verdict": "ok"
+ },
+ "foresight_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "749eef575cdb",
+  "verdict": "ok"
+ },
+ "forge_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "d4bda96c0452",
+  "verdict": "ok"
+ },
+ "forger_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "823b6ef888a5",
+  "verdict": "ok"
+ },
+ "fountain_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "7bbb7ff8d202",
+  "verdict": "ok"
+ },
+ "freeze_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "9d9f4cd8efb9",
+  "verdict": "ok"
+ },
+ "frost_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "9996d40f9bae",
+  "verdict": "ok"
+ },
+ "fuse_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "874cfd7fc446",
+  "verdict": "ok"
+ },
+ "fuseline_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "b07dee33dbe5",
+  "verdict": "ok"
+ },
+ "gale_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "e9c35f446599",
+  "verdict": "ok"
+ },
+ "gate_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "8e4375c08879",
+  "verdict": "ok"
+ },
+ "gauntlet_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "f6e6b1ce2f73",
+  "verdict": "ok"
+ },
+ "gladiator_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "d1b4837bfa0c",
+  "verdict": "ok"
+ },
+ "glass_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "22c5842c7775",
+  "verdict": "ok"
+ },
+ "glim_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "3e8c110fc91e",
+  "verdict": "ok"
+ },
+ "glow_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "91d34b8ae76d",
+  "verdict": "ok"
+ },
+ "goad_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "5a3b15249f85",
+  "verdict": "ok"
+ },
+ "gong_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "50e8cfdb7479",
+  "verdict": "ok"
+ },
+ "gossip_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "1e580ad860d8",
+  "verdict": "ok"
+ },
+ "grain_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "10f932348328",
+  "verdict": "ok"
+ },
+ "grimoire_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "06d7b7a539cd",
+  "verdict": "ok"
+ },
+ "grit_rain_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "633adb0198da",
+  "verdict": "ok"
+ },
+ "guard_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "684b81c98cb5",
+  "verdict": "ok"
+ },
+ "gust_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "f3515920aa8c",
+  "verdict": "ok"
+ },
+ "halo_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "dec727e5d2cd",
+  "verdict": "ok"
+ },
+ "hammer_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "c850ac457e34",
+  "verdict": "ok"
+ },
+ "hive_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "0ef7a0d2eeda",
+  "verdict": "ok"
+ },
+ "hold_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "82db785bfd57",
+  "verdict": "ok"
+ },
+ "horoscope_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "64bfbb712651",
+  "verdict": "ok"
+ },
+ "hound_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "82dfece909d2",
+  "verdict": "ok"
+ },
+ "hour_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "e0eb44dc5eef",
+  "verdict": "ok"
+ },
+ "hurricane_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "ca590275d936",
+  "verdict": "ok"
+ },
+ "husk_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "7db8422dfef2",
+  "verdict": "ok"
+ },
+ "ignis_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "71e5edba2873",
+  "verdict": "ok"
+ },
+ "infight_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "394900bcedb9",
+  "verdict": "ok"
+ },
+ "jailer_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "3ea77040f9f6",
+  "verdict": "ok"
+ },
+ "janus_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "d1f13496d176",
+  "verdict": "ok"
+ },
+ "key_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "57bc7c748892",
+  "verdict": "ok"
+ },
+ "knight_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "8bd549b0efff",
+  "verdict": "ok"
+ },
+ "ladle_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "d9f2b8268e93",
+  "verdict": "ok"
+ },
+ "lance_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "19103d9fef21",
+  "verdict": "ok"
+ },
+ "last_hour_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "1619c66c9fba",
+  "verdict": "ok"
+ },
+ "leech_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "54c1b5be6a36",
+  "verdict": "ok"
+ },
+ "legacy_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "56b880ef6c96",
+  "verdict": "ok"
+ },
+ "libra_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "095252cfd5b4",
+  "verdict": "ok"
+ },
+ "lock_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "e7e09ff30ef6",
+  "verdict": "ok"
+ },
+ "lure_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "a49f34131905",
+  "verdict": "ok"
+ },
+ "lure_sand_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "b153d86f0ed1",
+  "verdict": "ok"
+ },
+ "maelstrom_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "8dfb0562adb9",
+  "verdict": "ok"
+ },
+ "maestro_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "7f31e03a725c",
+  "verdict": "ok"
+ },
+ "maestro_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "1fc0034a0d6e",
+  "verdict": "ok"
+ },
+ "march_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "2b897ae8749d",
+  "verdict": "ok"
+ },
+ "marionette_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "96a59700451a",
+  "verdict": "ok"
+ },
+ "mask_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "a2ce028c749a",
+  "verdict": "ok"
+ },
+ "memory_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "0d215a60b5b0",
+  "verdict": "ok"
+ },
+ "meteor_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "350736f1762c",
+  "verdict": "ok"
+ },
+ "middle_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "a2a19f78e51f",
+  "verdict": "ok"
+ },
+ "mimic_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "f3b6f501b57b",
+  "verdict": "ok"
+ },
+ "mirage_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "12f9e5ff4b8c",
+  "verdict": "ok"
+ },
+ "mirror_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "273b657c991b",
+  "verdict": "ok"
+ },
+ "moss_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "36d475f068be",
+  "verdict": "ok"
+ },
+ "necropolis_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "ff94fd440ed0",
+  "verdict": "ok"
+ },
+ "nibble_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "c50716594516",
+  "verdict": "ok"
+ },
+ "nova_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "0236cd096dd8",
+  "verdict": "ok"
+ },
+ "oasis_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "00fa5275d5be",
+  "verdict": "ok"
+ },
+ "obelisk_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "51bf74e2336b",
+  "verdict": "ok"
+ },
+ "omen_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "4c7bb8e35ab2",
+  "verdict": "ok"
+ },
+ "oracle_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "1f794d752b90",
+  "verdict": "ok"
+ },
+ "overflow_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "1ab5cc0440ad",
+  "verdict": "ok"
+ },
+ "page_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "1d76112e513d",
+  "verdict": "ok"
+ },
+ "parallel_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "b259b4e76762",
+  "verdict": "ok"
+ },
+ "parry_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "54f0b4875f8f",
+  "verdict": "ok"
+ },
+ "pebble_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "95121f351596",
+  "verdict": "ok"
+ },
+ "pelt_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "f26227d04fbb",
+  "verdict": "ok"
+ },
+ "phantom_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "b9e16314bf3e",
+  "verdict": "ok"
+ },
+ "phase_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "218446751a90",
+  "verdict": "ok"
+ },
+ "pickpocket_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "c2c537834c55",
+  "verdict": "ok"
+ },
+ "pike_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "85db006ae644",
+  "verdict": "ok"
+ },
+ "pinch_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "47b240dbbd74",
+  "verdict": "ok"
+ },
+ "piper_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "ec0c61d46ef9",
+  "verdict": "ok"
+ },
+ "pivot_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "066ef28e784f",
+  "verdict": "ok"
+ },
+ "poison_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "16308bb1349f",
+  "verdict": "ok"
+ },
+ "portrait_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "cbc6b0033398",
+  "verdict": "ok"
+ },
+ "pour_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "74055b360bab",
+  "verdict": "ok"
+ },
+ "present_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "59bb1a7bc29f",
+  "verdict": "ok"
+ },
+ "promise_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "f9ec4e5c3d3a",
+  "verdict": "ok"
+ },
+ "prophecy_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "a19c9cbc36e5",
+  "verdict": "ok"
+ },
+ "pump_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "c469d3eb98c8",
+  "verdict": "ok"
+ },
+ "quintet_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "a9c59875afb9",
+  "verdict": "ok"
+ },
+ "rage_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "e2f4752bb3dd",
+  "verdict": "ok"
+ },
+ "rattle_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "ccc90bd51202",
+  "verdict": "ok"
+ },
+ "recall_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "8105d0b538ab",
+  "verdict": "ok"
+ },
+ "recite_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "5422face99ef",
+  "verdict": "ok"
+ },
+ "refill_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "c83b0168228d",
+  "verdict": "ok"
+ },
+ "relic_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "e3df64b7967c",
+  "verdict": "ok"
+ },
+ "relief_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "a5cae7b495c5",
+  "verdict": "ok"
+ },
+ "repeat_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "5bddd48fa991",
+  "verdict": "ok"
+ },
+ "reservoir_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "edd569431a31",
+  "verdict": "ok"
+ },
+ "resonance_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "3e636ff30bb8",
+  "verdict": "ok"
+ },
+ "reverb_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "da4a4e914a71",
+  "verdict": "ok"
+ },
+ "reverse_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "82933d143802",
+  "verdict": "ok"
+ },
+ "rewind_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "d0372f084339",
+  "verdict": "ok"
+ },
+ "rune_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "f66b1ef2be51",
+  "verdict": "ok"
+ },
+ "sage_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "c6fd278aa456",
+  "verdict": "ok"
+ },
+ "salt_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "f41505e312ef",
+  "verdict": "ok"
+ },
+ "sand_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "2e6aa2784896",
+  "verdict": "ok"
+ },
+ "sanddoll_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "d0a7ff802fef",
+  "verdict": "ok"
+ },
+ "sandtheft_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "e3cf713a385d",
+  "verdict": "ok"
+ },
+ "scope_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "8412389de845",
+  "verdict": "ok"
+ },
+ "scout_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "cd4f75e64979",
+  "verdict": "ok"
+ },
+ "scribe_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "304397ee2dd2",
+  "verdict": "ok"
+ },
+ "seal_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "103fa4779e4a",
+  "verdict": "ok"
+ },
+ "seal_flip_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "16db59f95cc4",
+  "verdict": "ok"
+ },
+ "seed_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "87a7366ea69a",
+  "verdict": "ok"
+ },
+ "shade_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "1114062d78de",
+  "verdict": "ok"
+ },
+ "shaft_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "954fde7bd3e7",
+  "verdict": "ok"
+ },
+ "shatter_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "13f5c373025c",
+  "verdict": "ok"
+ },
+ "shatter_still_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "1b6b50e98e7c",
+  "verdict": "ok"
+ },
+ "shell_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "3505224e1a07",
+  "verdict": "ok"
+ },
  "shield_entrance": {
   "note": "",
   "on": "2026-12-25",
   "source": "0754583f7494",
+  "verdict": "ok"
+ },
+ "shot_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "7b3ca3b7b873",
+  "verdict": "ok"
+ },
+ "sibyl_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "60a3d9f81717",
+  "verdict": "ok"
+ },
+ "siphon_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "d54c09235541",
+  "verdict": "ok"
+ },
+ "sling_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "9a62ce99ff85",
+  "verdict": "ok"
+ },
+ "sluice_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "14f7efe3e35e",
+  "verdict": "ok"
+ },
+ "spark_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "975d8be517b2",
+  "verdict": "ok"
+ },
+ "spike_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "fc2792ae736c",
+  "verdict": "ok"
+ },
+ "spring_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "68c8eeb62117",
+  "verdict": "ok"
+ },
+ "sprout_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "37d5683fcd81",
+  "verdict": "ok"
+ },
+ "spy_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "6ed43c1e33a5",
+  "verdict": "ok"
+ },
+ "squire_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "ef49b26f0381",
+  "verdict": "ok"
+ },
+ "stampede_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "3f08fdbb0443",
+  "verdict": "ok"
+ },
+ "stasis_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "e91ad8a395b7",
+  "verdict": "ok"
+ },
+ "stasis_hold_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "ea4700fd8eeb",
+  "verdict": "ok"
+ },
+ "sunrise_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "4a50c5170304",
+  "verdict": "ok"
+ },
+ "swarm_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "8b4d7a5f558e",
+  "verdict": "ok"
+ },
+ "sweep_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "9f8e7b3aa16d",
   "verdict": "ok"
  },
  "sword_effect": {
@@ -23,10 +1325,208 @@
   "source": "29d9d7045891",
   "verdict": "ok"
  },
+ "tailwind_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "8014cba37620",
+  "verdict": "ok"
+ },
+ "temper_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "319d23d86c34",
+  "verdict": "ok"
+ },
+ "tempest_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "9ab3f8c24c80",
+  "verdict": "ok"
+ },
+ "terminus_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "8f442ab7f483",
+  "verdict": "ok"
+ },
+ "thief_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "df115fb1aa36",
+  "verdict": "ok"
+ },
+ "tick_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "6ba27040bd47",
+  "verdict": "ok"
+ },
+ "timebomb_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "50d5d2bd59a1",
+  "verdict": "ok"
+ },
+ "timelock_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "1f375ff32683",
+  "verdict": "ok"
+ },
+ "toll_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "f2d074e888b1",
+  "verdict": "ok"
+ },
+ "torch_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "f4613321db4d",
+  "verdict": "ok"
+ },
+ "tower_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "ba0f9bd08e11",
+  "verdict": "ok"
+ },
+ "traitor_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "a47a73f6e497",
+  "verdict": "ok"
+ },
+ "turn_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "71b79f868a6d",
+  "verdict": "ok"
+ },
+ "twin_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "fc88f08a896d",
+  "verdict": "ok"
+ },
+ "twins_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "dc4adcfa036d",
+  "verdict": "ok"
+ },
+ "vamp_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "4581f7ff46d1",
+  "verdict": "ok"
+ },
+ "vault_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "385cde9c95d5",
+  "verdict": "ok"
+ },
+ "verdict_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "7231f89243e8",
+  "verdict": "ok"
+ },
+ "veteran_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "b4a5c8074bd5",
+  "verdict": "ok"
+ },
+ "vigil_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "a549ef784b62",
+  "verdict": "ok"
+ },
+ "vision_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "1ac9266016af",
+  "verdict": "ok"
+ },
+ "wall_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "672d6ea455a2",
+  "verdict": "ok"
+ },
  "wand_effect": {
   "note": "",
   "on": "2026-12-25",
   "source": "78e227f7ff63",
+  "verdict": "ok"
+ },
+ "warcry_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "871878533f82",
+  "verdict": "ok"
+ },
+ "ward_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "8f935a12c194",
+  "verdict": "ok"
+ },
+ "warden_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "32f9f20b7d61",
+  "verdict": "ok"
+ },
+ "watcher_entrance": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "194750c04886",
+  "verdict": "ok"
+ },
+ "watchman_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "e935edc65cbf",
+  "verdict": "ok"
+ },
+ "well_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "fec43f2aafa1",
+  "verdict": "ok"
+ },
+ "wheel_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "b638e523527c",
+  "verdict": "ok"
+ },
+ "whistle_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "06f91c8c243b",
+  "verdict": "ok"
+ },
+ "wick_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "b7a48d2a255f",
+  "verdict": "ok"
+ },
+ "wire_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "7be52dff21f7",
+  "verdict": "ok"
+ },
+ "zero_hour_effect": {
+  "note": "",
+  "on": "2026-12-25",
+  "source": "2b1793806bb5",
   "verdict": "ok"
  }
 }
