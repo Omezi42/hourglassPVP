@@ -13,6 +13,26 @@ const BRIEF_WIDTH := CardFaceInk.BRIEF_ROOM / CardFaceInk.BRIEF_PX
 const BOARD_WIDTH := 8.1
 ## 効果を縮めるための言い換え(GameDesign.md 6章「札での書き方」)。
 const COINED := ["運しだい", "届く", "化ける", "封じ", "配る", "ばらまく", "撃ち直", "贈"]
+## 同じことの別の言い方(GameDesign.md 6章「札での書き方」)。左が札に出てはいけない言い方、右がそろえる言い方。
+const UNEVEN := {
+	"すべての砂が": "すべての砂を〜落とす・戻す",
+	"その砂が": "その砂を〜落とす・戻す",
+	"1体の砂が": "1体の砂を〜落とす・戻す",
+	"(1粒で": "(砂1粒で",
+	"(ランダム)": "ランダムな〜の1体",
+	"どちらもランダム": "ランダムな〜の1体",
+	"砂時計すべてを": "砂時計をすべて",
+	"相手の全員": "相手全員",
+	"味方の全員": "味方全員",
+	"手札に戻": "手札へ戻",
+	"選んで": "を選び、",
+	"写しを1体": "写しを",
+	"のとき:": "のあいだ:",
+	"攻撃力がいちばん高い": "攻撃力がいちばん多い",
+	"粒までの": "粒以下の",
+	"くぼみ": "場の空き",
+	"手番": "ターン",
+}
 
 var _assert: Callable
 
@@ -28,6 +48,7 @@ func run(assert_true: Callable) -> void:
 	_test_every_card_says_what_it_does()
 	_test_words_fit_their_places()
 	_test_words_are_not_coined()
+	_test_same_thing_is_said_the_same_way()
 
 
 func _test_theme_filter_matches_by_set_id() -> void:
@@ -91,6 +112,14 @@ func _test_words_are_not_coined() -> void:
 	for id: String in said:
 		for word: String in COINED:
 			_assert.call(not word in said[id], "%s の文に「%s」がある" % [id, word])
+
+
+func _test_same_thing_is_said_the_same_way() -> void:
+	for card: CardData in CardLibrary.all_cards():
+		for said: String in [card.brief_text, card.board_text, CardWords.plain(card.full_text)]:
+			for word: String in UNEVEN:
+				var message := "%s の文の「%s」は「%s」と書く" % [card.id, word, UNEVEN[word]]
+				_assert.call(not word in said, message)
 
 
 func _test_theme_groups_follow_packs() -> void:
