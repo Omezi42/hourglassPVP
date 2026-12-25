@@ -78,7 +78,7 @@ export function kagePage(root, today) {
   }
   function addRow(card) {
     const mine = eraOf(card), same = mine === eraOf(answer);
-    const hints = hint("コスト", card.cost, answer.cost, "もっと重い", "もっと軽い") + hint("総量", card.total_sand, answer.total_sand, "もっと多い", "もっと少ない") +
+    const hints = hint("コスト", card.cost, answer.cost, "もっと重い", "もっと軽い") + hint("砂の数", card.total_sand, answer.total_sand, "もっと多い", "もっと少ない") +
       `<em class="${same ? "hit" : ""}">${esc(mine.name)} ${same ? "同じ" : "ちがう"}</em>`;
     list.append(html(`<li><b>${esc(card.display_name)}</b>${card === answer ? '<em class="hit">的中</em>' : hints}</li>`));
   }
