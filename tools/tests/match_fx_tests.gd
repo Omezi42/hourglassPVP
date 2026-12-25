@@ -13,6 +13,7 @@ func run(assert_true: Callable) -> void:
 	_test_every_vessel_can_ring(assert_true)
 	_test_same_sound_plays_once_per_frame(assert_true)
 	_test_match_sound_follows_the_pieces(assert_true)
+	_test_glass_film_starts_on_the_vessel(assert_true)
 
 
 ## 揺れは必ず元の位置へ戻る。**基準を控えずに position へ足すと戻らなくなる**ため、
@@ -134,3 +135,21 @@ func _test_match_sound_follows_the_pieces(assert_true: Callable) -> void:
 	assert_true.call(beat.call(CardUnitFx.Beat.HURT, 3).is_empty(), "攻撃が当たった直後の被ダメージは鳴らさない")
 	SoundBank.play_log.clear()
 	screen.free()
+
+
+## 硝子の膜は、現れた最初の描画から器に重なること(器が次に動くまで、枠の左上に浮かない)。
+func _test_glass_film_starts_on_the_vessel(assert_true: Callable) -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	for given_later: bool in [false, true]:
+		var view := CardView.new()
+		root.add_child(view)
+		var unit := CardInstance.new(CardLibrary.find_by_id("sand" if given_later else "glass"))
+		view.show_unit(unit)
+		var layer := view.art_layer
+		if given_later:
+			layer._show_vessel()
+			unit.glass_intact = true
+		layer._show_vessel()
+		assert_true.call(layer._film.visible, "硝子が残っている駒に膜が掛かる")
+		assert_true.call(layer._film.position == layer._vessel.position, "膜は器と同じ所から現れる")
+		view.free()
