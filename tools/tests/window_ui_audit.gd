@@ -1,12 +1,16 @@
 extends SceneTree
 ## 窓の合格基準(機械で測れるもの。`SandAudit`)を、窓ごとに縦横で確かめる。
 ## あわせて、板が砂より上に収まること、閉じると下の画面を押せることを見る。
+## 対局ログは画面いっぱいに開くので、名前の長いカードを並べて端まで送りながら測る。
 ## 引数 `-- landscape` / `-- portrait` で向きを絞る(省略で両方)。
 
 const SAVE := "user://audit_decks.json"
 const FACE := 1
 const MANY := 14
 const FEW := 3
+## 対局ログに並べる、名前の長いカードの数と、1ターンに出す数。
+const LOG_CARDS := 24
+const LOG_CARDS_A_TURN := 4
 ## 窓が閉じ終わるのを待つ上限。
 const CLOSE_LIMIT_MSEC := 3000
 
@@ -40,6 +44,7 @@ func _run() -> void:
 		for name: String in windows:
 			await _audit_window(name, windows[name][0].new(), windows[name][1])
 			expected += 1
+		expected += await _audit_log()
 	ScreenOrientation.force_portrait_for_test(false)
 	_audit.finish()
 	if _audit.checked != expected:
@@ -107,6 +112,47 @@ func _audit_window(name: String, window: SandWindow, open: Callable) -> void:
 		_audit.problems.append("%s: 閉じても残る" % tag)
 	window.queue_free()
 	await process_frame
+
+
+## 測ったページの数を返す。
+func _audit_log() -> int:
+	var log := CardMatchLog.new()
+	_stage.add_child(log)
+	var layout := CardMatchLayout.portrait_set() if _portrait else CardMatchLayout.landscape()
+	log.apply_layout(layout)
+	log.set_perspective(MatchState.Side.A)
+	_fill_log(log)
+	SoundBank.wire_tree(log)
+	log.set_open(true)
+	await create_timer(SandWindow.RISE_SECONDS + 0.1).timeout
+	var pages := ceili(log._list.size.y / log._scroll.size.y)
+	for page in pages:
+		log._scroll.scroll_vertical = int(page * log._scroll.size.y)
+		await process_frame
+		await _audit.check("%s/対局ログ%d" % [_side, page + 1], log, _portrait)
+	log.queue_free()
+	await process_frame
+	return pages
+
+
+func _fill_log(log: CardMatchLog) -> void:
+	var cards := CardLibrary.sorted_by_cost().duplicate()
+	cards.sort_custom(
+		func(a: CardData, b: CardData) -> bool:
+			return a.display_name.length() > b.display_name.length()
+	)
+	for i in range(0, LOG_CARDS, LOG_CARDS_A_TURN):
+		var me := (i / LOG_CARDS_A_TURN) % 2
+		var foe := MatchState.other_side(me)
+		log._append("", "turn", me, -1)
+		log._append("", "flip_right", foe, 0, [cards[i]], {"attack": 10, "health": 10})
+		for card: CardData in cards.slice(i, i + LOG_CARDS_A_TURN):
+			log._append("", "play", me, 0, [card])
+			log._append("", "attack", me, 0, [card, cards[i]])
+			log._append("", "death", foe, -1, [cards[i]])
+		log._append("", "damage", foe, -1, [], {"amount": 12, "left": 10})
+		log._append("", "heal", me, -1, [], {"amount": 11, "left": 25})
+	log._append("", "end", 0, -1, [], {"heading": "あなたの勝利", "reason": "疲労で相手のHPが0"})
 
 
 func _check_above_sand(tag: String) -> void:

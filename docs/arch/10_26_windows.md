@@ -45,4 +45,4 @@
 - `WaitingCpuPrompt` と、取りやめられない `CardPileViewer.open_choice()` は、`dismiss()` で閉じない
 - `CardPileViewer.open_choice()` は、候補が少なければ `PickCard`、多ければ `CardGrid` で並べる
 
-合格基準(押せる高さ・字の大きさ・重なり・砂に隠れないこと・閉じること)は `tools/tests/window_ui_audit.gd` が、窓ごとに縦横で測る。
+合格基準(押せる高さ・字の大きさ・重なり・砂に隠れないこと・閉じること)は `tools/tests/window_ui_audit.gd` が、窓ごとに縦横で測る。対局ログも、名前の長いカードを並べて同じ基準で測る。

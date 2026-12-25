@@ -1,98 +1,88 @@
 class_name CardMatchLog
 extends Control
-## 対局ログ(GameDesign.md 9章)。`MatchState` のシグナルを購読して日本語の行を積み、
-## 「ログ」ボタンで中央のモーダルとして開く。1ターンは1つの砂の地層で、
-## `CardMatchLogBlock` が組む。
+## 対局ログ(GameDesign.md 9章「結果とログ」)。`MatchState` のシグナルを購読して1件ずつ控え、
+## 「ログ」ボタンで画面いっぱいに開く。
 ##
-## 記録と表示を1クラスに持たせているのは、**表示する文言と記録する文言を必ず同じにする**ため。
-## 別々に組むと、実況に出る文と後から読み返す文がずれていく。
-##
-## 表示ではカード名(「」で囲んだ部分)を色分けし、カーソルを乗せると対局中と同じ詳細パネルを出す。
-## **行ごとに登場順のカードを控えておき、「」の出現順と対応させる**(名前から引き直すと、
-## 同名の別版やトークンを取り違える)。HPの増減も文から読み取らず、数値を行に控える。
+## 控えるのは、対局中の実況が出す1行の文と、読み返す画面が並べるための値(カード・側・HPの増減・
+## 反転したあとの値)の両方。**同じ1件から出す**ので、実況と読み返す中身が食い違わない。
+## 画面は文から読み取らない(`CardMatchLogMoves` が組み直し、`CardMatchLogBlock` が1ターンずつ描く)。
 
-## 1行を積んだ。**画面上の実況はこれを購読して同じ文言を出す**
-## (実況とログが食い違わないようにするため。GameDesign.md 9章)。
+## 1件を控えた。**画面上の実況はこれを購読して同じ文を出す**。
 ## `kind` は "turn" / "play" / "cast" / "flip" / "flip_right" / "attack" / "death" /
-## "damage" / "heal" / "time_up" / "end" / "note"。
+## "damage" / "heal" / "time_up" / "end" / "note"(山札の公開)。
 signal recorded(line: String, kind: String, side: int, slot: int)
 
-const PANEL_SIZE := Vector2(860, 620)
 const TITLE := "対局ログ"
-const TITLE_FONT_SIZE := 30
 const TITLE_TRACKING := 2.0
-const HP_NAME_FONT_SIZE := 16
-const HP_VALUE_FONT_SIZE := 26
 const HP_GAP := 8.0
 const HP_SIDE_GAP := 26.0
-const HP_TO_CLOSE := 28.0
-const CLOSE_SIZE := Vector2(112, 42)
-const CLOSE_FONT_SIZE := 18
-## 見出しの行の高さと、字の足元の線。
-const HEAD_HEIGHT := 74.0
-const HEAD_BASELINE := 44.0
-const CLOSE_TOP := 12.0
+const HP_TO_CLOSE := 32.0
+## 一覧を送ったとき、砂が見出しの下へくぐって見えるための影の深さ。
+const EDGE := 16.0
+const EDGE_ALPHA := 0.75
+## 閉じる板の、見出しの足元の線から上に出る割合。
+const CLOSE_RISE := 0.72
+const TIME_UP := "時間切れ"
+const DRAW := "引き分け"
+const DRAW_REASON := "手数の上限に達した"
 const MAX_ENTRIES := 600
 
 var reader: CardMatchReader
 
-## 1行ずつ {line, kind, side, cards(「」の出現順), turn(ターン番号。開始前は0), amount(HPの増減)}。
+## 1件ずつ {line, kind, side, owner(手番の側), turn(ターン番号。開始前は0), cards(関わったカード。攻撃は攻めた側が先),
+## ending(ターンの終わりに砂が落ちて起きた)} と、種別ごとの値。
+## damage・heal は {amount, left(残り)}、反転は {attack, health}、time_up・end は {heading, reason}。
 var _entries: Array[Dictionary] = []
 var _turn_number := 0
-var _list: VBoxContainer
-var _top: Control
-var _scroll: ScrollContainer
+var _owner := -1
+var _ending := false
 var _state: MatchState
 var _side_labels := {MatchState.Side.A: "先手", MatchState.Side.B: "後手"}
 ## 先頭が明るい砂の側。視点の無い対局は先手にする。
 var _sides_in_order: Array = [MatchState.Side.A, MatchState.Side.B]
 var _last_hp := {}
-var _dim: ColorRect
-var _panel: Control
+var _look := CardMatchLogLook.of(false)
+var _backdrop: ColorRect
 var _strata: SandStrata
+var _scroll: ScrollContainer
+var _list: Control
 var _title: SandLine
 var _hp: SandLine
 var _close: SandSlab
-## 縦では中身を大きくする(`apply_layout()`)。
-var _scale := 1.0
-## タッチでカード名を押して出している詳細のカードと、いまの押下の時点で出ていたカード。
-var _tapped_card: CardData
-var _press_card: CardData
-var _hide_pending := false
+var _edge: PaintedShape
+## 札を出している器。
+var _reading: CardMatchLogCell
 
 
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# **`set_anchors_preset()` は使わない**(Architecture.md 4章)。コードで生成した直後の
-	# サイズ0のノードへ使うと0のまま固定され、暗幕が盤面を覆わずクリックも止められない。
+	# サイズ0のノードへ使うと0のまま固定され、地が盤面を覆わずクリックも止められない。
 	_build()
 	EscClose.attach(self, set_open.bind(false))
 
 
-## 向きに合わせて置き直す(`CardMatchArrange`)。縦は画面をほぼ覆い、文字を大きくする(GameDesign.md 9章)。
+## 向きに合わせて組み直す(`CardMatchArrange`)。
 func apply_layout(layout: CardMatchLayout) -> void:
-	size = layout.screen_size
-	_dim.size = layout.screen_size
-	_panel.size = layout.log_panel_size
-	_panel.position = (layout.screen_size - _panel.size) * 0.5
-	_scale = layout.log_scale
-	_title.position = Vector2(0.0, HEAD_BASELINE * _scale)
-	_title.write(
-		[
-			SandLine.title(
-				TITLE, int(TITLE_FONT_SIZE * _scale), SandPalette.today().text, TITLE_TRACKING
-			)
-		]
-	)
-	_close.font_size = int(CLOSE_FONT_SIZE * _scale)
-	_close.size = CLOSE_SIZE * _scale
-	_close.position = Vector2(_panel.size.x - _close.size.x, CLOSE_TOP * _scale)
-	_hp.position = Vector2(_close.position.x - HP_TO_CLOSE * _scale, HEAD_BASELINE * _scale)
-	_scroll.position = Vector2(0.0, HEAD_HEIGHT * _scale)
-	_scroll.size = _panel.size - _scroll.position
-	SandScroll.dress(_scroll, _scale)
-	_top.custom_minimum_size.y = SandStrata.RIDGE * _scale
+	_look = CardMatchLogLook.of(layout.portrait)
+	size = _look.screen
+	_backdrop.size = size
+	_title.position = Vector2(_look.left, _look.head_base)
+	_title.write([SandLine.title(TITLE, _look.title_px, SandPalette.today().text, TITLE_TRACKING)])
+	_close.font_size = _look.close_px
+	_close.custom_minimum_size = _look.close_size
+	_close.size = _look.close_size
+	_close.reach = Vector2(0.0, _look.close_reach)
+	var close_top := _look.head_base - _look.close_size.y * CLOSE_RISE
+	_close.position = Vector2(_look.right - _look.close_size.x, close_top)
+	_hp.position = Vector2(_close.position.x - HP_TO_CLOSE, _look.head_base)
+	# いちばん上の層の尾根が切れないよう、そのぶん上から始める。
+	_scroll.position = Vector2(0.0, _look.head - _ridge())
+	_scroll.size = size - _scroll.position
+	SandScroll.dress(_scroll, _look.grow)
+	_edge.position = _scroll.position
+	_edge.repaint()
 	if visible:
 		_rebuild()
 
@@ -118,6 +108,10 @@ func watch(state: MatchState) -> void:
 	state.hp_changed.connect(_on_hp_changed)
 	state.turn_forfeited.connect(_on_turn_forfeited)
 	state.match_ended.connect(_on_match_ended)
+	# ここから次の手番までに起きたことは、最後の1手のせいではない。
+	state.unit_ticked.connect(func(_side: int, _slot: int) -> void: _ending = true)
+	state.fatigue_damage.connect(func(_side: int, _amount: int) -> void: _ending = true)
+	state.trigger_fired.connect(_on_trigger_fired)
 
 
 ## いまの体力を始まりの値として覚え直す(始まってから体力を書き換える対局が呼ぶ。`CardMatchReset.adopt_hp()`)。
@@ -128,11 +122,13 @@ func adopt_hp() -> void:
 	}
 
 
-## 前の対局の行を捨てる。対局をまたいでログが積み重なるのを防ぐ。
+## 前の対局の記録を捨てる。対局をまたいでログが積み重なるのを防ぐ。
 ## 購読していた `MatchState` は対局のたびに作り直されるため、参照も落とす。
 func clear() -> void:
 	_entries = []
 	_turn_number = 0
+	_owner = -1
+	_ending = false
 	_state = null
 	_last_hp = {}
 	if visible:
@@ -140,15 +136,13 @@ func clear() -> void:
 
 
 func set_open(open: bool) -> void:
-	_tapped_card = null
-	if open:
-		_rebuild()
-		_scroll.scroll_vertical = 0
-		ModalMotion.show(self, _panel)
+	_stop_reading()
+	if not open:
+		ModalMotion.hide(self, null)
 		return
-	ModalMotion.hide(self, _panel)
-	if reader != null:
-		reader.hide_now()
+	_rebuild()
+	_scroll.scroll_vertical = 0
+	ModalMotion.show(self, null)
 
 
 func lines() -> PackedStringArray:
@@ -161,26 +155,25 @@ func lines() -> PackedStringArray:
 # --- 記録 ---------------------------------------------------------------
 
 
-func record(line: String) -> void:
-	_append(line, "note", -1, -1)
-
-
-## 種別と場所を添えて積む。画面上の実況が「どこで起きたか」を知るために要る。
+## 種別と場所、読み返す画面が並べるための値(`facts`)を添えて積む。
 func _append(
-	line: String, kind: String, side: int, slot: int, cards: Array = [], amount := 0
+	line: String, kind: String, side: int, slot: int, cards: Array = [], facts := {}
 ) -> void:
 	if kind == "turn":
 		_turn_number += 1
-	_entries.append(
-		{
-			"line": line,
-			"kind": kind,
-			"side": side,
-			"cards": cards,
-			"turn": _turn_number,
-			"amount": amount
-		}
-	)
+		_owner = side
+		_ending = false
+	var entry := {
+		"line": line,
+		"kind": kind,
+		"side": side,
+		"owner": _owner,
+		"turn": _turn_number,
+		"cards": cards,
+		"ending": _ending,
+	}
+	entry.merge(facts)
+	_entries.append(entry)
 	if _entries.size() > MAX_ENTRIES:
 		_entries.remove_at(0)
 	if visible:
@@ -197,10 +190,14 @@ func _unit_name(side: int, slot: int) -> String:
 	return "「%s」" % unit.data.display_name if unit != null else "砂時計"
 
 
-## `_unit_name()` が「」を付けたときだけカードを返す(付けないときに控えると出現順がずれる)。
 func _unit_cards(side: int, slot: int) -> Array:
 	var unit: CardInstance = _state.board[side][slot]
 	return [unit.data] if unit != null else []
+
+
+func _on_trigger_fired(_side: int, trigger: int) -> void:
+	if trigger == CardEnums.Trigger.ON_TURN_END:
+		_ending = true
 
 
 func _on_turn_started(side: int) -> void:
@@ -217,8 +214,7 @@ func _on_unit_played(side: int, slot: int) -> void:
 	)
 
 
-## 砂術は盤面へ出ないため枠を持たない(GameDesign.md 6章)。スポットライトを当てる
-## 先が無いので slot は -1 にする。
+## 砂術は盤面へ出ないため枠を持たない(GameDesign.md 6章)。スポットライトを当てる先が無いので slot は -1 にする。
 func _on_spell_cast(side: int, card: CardData) -> void:
 	_append("%sが「%s」を使った" % [_name_of(side), card.display_name], "cast", side, -1, [card])
 
@@ -238,7 +234,8 @@ func _on_unit_flipped(side: int, slot: int) -> void:
 		"flip",
 		side,
 		slot,
-		_unit_cards(side, slot)
+		[unit.data],
+		{"attack": unit.attack, "health": unit.health}
 	)
 
 
@@ -253,7 +250,8 @@ func _on_flip_right_used(actor_side: int, target_side: int, slot: int) -> void:
 		"flip_right",
 		target_side,
 		slot,
-		_unit_cards(target_side, slot)
+		[unit.data],
+		{"attack": unit.attack, "health": unit.health}
 	)
 
 
@@ -285,15 +283,16 @@ func _on_unit_destroyed(side: int, _slot: int, card: CardData) -> void:
 func _on_hp_changed(side: int, new_hp: int) -> void:
 	var previous: int = _last_hp.get(side, new_hp)
 	_last_hp[side] = new_hp
-	var delta := previous - new_hp
-	if delta > 0:
-		_append(
-			"%sに%dダメージ(残りHP%d)" % [_name_of(side), delta, new_hp], "damage", side, -1, [], delta
-		)
-	elif delta < 0:
-		_append(
-			"%sがHPを%d回復(残りHP%d)" % [_name_of(side), -delta, new_hp], "heal", side, -1, [], -delta
-		)
+	var delta := new_hp - previous
+	if delta == 0:
+		return
+	var facts := {"amount": absi(delta), "left": new_hp}
+	if delta < 0:
+		var hurt := "%sに%dダメージ(残りHP%d)" % [_name_of(side), -delta, new_hp]
+		_append(hurt, "damage", side, -1, [], facts)
+		return
+	var healed := "%sがHPを%d回復(残りHP%d)" % [_name_of(side), delta, new_hp]
+	_append(healed, "heal", side, -1, [], facts)
 
 
 ## 持ち時間切れは敗北ではなく手番の強制終了(GameDesign.md 5章)。何回目かを併せて出す。
@@ -301,19 +300,43 @@ func _on_hp_changed(side: int, new_hp: int) -> void:
 func _on_turn_forfeited(side: int, count: int) -> void:
 	# 盤面には何も起きないため、**相手の時間切れは実況に出さないと読み取れない**
 	# (何もせず手番が戻ってきたようにしか見えない)。種別を添えて積む。
+	var limit := MatchState.TURN_FORFEIT_LIMIT
 	_append(
-		"%sが持ち時間切れでターンを終了(%d回目 / %d回で敗北)" % [_name_of(side), count, MatchState.TURN_FORFEIT_LIMIT],
+		"%sが持ち時間切れでターンを終了(%d回目 / %d回で敗北)" % [_name_of(side), count, limit],
 		"time_up",
 		side,
-		-1
+		-1,
+		[],
+		{"heading": TIME_UP, "reason": "%d回目。%d回で敗北" % [count, limit]}
 	)
 
 
 func _on_match_ended(winner: int) -> void:
 	if winner < 0:
-		_append("引き分け(手数の上限に達した)", "end", -1, -1)
+		var facts := {"heading": DRAW, "reason": DRAW_REASON}
+		_append("%s(%s)" % [DRAW, DRAW_REASON], "end", -1, -1, [], facts)
 		return
-	_append("%sの勝利(%s)" % [_name_of(winner), reason_text(_state, winner)], "end", winner, -1)
+	var heading := "%sの勝利" % _name_of(winner)
+	_append(
+		"%s(%s)" % [heading, reason_text(_state, winner)],
+		"end",
+		winner,
+		-1,
+		[],
+		{"heading": heading, "reason": _loser_text(winner)}
+	)
+
+
+## 決着の要因を、負けた側を主にして書く(「相手のHPが0」)。
+func _loser_text(winner: int) -> String:
+	var loser := _name_of(MatchState.other_side(winner))
+	var reason := reason_text(_state, winner)
+	match _state.end_reason:
+		MatchState.EndReason.HP_DEPLETED:
+			return ("疲労で%sのHPが0" if _state.finished_by_fatigue else "%sのHPが0") % loser
+		MatchState.EndReason.SPECIAL_WIN:
+			return reason
+	return "%sの%s" % [loser, reason]
 
 
 ## 決着の要因を1行で表す(GameDesign.md 5章)。結果パネルとログで共有する。
@@ -335,85 +358,78 @@ static func reason_text(state: MatchState, winner: int) -> String:
 
 
 func _build() -> void:
-	_dim = ColorRect.new()
-	_dim.color = Color(SandPalette.today().ink, CardMatchLayout.OVERLAY_DIM_ALPHA)
-	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_dim.gui_input.connect(_on_dim_input)
-	add_child(_dim)
-
-	_panel = Control.new()
-	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_panel)
+	_backdrop = ColorRect.new()
+	_backdrop.color = SandPalette.today().ink
+	_backdrop.gui_input.connect(_on_blank_input)
+	add_child(_backdrop)
 	_strata = SandStrata.new()
-	_panel.add_child(_strata)
+	add_child(_strata)
 	_title = SandLine.new()
-	_panel.add_child(_title)
+	add_child(_title)
 	_hp = SandLine.new()
 	_hp.align = HORIZONTAL_ALIGNMENT_RIGHT
-	_panel.add_child(_hp)
+	add_child(_hp)
 
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	TouchScroll.enable(_scroll)
-	_panel.add_child(_scroll)
-	_list = VBoxContainer.new()
+	_scroll.get_v_scroll_bar().value_changed.connect(_on_scrolled)
+	add_child(_scroll)
+	_list = Control.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 0)
+	_list.gui_input.connect(_on_blank_input)
 	_scroll.add_child(_list)
-	# いちばん上の層の尾根が切れないための余白。
-	_top = Control.new()
-	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_list.add_child(_top)
+	_edge = PaintedShape.new(_paint_edge)
+	_edge.visible = false
+	add_child(_edge)
 
-	_close = SandSlab.make("閉じる", CLOSE_SIZE, CLOSE_FONT_SIZE)
+	_close = SandSlab.make("閉じる", _look.close_size, _look.close_px)
 	_close.pressed.connect(set_open.bind(false))
-	_panel.add_child(_close)
+	add_child(_close)
 
 
-func _on_dim_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
-		set_open(false)
+func _on_scrolled(value: float) -> void:
+	_edge.visible = value > 0.0
+	_stop_reading()
 
 
-## 新しいターンが上に来るように積み直す。区画の中は起きた順に上から並べる。
-## いちばん古い層は、余った高さを底まで埋める。
+func _paint_edge(shape: PaintedShape) -> void:
+	var ink := SandPalette.today().ink
+	var area := Rect2(0.0, 0.0, size.x, EDGE * _look.grow)
+	var points := PackedVector2Array(
+		[area.position, Vector2(area.end.x, 0.0), area.end, Vector2(0.0, area.end.y)]
+	)
+	var stops := [[0.0, Color(ink, EDGE_ALPHA)], [1.0, Color(ink, 0.0)]]
+	UiKit.vgrad(shape.get_canvas_item(), points, stops)
+
+
+func _ridge() -> float:
+	return SandStrata.RIDGE * _look.grow
+
+
+## 新しいターンが上に来るように積み直す。いちばん古い層は、余った高さを底まで埋める。
 func _rebuild() -> void:
+	_stop_reading()
 	for block: Node in _list.get_children():
-		if block != _top:
-			_list.remove_child(block)
-			block.queue_free()
+		_list.remove_child(block)
+		block.queue_free()
 	_write_hp()
-	_strata.prepare(_scroll.size, _scale)
-	var turns := _turns()
+	_strata.prepare(Vector2(_look.screen.x, _look.screen.y - _look.head), _look.grow)
+	var turns := CardMatchLogMoves.turns(_entries)
+	var y := _ridge()
 	for i in range(turns.size() - 1, -1, -1):
-		var turn: Dictionary = turns[i]
+		var room := _scroll.size.y - y if i == 0 else 0.0
 		var block := CardMatchLogBlock.new(
-			turn,
-			_side_labels,
-			turn["side"] == _sides_in_order[0],
-			i == turns.size() - 1,
-			_strata,
-			_scroll.size.x,
-			_scale,
-			_wire
+			turns[i], _side_labels, _sides_in_order, _look, _strata, i == turns.size() - 1, room
 		)
-		if i == 0:
-			block.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		block.position.y = y
+		for cell in block.cells:
+			cell.hovered.connect(_on_hovered)
+			cell.left.connect(_on_left)
+			cell.tapped.connect(_on_tapped)
 		_list.add_child(block)
-
-
-## 行をターンの区画へ分ける。最初の手番より前の行は番号0の区画に入れる。
-func _turns() -> Array:
-	var turns: Array = []
-	for entry in _entries:
-		if entry["kind"] == "turn":
-			turns.append({"number": entry["turn"], "side": entry["side"], "rows": []})
-			continue
-		if turns.is_empty() or turns[-1]["number"] != entry["turn"]:
-			turns.append({"number": entry["turn"], "side": -1, "rows": []})
-		turns[-1]["rows"].append(entry)
-	return turns
+		y += block.size.y
+	_list.custom_minimum_size.y = y
 
 
 func _write_hp() -> void:
@@ -422,60 +438,47 @@ func _write_hp() -> void:
 	for side: int in _sides_in_order:
 		if not _last_hp.has(side):
 			continue
-		var before := 0.0 if pieces.is_empty() else HP_SIDE_GAP * _scale
-		pieces.append(
-			SandLine.piece(_name_of(side), int(HP_NAME_FONT_SIZE * _scale), palette.soft, before)
-		)
-		var left := str(_last_hp[side])
-		pieces.append(
-			SandLine.piece(left, int(HP_VALUE_FONT_SIZE * _scale), palette.text, HP_GAP * _scale)
-		)
+		var before := 0.0 if pieces.is_empty() else HP_SIDE_GAP
+		pieces.append(SandLine.piece(_name_of(side), _look.hp_name_px, palette.soft, before))
+		pieces.append(SandLine.piece(str(_last_hp[side]), _look.hp_px, palette.text, HP_GAP))
 	_hp.write(pieces)
 
 
-## 区画の行のカード名へ、ホバー詳細とタップの操作をつなぐ(`CardMatchLogBlock` から呼ばれる)。
-func _wire(label: RichTextLabel, cards: Array) -> void:
-	label.meta_hover_started.connect(
-		func(meta: Variant) -> void:
-			if reader != null and not TouchInput.active:
-				reader.show_card(cards[int(meta)], true)
-	)
-	label.meta_hover_ended.connect(
-		func(_meta: Variant) -> void:
-			if reader != null and not TouchInput.active:
-				reader.leave()
-	)
-	label.gui_input.connect(_on_line_input)
-	label.meta_clicked.connect(func(meta: Variant) -> void: _on_name_tapped(cards[int(meta)]))
+# --- 札を読む -------------------------------------------------------------
 
 
-## タッチで行を押した。名前以外なら詳細を消す(名前なら直後の `meta_clicked` が取り消す)。
-## 押下と `meta_clicked` のどちらが先に届いても同じ結果になるよう、判定は遅延で行う。
-func _on_line_input(event: InputEvent) -> void:
-	if not TouchInput.active or not ClickArea.is_primary_click(event):
+func _read(cell: CardMatchLogCell) -> void:
+	_reading = cell
+	reader.show_card(cell.cell.card, true)
+
+
+func _stop_reading() -> void:
+	if _reading == null:
 		return
-	_press_card = _tapped_card
-	_hide_pending = true
-	_settle_tap.call_deferred()
+	_reading = null
+	reader.hide_now()
 
 
-## カード名を押した(GameDesign.md 9章「タッチでの操作」)。同じ名前の2度押しで消す。
-func _on_name_tapped(card: CardData) -> void:
-	if not TouchInput.active or reader == null:
-		return
-	_hide_pending = false
-	if card == _press_card:
-		_tapped_card = null
-		reader.hide_now()
-		return
-	_tapped_card = card
-	reader.show_card(card, true)
+func _on_hovered(cell: CardMatchLogCell) -> void:
+	if cell != _reading:
+		_read(cell)
 
 
-func _settle_tap() -> void:
-	if not _hide_pending:
-		return
-	_hide_pending = false
-	_tapped_card = null
-	if reader != null:
-		reader.hide_now()
+func _on_left(cell: CardMatchLogCell) -> void:
+	if cell == _reading:
+		_reading = null
+		reader.leave()
+
+
+## 同じ器の2度押しで消す(GameDesign.md 9章「タッチでの操作」)。
+func _on_tapped(cell: CardMatchLogCell) -> void:
+	if cell == _reading:
+		_stop_reading()
+	else:
+		_read(cell)
+
+
+## 器の無い所を押した。
+func _on_blank_input(event: InputEvent) -> void:
+	if ClickArea.is_primary_click(event):
+		_stop_reading()

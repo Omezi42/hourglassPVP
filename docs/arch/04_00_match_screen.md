@@ -31,7 +31,8 @@
 | `CardMatchTargets` | 置ける枠・殴れる相手の強調、相打ちの予測(`refresh_own_preview()`)、反転・ターン終了の予測(4.0.2節)、身構え(`CardView.brace`) |
 | `CardMatchOpening` | 対局の始まりの場面(10.10.4節)。`play(own, foe, then)` で見せ、終わりか `stop()` で片付ける。画面の入口は `CardMatchScreen.open_match(then)` |
 | `CardMatchMulligan` / `MulliganSand` / `MulliganPickMark` | マリガン画面 / 札の段ごとに敷く砂の面(`raise()` 札がせり上がる・`puff()` 沈む札の砂煙)/ 引き直す札の印。選んだ枚数を `mulligan_confirmed(indices)` で返し、適用は `MatchState`。引き直す札は砂へ沈める。札の姿勢(ホバー・押下・沈み)は `_pose()` が位置と拡大を1本の tween で決める。確定後と誘導対局では札の `mouse_filter` を IGNORE にする。`close()` は畳む演出、即時に閉じるなら `close(true)`。盤面の操作可否は `is_open()` |
-| `CardMatchLog` / `CardMatchLogBlock` / `CardMatchTurnFeed` | ログ(記録とモーダルを同じクラスに持ち、実況と読み返しの文を一致させる。行ごとに文・種別・手番・ターン番号・HPの増減・「」の出現順のカードを控える。1ターン=1つの砂の地層で、区画・種類の札・字下げは `CardMatchLogBlock` が組み、地層の絵2枚(自分・相手)は `SandStrata` が1度だけ描いて切り出す。カード名は `RichTextLabel` の `[url]` で色付け・ホバー詳細にする。HPの数値は文から読み取らず控えた値を使う)/ 手番の切り替わりと相手の1手の実況(`CardMatchLog.describe()` から引く)。相手の段位と主なテーマは `FoeStanding`(`scripts/logic/foe_standing.gd`)が作り、始まりの場面が出す |
+| `CardMatchLog` / `CardMatchLogMoves` / `CardMatchLogBlock` / `CardMatchLogCell` | 記録と、読み返す画面 / 記録を「1ターン → 1手 → 器」へ組み直す(static。描画を持たない)/ 1ターンぶんの地層(並べる・字と矢印を書く)/ 器1つ(絵・乗る反応・押す)。長さは `CardMatchLogLook` が横と縦で1組ずつ持つ。記録は1件ごとに文・種別・側・手番の側・ターン番号・カードと、数字(HPの増減と残り・反転したあとの攻撃力と体力)を控え、**画面は文から読み取らない**。`unit_ticked` / `fatigue_damage` / 手番の終わりの `trigger_fired` のあとの記録には `ending` を付け、最後の1手から離す。地層の絵2枚(自分・相手)は `SandStrata` が1度だけ描く |
+| `CardMatchTurnFeed` | 相手の1手の実況。`CardMatchLog.recorded` が渡す文をそのまま駒の近くへ出す。相手の段位と主なテーマは `FoeStanding`(`scripts/logic/foe_standing.gd`)が作り、始まりの場面が出す |
 | `CardMatchStrike` / `CardMatchShake` | 攻撃の演出の進行役(被ダメージ・音を当たる瞬間まで持ち越す)/ 盤面の揺れ |
 | `CardMatchEffectStrike` / `EmblemStrikeFx` | 設置効果・トリガーの紋章の進行役 / 紋章が飛ぶ演出そのもの(独立したオーバーレイ) |
 | `CardMatchEffects` | 攻撃以外の演出の進行役(着地 / 崩落 / 硝子の閃光 / ドローと疲労の山札 / 砂へ還す)。`MatchState` のシグナルだけを見る |

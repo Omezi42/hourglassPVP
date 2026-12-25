@@ -15,36 +15,36 @@ extends "res://tools/record_pv.gd"
 const SETTLE_SECONDS := 0.8
 const RESULT_SECONDS := 2.6
 const SETTLE_FRAMES := 4
-## [自分の番か, [[種別, 文, カードid, 数値], …]]
+## [自分の番か, [[種別, 自分の側に起きたか, カードid, 値], …]]
 const LOG_TURNS := [
-	[true, [["play", "あなたが「ランス」を出した", ["lance"]]]],
+	[true, [["play", true, ["lance"]]]],
 	[
 		false,
 		[
-			["play", "相手が「サンド」を出した", ["sand"]],
-			["time_up", "相手が持ち時間切れでターンを終了(1回目 / 3回で敗北)", []],
+			["play", false, ["sand"]],
+			["time_up", false, [], {"heading": "時間切れ", "reason": "1回目。3回で敗北"}],
 		]
 	],
-	[true, [["play", "あなたが「ウォール」を出した", ["wall"]]]],
+	[true, [["play", true, ["wall"]]]],
 	[
 		false,
 		[
-			["cast", "相手が「砂塵嵐」を使った", ["tempest"]],
-			["death", "あなたの「グラス」が砕けた", ["glass"]],
-			["flip_right", "相手が反転権であなたの「ウォール」を反転(体力8 / 攻撃力3)", ["wall"]],
-			["attack", "相手の「サンド」があなたへ攻撃", ["sand"]],
-			["damage", "あなたに2ダメージ(残りHP17)", [], 2],
-			["heal", "相手がHPを2回復(残りHP16)", [], 2],
+			["cast", false, ["tempest"]],
+			["death", true, ["glass"]],
+			["flip_right", true, ["wall"], {"attack": 3, "health": 8}],
+			["attack", false, ["sand"]],
+			["damage", true, [], {"amount": 2, "left": 17}],
+			["heal", false, [], {"amount": 2, "left": 12}],
 		]
 	],
 	[
 		true,
 		[
-			["play", "あなたが「ハンマー」を出した", ["hammer"]],
-			["attack", "あなたの「ランス」が相手の「サンド」を攻撃", ["lance", "sand"]],
-			["death", "相手の「サンド」が砕けた", ["sand"]],
-			["attack", "あなたの「ウォール」が相手へ攻撃", ["wall"]],
-			["damage", "相手に3ダメージ(残りHP9)", [], 3],
+			["play", true, ["hammer"]],
+			["attack", true, ["lance", "sand"]],
+			["death", false, ["sand"]],
+			["attack", true, ["wall"]],
+			["damage", false, [], {"amount": 3, "left": 9}],
 		]
 	],
 	[false, []],
@@ -272,7 +272,7 @@ func _shoot_panels() -> void:
 	mulligan.close(true)
 
 
-## 種類の札・字下げ・長い文・何もしていない最新のターンが1度に見える記録。
+## 攻撃・反転権・砕けた器・時間切れ・何もしていない最新のターンが1度に見える記録。
 func _fill_log() -> void:
 	var my := match_screen.my_side
 	var foe := MatchState.other_side(my)
@@ -286,8 +286,8 @@ func _fill_log() -> void:
 			var cards: Array = []
 			for id: String in row[2]:
 				cards.append(_card(id))
-			var hurt := foe if str(row[1]).begins_with("相手") else my
-			log._append(row[1], row[0], hurt, -1, cards, row[3] if row.size() > 3 else 0)
+			var facts: Dictionary = row[3] if row.size() > 3 else {}
+			log._append("", row[0], my if row[1] else foe, -1, cards, facts)
 
 
 ## 結果の場面。勝ちと負け、パズルのクリアと失敗。

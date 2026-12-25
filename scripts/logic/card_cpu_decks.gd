@@ -104,7 +104,7 @@ const DECKS: Array[Dictionary] = [
 	{
 		"id": "five",
 		"name": "五砂",
-		"summary": "総量5の砂時計を揃えて連携する(五砂の刻)",
+		"summary": "砂が5粒の砂時計を揃えて連携する(五砂の刻)",
 		"cards":
 		{
 			"grain": 2,
