@@ -103,14 +103,14 @@
 | `SignatureFxPlayer`(`signature_fx_player.gd`) | 再生役のオーバーレイ。時間 `t` を通常の尺の秒で進め、`hit(index)` / `impact` / `finished` を出す。短縮版は進みを `SHORT_RATE` 倍速くするだけで、演出側は尺の違いを知らない(砂粒だけは自分の時計で動くため、`SandMove` へ割合を渡して合わせる) |
 | `SandMove`(`sand_move.gd`)/ `SandBrush` / `SandPlay` | 砂粒と器の動きだけで組む演出の土台(10.10.4節)。`open()` で部品を作り、`pose(t)` で動かす |
 
-- **詠砂の刻の演出の入力**: 墓地の砂術の枚数は `SignatureMove.grave_spells`(`_play_signature()` が出どころの側の墓地から詰める。グリモアが文字の数に使う。上限6は演出側)。写し詠みは撃ち直す砂術があるときだけ `RECAST_SPELL` の解決の入口で静止(PULSE)の `effect_struck` を出し、不発なら出さない。アーカイブは墓地から戻す効果が `effect_drawn` を出すため `play_drawn()` 経由で、自分のHPの器へは飛ばさず駒の上だけで終える。セージの登場音 `sig_sage` とグリモアの効果音 `sig_grimoire` は `tools/build_sfx.py` が書き出す
+- **詠砂の刻の演出の入力**: 墓地の砂術の枚数は `SignatureMove.grave_spells`(`_play_signature()` が出どころの側の墓地から詰める。グリモアが文字の数に使う。上限6は演出側)。写し詠みは撃ち直す砂術があるときだけ `RECAST_SPELL` の解決の入口で静止(PULSE)の `effect_struck` を出し、不発なら出さない。アーカイブは墓地から戻す効果が `effect_drawn` を出すため `play_drawn()` 経由で、自分のHPの器へは飛ばさず駒の上だけで終える。セージの登場音は `sig_sage`、グリモアの効果音は `sig_grimoire`
 - **効果**: `CardMatchEffectStrike.on_effect_struck*()` が `SignatureLibrary.effect()` を引き、あれば紋章の代わりに再生する。対象がプレイヤーなら HPの器の中心を狙う(`slot` が -1。`_on_signature_hit()` は駒の砂を散らさない)。armed・持ち越し・`_on_impact()` は紋章と共通。順に届いた対象は `_on_signature_hit()` がその駒の砂の飛散・落砂・数字だけを先に出し、揺れ・破壊・効果音は `impact` でまとめて出す。盤面を揺らすかどうかは紋章と同じく型(`style`)が決める
 - **1枚が同じ対象へ同じ型の効果を続けて起こしたら1回にまとめる**(`_merges_into_open_job()`)。同じカード・同じ型・同じ対象で、同じフレームに組んだ演出がまだ開いていれば新しく組まない。後の効果の結果は `_gen_for()` がその演出の番号を付け、着弾でまとめて出す
 - **演出の最中に起きた演出は後ろへ並べる**(`_signature_queue`)。効果の解決は同期的に入れ子になるため、砂塵嵐のダメージがアンヴィルの被弾を起こすと、砂塵嵐の再生中にアンヴィルの演出が届く。1つずつ番号(`gen`)を振り、持ち越した被ダメージ・砂の移動には **その枠を狙うまだ終わっていない演出のうち最も新しいものの番号**(`_gen_for()`)を付けて、その演出の着弾で出す(`_on_impact(upto)`)。「最新の番号」で付けると、砂塵嵐がアンヴィルの後ろの駒へ与えたダメージまでアンヴィルの着弾へずれる。型は再生する演出ごとに持ち(`job["style"]`)、着弾の瞬間に戻す
 - **反転(SPIN)させる駒も被ダメージと同じく持ち越す**(`_spins`)。効果の反転は `unit_flipped` を出さないため、ここで `CardView.play_flip()` を呼ぶ。紋章なら `_gen_for()`、カードの演出ならその演出の番号を付け、順に届く演出(大合唱)は届いた駒から、それ以外は着弾でまとめて返す。反転が反転を呼ぶ連鎖(リバーブ・カノン)でも、返す駒がそれぞれの演出の着弾へ付く
-- **登場**: `CardMatchEffects._on_unit_played()` が `SignatureLibrary.entrance()` を引き、あれば `CardView.play_land(heavy_land(), rate)` と再生を同時に始める。`impact`(落ちきった瞬間)で銘板を光らせ、`heavy_land()` なら卓を最大で揺らす。重なっても切れないよう再生役は1回ごとに作って捨てる。専用の音を持つ登場では `CardMatchSound.leave_landing()` で据わる音を黙らせる
+- **登場**: `CardMatchEffects._on_unit_played()` が `SignatureLibrary.entrance()` を引き、あれば `CardView.play_land(heavy_land(), rate)` と再生を同時に始める。`impact`(落ちきった瞬間)で銘板を光らせ、`heavy_land()` なら卓を最大で揺らす。重なっても切れないよう再生役は1回ごとに作って捨てる
 - **短縮版**: 一度出したカード id を `_seen`(効果)/ `_seen_entrances`(登場)に控え、`watch()`(対局の開始)で空にする
-- **専用の音**は `tools/build_sfx.py` の `sig_*` で合成し、打点の秒を演出の定数と揃える。短縮版では専用の音を鳴らさない(`SignatureFxPlayer.voices()`)。登場は据わる音が、効果は砂が飛ぶ音が代わりに鳴る
+- **専用の音**は `tools/sfx_signatures.py` の `sig_*` で合成し、打点の秒を演出と揃える(9章)。登場では、駒が立ち上がって据わる音の上に重なる。効果では、砂が飛ぶ音の代わりに鳴る。短縮版では専用の音を鳴らさない(`SignatureFxPlayer.voices()`)
 - 規則(実在するカード・1.2秒以内・効果の専用音はコスト6以上)は `emblem_fx_tests.gd` が見張る
 
 ## 4.0.4 能力の実演

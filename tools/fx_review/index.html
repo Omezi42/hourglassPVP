@@ -81,6 +81,7 @@
 <body>
 <nav id="strip" aria-label="全部の演出"></nav>
 <header>
+  <div class="group" id="kinds"></div>
   <div class="group" id="filters"></div>
   <div class="group" id="takes"></div>
   <div class="group" id="speeds"><span>速さ</span></div>
@@ -106,8 +107,14 @@ const STATES = [
 const TAKES = [
   ["own", "自分"], ["foe", "相手"], ["again", "2回目"], ["own_portrait", "縦・自分"], ["foe_portrait", "縦・相手"],
 ];
+// 専用の音が鳴る録り方(`clips.py` の SOUND_TAKES)
+const SOUND_TAKES = ["own", "foe"];
 const SPEEDS = [[1, "等倍"], [0.5, "半分"], [0.25, "4分の1"]];
-const REASONS = ["何が起きたか分からない", "地味", "うるさい", "速い", "遅い", "小さい", "大きい", "位置がずれる", "色", "音"];
+const KINDS = [["move", "動き"], ["sound", "音"]];
+const REASONS = {
+  move: ["何が起きたか分からない", "地味", "うるさい", "速い", "遅い", "小さい", "大きい", "位置がずれる", "色", "音"],
+  sound: ["何の音か分からない", "うるさい", "小さい", "動きとずれる", "長い", "高い", "低い", "安っぽい"],
+};
 const MAX_TILES = 9;
 // 題と札の文(2行)の高さと、段の間の空き
 const CAPTION_PX = 78;
@@ -118,7 +125,7 @@ const RELOAD_MS = 15000;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let items = [];
-let view = { filter: "wait", take: "own", speed: 1, columns: 3, page: 0, single: null, sound: false };
+let view = { of: "move", filter: "wait", take: "own", speed: 1, columns: 3, page: 0, single: null, sound: false };
 // 送る前の印。演出 → ひとこと(「直す」にした物だけ)
 let marks = new Map();
 let shown = [];
@@ -142,7 +149,10 @@ const clipUrl = (e, take) => `/clip/${e.item}/${take}.mp4?v=${e.takes[take].at}`
 const find = (item) => items.find((e) => e.item === item);
 
 async function load(keep) {
-  items = (await (await fetch("/api/items")).json()).items;
+  const of = view.of;
+  const got = (await (await fetch(`/api/items?of=${of}`)).json()).items;
+  if (of !== view.of) return;
+  items = got;
   if (view.single || (keep && shown.length)) { drawBars(); return; }
   draw();
 }
@@ -158,7 +168,7 @@ async function judge(entries, said) {
 }
 
 async function send(entries) {
-  const answer = await fetch("/api/judge", { method: "POST", body: JSON.stringify({ entries }) });
+  const answer = await fetch("/api/judge", { method: "POST", body: JSON.stringify({ of: view.of, entries }) });
   if (!answer.ok) { alert("保存できませんでした。" + (await answer.json()).error); return; }
   for (const e of entries) marks.delete(e.item);
   await load(false);
@@ -185,15 +195,24 @@ function drawBars() {
   const here = new Set((view.single ? [find(view.single)] : shown).map((e) => e.item));
   $("strip").innerHTML = items.map((e) =>
     `<button class="${e.state}${here.has(e.item) ? " here" : ""}" title="${esc(e.name)}" aria-label="${esc(e.name)}" data-item="${e.item}"></button>`).join("");
+  choices($("kinds"), KINDS, view.of, pickKind);
   choices($("filters"), STATES.map(([v, l]) => [v, l, items.filter((e) => inFilter(e, v)).length]), view.filter, (v) => {
     Object.assign(view, { filter: v, page: 0, single: null }); draw();
   });
-  const filmed = TAKES.filter(([take]) => items.some((e) => e.takes[take]));
+  const filmed = TAKES.filter(([take]) => (view.of === "move" || SOUND_TAKES.includes(take)) && items.some((e) => e.takes[take]));
   choices($("takes"), filmed, view.take, (v) => { view.take = v; draw(); });
   choices($("speeds"), SPEEDS, view.speed, setSpeed);
   choices($("columns"), [[2, "2"], [3, "3"], [4, "4"]], view.columns, (v) => { view.columns = v; view.page = 0; draw(); });
   $("columns").hidden = !!view.single;
   $("sound").className = view.sound ? "on" : "";
+}
+
+// 音は、押した時点から鳴らしてよい(ブラウザは、人が何か押すまで音を出させない)
+async function pickKind(of) {
+  Object.assign(view, { of, page: 0, single: null, sound: of === "sound", take: "own", speed: 1 });
+  marks.clear();
+  undo = null;
+  await load(false);
 }
 
 function setSpeed(value) {
@@ -217,7 +236,7 @@ function noteBox(item) {
   area.value = marks.get(item);
   area.oninput = () => marks.set(item, area.value);
   box.append(area);
-  for (const reason of REASONS) {
+  for (const reason of REASONS[view.of]) {
     const b = document.createElement("button");
     b.textContent = reason;
     b.onclick = () => {
@@ -261,7 +280,7 @@ function tile(e, index) {
   else screen.innerHTML = `<video></video>`;
   screen.insertAdjacentHTML("beforeend", `<span class="key">${index + 1}${take ? "" : " この録り方の動画はまだ無い"}</span>`);
   screen.onclick = () => toggle(e.item);
-  screen.onmouseenter = () => { const v = screen.querySelector("video"); v.muted = !view.sound; };
+  screen.onmouseenter = () => { const v = screen.querySelector("video"); v.muted = !view.sound; if (view.of === "sound") v.currentTime = 0; };
   screen.onmouseleave = () => { screen.querySelector("video").muted = true; };
   box.append(screen);
   const head = document.createElement("h2");
@@ -269,9 +288,10 @@ function tile(e, index) {
   head.querySelector("button").onclick = () => open(e.item);
   box.append(head);
   const about = document.createElement("p");
-  about.innerHTML = (e.state === "again" ? `<span class="again">直した後: ${esc(e.note || "ひとことなし")}</span> ` : "") + esc(e.text);
+  const plain = view.of === "sound" ? e.spec : e.text;
+  about.innerHTML = (e.state === "again" ? `<span class="again">直した後: ${esc(e.note || "ひとことなし")}</span> ` : "") + esc(plain);
   if (e.state === "fix") about.innerHTML = `<span class="again">直す: ${esc(e.note || "ひとことなし")}</span>`;
-  about.title = e.text;
+  about.title = plain;
   box.append(about);
   if (marks.has(e.item)) box.append(noteBox(e.item));
   return box;
@@ -305,7 +325,7 @@ function drawFoot() {
     foot.innerHTML = `<button class="act approve" id="ok">${bad ? `${bad}本を直すにして、残り${can.length - bad}本を採用` : `この${can.length}本を採用`}</button>
       <button class="act quiet" id="prev">前へ</button><span>${view.page + 1} / ${pages}</span><button class="act quiet" id="next">次へ</button>
       <button class="act quiet" id="undo">取り消す</button><span id="said"></span>
-      <span class="keys">動画を押すか 1〜9 で「直す」 / Enter この画面を確定 / ← → ページ / Space 止める / S 速さ</span>`;
+      <span class="keys">${view.of === "sound" ? "動画へ重ねると、その音が頭から鳴る / " : ""}動画を押すか 1〜9 で「直す」 / Enter この画面を確定 / ← → ページ / Space 止める / S 速さ</span>`;
     $("ok").disabled = !can.length;
     $("ok").onclick = judgePage;
     $("prev").onclick = () => { view.page--; draw(); };
@@ -344,7 +364,7 @@ function drawSingle() {
   }
   if (!showing.length) stage.innerHTML = `<div class="empty">この演出の動画はまだありません。shoot.py で録ると出ます。</div>`;
   $("about").innerHTML = `<h1>${esc(e.name)}</h1><p>コスト${e.cost}の${e.when}</p>
-    <h3>札の文</h3><p>${esc(e.text)}</p><h3>演出の説明</h3><p>${esc(e.spec)}</p><h3>直すところ</h3>`;
+    <h3>札の文</h3><p>${esc(e.text)}</p><h3>${view.of === "sound" ? "鳴っているもの" : "演出の説明"}</h3><p>${esc(e.spec)}</p><h3>直すところ</h3>`;
   if (!marks.has(e.item)) marks.set(e.item, e.note);
   const note = noteBox(e.item);
   $("about").append(note);

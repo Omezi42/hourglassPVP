@@ -12,7 +12,7 @@
 ## 効果音(`assets/sfx/`)
 
 `tools/build_sfx.py` が書き出す。砂の動く音は下の**CC0の砂の録音**を芯にし、器の鳴り・鉢などは
-コードの合成だけで作る。カードの演出の音(`sig_*`)は、ほかの録音も使う。録音の原本は `tools/sfx_sources/`
+コードの合成だけで作る。カードの演出の音(`sig_*`)も同じ。録音の原本は `tools/sfx_sources/`
 (`.gdignore` で書き出しに入らない)に置き、切り出しと音量合わせはスクリプトが行う。
 音を直すときはスクリプトを直して再実行する。
 
@@ -20,17 +20,17 @@ Freesound の音はいずれも各ページでCC0であることを確認し、�
 
 | 原本(`tools/sfx_sources/`) | 使う音 | 内容 | 作者 | 出所 | ライセンス |
 |---|---|---|---|---|---|
-| `fs825859_Vrymaa.mp3` | 砂の動く音すべて `sig_sand` | 砂時計の砂が流れて落ちきる | Vrymaa | [Freesound 825859](https://freesound.org/people/Vrymaa/sounds/825859/) | CC0 |
-| `impactWood_heavy_000.ogg` `impactMetal_heavy_001.ogg` | `sig_chronos` ほか重い登場・`sig_guard` `sig_tower` `sig_anchor` `sig_grimoire` | 木の重い当たり / 金属の当たり | Kenney | [Impact Sounds](https://kenney.nl/assets/impact-sounds) | CC0 |
-| `metalLatch.ogg` | `sig_lock` | 金属の留め金 | Kenney | [RPG Audio](https://kenney.nl/assets/rpg-audio) | CC0 |
-| `fs427979_Kinoton.mp3` | `sig_*`(風切り) | 短い風切り13本 | Kinoton | [Freesound 427979](https://freesound.org/people/Kinoton/sounds/427979/) | CC0 |
-| `fs743262_qubodup.mp3` | `sig_relic` `sig_gate` `sig_wall` `sig_obelisk` | 石が擦れる | qubodup | [Freesound 743262](https://freesound.org/people/qubodup/sounds/743262/) | CC0 |
-| `fs637356_kyles.mp3` | `sig_anchor` | 鎖が鳴る | kyles | [Freesound 637356](https://freesound.org/people/kyles/sounds/637356/) | CC0 |
-| `fs206156_ahill86.mp3` | `sig_freeze` | 氷がひび割れる | ahill86 | [Freesound 206156](https://freesound.org/people/ahill86/sounds/206156/) | CC0 |
-| `cloth4.ogg` | `sig_vamp` `sig_sage` `sig_grimoire` | 布がはためく | Kenney | [RPG Audio](https://kenney.nl/assets/rpg-audio) | CC0 |
-| `drawKnife1.ogg` `drawKnife2.ogg` `drawKnife3.ogg` | `sig_phase` `sig_lance` | 刃を抜く | Kenney | [RPG Audio](https://kenney.nl/assets/rpg-audio) | CC0 |
-| `creak1.ogg` `creak3.ogg` | `sig_tower` `sig_relic` | 木がきしむ | Kenney | [RPG Audio](https://kenney.nl/assets/rpg-audio) | CC0 |
-| `impactMining_000.ogg` | `sig_drill` `sig_gate` | 石を打つ | Kenney | [Impact Sounds](https://kenney.nl/assets/impact-sounds) | CC0 |
+| `fs825859_Vrymaa.mp3` | 砂の動く音すべて | 砂時計の砂が流れて落ちきる | Vrymaa | [Freesound 825859](https://freesound.org/people/Vrymaa/sounds/825859/) | CC0 |
+| `impactWood_heavy_000.ogg` `impactMetal_heavy_001.ogg` | いまは使っていない | 木の重い当たり / 金属の当たり | Kenney | [Impact Sounds](https://kenney.nl/assets/impact-sounds) | CC0 |
+| `metalLatch.ogg` | いまは使っていない | 金属の留め金 | Kenney | [RPG Audio](https://kenney.nl/assets/rpg-audio) | CC0 |
+| `fs427979_Kinoton.mp3` | いまは使っていない | 短い風切り13本 | Kinoton | [Freesound 427979](https://freesound.org/people/Kinoton/sounds/427979/) | CC0 |
+| `fs743262_qubodup.mp3` | いまは使っていない | 石が擦れる | qubodup | [Freesound 743262](https://freesound.org/people/qubodup/sounds/743262/) | CC0 |
+| `fs637356_kyles.mp3` | いまは使っていない | 鎖が鳴る | kyles | [Freesound 637356](https://freesound.org/people/kyles/sounds/637356/) | CC0 |
+| `fs206156_ahill86.mp3` | いまは使っていない | 氷がひび割れる | ahill86 | [Freesound 206156](https://freesound.org/people/ahill86/sounds/206156/) | CC0 |
+| `cloth4.ogg` | いまは使っていない | 布がはためく | Kenney | [RPG Audio](https://kenney.nl/assets/rpg-audio) | CC0 |
+| `drawKnife1.ogg` `drawKnife2.ogg` `drawKnife3.ogg` | いまは使っていない | 刃を抜く | Kenney | [RPG Audio](https://kenney.nl/assets/rpg-audio) | CC0 |
+| `creak1.ogg` `creak3.ogg` | いまは使っていない | 木がきしむ | Kenney | [RPG Audio](https://kenney.nl/assets/rpg-audio) | CC0 |
+| `impactMining_000.ogg` | いまは使っていない | 石を打つ | Kenney | [Impact Sounds](https://kenney.nl/assets/impact-sounds) | CC0 |
 
 ## BGM(`assets/bgm/`)
 

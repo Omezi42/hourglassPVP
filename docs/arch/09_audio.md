@@ -15,15 +15,17 @@
 - **文字の大きさ「標準 / 大」**は `TextSize`(`scripts/logic/text_size.gd`、staticのみ。`user://text_size.json`)が持ち、`SettingsPanel` が音量の下に `SandChoice` の行で置く。部品は描くとき・出すときに `TextSize.factor()`(1.0 / 1.25)を読む: `HandCardPaint._labels()`(名前の帯の高さ・名前とキーワードの文字。`CardView._look()` に倍率を含めて描き直す)/ `CardMatchReader._fit_scale()` と `CardDeckEditorScreen._show_detail()`(縦の拡大に掛け、収める範囲に入りきらない長い文のカードは入るところまで倍率を戻す)/ `CardMatchTutorial.apply_layout()`(文字を f 倍、帯を f² 倍の高さ)/ `CardMatchLayout.stat_text_factor()`(場のバッジの円。横は `factor()`、縦は `PORTRAIT_STAT_LARGE_FACTOR` = 1.1。`CardMatchArrange._place_rows()` が `stat_scale` へ掛け、`CardMatchGeometry.unit_stat_rects()` と予測の泡もその `stat_scale` に従う)。対局中に設定は変えられないため、開くたびに読めば足りる
 - **演出を短く「切 / 入」**は `ShortFx`(`scripts/logic/short_fx.gd`、staticのみ。`user://short_fx.json`)が持ち、`SettingsPanel` が文字の大きさの下に置く。`factor()`(1.0 / 0.5)を読むのは2か所だけ: `SignatureFxPlayer.rate()`(固有演出の尺・溜め・着地。`play()` は「入」のとき専用の音を鳴らさず `short_sfx` だけにする)と `SandGroove.break_seconds()`(体力の溝の割れ。`CardMatchFinale` の結果パネルまでの待ちも同じ値)。検証は `tools/tests/readability_settings_tests.gd`
 - **リンクを開くのは `OS.shell_open()`**。Web書き出しでは `window.open` になるため、押した操作を起点にしないとブラウザに塞がれる(BGMの自動再生制限と同じ事情)。開く先のURLは `SettingsPanel.OFFICIAL_LINKS` の1箇所だけが持つ
-- **効果音は `tools/build_sfx.py`(Python + numpy/scipy/soundfile)が書き出す**(GameDesign.md 9章)。
+- **効果音は `tools/build_sfx.py`(Python + numpy/scipy/soundfile)が書き出す**(GameDesign.md 9章)。部品は `tools/sfx_parts.py`、カードの演出の音は `tools/sfx_signatures.py` に置く。
   - **砂**は `drift(秒, 形, mass)` の1つだけで作る。CC0の砂の録音を粒の濃さをならしてから4つの高さで重ね、`mass`(動く量)が大きいほど低い層を足す。種類を増やさず量だけで変えるため
-  - **器**は `vessel(素材, 上の砂の割合)`。素材ごとの倍音比と高さ(`VESSEL_BASE`)を持ち、砂が少ないほど高く長く鳴らす。どの素材にもガラスの胴の鳴りを薄く重ねる
+  - **器**は `knock(素材, 高さの倍率, 余韻の倍率)`。素材ごとの倍音比と高さ(`VESSEL_BASE`)を持ち、どの素材にもガラスの胴の鳴りを薄く重ねる。場の駒の鳴りは `vessel(素材, 上の砂の割合)` がこれを使い、砂が少ないほど高く長く鳴らす
   - **日の音**(手番・決着・始まり)は `bowl(音の高さ)`(うなりのある鉢)
   - 奥の丘の音は `far()`(3600Hzより上を落とす)を通し、名前の末尾に `_far` を付けて22.05kHzで書き出す(高い音が無く、容量を半分にできるため)
   - 演出に合わせる音は、演出側の秒の定数と同じ値をスクリプトの定数に持つ(`RISE_SECONDS`・`RUN_SECONDS`・`FLIP_SECONDS`・`CARVE_SECONDS`・`GROOVE_SPLIT`・`STAND_AT`・`RESULT_TEXT_AT`)。演出の秒を変えたら両方を直す
   - 録音は `tools/sfx_sources/` のCC0の原本を `rec()` で切り出し(モノラル・44.1kHz・最大振幅1)、`layer()` で「土台の音量から何dB下か」で重ねる(録音と合成の素の大きさが揃っていないため、混ぜる比を音量差で書く)。原本は `.gdignore` を置いたフォルダに置き、Godotに取り込ませない(書き出しに入れないため)。出所は `assets/CREDITS.md`
   - 合成の音は「励振(撥の硬さ)→ 素材ごとの倍音比を持つ共鳴フィルタ → 部屋の響き」の順に組む(硬く当てれば高い響きまで鳴る差を自然に出すため)
-  - **カードの演出の音(`sig_*`)は、登場なら着地の位置に据わる音を必ず含める**(登場の音は据わる音の代わりに鳴るため。`landing()`)。演出の打点は各 `*_entrance.gd` / `*_effect.gd` の定数と同じ秒で書き、効果の演出の音は結果の音が鳴る着弾の手前までだけを鳴らす
+  - **カードの演出の音(`sig_*`)は、演出が見せているもの(砂の像が立つ・回る・落ちる・砕ける)だけを鳴らす**。駒が立ち上がる音・据わる音と、当たった結果の音は含めない(駒の節目と着弾で別に鳴るため)。重く落ちる登場だけは、演出が出す大きな砂しぶきのぶんの低い一打を持つ
+    - 1枚ぶんを `Score` へ書く。`add(秒, 部品, dB)` は部品の聞こえる大きさを揃えてから、いちばん目立つ音より何dB小さいかで置く。秒は各 `*_entrance.gd` / `*_effect.gd` の `at()` と同じ値、回る物の刻みは `turning()` が `SandActor` の進み方から出す。効果は着弾の手前までに置く
+    - 砂の動きの部品は `gather`(寄って像になる)・`crumble`(ほどける)・`rush`(速くなりながら来る)・`sweep`(通り過ぎる)・`spout`(噴き上がる)・`grate`(せり上がる)・`slam`(重く落ちる)・`flap`(布や羽)・`sing`(砂の流れをガラスの胴の響きへ通した、息のまじる音)
   - 出力はモノラル(Web版のpckを軽くするため)。**音量は書き出す段階で種類ごとの目標ラウドネスへ揃える**(50msごとのRMSの最大。値はスクリプト末尾の表)。乱数の種は音の名前から決めるため、1つを直しても他の音は変わらない。音を直すときはスクリプトを直して再実行し、WAVを手で加工しない
 - BGMは**パブリックドメイン/CC0の外部の録音**を使う。効果音は `assets/sfx/`、BGMは `assets/bgm/` に置く。**取り込んだ素材の出所・作者・ライセンスは `assets/CREDITS.md` に必ず記録する**。CC0なので表示義務はないが、後から「この音はどこから来たのか」を追えないと、ライセンスの再確認も差し替えもできなくなるため
 - **BGMは `MusicPlayer`(`scripts/logic/music_player.gd`、`RefCounted` 継承のstaticクラス)が担当し、`SoundBank` とは別クラスに分ける**。効果音が「1発鳴らして終わり」なのに対し、BGMはクロスフェード・ループ・自動再生制限の解除といった継続的な状態を持つため、同じクラスへ同居させると `SoundBank` が肥大化する。`ensure_ready(parent)` で `AudioStreamPlayer` を2本(クロスフェードで鳴り替えるため)生成する流儀は `SoundBank` と揃える
@@ -43,7 +45,7 @@
   - **盤面の値から決まる音**: `MatchState` の `hp_changed`(減ったときだけ。`HEAVY_BLOW` 以上で大きい一撃)・`turn_started`・`spell_cast`
 - **攻撃の当たりは `strike_hit()`**(`CardMatchStrike._on_impact()` が呼ぶ)。駒どうしなら `CLASH` に両者の器の鳴りを重ね、本体なら攻めた器の鳴りだけを足す(一撃そのものは `hp_changed` の側で鳴る)。直後に来る `HURT` は、当たった音と同じ出来事なので鳴らさない
 - **攻撃と効果の演出中は、体力の減る音を当たる瞬間まで預かる**(`flush()`)。解決と同時に鳴らすと、駒がまだ渡っている最中に一撃だけが先に聞こえる
-- **専用の音を持つ登場は、据わる音まで自分で鳴らす**。`CardMatchEffects` が `CardMatchSound.leave_landing(view)` で知らせ、その駒の次の `RISE`・`LAND` を黙らせる。短縮版と「演出を短く」では専用の音を鳴らさないため(`SignatureFxPlayer.voices()`)、ふつうの駒と同じに据わる音が鳴る
+- **専用の音を持つ登場でも、立ち上がる音と据わる音は駒の節目(`RISE`・`LAND`)で鳴る**。専用の音(`SignatureFxPlayer.play()`)はその上に重なる。手元から下ろした駒は演出が始まる前に据わり、相手の駒は演出の途中で据わるため、据わる音を専用の音へ焼き込むと、どちらかで必ずずれる
 - **札の動きの音**は `CardPlaceFx` と `CardSpellReveal` の `opened`(札が開いた)・`unraveled`(砂へほどけた)で、効果の砂が飛ぶ音・砂術の音は `CardMatchEffectStrike.launched`(効果の砂が動き出した。カードと、尺を詰めた演出か)で鳴らす。砂術の音の山(0.56秒)は、カード固有の動きの着弾(0.4〜0.7秒)の真ん中に合わせてある。尺を詰めた演出では、山が着弾に遅れるため砂が飛ぶ音に替える。自分のマナの粒は `MatchManaMark.pip_lit`
 - **器の素材は `HourglassFormData.rings_as`** が持つ。`tools/forms/form_lib.py` の `Form.rings_as()` が、部品の材質ごとの面積から決めて書き出す(材質から決まらない器だけ、記述側が `Form(rings=...)` で渡す)。器の形を持たないカードは既定の硝子で鳴る
 - **同じ音は同じフレームに1度だけ鳴らす**(`SoundBank.play()`)。全体への効果で同じ音が駒の数だけ重なると、音量だけが跳ね上がるため

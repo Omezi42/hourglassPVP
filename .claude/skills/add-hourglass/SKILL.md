@@ -74,7 +74,7 @@ description: |
   `{id}_entrance.gd` を置き(どちらも `SandPlay` を継ぐ。書き方は Architecture.md 10.10.4節)、`SignatureLibrary` の表へ1行足す。
   既存の `moves/` を見本にする
 - **型の色と、盤面を揺らすかどうかは守る**(打撃なら揺らす / 払拭ならくすんだ色)。変えるのは効果が届くまでだけ
-- 尺は1.2秒以内。専用の効果音は登場と、コスト6以上のカードの効果にだけ付ける(`tools/build_sfx.py` に `sig_{id}` を足し、打点の秒を演出の定数と揃える)
+- 尺は1.2秒以内。専用の効果音は登場と、コスト6以上のカードの効果にだけ付ける(`tools/sfx_signatures.py` に `sig_{id}` を足し、打点の秒を演出の `at()` と揃える。据わる音は入れない。`python tools/build_sfx.py assets/sfx sig_{id}` で書き出す)
 - 使い回せる像の形は `SandForms`、砂の出し方は `SandBrush` へ足す
 - `python tools/fx_review/shoot.py {演出}` で録り、判定画面(`python tools/fx_review/server.py`)で見せて判断を待つ
 

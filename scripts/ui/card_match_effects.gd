@@ -120,10 +120,6 @@ func _on_unit_played(side: int, slot: int) -> void:
 	var entrance := SignatureLibrary.entrance(data)
 	if entrance != null:
 		entrance.owner = side
-	var voiced := (
-		entrance != null and SignatureFxPlayer.voices(entrance, _seen_entrances.has(data.id))
-	)
-	_screen.sound.leave_landing(view, voiced)
 	job.land = func(stood: bool) -> void:
 		if entrance != null:
 			_play_entrance(view, data, entrance, stood)

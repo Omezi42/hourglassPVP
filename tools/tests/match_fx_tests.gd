@@ -130,9 +130,6 @@ func _test_match_sound_follows_the_pieces(assert_true: Callable) -> void:
 	assert_true.call(
 		beat.call(land, 2) == [SoundBank.Sfx.PLACE_HEAVY, SoundBank.Sfx.VESSEL], "据わる音に器の鳴りが重なる"
 	)
-	screen.sound.leave_landing(view, true)
-	assert_true.call(beat.call(land, 2).is_empty(), "専用の音を持つ登場では据わる音を鳴らさない")
-	assert_true.call(beat.call(land, 0).size() == 2, "黙るのは次の1回だけ")
 	screen.sound.strike_hit(view, screen._foe_slots[0])
 	assert_true.call(beat.call(CardUnitFx.Beat.HURT, 3).is_empty(), "攻撃が当たった直後の被ダメージは鳴らさない")
 	SoundBank.play_log.clear()

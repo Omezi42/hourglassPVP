@@ -1,7 +1,7 @@
 """固有演出を録って、1本ずつの動画に切り出す(判定は server.py の画面で行う)。
 
 使い方:
-    python tools/fx_review/shoot.py                       # 動画が無いか、演出のスクリプトより古いもの
+    python tools/fx_review/shoot.py                       # 動画が無いか、演出のスクリプト・専用の音より古いもの
     python tools/fx_review/shoot.py hammer_effect dash_entrance --takes own,foe
     python tools/fx_review/shoot.py --force               # 部品(SandBrush など)だけを直したとき
 
@@ -75,6 +75,7 @@ def cut(movie: Path, shot: dict, item: str, take: str) -> None:
     known = clips.notes(item)
     known[take] = {
         "source": clips.source_hash(item),
+        "sound": clips.sound_hash(item),
         "from": round((shot["first"] - start) / FPS, 3),
         "to": round((shot["last"] - start) / FPS, 3),
         "at": int(time.time()),
@@ -102,9 +103,12 @@ def shoot(batch: list[tuple[str, str]]) -> list[str]:
 def wanted(args) -> list[tuple[str, str]]:
     found = []
     for item in args.items or clips.items():
-        known, now = clips.notes(item), clips.source_hash(item)
+        known, now, sound = clips.notes(item), clips.source_hash(item), clips.sound_hash(item)
         for take in args.takes.split(","):
-            fresh = known.get(take, {}).get("source") == now and clips.clip_path(item, take).exists()
+            old = known.get(take, {})
+            fresh = old.get("source") == now and clips.clip_path(item, take).exists()
+            if take in clips.SOUND_TAKES and sound:
+                fresh = fresh and old.get("sound") == sound
             if args.force or not fresh:
                 found.append((item, take))
     return found
