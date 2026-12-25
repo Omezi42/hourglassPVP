@@ -22,14 +22,7 @@ UI側に散らさないため、語と enum の対応はここだけが持つ。
 **能力の「語にする/しない」は enum ではなく `NAMED` で分ける。**2枚以上のカードに
 載っている能力だけを語として見せ、1枚しか無いものは効果の文で書く(GameDesign.md 6章)。
 戦闘処理はどちらも同じフラグで動くため、**enum を分けずに表示だけを切り替える**。
-文字列は用途ごとに持つ。
-
-| 関数 | 長さ | 使う場所 |
-|---|---|---|
-| `keyword_name()` | 語(2〜3字) | 語にする能力 |
-| `keyword_description()` | 一文 | Discord のカード画像 |
-
-`CardData.named_keywords()` / `plain_keywords()` が振り分ける。辞書の見出しと説明は `KeywordEntries` が持つ(4.3節)。
+語の名前は `keyword_name()` が返す。辞書の見出しと説明は `KeywordEntries` が持つ(4.3節)。
 札と駒に出す文は `CardWords` が返す(10.25節)。
 
 ## 2.2 `CardData`(Resource, `.tres`)

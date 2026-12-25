@@ -109,7 +109,6 @@
 | Esc / 右クリックで戻る | `Main._unhandled_input()`。現在の画面が `back_pressed` を持てば発行。対局画面は自前で使うため対象外 |
 | Escでモーダルを閉じる | `EscClose.attach(host, close)`(`scripts/ui/esc_close.gd`)をモーダルの `_ready()` で付ける。`host` が見えている間だけ `_unhandled_input` でEscを受けて使い切る。手前のノードほど先に受けるため、重なったモーダルは手前から閉じ、下の画面の「戻る」や選択の取り消しへは届かない。付けないもの: 選ぶまで閉じられない札(`CardChallengeResult`・`WaitingCpuPrompt`)。`ConfirmModal` はキャンセルを持つときだけ、`CardDeckFilter`・`CardDeckPeek` は自前で受ける |
 | ボタンの押し込みを深く | `CodedButtonStyle` の `State.PRESSED`(ハイライトの明度をもう一段落とし影を1px増やす。全ボタン共通の定数1つ) |
-| ヘッダータイトルの着地 | `ScreenHeader` が `title_label.position.y` を -2 → 0 |
 | 絵が矩形から矩形へ飛ぶ(一覧⇄棚 / 品⇄砂金チップ / ミッション受取) | `CardFlightFx.play(texture_or_control, from_rect, to_rect, duration)` の1メソッド。画面ごとに専用クラスを作らない。**演出の完了を待たずに配列操作は即座に行い、見た目だけが追いかける** |
 | ホームのタブの横滑り | `_select_tab()` のフェードへ、タブの並び順で符号を決めた横移動を足す |
 | 砂の画面の入口に触れる・押す / 状態の光り | `SandTap`(乗る・押すの進み 0〜1 を持つ土台。板・小物・字だけの入口・今日の砂時計が継ぐ)/ `HomeProp.show_note()` が前と違う文になったときだけ光らせる |
@@ -118,4 +117,4 @@
 | デッキ編集の枚数の跳ね / 30枚の光り | `CardTile.punch()`・`DeckPiece.set_count()` / `DeckPlank.show_count()` が30に達した回だけ `SandGroove.flash` |
 | 図鑑の選び替え / ホバー傾き / 並び替えのスライド | `AlmanacGlass.leave()` → `VesselFlight.fly_shape()` → `arrive()` / `AlmanacGlass` の `felt` / `AlmanacPiece.glide()` |
 | ショップ・アカウント | 購入は残高の砂金が品へ流れ(`SandGrains.stream`)、届くと見本が跳ねる(`ShopExhibit.hop()`)/ アカウントは選ぶと見本が跳ね(`AccountSample.hop()`)、日の中のアイコンが砂粒から組み直る(`AccountFace`) |
-| 一覧の段差フェードイン / 削除の縮小 | `list_reveal_fx.gd` の `stagger(items, step=0.03, max_staggered=8)`(9件目以降は同時)/ 画面側が `scale` を0へ縮めてから配列から取り除く |
+| みんなのデッキ | 尾根が奥から順にせり上がり、着いたところへ器が左から立つ(`IntroRidge.enter()`)/ 「デッキに追加」は先頭の器が `VesselFlight.fly()` でくぼみへ飛び、着いたら `DeckSlot` に替わる |

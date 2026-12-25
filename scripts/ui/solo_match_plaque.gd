@@ -14,7 +14,7 @@ const TEXT_LEFT := 14.0
 const ROWS: Array[float] = [0.22, 0.56, 0.90]
 const COMPACT_ROWS: Array[float] = [0.42, 0.86]
 
-## 残りの数が変わった瞬間の跳ね(`WorkshopStockItem`の「2/2」バッジと同じ流儀)。
+## 残りの数が変わった瞬間の跳ね。
 const PUNCH_DURATION := 0.25
 const PUNCH_SCALE := 0.3
 

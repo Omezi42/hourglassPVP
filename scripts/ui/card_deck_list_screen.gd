@@ -10,6 +10,8 @@ signal back_pressed
 signal create_requested
 signal edit_requested(index: int)
 signal deck_picked(index: int)
+## 「みんなのデッキ」(GameDesign.md 26章)を開く。
+signal intros_requested
 
 enum Mode { MANAGE, PICK }
 
@@ -90,8 +92,6 @@ var _peek_plank := SandSlab.make("", PEEK_PLANK.size, SIDE_PX, SandSlab.Kind.SID
 var _delete_plank := SandSlab.make(DELETE, DELETE_PLANK.size, SIDE_PX, SandSlab.Kind.SIDE)
 var _peek := CardDeckPeek.new()
 var _confirm: ConfirmModal
-## みんなのデッキ(GameDesign.md 26章)。この画面の上へ重ねて開く。
-var _intro_screen := CardDeckIntroScreen.new()
 
 
 func _init() -> void:
@@ -113,7 +113,7 @@ func _ready() -> void:
 		behind.add_child(plank)
 	_back.pressed.connect(_go_back)
 	_sort_word.pressed.connect(_sort.bind(true))
-	_intro_word.pressed.connect(_intro_screen.open)
+	_intro_word.pressed.connect(intros_requested.emit)
 	_plank.pressed.connect(_act)
 	_peek_plank.pressed.connect(_open_peek)
 	_delete_plank.pressed.connect(_ask_delete)
@@ -125,8 +125,6 @@ func _ready() -> void:
 	_confirm = ConfirmModal.new()
 	add_child(_confirm)
 	_confirm.confirmed.connect(_delete)
-	add_child(_intro_screen)
-	_intro_screen.closed.connect(func() -> void: _reload(_index))
 	apply_orientation(ScreenOrientation.is_portrait())
 
 
@@ -142,7 +140,6 @@ func open_pick(use_label := FIGHT) -> void:
 
 
 func _open(mode: Mode, index: int) -> void:
-	_intro_screen.visible = false
 	_peek.close()
 	_mode = mode
 	_sorting = false
@@ -168,7 +165,6 @@ func _receive_from_site() -> void:
 
 
 func apply_orientation(to_portrait: bool) -> void:
-	_intro_screen.apply_orientation(to_portrait)
 	_peek.apply_orientation(to_portrait)
 	super(to_portrait)
 
@@ -202,6 +198,12 @@ func _deck() -> Dictionary:
 
 func _cards() -> Array:
 	return _deck().get("cards", [])
+
+
+## 「平均コスト 砂時計の枚数 砂術の枚数」の1行。
+static func summary(cards: Array) -> String:
+	var spells := cards.filter(func(card: CardData) -> bool: return card.is_spell).size()
+	return SUMMARY % [DeckSlot.average(cards), cards.size() - spells, spells]
 
 
 func _shortage() -> int:
@@ -276,9 +278,8 @@ func _draw_head() -> void:
 	var note := EMPTY_PICK_NOTE if _mode == Mode.PICK else EMPTY_NOTE % MatchState.DECK_SIZE
 	var color := palette.soft
 	if not cards.is_empty():
-		var spells := cards.filter(func(card: CardData) -> bool: return card.is_spell).size()
 		title = str(_deck()["name"])
-		note = SUMMARY % [DeckSlot.average(cards), cards.size() - spells, spells]
+		note = summary(cards)
 		if _shortage() > 0:
 			note = SHORT % _shortage()
 			color = palette.accent

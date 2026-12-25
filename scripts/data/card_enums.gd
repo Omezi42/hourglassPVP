@@ -469,31 +469,6 @@ static func keyword_name(keyword: int) -> String:
 	return ""
 
 
-## 能力の説明文(GameDesign.md 6章の表)。語にするものは【語】に添えて、
-## 語にしないものはこれ単体で出す。デッキ編集の一覧にも収まる長さに保つ。
-static func keyword_description(keyword: int) -> String:
-	match keyword:
-		Keyword.GUARD:
-			return "相手はこの砂時計を無視して他を攻撃できない。"
-		Keyword.GLASS:
-			return "最初に受けるダメージを1度だけ無効にする。"
-		Keyword.PIERCE:
-			return "砂時計を攻撃したとき、超過分が相手プレイヤーへ抜ける。"
-		Keyword.POISON:
-			return "ダメージを与えた砂時計を破壊する"
-		Keyword.LIFESTEAL:
-			return "与えたダメージぶん自分のHPを回復する"
-		Keyword.DOUBLE_STRIKE:
-			return "1ターンに2回攻撃できる"
-		Keyword.QUICK:
-			return "出したターンから攻撃できる。"
-		Keyword.DAMAGE_BOOST:
-			return "戦闘で与えるダメージが2倍になる。"
-		Keyword.STILL:
-			return "ターン終了時に砂が落ちない(老いない代わりに攻撃力も伸びない)。"
-	return ""
-
-
 ## トリガーの表示名(GameDesign.md 6章の語)。
 static func trigger_name(trigger: int) -> String:
 	match trigger:

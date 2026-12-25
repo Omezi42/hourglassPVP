@@ -73,7 +73,8 @@ func _head(title: String) -> void:
 	if title != "":
 		headline(title)
 		return
-	var cost := "コスト%d　総量%d" % [_card.cost, _card.total_sand]
+	var numbers := [_card.cost, _card.initial_attack, _card.initial_health()]
+	var cost := "コスト%d　攻撃力%d　体力%d" % numbers
 	if _card.is_spell:
 		cost = "コスト%d　砂術" % _card.cost
 	overlay.set_head([[_card.display_name, NAME_PX, false], [cost, COST_PX, true]])
