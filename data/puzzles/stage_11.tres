@@ -6,7 +6,7 @@
 script = ExtResource("script_puzzle")
 id = "stage_11"
 title = "第11問 毒は大きな壁へ"
-hint = "毒砂は1でもダメージを通せば、どんなに硬い砂時計も破壊する"
+hint = "ポイズンは1でもダメージを与えれば、どんなに体力の多い砂時計も砕く"
 order = 11
 foe_hp = 5
 own_hp = 24

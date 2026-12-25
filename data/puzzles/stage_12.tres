@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("script_puzzle")
 id = "stage_12"
-title = "第12問 連撃を砕かせない"
-hint = "相打ちで先に砕けると2回目は来ない。連撃は2回とも本体へ"
+title = "第12問 2回目まで砕かせない"
+hint = "ツインが相打ちで砕けると、2回目は攻撃できない。2回とも相手を直接攻撃する"
 order = 12
 foe_hp = 10
 own_hp = 24
