@@ -12,6 +12,7 @@ const HIT_RIPPLE := 124.0
 const BLESS_GRAINS := 40
 const BLESS_RIPPLE := 132.0
 const RING_STEPS := 40
+const STEP_ASIDE := 66.0
 const RING_FLAT := 0.34
 
 var card: CardData
@@ -21,11 +22,20 @@ var host: Node
 var pace := 1.0
 ## 対象の足元。体力の溝を狙うときは `Vector2.INF`。`targets` と同じ順。
 var feet: Array[Vector2] = []
+## 効果の出どころの駒の足元と、卓の上端を避けて `from` が下へ寄せられた量。
+var foot := Vector2.ZERO
+var lowered := 0.0
 ## 型の色へ寄せた、カードの砂の色(明・中・暗)。
 var colors: Array = []
 
 var _parts: Array[Node] = []
 var _struck := false
+
+
+func place(origin: Vector2, origin_zoom: float, table_top: float) -> void:
+	super(origin, origin_zoom, table_top)
+	foot = origin + Vector2(0.0, CardView.BOARD_ART_SIDE * 0.5 * origin_zoom)
+	lowered = from.y - origin.y
 
 
 func begin(p_host: Node, p_stage: SandStage, p_pace: float) -> void:
@@ -77,6 +87,11 @@ func struck() -> void:
 	pass
 
 
+## 駒の頭上に出す像の置き場所。`lift` は駒のまん中からの高さ。下へ寄せられたときは、器を隠さないよう右へよける。
+func overhead(lift: float) -> Vector2:
+	return from + Vector2(minf(lowered, STEP_ASIDE * zoom), -lift * zoom)
+
+
 # --- 部品 ---------------------------------------------------------------
 
 
@@ -86,12 +101,25 @@ func keep(part: Node) -> void:
 
 
 ## カードのモチーフの形の像。粒は画面の `source` から集まってくる。
-func figure(side: float, at: Vector2, source: Vector2, pivot := Vector2.ZERO) -> SandFigure:
-	var made := SandFigure.make(SandShape.of(card), side, colors, pivot, source - at, side * 0.3)
+func figure(
+	side: float, at: Vector2, source: Vector2, pivot := Vector2.ZERO, shape := SandShape.of(card)
+) -> SandFigure:
+	var made := SandFigure.make(shape, side, colors, pivot, source - at, side * 0.3)
 	made.position = at
 	made.gather = 0.0
 	keep(made)
 	return made
+
+
+## 引く側の山札の字の位置。`targets[0]` がその側の体力の溝のとき(引く効果)だけ使う。
+func deck() -> Vector2:
+	var screen := host.get_parent()
+	for side: int in [MatchState.Side.A, MatchState.Side.B]:
+		var bar: MatchInfoBand = screen.bar_for(side)
+		var place := bar.get_transform()
+		if (place * bar.hp_bar_rect().get_center()).is_equal_approx(targets[0]):
+			return place * bar.deck_pile_rect().get_center()
+	return targets[0]
 
 
 func spray(count: int, area: Vector2, velocity: Vector2, spread: Vector2) -> SandGrains.Spray:
@@ -129,8 +157,8 @@ func bless(index: int) -> void:
 	stage.grains.burst(targets[index], soft)
 
 
-## 砂の面を走る輪。`foot` から外へ、`radius` まで。
-func ring(foot: Vector2, radius: float, delay: float) -> void:
+## 砂の面を走る輪。`middle` から外へ、`radius` まで。
+func ring(middle: Vector2, radius: float, delay: float) -> void:
 	for i in RING_STEPS:
 		var way := Vector2.from_angle(TAU * i / RING_STEPS)
 		var speed := way * Vector2(1.0, RING_FLAT) * radius * 2.6
@@ -139,7 +167,7 @@ func ring(foot: Vector2, radius: float, delay: float) -> void:
 		grain.life = 0.42 * pace
 		grain.delay = delay * pace
 		grain.size = 3.4
-		stage.grains.burst(foot + way * Vector2(1.0, RING_FLAT) * radius * 0.2, grain)
+		stage.grains.burst(middle + way * Vector2(1.0, RING_FLAT) * radius * 0.2, grain)
 
 
 func _share(count: int) -> int:

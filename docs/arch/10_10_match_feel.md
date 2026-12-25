@@ -92,9 +92,10 @@
 | クラス | 責務 |
 |---|---|
 | `SandShape`(`scripts/ui/sand/sand_shape.gd`) | 像の粒の並び。カードごとのモチーフの白い絵(`assets/hourglasses/emblems/{id}.png`)を升目で拾い、縁・日の当たる所・陰・囲まれた内側に分けて控える。紋章(器の影)は使わない——鐘や槌そのものの形が要るため |
+| `SandForms`(`scripts/ui/signature/sand_forms.gd`) | モチーフの絵そのままではない像。`trimmed()` 飾りの星や線を外したモチーフ、`slip()` 引いた札の形、`vessel()` 器そのものの形。控えの `static var` は `SandMove` や各カードの演出に置かず、ここへ集める(終了時に落ちるため。Pitfalls.md) |
 | `SandFigure`(`scripts/ui/sand/sand_figure.gd`) | 像1体。`gather`(集まる)と `loose`(崩れる)を変えるだけで、粒の計算は頂点シェーダー(`figure.gdshader`)が持つ。1体で1回の描画 |
 | `SandWhirl`(`scripts/ui/sand/sand_whirl.gd`) | 渦を巻く砂の柱(`whirl.gdshader`) |
-| `SandMove`(`scripts/ui/signature/sand_move.gd`) | 1枚ぶんの演出の土台。`figure()`・`spray()`・`ring()` と、型ごとに全カード共通の結果の印(`strike()` 弾けて波紋 / `bless()` 明るい砂と波紋) |
+| `SandMove`(`scripts/ui/signature/sand_move.gd`) | 1枚ぶんの演出の土台。`figure()`・`spray()`・`ring()` と、型ごとに全カード共通の結果の印(`strike()` 弾けて波紋 / `bless()` 明るい砂と波紋)。`deck()` はその側の山札の字の位置。頭上に出す像は `overhead()` に置く(奥の列は卓の上端に当たって下がるので、器を隠さないよう右へよける) |
 
 - 砂粒(`SandGrains`)は出した後に自分の時計で動く。`SandMove.spray()` を通して速さ・重さ・寿命を短縮版の割合(`pace`)へ合わせる
 - 色はカードの砂の色から作り、型の色(払拭・手札戻し・恵与)へ `EmblemStrikeFx.tint()` で寄せる

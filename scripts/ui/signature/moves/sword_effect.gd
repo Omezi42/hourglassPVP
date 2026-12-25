@@ -1,62 +1,94 @@
-extends SignatureMove
-## ソードの設置(GameDesign.md 9章):駒の上に剣が現れて切っ先を相手のHPの器へ向け、まっすぐ突き
-## 進んで刺さる(打撃)。
+extends SandMove
+## ソードの設置(GameDesign.md 9章): 駒の頭上に砂が集まって剣になり、切っ先を相手の体力の溝へ向けて引き、
+## 一直線に突き刺さる。刺さった所で刃が震えて止まり、柄から砂に戻ってこぼれる。
 
-const APPEAR := 0.12
+const FORM := 0.22
 const AIM := 0.18
-const THRUST := 0.22
-## 剣の置き場所(駒の中心から上へ、鍔の位置)と、刃の長さ・半幅、柄の長さ、鍔の半幅。
-const LIFT := 60.0
-const BLADE := 40.0
-const BLADE_HALF := 3.6
-const GRIP := 12.0
-const GUARD := 9.0
-const STEEL := Color(0.86, 0.88, 0.94, 1.0)
-const STEEL_DARK := Color(0.5, 0.52, 0.58, 1.0)
+const THRUST := 0.12
+const STUCK := 0.14
+const CRUMBLE := 0.24
+const SIDE := 124.0
+const LIFT := 92.0
+## 絵の剣の切っ先の向き(右上)と、まん中から切っ先までの長さ(高さを1として)。
+const POINTS := -PI * 0.25
+const REACH := 0.68
+## 構えの傾き(狙う向きから)と、突く前に引く長さ。
+const COCKED := 0.95
+const PULL := 52.0
+const QUIVER := 0.075
+const QUIVERS := 3.0
+const TAIL := 110
+## 刺さった所から刃の両脇へ割れる砂。
+const SPLIT := 30
+const SPLIT_SPEED := 430.0
+
+var _sword: SandFigure
+var _rest := Vector2.ZERO
+var _aim := Vector2.UP
+var _end := Vector2.ZERO
+## 右から構えるなら1、左からなら-1。
+var _way := 1.0
 
 
 func impact_at() -> float:
-	return APPEAR + AIM + THRUST
+	return FORM + AIM + THRUST
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty() or t >= impact_at():
-		return
-	var alpha := fade_alpha(t) * ease(phase(t, 0.0, APPEAR), 0.5)
-	var hilt := from - Vector2(0.0, LIFT)
-	var aim := (targets[0] - hilt).normalized()
-	var dir := Vector2.UP.slerp(aim, back_out(phase(t, APPEAR, AIM)))
-	var thrust := ease(phase(t, APPEAR + AIM, THRUST), 2.4)
-	hilt = hilt.lerp(targets[0] - aim * BLADE, thrust)
-	_sword(item, hilt, dir, alpha)
+func duration() -> float:
+	return impact_at() + STUCK + CRUMBLE
 
 
-## 鍔 `hilt` から `dir` へ刃が伸びる剣。
-func _sword(item: CanvasItem, hilt: Vector2, dir: Vector2, alpha: float) -> void:
-	var ci := item.get_canvas_item()
-	var across := dir.orthogonal()
-	var tip := hilt + dir * BLADE
-	var blade := PackedVector2Array(
-		[
-			hilt - across * BLADE_HALF,
-			tip - dir * BLADE_HALF * 2.0 - across * BLADE_HALF,
-			tip,
-			tip - dir * BLADE_HALF * 2.0 + across * BLADE_HALF,
-			hilt + across * BLADE_HALF,
-		]
-	)
-	var outline := PackedVector2Array()
-	for p in blade:
-		outline.append(p + (p - hilt.lerp(tip, 0.5)).normalized() * 1.2)
-	ShapePaint.colored_polygon(ci, outline, Color(UiPalette.INK_950, alpha * 0.8))
-	ShapePaint.colored_polygon(ci, blade, Color(STEEL, alpha))
-	item.draw_line(hilt, tip - dir * 4.0, Color(STEEL_DARK, alpha), 1.0, true)
-	item.draw_line(
-		hilt - across * GUARD, hilt + across * GUARD, Color(UiPalette.INK_950, alpha), 4.6, true
-	)
-	item.draw_line(
-		hilt - across * GUARD, hilt + across * GUARD, Color(UiPalette.GOLD, alpha), 3.0, true
-	)
-	var pommel := hilt - dir * GRIP
-	item.draw_line(hilt, pommel, Color(UiPalette.WOOD_TOP.lightened(0.2), alpha), 3.4, true)
-	ShapePaint.circle(ci, pommel, 3.0, Color(UiPalette.GOLD, alpha))
+func top_extent() -> float:
+	return (LIFT + SIDE * 0.5) * zoom
+
+
+func prepare() -> void:
+	_shape()
+
+
+## 刃の面を縁の線の内側まで砂で埋めた剣。
+func _shape() -> SandShape:
+	return SandForms.trimmed(card, func(_at: Vector2) -> bool: return true)
+
+
+func open() -> void:
+	var side := SIDE * zoom
+	_rest = overhead(LIFT)
+	_aim = (targets[0] - _rest).normalized()
+	_end = targets[0] - _aim * REACH * side
+	_way = 1.0 if targets[0].x <= from.x else -1.0
+	_sword = figure(side, _rest, from, Vector2.ZERO, _shape())
+	var tail := spray(TAIL, Vector2(16, 16) * zoom, _aim * -90.0, Vector2(60, 60))
+	tail.gravity *= 0.12
+	tail.life = 0.30 * pace
+	tail.delay = (FORM + AIM) * pace
+	stage.grains.trail(THRUST * pace, _thrust, tail)
+
+
+func _thrust(k: float) -> Vector2:
+	return (_rest - _aim * PULL * zoom).lerp(_end, pow(k, 2.2))
+
+
+func pose(t: float) -> void:
+	_sword.gather = phase(t, 0.0, FORM * 1.25)
+	var turned := back_out(phase(t, FORM * 0.6, AIM + FORM * 0.2))
+	var angle := _aim.angle() - POINTS + COCKED * _way * (1.0 - turned)
+	var stuck := phase(t, impact_at(), STUCK)
+	angle += QUIVER * sin(stuck * TAU * QUIVERS) * (1.0 - stuck)
+	_sword.rotation = angle
+	if t < FORM + AIM:
+		_sword.position = _rest - _aim * PULL * zoom * ease(phase(t, FORM, AIM), 0.5)
+	else:
+		_sword.position = _thrust(phase(t, FORM + AIM, THRUST))
+	_sword.blow_toward(Vector2(0.0, 12.0), 130.0)
+	_sword.loose = phase(t, impact_at() + STUCK, CRUMBLE)
+
+
+func struck() -> void:
+	strike(0, _aim * -120.0)
+	for way: float in [-1.0, 1.0]:
+		var speed := _aim.orthogonal() * way * SPLIT_SPEED - _aim * 110.0
+		var split := spray(SPLIT, Vector2(8, 5) * zoom, speed, Vector2(200, 80))
+		split.life = 0.42 * pace
+		split.size = 3.4
+		stage.grains.burst(targets[0], split)

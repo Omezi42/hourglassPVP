@@ -407,6 +407,7 @@ const MATCH_PATHS: Array[String] = [
 	"res://scripts/ui/signature/moves/middle_entrance.gd",
 	"res://scripts/ui/signature/moves/phase_entrance.gd",
 	"res://scripts/ui/signature/moves/grain_entrance.gd",
+	"res://scripts/ui/signature/sand_forms.gd",
 	"res://scripts/ui/signature/moves/dash_entrance.gd",
 	"res://scripts/ui/signature/moves/shield_entrance.gd",
 	"res://scripts/ui/signature/moves/sand_entrance.gd",

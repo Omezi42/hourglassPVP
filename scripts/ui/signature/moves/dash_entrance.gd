@@ -1,60 +1,95 @@
-extends SignatureMove
-## ダッシュの登場(GameDesign.md 9章):着地の直前に台座の左から右へ風の筋が3本走り抜け、着地した
-## 足元から砂埃が後ろ(左)へ流れる(疾走=出たターンから殴れる印)。
+extends SandMove
+## ダッシュの登場(GameDesign.md 9章): 器の形の砂が、持ち主の側から砂を蹴立てて走り込み、くぼみで急に止まる。
+## 止まった勢いで砂が前へ飛び、その中に器が立つ。走った跡に轍が残る。
 
-const STREAK_LATE := 0.1
-const DUST := 0.42
-## 風の筋の高さ(台座の上面から上へ)と長さ、走り抜ける幅、筋ごとの遅れ。
-const LANES := [30.0, 62.0, 94.0]
-const LAGS := [0.0, 0.05, 0.025]
-const STREAK := 70.0
-const SWEEP := 150.0
-## 砂埃の粒の数と、後ろへ流れる距離・舞い上がる高さ。
-const GRAINS := 12
-const DRIFT := 64.0
-const RISE := 20.0
-const WIND := Color(0.9, 0.96, 1.0, 1.0)
+const RUN := 0.22
+const BRAKE := 0.26
+const STAND := 0.14
+## 走り出す所(くぼみから)。相手の側では奥から来るため、縦を縮めて裏返す。
+const START := Vector2(-270.0, 66.0)
+const FAR_DEPTH := -0.45
+const LEAN := 0.34
+const TIP_BACK := -0.10
+## 後ろに続く残像の遅れと濃さ。
+const LAGS: Array[float] = [0.045, 0.0]
+const FAINT: Array[float] = [0.45, 1.0]
+const DUST := 170
+const SKID := 80
+const SOLE := Vector2(0.0, 0.5)
+const GROOVE_STEPS := 6
+const RIPPLE := 118.0
+
+var _runners: Array[SandFigure] = []
+var _start := Vector2.ZERO
 
 
 func impact_at() -> float:
-	return CardUnitFx.LAND_DURATION
+	return RUN
 
 
 func duration() -> float:
-	return impact_at() + DUST + FADE
+	return impact_at() + BRAKE
+
+
+func stand_at() -> float:
+	return STAND
 
 
 func sound() -> int:
 	return SoundBank.Sfx.SIG_DASH
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var span := impact_at() + STREAK_LATE
-	for i in range(LANES.size()):
-		var lag: float = LAGS[i]
-		var q := phase(t, lag, span - lag)
-		if q <= 0.0 or q >= 1.0:
-			continue
-		var y: float = from.y - LANES[i]
-		var head := from.x - SWEEP + SWEEP * 2.0 * ease(q, 0.7)
-		var tail := head - STREAK * (1.0 - q * 0.5)
-		var fade := alpha * sin(q * PI)
-		item.draw_line(Vector2(tail, y), Vector2(head, y), Color(WIND, fade * 0.35), 5.0, true)
-		item.draw_line(Vector2(tail, y), Vector2(head, y), Color(WIND, fade), 1.8, true)
-	var dust := phase(t, impact_at(), DUST)
-	if dust <= 0.0 or dust >= 1.0:
-		return
-	for i in range(GRAINS):
-		var delay := SignaturePaint.jitter(i, 61) * 0.3
-		var q := clampf((dust - delay) / (1.0 - delay), 0.0, 1.0)
-		if q <= 0.0:
-			continue
-		var reach := DRIFT * (0.5 + 0.5 * SignaturePaint.jitter(i, 62)) * ease(q, 0.5)
-		var rise := RISE * SignaturePaint.jitter(i, 63) * ease(q, 0.6)
-		var at := from + Vector2(-reach - 10.0, -rise)
-		var color := SignaturePaint.SAND.lerp(
-			SignaturePaint.SAND_DARK, SignaturePaint.jitter(i, 64)
-		)
-		ShapePaint.circle(ci, at, 1.6 + q * 1.8, Color(color, alpha * (1.0 - q) * 0.8))
+## 器の絵は頼んでから出来上がるため、粒を拾うのはその後へ回す。
+func prepare() -> void:
+	SandForms.vessel_picture(card)
+	StillBaker.later(SandForms.vessel.bind(card))
+
+
+func open() -> void:
+	var ground := stage.ground_at(from.y)
+	var depth := 1.0 if ground == stage.own else FAR_DEPTH
+	_start = from + START * Vector2(1.0, depth) * zoom
+	var side := CardView.BOARD_ART_SIDE * zoom
+	var shape := SandForms.vessel(card)
+	for faint in FAINT:
+		var runner := SandFigure.make(shape, side, colors, SOLE, Vector2.ZERO, side * 0.2)
+		runner.modulate.a = faint
+		keep(runner)
+		_runners.append(runner)
+	var dust := spray(DUST, Vector2(26, 5) * zoom, Vector2(-190, -110), Vector2(170, 110))
+	dust.colors = ground.dust + colors
+	dust.life = 0.42 * pace
+	dust.gravity *= 0.55
+	dust.size = 3.8
+	stage.grains.trail(RUN * pace, _ran, dust)
+	var track := PackedVector2Array()
+	for i in GROOVE_STEPS + 1:
+		track.append(_start.lerp(from, i / float(GROOVE_STEPS)))
+	stage.traces.groove(ground, track, zoom)
+
+
+func _ran(k: float) -> Vector2:
+	return _start.lerp(from, 1.0 - pow(1.0 - k, 1.6))
+
+
+func pose(t: float) -> void:
+	for i in _runners.size():
+		var runner := _runners[i]
+		var late := LAGS[i]
+		var braked := phase(t, RUN + late, 0.08)
+		runner.gather = phase(t, late, 0.07)
+		runner.position = _ran(phase(t, late, RUN))
+		runner.rotation = lerpf(LEAN, TIP_BACK, braked)
+		runner.blow_toward(Vector2(70.0, 0.0), 60.0)
+		runner.loose = phase(t, RUN + late, 0.16)
+
+
+func struck() -> void:
+	var ground := stage.ground_at(from.y)
+	stage.traces.ripple(ground, from, RIPPLE * zoom)
+	var skid := spray(SKID, Vector2(22, 4) * zoom, Vector2(420, -170), Vector2(420, 150))
+	skid.colors = ground.dust + colors
+	skid.floor_y = from.y + 6.0
+	skid.life = 0.5 * pace
+	skid.size = 4.0
+	stage.grains.burst(from, skid)

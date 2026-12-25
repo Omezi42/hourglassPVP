@@ -932,22 +932,36 @@ def sig_grain():
     return x
 
 
+# `dash_entrance.gd` の RUN と、`shield_entrance.gd` の RISE・HOLD・CRUMBLE。
+DASH_RUN = 0.22
+SHIELD_RISE = 0.24
+SHIELD_HOLD = 0.24
+SHIELD_CRUMBLE = 0.30
+
+
+def stand(kind, step, left):
+    """器が砂へ据わる音と、その器の鳴り。登場の音は据わる音の代わりに鳴るため、必ず含める。"""
+    return layer(place(step), vessel(kind, left), -7)
+
+
 def sig_dash():
-    """ダッシュ:着地の直前に風が走り抜け、足元から砂埃が後ろへ流れる。"""
-    dust = 0.42
-    x = landing(1.2)
-    x = layer(x, whoosh(2, 1.15), -2, LAND_AT - 0.17)
-    skid = sand(dust, 3500, 1500, 8000, lambda t: np.clip(t / 0.03, 0, 1) * np.exp(-t / 0.13))
-    return layer(x, skid, -8, LAND_AT + 0.02)
+    """ダッシュ:砂を蹴って走り込み、くぼみで急に止まって、砂が前へ飛ぶ。"""
+    x = np.zeros(n_of(1.1))
+    run_in = drift(DASH_RUN + .03, lambda t: ease(t, 0, DASH_RUN) ** 1.3 * (1 - ease(t, DASH_RUN, DASH_RUN + .03)), .55, 300, 9000)
+    put(x, run_in, 0, .55)
+    put(x, stand("cloth", 0, .5), DASH_RUN, .80)
+    brake = drift(.45, lambda t: np.clip(t / .006, 0, 1) * np.exp(-t / .10), .60, 500, 11000)
+    return put(x, brake, DASH_RUN, .60)
 
 
 def sig_shield():
-    """シールド:盾がせり上がり、縁を光が一周して真鍮の盾が澄んで鳴る。"""
-    rise = 0.24
-    x = landing(1.6)
-    x = layer(x, whoosh(3, 1.3), -11, LAND_AT)
-    ring = strike(1.2, brass(880, 0.7), 0.0004, 0.3, (3000, 9000))
-    return layer(x, ring, -4, LAND_AT + rise)
+    """シールド:砂が盛り上がって盾が突き立ち、ひと呼吸おいて砂に崩れる。"""
+    x = np.zeros(n_of(1.4))
+    up = drift(SHIELD_RISE + .06, lambda t: ease(t, 0, .07) * (1 - ease(t, SHIELD_RISE - .02, SHIELD_RISE + .06)) * (.5 + 2 * t), .80, 220, 7000)
+    put(x, up, 0, .50)
+    put(x, layer(stand("iron", 1, .85), boom(.6, 105, 48, .11, .002), -3), SHIELD_RISE, .85)
+    fall = drift(.62, lambda t: ease(t, 0, .12) * (1 - ease(t, SHIELD_CRUMBLE - .06, .60)), .45, 500, 10000)
+    return put(x, fall, SHIELD_RISE + SHIELD_HOLD, .26)
 
 
 def sig_sand():
@@ -1522,7 +1536,10 @@ for kind in VESSEL_BASE:
         BOTH_SIDES.append(("vessel_%s_%d" % (kind, step), ring, -23, 0.12))
 
 
-SIGNATURE_LEVELS = {"sig_chronos": (-17, 0.18), "sig_clocktower": (-18, 0.25)}
+SIGNATURE_LEVELS = {
+    "sig_chronos": (-17, 0.18), "sig_clocktower": (-18, 0.25),
+    "sig_dash": (-20, 0.13), "sig_shield": (-19, 0.14),
+}
 SOUNDS += [
     (make.__name__, make, *SIGNATURE_LEVELS.get(make.__name__, (-18, 0.18)))
     for make in [sig_chronos, sig_clocktower] + SIGNATURES
