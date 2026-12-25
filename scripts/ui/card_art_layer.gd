@@ -143,7 +143,6 @@ func _show_vessel() -> void:
 		_vessel.show_form(key, CardView.BOARD_ART_SIDE, _pixels())
 	_vessel.visible = true
 	_vessel.modulate = _view.tint()
-	_place_vessel()
 	pour()
 	var glassy: bool = _view.unit != null and _view.unit.glass_intact
 	if _film == null and glassy:
@@ -152,6 +151,7 @@ func _show_vessel() -> void:
 	if _film != null:
 		_film.visible = glassy
 		move_child(_film, -1)
+	_place_vessel()
 
 
 ## 器の高さの画素。拡大して立てるときは、そのぶん細かく焼く。
