@@ -464,11 +464,12 @@ func refresh() -> void:
 func _refresh_row(views: Array[CardView], side: int) -> void:
 	for i in MatchState.BOARD_SIZE:
 		var unit: CardInstance = state.board[side][i]
-		views[i].show_unit(unit)
-		views[i].exhausted = unit != null and side == my_side and not unit.can_attack()
-		views[i].ready_mark = unit != null and side == my_side and unit.can_attack()
-		views[i].seized_band = _seized_band(unit, side)
-		views[i].lock_mark = CardSealEffects.mark_of(unit)
+		if not _effect_strike.arrivals.keeps(side, i):
+			views[i].show_unit(unit)
+		elif unit != views[i].unit:
+			# まだ見えていない駒の印を、空いた枠や前の駒へ付けない。
+			unit = null
+		_mark_unit(views[i], side, unit)
 		views[i].selected = false
 		views[i].enabled = true
 		views[i].preview_health = -1
@@ -476,6 +477,14 @@ func _refresh_row(views: Array[CardView], side: int) -> void:
 		views[i].flip_preview = {}
 		views[i].crack_preview = false
 		views[i].operable = side == my_side and _my_turn() and unit != null
+
+
+## 駒の状態から付ける印。演出が届いて駒が出た瞬間にも、`CardMatchArrivals` が付ける。
+func _mark_unit(view: CardView, side: int, unit: CardInstance) -> void:
+	view.exhausted = unit != null and side == my_side and not unit.can_attack()
+	view.ready_mark = unit != null and side == my_side and unit.can_attack()
+	view.seized_band = _seized_band(unit, side)
+	view.lock_mark = CardSealEffects.mark_of(unit)
 
 
 ## 奪った駒の足元に立てる旗の色。元の持ち主の側が自分なら自分の色、相手なら相手の色。奪われていなければ透明。

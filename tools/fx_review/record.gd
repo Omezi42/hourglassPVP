@@ -16,12 +16,6 @@ const TAIL_FRAMES := 54
 ## 演出が終わらない不具合があっても、次へ進む。
 const WAIT_LIMIT := 420
 const DECK_SEED := 1
-const FAVORED_ATTACK := 3
-## きっかけを作るために出す駒と置き場所。
-const PLAIN_ID := "sand"
-const LIFTER_ID := "bucket"
-const DECK_OUT_ID := "terminus"
-const FREE_SLOT := 4
 
 var _screen: CardMatchScreen
 var _shots: Array[Dictionary] = []
@@ -87,13 +81,12 @@ func _shoot(item: String, take: String) -> void:
 	var card := CardLibrary.find_by_id(id)
 	SignatureLibrary.prepare(card)
 	await _frames(SETTLE_FRAMES)
-	for favored: bool in [false, true]:
-		for kind in _kinds(card, is_entrance):
-			var shot := {"item": item, "take": take, "kind": kind, "first": -1, "last": -1}
-			await _play(card, kind, is_entrance, take, shot, favored)
-			if shot["first"] >= 0:
-				_shots.append(shot)
-				return
+	for kind in _kinds(card, is_entrance):
+		var shot := {"item": item, "take": take, "kind": kind, "first": -1, "last": -1}
+		await _play(card, kind, is_entrance, take, shot)
+		if shot["first"] >= 0:
+			_shots.append(shot)
+			return
 	_shots.append({"item": item, "take": take, "missed": true})
 	push_warning("演出が出なかった: %s:%s" % [item, take])
 
@@ -113,19 +106,13 @@ func _kinds(card: CardData, is_entrance: bool) -> Array[int]:
 	return found
 
 
-## `favored` は、実演の台本のままでは効果が起きなかったカードの2度目。
-func _play(
-	card: CardData, kind: int, is_entrance: bool, take: String, shot: Dictionary, favored: bool
-) -> void:
+func _play(card: CardData, kind: int, is_entrance: bool, take: String, shot: Dictionary) -> void:
 	_begin()
 	_remember(card, take == "again")
 	var side := _screen.my_side
 	if take == "foe":
 		side = MatchState.other_side(side)
 	var actions := CardEffectPlan.stage(_screen.state, side, card, kind)
-	if favored:
-		_favor(side)
-		actions = _arrange(side, card, actions)
 	_screen.refresh()
 	shot["start"] = Engine.get_frames_drawn()
 	await _watched(LEAD_FRAMES, is_entrance, shot)
@@ -134,67 +121,6 @@ func _play(
 		await _settle(is_entrance, shot)
 	await _watched(TAIL_FRAMES, is_entrance, shot)
 	shot["end"] = Engine.get_frames_drawn()
-
-
-## 攻撃力で量が決まる効果・このターンに返った駒を数える効果が空振りしないよう、盤面を整える。
-func _favor(side: int) -> void:
-	for unit: CardInstance in _screen.state.board[side]:
-		if unit == null:
-			continue
-		unit.flipped_this_turn = true
-		var fallen := mini(FAVORED_ATTACK - unit.attack, unit.health - 1)
-		if fallen > 0:
-			unit.health -= fallen
-			unit.attack += fallen
-
-
-## 実演の台本に無いきっかけと条件を、盤面と手で作る。
-func _arrange(side: int, card: CardData, actions: Array[Dictionary]) -> Array[Dictionary]:
-	var foe := MatchState.other_side(side)
-	var state := _screen.state
-	if card.effects.is_empty():
-		return actions
-	match card.effects[0].trigger:
-		CardEnums.Trigger.ON_ALLY_ENTER:
-			_on_board(side, card)
-			state.hand[side].insert(0, CardLibrary.find_by_id(PLAIN_ID))
-			return [MatchAction.play(side, 0, FREE_SLOT)]
-		CardEnums.Trigger.ON_FOE_ENTER:
-			_on_board(side, card)
-			state.hand[foe].insert(0, CardLibrary.find_by_id(PLAIN_ID))
-			return [MatchAction.end_turn(side), MatchAction.play(foe, 0, FREE_SLOT)]
-		CardEnums.Trigger.ON_FOE_SAND_RAISED:
-			_on_board(side, card)
-			var lifter := CardLibrary.find_by_id(LIFTER_ID)
-			state.hand[side].insert(0, lifter)
-			return [
-				MatchAction.play(side, 0, FREE_SLOT, CardEffectPlan._target(state, side, lifter))
-			]
-		CardEnums.Trigger.ON_FOE_SPELL:
-			_on_board(side, card)
-			state.hand[foe].insert(0, CardLibrary.find_by_id(CardEffectPlan.SPELL_ID))
-			return [MatchAction.end_turn(side), MatchAction.cast(foe, 0)]
-		CardEnums.Trigger.ON_ATTACK_KILL:
-			state.board[foe][CardEffectPlan.FOE_TARGET_SLOT].health = 1
-		CardEnums.Trigger.ON_PLAY:
-			if card.id == DECK_OUT_ID:
-				state.deck[side].clear()
-			else:
-				_crowd(foe)
-	return actions
-
-
-func _on_board(side: int, card: CardData) -> void:
-	_screen.state.board[side][CardEffectPlan.SUBJECT_SLOT] = CardInstance.new(card)
-
-
-## 相手の列を、静止した駒で埋める(数の差・静止が条件の効果のため)。
-func _crowd(foe: int) -> void:
-	var row: Array = _screen.state.board[foe]
-	for slot in row.size():
-		if row[slot] == null:
-			row[slot] = CardInstance.new(CardLibrary.find_by_id(PLAIN_ID))
-		(row[slot] as CardInstance).grant_keyword(CardEnums.Keyword.STILL)
 
 
 ## この対局でもう見たことにすると、短縮版で出る。

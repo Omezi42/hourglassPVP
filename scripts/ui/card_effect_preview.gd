@@ -97,7 +97,8 @@ func _settle() -> void:
 	while waited < SETTLE_LIMIT_SECONDS and is_inside_tree():
 		if _screen.state == null:
 			return
-		if not _screen._strike.busy() and not _screen._effect_strike.busy():
+		# 出した札が場に着くまでも待つ(着く前に次の段へ移ると、何が出たか分からない)。
+		if not _screen.strike_busy() and not _screen.effects.placing():
 			return
 		await get_tree().process_frame
 		waited += get_process_delta_time()

@@ -144,7 +144,7 @@ func _show_vessel() -> void:
 	_vessel.visible = true
 	_vessel.modulate = _view.tint()
 	pour()
-	var glassy: bool = _view.unit != null and _view.unit.glass_intact
+	var glassy: bool = _view.shown != null and _view.shown.glass_intact
 	if _film == null and glassy:
 		_film = PaintedShape.new(_paint_film)
 		add_child(_film)
@@ -169,7 +169,7 @@ func _hide_vessel() -> void:
 func _place_vessel() -> void:
 	if _vessel == null:
 		return
-	var sink := FRESH_SINK if _view.unit != null and _view.unit.is_fresh() else 0.0
+	var sink := FRESH_SINK if _view.shown != null and _view.shown.is_fresh() else 0.0
 	sink += CardView.BOARD_ART_SIDE * (1.0 - rise)
 	_vessel.position = foot() + Vector2(0.0, sink - lift)
 	if _film != null:

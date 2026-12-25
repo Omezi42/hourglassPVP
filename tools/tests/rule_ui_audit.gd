@@ -132,10 +132,12 @@ func _audit_lessons() -> void:
 func _check_glass(
 	stages: Dictionary[LessonStage.Act, LessonStage], act: LessonStage.Act, at: int, goal: Array
 ) -> void:
-	var unit := stages[act]._glasses[at].unit
-	var found := [] if unit == null else [unit.health, unit.attack]
+	var view := stages[act]._glasses[at]
+	var found := [] if view.unit == null else [view.unit.health, view.unit.attack]
 	var name: String = LessonStage.Act.keys()[act]
 	_expect(found == goal, "見本 %s の%d体目が %s ではなく %s で終わる" % [name, at + 1, goal, found])
+	var seen := [] if view.shown == null else [view.stats.health, view.stats.attack]
+	_expect(seen == goal, "見本 %s の%d体目に出ている数字が %s ではなく %s" % [name, at + 1, goal, seen])
 
 
 ## 送られる所まで引くと板と章の字が先に替わり、手前へ戻して離すと、元のページの姿へ戻る。

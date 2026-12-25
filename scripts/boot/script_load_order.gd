@@ -400,6 +400,7 @@ const MATCH_PATHS: Array[String] = [
 	"res://scripts/ui/card_match_puzzle.gd",
 	"res://scripts/ui/card_match_effect_target.gd",
 	"res://scripts/ui/card_match_touch.gd",
+	"res://scripts/ui/card_match_arrivals.gd",
 	"res://scripts/ui/spell_imprint.gd",
 	"res://scripts/ui/emblem_strike_fx.gd",
 	"res://scripts/ui/signature/signature_move.gd",

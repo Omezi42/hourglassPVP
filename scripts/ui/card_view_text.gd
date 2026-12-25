@@ -18,9 +18,9 @@ const NOTE_PITCH := 1.12
 static func board_labels(view: CardView, tint: Color) -> void:
 	var under := view.ground if view.ground != null else SandGround.loose()
 	_name(view, under.text * tint)
-	if view.note_hidden or view.unit == null:
+	if view.note_hidden or view.shown == null:
 		return
-	var note := CardWords.standing(view.unit)
+	var note := CardWords.standing(view.shown)
 	if not note.is_empty():
 		_note(view, note, under.text_soft * tint)
 
@@ -40,7 +40,7 @@ static func name_row_bottom(view: CardView) -> float:
 
 ## 名前と場の一言の下端(枠の中の高さ)。
 static func labels_bottom(view: CardView) -> float:
-	var note := CardWords.standing(view.unit) if view.unit != null else ""
+	var note := CardWords.standing(view.shown) if view.shown != null else ""
 	if note.is_empty():
 		return name_row_bottom(view)
 	return (

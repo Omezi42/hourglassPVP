@@ -516,6 +516,9 @@ func _stain() -> void:
 func play_glass_break() -> void:
 	beat.emit(Beat.FILM, 0)
 	flash()
+	if _view.shown != null:
+		_view.shown.glass_intact = false
+		_view.queue_redraw()
 	if _view.stage == null:
 		return
 	var tone := SandPalette.select

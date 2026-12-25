@@ -85,6 +85,9 @@ var mode: int = Mode.BOARD
 ## 表示するカード。手札はこれだけ、盤面は unit も併せて持つ。
 var card: CardData
 var unit: CardInstance
+## 場の駒の、いま見せている姿の写し。**描画は `unit` ではなくこちらを読む**(`unit` は手を打った瞬間に
+## 最後まで解決した状態で、演出が届く前の描き直しで結果が先に見えてしまうため)。
+var shown: CardInstance
 ## 出せる/選べる状態か。false なら暗く表示する。
 var enabled := true
 ## 選択中(札の枠・足元の輪を強調する)。
@@ -269,6 +272,7 @@ func show_unit(p_unit: CardInstance) -> void:
 	if p_unit != _gone:
 		_gone = null
 	unit = p_unit
+	shown = null if p_unit == null else p_unit.copy()
 	card = null if p_unit == null else p_unit.data
 	custom_minimum_size = BOARD_SIZE_PX
 	_redraw_if_changed()
@@ -294,6 +298,7 @@ func blink_guard() -> void:
 func show_card(p_card: CardData, p_enabled: bool) -> void:
 	mode = Mode.HAND
 	unit = null
+	shown = null
 	card = p_card
 	enabled = p_enabled
 	custom_minimum_size = HAND_SIZE_PX
@@ -304,6 +309,7 @@ func clear() -> void:
 	stats.clear()
 	card = null
 	unit = null
+	shown = null
 	_gone = null
 	motion.stop()
 	queue_redraw()
@@ -408,22 +414,22 @@ func _look() -> Array:
 		_hovering,
 		TextSize.factor(),
 	]
-	if unit != null:
+	if shown != null:
 		(
 			look
 			. append_array(
 				[
-					unit.data,
+					shown.data,
 					stats.health,
 					stats.attack,
-					unit.summoned_this_turn,
-					unit.held_quick,
-					unit.flipped_this_turn,
-					unit.attacks_this_turn,
-					unit.glass_intact,
-					unit.granted_keywords.duplicate(),
-					unit.granted_effects.size(),
-					unit.silenced,
+					shown.summoned_this_turn,
+					shown.held_quick,
+					shown.flipped_this_turn,
+					shown.attacks_this_turn,
+					shown.glass_intact,
+					shown.granted_keywords,
+					shown.granted_effects.size(),
+					shown.silenced,
 				]
 			)
 		)
@@ -537,8 +543,8 @@ func _hand_art_box() -> Rect2:
 ## 守護のように**形でも示すキーワード**(GameDesign.md 9章)の問い合わせ。
 ## 場の駒は付与・消去を反映する。
 func _has_live_keyword(keyword: int) -> bool:
-	if unit != null:
-		return unit.has_keyword(keyword)
+	if shown != null:
+		return shown.has_keyword(keyword)
 	return card != null and card.has_keyword(keyword)
 
 

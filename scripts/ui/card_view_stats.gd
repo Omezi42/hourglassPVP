@@ -11,6 +11,8 @@ var attack := -1
 var _view: CardView
 ## 反転の途中。回りきるまで控えを動かさない。
 var _held := false
+## 反転の途中に届いた合わせ直し。回りきったら行う。
+var _owed := false
 ## 引いて回している駒に、反転後の値を見せているか。
 var _turned := false
 var _attack_mark: CardStatMark
@@ -32,7 +34,9 @@ func build() -> void:
 func take(unit: CardInstance) -> bool:
 	if unit != _view.unit:
 		_held = false
+		_owed = false
 	if _held:
+		_owed = true
 		return false
 	health = -1 if unit == null else unit.health
 	attack = -1 if unit == null else unit.attack
@@ -46,16 +50,22 @@ func hold(of: CardInstance) -> void:
 
 func release() -> void:
 	_turned = false
-	if _held:
-		_held = false
-		catch_up()
+	if not _held:
+		return
+	_held = false
+	catch_up()
+	if _owed:
+		_owed = false
+		_view.show_unit(_view.unit)
 
 
-## 当たった瞬間。数字と砂を、いまの値へ動かす。
+## 当たった瞬間。数字と砂を、いまの値へ動かす。印と一言は動かさない(`CardMatchArrivals`)。
 func catch_up() -> void:
 	if _held or _view.unit == null:
 		return
 	take(_view.unit)
+	_view.shown.health = health
+	_view.shown.attack = attack
 	write(true)
 	_view.queue_redraw()
 
@@ -70,6 +80,7 @@ func show_turned(on: bool) -> void:
 
 func clear() -> void:
 	_held = false
+	_owed = false
 	_turned = false
 	take(null)
 

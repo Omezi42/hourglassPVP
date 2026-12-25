@@ -115,7 +115,7 @@
 | ファイル | 役目 |
 |---|---|
 | `shoot.py` | `python tools/fx_review/shoot.py [演出...] --takes own,foe,again,own_portrait,foe_portrait` で録る。演出のスクリプトか専用の音が前の録画から変わったものだけを録り直す(音を直したら、先に `--import` を通す)。部品(`SandBrush` など)だけを直したときは `--force` を付ける |
-| `record.gd` / `record.tscn` | 対局画面で効果を1つずつ起こす役。盤面は能力の実演の台本(`CardEffectPlan.stage()`)を使い、台本に無いきっかけ(相手が駒を出した・砂術を使ったなど)は `_arrange()` が作る。縦画面は 720x1280 の枠で動かして倒して録り、`shoot.py` が切り出すときに戻す(録画はいつも 1280x720 で書き出されるため) |
+| `record.gd` / `record.tscn` | 対局画面で効果を1つずつ起こす役。盤面と手は能力の実演の台本(`CardEffectPlan.stage()`)をそのまま使う(きっかけの作り方を2か所に持たないため)。縦画面は 720x1280 の枠で動かして倒して録り、`shoot.py` が切り出すときに戻す(録画はいつも 1280x720 で書き出されるため) |
 | `server.py` / `index.html` | `python tools/fx_review/server.py` で `http://127.0.0.1:8791/` に判定画面を出す。上の「動き / 音」で、演出の動きと、専用の音(持つ演出だけが並ぶ)を別々に判定する |
 | `verdicts.json` | 判定の記録(git に入れる)。専用の音の判定は、各演出の `sound` に持つ。動画の `out/` は入れない |
 

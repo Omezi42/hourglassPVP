@@ -14,7 +14,7 @@
 | `CardView` / `CardViewPaint` / `HandCardPaint` | 駒・札1枚の表示。`Mode.HAND`(枠あり・コスト左上/攻撃力左下/体力右下)と `Mode.BOARD`(枠なし・台座の上の砂時計・攻撃力左下/体力右下)。**砂術は `Mode.HAND` の中の分岐**(`is_spell` で器の代わりに砂の模様・攻撃力と体力のバッジなし。`Mode.SPELL` は作らない——場での見た目が存在せず、`BOARD` との組み合わせという有り得ない状態を表現できてしまう)。守護の輪は `guard_frame`(場だけ true)。状態(`health_punch`/`attack_punch`/`unselect_amount`/`counter_offset`/`spark_amount`/strikeの offset・angle・flash)は `CardView` が持ち、描画は `CardViewPaint`(台座・紋章の印・バッジ・予測)と `HandCardPaint`(手札の面)が担う。いずれも第1引数に `CardView` を取る |
 | `CardViewPose` | 場の駒の拡縮。倍率は `target_factor()` が1つに決める(押下0.97 > 身構え0.92 > 選択・ホバー・ドラッグ元1.06)。1本の Tween で動かし、倍率の入力が変わるたびフレームの終わりに1度だけ評価する。支点は台座の中心を軸にしたのと同じ見た目になるよう `pivot_offset` を逆算する(盤の配置は駒の中心軸の縮尺 `base_scale` を前提にしているため `position` は触らない)。攻撃の演出中は動かさない。`CardView.operable`(自分の手番の自分の駒)のときだけホバー・押下・選択で動く |
 | `CardViewText` | 駒・札の名前とキーワードの行の描画。幅に収まるまで字を縮め(`centered()`)、場の駒のキーワードが字の下限を割るときは語の境目で2段に折る。手札の文字(`HandCardPaint`)も `centered()` を使う |
-| `CardViewStrike` / `CardUnitFx` / `CardViewStats` | 攻撃の段取り / 場の駒の動き(砂から立つ `play_land()`・傷つく `play_shatter()`・落ちる `play_drop()`・戻る `play_raise()`・砕ける・反転・反撃。`CardView.motion` が持つ)/ 駒に見せる体力と攻撃力の控え(状態は手を打った瞬間に最後まで解決するため、当たるまで前の値を見せる。合わせるのは盤面の描き直し `take()`・当たった瞬間 `catch_up()`・反転が回りきったとき `release()` の3つだけ) |
+| `CardViewStrike` / `CardUnitFx` / `CardViewStats` | 攻撃の段取り / 場の駒の動き(砂から立つ `play_land()`・傷つく `play_shatter()`・落ちる `play_drop()`・戻る `play_raise()`・砕ける・反転・反撃。`CardView.motion` が持つ)/ 駒に見せる姿の控え(状態は手を打った瞬間に最後まで解決するため、当たるまで前の値を見せる。**場の駒の描画は `CardView.unit` ではなく、最後に合わせたときの写し `CardView.shown` を読む**。合わせるのは盤面の描き直し `take()`・当たった瞬間 `catch_up()`・反転が回りきったとき `release()` の3つだけ。`catch_up()` が動かすのは体力と攻撃力で、キーワードの印と一言は `take()` を通る描き直しだけが替える) |
 | `CardArtLayer` / `CardViewFeet` | 場の駒の背面に敷く層。くぼみと輪 → 器(`HourglassVessel`。10.19節)→ 裾へ吹き寄せた砂 の順で `show_behind_parent` で並べる。演出で動くのは器の層だけにして、名前と輪を毎コマ描き直さない |
 | `CardUnitFx` | `CardView` の子として重ねる演出のうち盤面の状態を参照しないもの(着地 / 崩落 / 毒砂の溶解 `play_melt()` / 硝子の閃光 / `play_recall()`)。崩落は `CardData` を受け取り絵と矩形をその時点で控える(次の同期で `card` が null になるため) |
 | `CardDragArrow` | 攻撃・対象選びの、駒や札から指先への矢印。狙える相手の上では太くなり先端が駒へ吸い付く。成立せず放したときだけ0.1秒で落とす |
@@ -34,7 +34,7 @@
 | `CardMatchLog` / `CardMatchLogMoves` / `CardMatchLogBlock` / `CardMatchLogCell` | 記録と、読み返す画面 / 記録を「1ターン → 1手 → 器」へ組み直す(static。描画を持たない)/ 1ターンぶんの地層(並べる・字と矢印を書く)/ 器1つ(絵・乗る反応・押す)。長さは `CardMatchLogLook` が横と縦で1組ずつ持つ。記録は1件ごとに文・種別・側・手番の側・ターン番号・カードと、数字(HPの増減と残り・反転したあとの攻撃力と体力)を控え、**画面は文から読み取らない**。`unit_ticked` / `fatigue_damage` / 手番の終わりの `trigger_fired` のあとの記録には `ending` を付け、最後の1手から離す。地層の絵2枚(自分・相手)は `SandStrata` が1度だけ描く |
 | `CardMatchTurnFeed` | 相手の1手の実況。`CardMatchLog.recorded` が渡す文をそのまま駒の近くへ出す。相手の段位と主なテーマは `FoeStanding`(`scripts/logic/foe_standing.gd`)が作り、始まりの場面が出す |
 | `CardMatchStrike` / `CardMatchShake` | 攻撃の演出の進行役(被ダメージ・音を当たる瞬間まで持ち越す)/ 盤面の揺れ |
-| `CardMatchEffectStrike` / `EmblemStrikeFx` | 設置効果・トリガーの紋章の進行役 / 紋章が飛ぶ演出そのもの(独立したオーバーレイ) |
+| `CardMatchEffectStrike` / `EmblemStrikeFx` / `CardMatchArrivals` | 設置効果・トリガーの紋章の進行役 / 紋章が飛ぶ演出そのもの(独立したオーバーレイ)/ 効果がまだ届いていない枠の控え(4.0.3節) |
 | `CardMatchEffects` | 攻撃以外の演出の進行役(着地 / 崩落 / 硝子の閃光 / ドローと疲労の山札 / 砂へ還す)。`MatchState` のシグナルだけを見る |
 | `CardFlipBeam` | 反転の光の筋と駒の裏返り(`play_flip()`)。独立したオーバーレイ(`Control._draw()` は子より背面のため画面側で描くと卓に隠れる) |
 | `CardMatchSound` | 対局中の効果音。**画面側の操作ではなく `MatchState` のシグナルだけを見て鳴らす**(自分の手・CPU・オンライン・再生のすべてが同じ経路を通る) |
@@ -91,6 +91,10 @@
 - **余砂は崩落を先に見せてから銘板が飛ぶ**。`_destroy_unit()` は `_fire(ON_DEATH)` → `unit_destroyed` の順のため、`CardMatchEffects._on_unit_destroyed()` は `effect_strike.is_death_origin()` なら持ち越さず即座に `play_break()`。**攻撃の演出中に死んだ場合は飛ぶこと自体を着弾まで持ち越す**(`_pending` に積み、`_on_impact()` の `effect_strike.flush()` で出す。この間も `busy()` は真)
 - `RECALL` は `MatchState.unit_returned` を `_defer()` で受け、着弾の瞬間に `view.play_recall(card, hand_center(side))`
 - **`effect_drawn(source_side, source_slot, count)`** は駒が盤面上にあるときだけ発行し、`play_spark()`(紋章の周りの光の輪)を呼ぶ。armed/持ち越しは持たない(タイミングのズレが実害にならない)。カードの演出を持つカードは `CardMatchEffectStrike.play_drawn()` が静止の型(PULSE)として組み、自分のHPの器を狙って再生する(光の輪は出さない)
+- **届くまで前の姿で置く枠は `CardMatchArrivals` が持つ**(`CardMatchEffectStrike.arrivals`)。`effect_struck` は状態を変える直前に出るため、
+  演出を組んだ時点で狙う枠と出どころの駒の枠を番号付きで控え(`hold()`)、`CardMatchScreen._refresh_row()` は控えのある枠を `show_unit()` しない(`keeps()`)。
+  届いた瞬間(`hit`、紋章は `impact`)に `land()` がその枠だけを合わせ、組んだときに空いていた枠の駒は `play_land()` で立たせる。同じ枠を後の演出も狙うなら、印はそちらまで待つ。
+  控えは演出が全部終わったとき(`_on_finished()`)と対局の開始(`watch()`)で空になるので、盤面が止まったままにはならない
 - `EmblemStrikeFx.impact` で演出をまとめて出し、`finished` で `_screen.on_strike_finished()`(`refresh()` を含む)。`_finish_action()` は `_strike.play()` に加えて `_effect_strike.busy()` も見る
 
 **カードの演出(GameDesign.md 9章)**
@@ -119,7 +123,9 @@
 - 置くのは図鑑・語の窓・辞書だけ。図鑑と窓は枠 `DemoFrame` に入れて使う(10.27節)
 - **実演(`CardEffectPreview`)は本物の `CardMatchScreen` を `SubViewport` の中で動かし、`CardMatchLayout` の `table_rect` と両者の情報帯を囲む矩形だけを `TextureRect` へ映す**(`size_2d_override` で切り抜き、描く解像度は枠の大きさに合わせる)。対局は `silent`(BGMを切り替えず効果音を鳴らさない。固有演出の音も `SignatureFxPlayer` が親の `silent` を見て止める)・`_interactive = false`・CPUなしで、リーサルパズルと同じく `_reset_for_new_match()` → `_begin_state()` で段ごとに作り直す。勝敗・戦績・ミッションへは何も書かない
 - 台本は `CardEffectPlan`(static)。`kinds(card)` が段の並び(キーワード → 効果のトリガー)を、`stage(state, side, card, kind)` が局面の差し替えと指す手(`MatchAction`)の配列を返す。対象は `CardCpuStrategy._effect_target()`、コンボ系は条件どおりの駒を置く。**全カードの台本が合法手であることを `card_effect_plan_tests.gd` が見張る**
-- 段の間は攻撃・紋章の演出の終わり(`_strike.busy()` / `_effect_strike.busy()`)を待つ。**カードを差し替えたら世代を進め、古い台本は待ち明けに抜ける**(攻撃の途中で局面を作り直すと駒のワンショット接続が残り、二重接続のエラーになる)。隠れている間は描画も局面も止める。1周ごとに `cycle_finished`(GIFの撮影が使う)
+- **きっかけは `TRIGGER_KINDS`、場や手札にあるあいだ働く能力は `PASSIVE_KINDS`(`CardData` の項目名)で段へ引く。**相手や味方の動きで働くものは `ALLY_ENTER` / `FOE_ENTER` / `FOE_SPELL` / `FOE_RAISED`(相手の番の手は `end_turn` のあとに指す)、山札の一番上を使うものは `DECK_TOP`。局面は `_place_condition_match()` が条件(`ConditionScope`)から、`_stage_effect_type()` が効果の種類から整え、「できるようになる」効果は `_use_gained()` が続きの手を足す
+- **`card_effect_plan_tests.gd` は、能力を1つ抜いた札で同じ手を指し、盤面と情報帯に出るものが変わらなければ落とす**(台本に無いきっかけ・空振りする局面を、カードを足した時点で見つけるため)。禁じる効果と守護は、抜いても同じ手になるため除く
+- 段の間は攻撃・紋章の演出と、出した札が場に着くまで(`strike_busy()` / `effects.placing()`)を待つ。**カードを差し替えたら世代を進め、古い台本は待ち明けに抜ける**(攻撃の途中で局面を作り直すと駒のワンショット接続が残り、二重接続のエラーになる)。隠れている間は描画も局面も止める。1周ごとに `cycle_finished`(GIFの撮影が使う)
 
 ## 4.0.5 デッキ編集・デッキ一覧
 
