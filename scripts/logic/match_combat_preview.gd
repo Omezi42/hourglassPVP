@@ -12,22 +12,19 @@ static func compute(state: MatchState, side: int, slot: int, target_slot: int) -
 	if attacker == null:
 		return {}
 	if target_slot < 0:
+		var face_left: int = state.hp[foe_side] - CardDuelEffects.strike_power(attacker)
 		return {
 			"attacker_health": attacker.health,
 			"attacker_dead": false,
-			"target_health": state.hp[foe_side] - attacker.attack,
-			"target_dead": state.hp[foe_side] - attacker.attack <= 0,
+			"target_health": face_left,
+			"target_dead": face_left <= 0,
 			"pierce": 0,
 		}
 	var defender: CardInstance = state.board[foe_side][target_slot]
 	if defender == null:
 		return {}
-	var attacker_power := attacker.attack * state.clash_damage_multiplier
-	var defender_power := defender.attack * state.clash_damage_multiplier
-	if attacker.has_keyword(CardEnums.Keyword.DAMAGE_BOOST):
-		attacker_power *= 2
-	if defender.has_keyword(CardEnums.Keyword.DAMAGE_BOOST):
-		defender_power *= 2
+	var attacker_power := CardDuelEffects.strike_power(attacker) * state.clash_damage_multiplier
+	var defender_power := CardDuelEffects.strike_power(defender) * state.clash_damage_multiplier
 	defender_power = CardDuelEffects.after_recoil_cut(attacker, defender_power)
 	var to_defender := _preview_damage(defender, attacker_power)
 	var to_attacker := _preview_damage(attacker, defender_power)

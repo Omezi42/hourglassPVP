@@ -74,7 +74,7 @@ func sync() -> void:
 		if unit != null and unit.can_attack():
 			# 連撃は1ターンに2回殴れるため、残りの回数ぶんを数える。
 			var swings: int = maxi(unit.max_attacks() - unit.attacks_this_turn, 0)
-			_total_attack += unit.attack * swings
+			_total_attack += CardDuelEffects.strike_power(unit) * swings
 			_ready_count += 1
 
 	_has_guard = false

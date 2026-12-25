@@ -91,18 +91,18 @@ UI側に散らさないため、語と enum の対応はここだけが持つ。
 - **`CardData.conditional_keyword` / `conditional_keyword_total`**:常在のためだけの仕組み。
   `keywords` 配列には入れず、`CardInstance.has_keyword()` が「いまの総量が
   `conditional_keyword_total` と一致する間だけ `conditional_keyword` を持つ」と判定する。
-  既存の毒砂・貫通などの戦闘処理(`_resolve_unit_combat()` 等)はすべて `has_keyword()` を
-  経由して判定しているため、**条件付きで毒砂を持たせる場合、戦闘側のコードは一切変更しない**
-  で済む(このために `has_keyword()` を必ず通す設計にしてある。2.4節)
+  戦闘処理(`_resolve_unit_combat()` 等)はすべて `has_keyword()` を経由して判定しているため、
+  条件付きの語のための分岐を戦闘側に持たない(2.4節)。**総量を見る語は、ダメージを受ける前に控えておく**
+  (受けた後に問い合わせると、反撃で変わった総量で判定してしまう)
   表示用の `CardInstance.keywords()` も条件を満たしている間だけこのキーワードを含める。
   札の名前の下の行の分類名は `CardData.category_name()` が返す(砂術=「砂術」/ トリガー付きの
   効果=そのトリガー名 / `conditional_keyword` を持つ=「常在」/ どれでもない=空文字)
 
 **`Keyword.DAMAGE_BOOST`**(「この砂時計が戦闘で与えるダメージが2倍になる」)は、上記の
 `conditional_keyword` でしか使わない新設のキーワードで、`NAMED` には入れない。
-`attack()`(プレイヤーへの直接攻撃)・`combat_preview()`・`_resolve_unit_combat()` の3箇所で
-`attacker_power` / `defender_power` を計算した直後に `has_keyword(DAMAGE_BOOST)` を見て
-2倍にする。**`clash_damage_multiplier`(27章のソロモード特殊ルール)と違い、持っている側
+**1回の攻撃で与えるダメージは `CardDuelEffects.strike_power()` が返し**、`attack()`(プレイヤーへの直接攻撃)・
+`_resolve_unit_combat()`・`MatchCombatPreview`・打点アシスト・CPUの詰めの読みがどれもこれを使う
+(2倍を数え忘れる場所を作らないため)。**`clash_damage_multiplier`(27章のソロモード特殊ルール)と違い、持っている側
 にしか掛からない非対称な倍率**であるため、相打ちの対称性を崩す(意図した挙動)。
 
 新しいカードは既存 enum の組み合わせで `.tres` を1個作るだけで追加でき、コード変更を要さない。
