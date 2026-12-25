@@ -2,11 +2,6 @@ extends "res://tools/tests/press_smoke.gd"
 ## 本物のホームの板「対戦する」を押し込み、沈む・傾きが付いてくる・外へずらすとやめる・離すと1回だけ進む・
 ## 途中で隠れたり押せなくなったりしても平らに戻ることを確かめる。
 
-## 板の中の割合の位置。字の上・右の端の近く・板の外。
-const LEFT := Vector2(0.16, 0.5)
-const RIGHT := Vector2(0.9, 0.5)
-const OUTSIDE := Vector2(0.4, -1.3)
-
 var _home: HomeScreen
 var _plank: HomePlank
 var _box: Rect2

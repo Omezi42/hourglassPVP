@@ -65,6 +65,12 @@ func _init() -> void:
 	clear()
 
 
+## 隠れた画面は丸ごと止まる。止まった粒が、戻ったときに続きから飛ばないようにする。
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DISABLED and visible:
+		clear()
+
+
 static func spray(count: int, colors: Array, area: Vector2, velocity: Vector2) -> Spray:
 	var made := Spray.new()
 	made.count = count

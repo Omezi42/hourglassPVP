@@ -106,7 +106,7 @@ func _connect_entries() -> void:
 
 ## 板の上に立つ今日の砂時計を、板と一緒に動かす。
 func _carry_glass() -> void:
-	_glass.position.y = _layout.glass_at.y + _plank.rider_drop()
+	_glass.position.y = _layout.glass_at.y + _plank.drop_of(_plank.rider)
 	_glass.rotation = _plank.rider.lean
 	_plank_mark.edge_shown = 1.0 - _plank.slant()
 

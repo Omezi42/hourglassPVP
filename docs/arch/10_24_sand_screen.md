@@ -16,7 +16,7 @@
 | `SandWord` / `SandText` / `SandMoney` | 字だけの入口(「‹ 戻る先」など)/ 字の描き方(見出しの明朝・縦書き・折り返し・幅に収める。static)/ 砂金の残高 |
 | `SandSlab`(`scripts/ui/sand/sand_slab.gd`) | 黒い板(`SandTap` を継ぐ)。主と小の2種。砂へ埋まる下端、乗ると2pxせり上がり押すと沈む動き、押せないときの字の沈みを持つ。`note` が板の中の説明、`tail` が右端の添え書き(「3/11」) |
 | `SandGo`(`scripts/ui/sand/sand_go.gd`) | 板の端に嵌まった砂色の「いま押す1手」(「挑む」「保存する」)。押せないときは板に沈んだ色になり、理由の1行を添える |
-| `SandGrains`(`scripts/ui/sand/sand_grains.gd`) | 砂粒。飛んで落ちる粒と、行き先のある粒の2種だけ。対局と画面の演出はすべてこれと `HourglassVessel` で描く |
+| `SandGrains`(`scripts/ui/sand/sand_grains.gd`) | 砂粒。飛んで落ちる粒と、行き先のある粒の2種だけ。対局と画面の演出はすべてこれと `HourglassVessel` で描く。画面が隠れて止められたら、出ている粒を消す(時計が止まり、戻ったときに続きから飛ぶため) |
 | `SandTraces`(`scripts/ui/sand/sand_traces.gd`) | 砂の面に残る跡(波紋・轍・小山)。形は1度だけ描き、動かすのは値と濃さだけ |
 | `SandStage`(`scripts/ui/sand/sand_stage.gd`) | 演出が使う道具の組(砂粒・跡・両者の砂の面)。場の駒と進行役が同じ組を持ち、座標はすべて画面の上の位置 |
 | `SandLine`(`scripts/ui/sand/sand_line.gd`) | 空と砂へ直に置く1行の字。幅を超えるときは並びごと縮める |

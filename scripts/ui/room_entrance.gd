@@ -37,9 +37,10 @@ var create_trouble := ""
 var join_trouble := ""
 ## ランクマッチで待っている人の1行(居なければ空)。
 var crowd := ""
+## 自分の砂時計が上に立つ。
+var create_slab := SinkSlab.sinking(CREATE)
 var _plan := Plan.new()
-var _create := SandSlab.make(CREATE, Vector2.ZERO, 1, SandSlab.Kind.MAIN)
-var _join := SandSlab.make(JOIN, Vector2.ZERO, 1, SandSlab.Kind.MAIN)
+var _join := SinkSlab.sinking(JOIN)
 var _deck := SandWord.make(CHANGE_DECK, SandWord.On.SAND)
 var _time: SandChoice
 var _pad: NumberPad
@@ -105,23 +106,32 @@ func _init() -> void:
 	tiles.make_editable(PROMPT)
 	for part: CanvasItem in [_words, tiles, _deck]:
 		add_child(part)
-	planks.add_child(_create)
+	planks.add_child(create_slab)
 
 
 func _ready() -> void:
 	tiles.submitted.connect(_on_join_pressed)
 	tiles.code_changed.connect(func(_code: String) -> void: refresh())
-	_create.pressed.connect(create_pressed.emit)
+	create_slab.pressed.connect(create_pressed.emit)
 	_join.pressed.connect(_on_join_pressed)
 	_deck.pressed.connect(deck_pressed.emit)
+
+
+## 板に押される砂。画面が置いて渡す。
+func sink_into(p_sand: PlankSand) -> void:
+	sand = p_sand
+	create_slab.sand = sand
+	_join.sand = sand
 
 
 func compose(to_portrait: bool) -> void:
 	portrait = to_portrait
 	_plan = _portrait_plan() if portrait else Plan.new()
-	place_slab(_create, _plan.create, _plan.slab_px)
-	place_slab(_join, _plan.join, _plan.slab_px)
-	for slab: SandSlab in [_create, _join]:
+	var zoom := HomeLayout.of(portrait).press_zoom()
+	create_slab.lay_at(_plan.create, zoom)
+	_join.lay_at(_plan.join, zoom)
+	for slab: SinkSlab in [create_slab, _join]:
+		slab.font_size = _plan.slab_px
 		slab.note_font = _plan.note_px
 		slab.note_below = portrait
 		slab.note_is_reason = true
@@ -160,11 +170,11 @@ func refresh() -> void:
 		return
 	var busy := not pending.is_empty()
 	var left := tiles.digits - tiles.code.length()
-	_create.label = pending if busy and pending_create else CREATE
+	create_slab.label = pending if busy and pending_create else CREATE
 	_join.label = pending if busy and not pending_create else JOIN
-	_create.disabled = busy
+	create_slab.disabled = busy
 	_join.disabled = busy or left > 0
-	_create.note = (
+	create_slab.note = (
 		(create_trouble if not create_trouble.is_empty() else CREATE_NOTE) if portrait else ""
 	)
 	_join.note = LEFT_DIGITS % left if left > 0 and not busy else ""
@@ -172,7 +182,7 @@ func refresh() -> void:
 	_pad.set_disabled(busy)
 	_time.chosen = 0 if time_limit else 1
 	_deck.disabled = busy or not can_change_deck
-	_create.queue_redraw()
+	create_slab.queue_redraw()
 	_join.queue_redraw()
 	_words.repaint()
 

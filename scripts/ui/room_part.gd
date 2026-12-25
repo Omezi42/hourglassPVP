@@ -11,6 +11,8 @@ const TEXT_DELAY := 0.24
 
 ## 画面が砂の奥へ置く。
 var planks := Control.new()
+## 板から払った砂。地形が動くと元の高さに取り残されるので、板と一緒に薄れる。
+var sand: PlankSand
 var portrait := false
 var _tween: Tween
 
@@ -27,6 +29,8 @@ func appear(at_once := false) -> void:
 	_let_press(true)
 	visible = true
 	planks.visible = true
+	if sand != null:
+		sand.modulate.a = 1.0
 	if at_once:
 		modulate.a = 1.0
 		planks.position.y = 0.0
@@ -53,6 +57,8 @@ func leave(at_once := false) -> void:
 		return
 	_tween = create_tween().set_parallel()
 	_tween.tween_property(self, "modulate:a", 0.0, LEAVE_SECONDS)
+	if sand != null:
+		_tween.tween_property(sand, "modulate:a", 0.0, LEAVE_SECONDS)
 	_tween.tween_property(planks, "position:y", SINK, LEAVE_SECONDS).set_ease(Tween.EASE_IN)
 	_tween.chain().tween_callback(leave.bind(true))
 

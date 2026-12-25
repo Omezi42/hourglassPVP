@@ -1,7 +1,7 @@
 class_name WaitingVessel
 extends Control
 ## 相手を待つあいだ画面に立つ砂時計(GameDesign.md 11章)。ランクマッチの待機画面・待機の帯では砂が落ち続け、落ちきると返る。
-## ルームマッチでは止まったまま席に着く。相手が決まると、対局の前の場面(`MeetingSpot`)へ滑る。原点は足元の中央。
+## ルームマッチでは止まったまま、入口の板に乗り(`ride()`)、席に着く。相手が決まると、対局の前の場面(`MeetingSpot`)へ滑る。原点は足元の中央。
 
 ## 返してから次に返すまで。返る動きを含む。
 const CYCLE_SECONDS := 6.0
@@ -17,6 +17,12 @@ var _clock := 0.0
 ## 上と下の部屋の砂。
 var _sand := Vector2.RIGHT
 var _tween: Tween
+var _running := false
+## 乗っている板と、その上での揺れ・浮き。
+var _plank: SinkSlab
+var _rider: PlankRider
+var _swing := GlassSwing.new()
+var _dust: SandGrains
 
 
 func _init() -> void:
@@ -36,28 +42,42 @@ func stand(foot: Vector2, tall: float, grows_to := 0.0) -> void:
 	_vessel.show_form(MeetingSpot.VESSEL, tall, pixels)
 	_shade.modulate.a = 1.0
 	_shade.repaint()
+	_lean_on(0.0, 0.0, 0.0)
 	_pour()
+
+
+## 押し込める板 `plank` の、画面の横の位置 `foot_x` に乗る。板と一緒に沈み、離すと跳ねて着く。
+func ride(plank: SinkSlab, foot_x: float) -> void:
+	if _plank == null:
+		_plank = plank
+		_rider = plank.carry()
+		_dust = SandGrains.new()
+		add_child(_dust)
+		_rider.shook.connect(_on_shook)
+		_rider.landed.connect(func() -> void: GlassSwing.kick(_dust, Vector2.ZERO, _tall))
+		plank.felt.connect(_on_plank_felt)
+	_rider.at = plank.share_at(foot_x)
 
 
 ## 砂を落とし始める(`false` でその場に止める)。
 func run(on: bool) -> void:
-	if on and not is_processing():
+	if on and not _running:
 		_clock = 0.0
 		_sand = Vector2.RIGHT
-	set_process(on)
+	_set_running(on)
 	_pour()
 
 
 ## 砂を `sand` で止めておく。
 func hold(sand: Vector2) -> void:
-	set_process(false)
+	_set_running(false)
 	_sand = sand
 	_pour()
 
 
 ## 対局の前の場面の、`seat` の場所へ滑る。`at_once` なら動かさずにそこへ置く。
 func meet(spot: MeetingSpot, at_once: bool, seat := 0) -> void:
-	set_process(false)
+	_set_running(false)
 	slide(spot.foot(seat), spot.height, at_once, 0.0)
 	if at_once:
 		hold(MeetingSpot.SAND)
@@ -76,19 +96,58 @@ func slide(foot: Vector2, tall: float, at_once: bool, shade := 1.0) -> void:
 		position = foot
 		scale = goal
 		_shade.modulate.a = shade
+		_lean_on(0.0, 0.0, 0.0)
 		return
 	_tween = create_tween().set_parallel().set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
 	_tween.tween_property(self, "position", foot, SLIDE_SECONDS)
 	_tween.tween_property(self, "scale", goal, SLIDE_SECONDS)
 	_tween.tween_property(_shade, "modulate:a", shade, SLIDE_SECONDS)
+	for part: CanvasItem in [_vessel, _shade]:
+		_tween.tween_property(part, "position:y", 0.0, SLIDE_SECONDS)
+		_tween.tween_property(part, "rotation", 0.0, SLIDE_SECONDS)
+
+
+func _is_sliding() -> bool:
+	return _tween != null and _tween.is_valid()
 
 
 func _stop() -> void:
-	if _tween != null and _tween.is_valid():
+	if _is_sliding():
 		_tween.kill()
 
 
+func _on_shook(speed: float) -> void:
+	_swing.speed += speed
+	set_process(true)
+
+
+func _on_plank_felt() -> void:
+	if not _is_sliding():
+		_lean_on(_plank.drop_of(_rider), _rider.lean, _plank.rotation)
+
+
+## 足元が `drop` だけ下がった板の上で、`lean` だけ傾く。影は板に付いたまま残る。
+func _lean_on(drop: float, lean: float, slope: float) -> void:
+	_vessel.position.y = drop
+	_vessel.rotation = lean
+	_shade.position.y = drop + (_rider.air if _rider != null else 0.0)
+	_shade.rotation = slope
+
+
+func _set_running(on: bool) -> void:
+	_running = on
+	_swing.settle()
+	set_process(on)
+
+
 func _process(delta: float) -> void:
+	if not _running:
+		_swing.advance(delta)
+		if _swing.is_still():
+			_swing.settle()
+			set_process(false)
+		_pour()
+		return
 	_clock = fmod(_clock + delta, CYCLE_SECONDS)
 	var gone := clampf(_clock / (CYCLE_SECONDS - TURN_SECONDS), 0.0, 1.0)
 	_sand = Vector2(1.0 - gone, gone)
@@ -97,10 +156,12 @@ func _process(delta: float) -> void:
 
 func _pour() -> void:
 	var turned := (_clock - (CYCLE_SECONDS - TURN_SECONDS)) / TURN_SECONDS
-	if is_processing() and turned > 0.0:
+	if not _running:
+		_vessel.pour(_sand.x, _sand.y, _swing.lean())
+	elif turned > 0.0:
 		_vessel.pour(_sand.x, _sand.y, PI * smoothstep(0.0, 1.0, turned))
 	else:
-		_vessel.pour(_sand.x, _sand.y, 0.0, 1.0 if is_processing() else 0.0)
+		_vessel.pour(_sand.x, _sand.y, 0.0, 1.0)
 
 
 func _paint_shade(shape: PaintedShape) -> void:

@@ -1,14 +1,16 @@
 class_name SinkSlab
 extends SandSlab
 ## 砂へ押し込める板(GameDesign.md 9章 / Architecture.md 4.0.7節)。指のある側が深く沈み、離すと跳ね返って砂を払う。
-## 上に立つ器は `_sink.carry()` で足し、`felt` を受けて動かす。
+## 上に立つ器は `carry()` で足し、`felt` を受けて動かす。
 
 ## 沈む深さ(`HomeLayout.press_zoom()` を掛ける)。
 const PRESS_DEEP := 14.0
 const SHAKE_DOWN := 0.9
 const SHAKE_POP := 2.4
-## 傾いているあいだ、上の面の奥と手前の縁に重ねるぼかした線(板の上端からの高さ・半分の太さ)。細い線が段に見えるため。
-const RIMS: Array[Vector2] = [Vector2(-MAIN_LIP, 1.8), Vector2(0.7, 2.0)]
+## 傾いているあいだ、上の面の奥と手前の縁に重ねるぼかした線の、半分の太さ。細い線が段に見えるため。
+const RIMS: Array[float] = [1.8, 2.0]
+## 手前の線の、板の上端からの高さ。
+const RIM_DROP := 0.7
 ## 線の色を、板の色からどれだけ砂色へ寄せるか。
 const RIM_WARMTH: Array[float] = [0.10, 0.78]
 ## 左右と下の縁から外へ薄れる幅(内側・外側)。
@@ -24,6 +26,13 @@ var _touching := false
 ## 押して離したことが決まった。
 var _fired := false
 var _inside := false
+
+
+static func sinking(text: String, role := Kind.MAIN) -> SinkSlab:
+	var slab := SinkSlab.new()
+	slab.label = text
+	slab.kind = role
+	return slab
 
 
 func _init() -> void:
@@ -54,10 +63,29 @@ func lay_at(rect: Rect2, zoom: float) -> void:
 	_sink.half = size.x * 0.5
 	if sand != null:
 		sand.zoom = zoom
-		_touching = sand.reaches(rect.get_center().x, rect.end.y + _sink.deep)
+		# 砂の上に置いた板は、下端が砂に埋まっていない。
+		var x := rect.get_center().x
+		_touching = (
+			sand.reaches(x, rect.end.y + _sink.deep) and not sand.reaches(x, rect.position.y)
+		)
 	_lie_flat()
 	queue_redraw()
 	_rim.queue_redraw()
+
+
+## 上に立つ物を足す。
+func carry() -> PlankRider:
+	return _sink.carry()
+
+
+## 上に立つ物の、いまの足元の沈み(下が正)。
+func drop_of(rider: PlankRider) -> float:
+	return lift() + _sink.drop_of(rider)
+
+
+## 画面の横の位置 `x` を、板の左端から右端までを -1〜1 とした割合で返す。
+func share_at(x: float) -> float:
+	return _share_of(x - _rest.x)
 
 
 ## 端が1px動くほど傾いているか(0〜1)。
@@ -155,14 +183,15 @@ func _finger_x() -> float:
 
 func _draw_rim() -> void:
 	var palette := SandPalette.today()
+	var heights: Array[float] = [-(MAIN_LIP if kind == Kind.MAIN else LIP), RIM_DROP]
 	for i in RIMS.size():
-		var y := RIMS[i].x
+		var y := heights[i]
 		var inset := -y * LIP_INSET if y < 0.0 else 0.0
 		var color := palette.plate_top.lerp(palette.accent, RIM_WARMTH[i])
 		var from := Vector2(inset, y)
 		var to := Vector2(size.x - inset, y)
 		for way: float in [-1.0, 1.0]:
-			_blur(from, to, Vector2(0.0, way * RIMS[i].y), color, color)
+			_blur(from, to, Vector2(0.0, way * RIMS[i]), color, color)
 	var low := palette.plate_low
 	var foot := Vector2(0.0, size.y)
 	_blur_edge(Vector2.ZERO, foot, Vector2.LEFT, palette.plate_hi, low)
