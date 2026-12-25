@@ -1,7 +1,7 @@
 // ランキング(GameDesign.md 32章)。ゲーム内のランキング(28章)と同じ上位30人を、段位の坂に立つ旗と表で出す。
 import {paletteOf} from "./data.js";
 import {drawScene} from "./engine.js";
-import {allLetters, esc, fold, html, narrow} from "./dom.js";
+import {allLetters, esc, fold, html, named, narrow} from "./dom.js";
 import {UNREADABLE, drawRidge, ground, notice, waitFor, when} from "./dunes.js";
 import {readPublicStats} from "./firestore.js";
 import {layout, poseOf} from "./stage.js";
@@ -39,7 +39,7 @@ export async function rankingPage(root, today) {
 function standing(row, i, title) {
   const tier = LADDER[placeOf(row)], stars = Math.min(row.stars, tier.need);
   const progress = tier.need ? `<span class="stars" role="img" aria-label="★${stars}"><b>${"★".repeat(stars)}</b><i>${"★".repeat(tier.need - stars)}</i></span>` : `<span class="stars" aria-label="レート${row.rating}">${row.rating}</span>`;
-  return `<li><strong>${i + 1}</strong><span class="face">${face(row)}</span><span class="who"><b>${esc(row.name)}</b>${title ? `<small>${esc(title)}</small>` : ""}</span>${medal(tier)}<span class="tier">${tier.name}</span>${progress}</li>`;
+  return `<li><strong>${i + 1}</strong><span class="face">${face(row)}</span><span class="who">${named(row.name)}${title ? `<small>${esc(title)}</small>` : ""}</span>${medal(tier)}<span class="tier">${tier.name}</span>${progress}</li>`;
 }
 
 /** 段位の坂。徽章を登り坂に並べ、上位の人の旗をいまの段位に立てる。 */

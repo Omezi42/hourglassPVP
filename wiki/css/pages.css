@@ -15,7 +15,7 @@
 .half.fromleft b { right: auto; left: 0; }
 .numbers .labels > a, .deckname { position: absolute; display: grid; justify-items: center; text-align: center; text-decoration: none; line-height: 1.25; }
 .labels strong { font-size: 27px; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.labels > a b, .deckname b { font-size: 15px; }
+.labels > a b { font-size: 15px; }
 .labels > a span, .deckname span { font-size: 13px; color: var(--inkSoft); font-variant-numeric: tabular-nums; }
 .labels > a:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .bare { position: absolute; left: 0; right: 0; text-align: center; font-size: 18px; }
@@ -78,7 +78,11 @@
 .standings li { break-inside: avoid; display: grid; grid-template-columns: 44px 46px minmax(0, 1fr) 36px 92px 76px; align-items: center; gap: 12px; min-height: 62px; border-bottom: 1px solid color-mix(in oklab, var(--ink) 20%, transparent); }
 .standings strong { font: 900 28px/1 var(--mincho); text-align: right; }
 .face { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(var(--plateTop), var(--plateLow)); } .face img { width: 64%; height: 64%; object-fit: contain; }
-.who b { display: inline-block; font-size: 18px; margin-right: 10px; } .who small { font-size: 13px; color: var(--inkSoft); white-space: nowrap; }
+/* 人が付けた名前(10文字まで)は、枠に1行で入る大きさまで縮め、下限でも入らなければ2行に等分する */
+.who, .foe, .mine, .decks button, .deckname { container-type: inline-size; }
+.who b, .foe b, .mine b, .decks b, .deckname b { font-size: max(min(13px, var(--full)), min(var(--full), 100cqw / var(--n, 1))); overflow-wrap: anywhere; text-wrap: balance; }
+.who b, .foe b { --full: 18px; } .mine b { --full: 15px; font-weight: 400; } .decks b { --full: 17px; } .deckname { --full: 15px; } .deckname b[style] { word-break: normal; }
+.foe b, .mine b { display: block; } .who b { display: inline-block; margin-right: 10px; } .who small { font-size: 13px; color: var(--inkSoft); white-space: nowrap; }
 .tier { font-size: 15px; white-space: nowrap; } .stars { font-size: 16px; text-align: right; font-variant-numeric: tabular-nums; letter-spacing: 1px; } .stars b { color: var(--ink); } .stars i { font-style: normal; color: color-mix(in oklab, var(--ink) 24%, transparent); }
 .standings + .hint { margin-top: 22px; text-align: center; max-width: none; }
 
@@ -91,7 +95,7 @@
 .games a { display: grid; grid-template-columns: 76px minmax(0, 1fr) 52px 44px 52px 120px 64px; align-items: center; gap: 14px; min-height: 72px; text-decoration: none; }
 .games a:hover .watch { background: var(--ink); color: var(--sandHi); }
 .games strong { font: 900 27px/1 var(--mincho); } .games strong.lose { color: color-mix(in oklab, var(--ink) 58%, transparent); } .games strong.draw { color: var(--inkSoft); }
-.versus { display: grid; grid-template-columns: 64px minmax(0, 8em) 1.4em 64px minmax(0, 1fr); align-items: center; gap: 8px; } .versus canvas { justify-self: center; margin-bottom: -6px; } .versus i { font-style: normal; font-size: 14px; color: var(--inkSoft); } .versus b { font-size: 18px; } .versus .mine { font-size: 15px; }
+.versus { display: grid; grid-template-columns: 64px minmax(0, 150px) 1.4em 64px minmax(0, 1fr); align-items: center; gap: 8px; } .versus canvas { justify-self: center; margin-bottom: -6px; } .versus i { font-style: normal; font-size: 14px; color: var(--inkSoft); }
 .games time { font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
 .watch { justify-self: end; padding: 7px 14px; font-size: 15px; box-shadow: inset 0 0 0 2px var(--ink); }
 .key.quiet { background: none; box-shadow: inset 0 0 0 2px var(--plateTop); }
@@ -127,10 +131,10 @@
 .desk .say { min-height: 1.6em; }
 .decks { display: flex; flex-wrap: wrap; gap: 14px 18px; margin-top: 10px; }
 .decks button { display: grid; justify-items: center; gap: 2px; width: 168px; padding: 10px 8px 12px; border: 0; border-bottom: 4px solid transparent; background: none; }
-.decks button b { font-size: 17px; } .decks button:hover b { text-decoration: underline; text-underline-offset: 4px; } .decks button[aria-pressed=true] { border-color: var(--ink); }
+.decks button:hover b { text-decoration: underline; text-underline-offset: 4px; } .decks button[aria-pressed=true] { border-color: var(--ink); }
 
 /* リプレイ */
-.replay .head h1 { font-size: clamp(28px, 3.6vw, 46px); } .replay .head h1 span { margin-right: .7em; color: var(--accent); }
+.replay .head h1 { font-size: min(clamp(28px, 3.6vw, 46px), (100vw - 2 * var(--gutter)) / var(--n)); } .replay .head h1 span { margin-right: .7em; color: var(--accent); }
 .screen { position: absolute; background: var(--plateLow); box-shadow: 0 0 0 10px var(--plateLow), 0 0 0 12px var(--plateTop), 0 24px 40px rgb(0 0 0 / .4); display: grid; place-items: center; color: var(--soft); }
 .screen iframe { display: block; width: 100%; height: 100%; border: 0; }
 .under { position: absolute; left: var(--gutter); right: var(--gutter); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; color: var(--ink); } .under p { font-size: 15px; color: var(--inkSoft); }
@@ -146,20 +150,20 @@
 @media (max-width: 860px) {
   .head { top: 106px; } .head p { font-size: 14px; margin-top: 4px; }
   .sieve { left: var(--gutter); right: var(--gutter); top: 252px; justify-items: start; } .kinds { flex-wrap: wrap; }
-  .labels strong { font-size: 22px; } .labels > a b, .deckname b { font-size: 13px; }
+  .labels strong { font-size: 22px; } .labels > a b { font-size: 13px; } .deckname { --full: 13px; }
   .bracket { font-size: 12px; }
   .half b { display: none; } .dash { display: inline; } .tally .dash { font-size: 14px; color: var(--soft); }
   .facts { grid-template-columns: repeat(3, 1fr); margin-inline: calc(var(--gutter) * -1); } .facts > div { padding: 14px 12px; } .facts > div:last-child { grid-column: 1 / -1; box-shadow: inset 0 1px 0 var(--plateTop); } .facts dd { font-size: 28px; }
   .ledger li > *, .ledger.parts li > * { grid-template-columns: 46px minmax(0, 1fr) 46px 62px 48px; gap: 8px; } .ledger .part { display: none; }
   .ledger.one li > * { grid-template-columns: minmax(0, 1fr) 40px 72px 48px; padding-block: 6px; } .ledger b { font-size: 15px; } .ledger b[style] { font-size: min(15px, (100vw - 268px) / var(--n)); }
-  .standings li { grid-template-columns: 30px 40px minmax(0, 1fr) 30px 74px; gap: 8px; min-height: 66px; } .standings strong { font-size: 22px; } .standings .tier { font-size: 13px; line-height: 1.3; } .standings .stars { grid-column: 5; grid-row: 1; align-self: end; font-size: 13px; margin-bottom: 6px; } .standings .tier { grid-column: 5; grid-row: 1; align-self: start; margin-top: 12px; text-align: right; } .face { width: 38px; height: 38px; } .who small { display: block; } .medal { --m: 28px; }
+  .standings li { grid-template-columns: 30px 40px minmax(0, 1fr) 30px 74px; gap: 8px; min-height: 66px; } .standings strong { font-size: 22px; } .standings .tier { font-size: 13px; line-height: 1.3; } .standings .stars { grid-column: 5; grid-row: 1; align-self: end; font-size: 13px; margin-bottom: 6px; } .standings .tier { grid-column: 5; grid-row: 1; align-self: start; margin-top: 12px; text-align: right; } .face { width: 38px; height: 38px; } .who b { margin-right: 0; } .who small { display: block; } .medal { --m: 28px; }
   .step .medal { width: var(--m); height: var(--m); } .step { --m: 22px; } .step .medal { --m: inherit; }
   .sunrate b { font-size: 68px; } .sunrate small { font-size: 30px; } .tally { color: var(--text); }
-  .games a { grid-template-columns: 54px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 10px; padding: 8px 0 10px; } .games strong { font-size: 22px; grid-row: 1 / 3; align-self: center; } .versus { grid-row: 1; display: flex; gap: 4px; } .versus canvas { margin-inline: -8px; } .versus b { margin-left: 8px; } .versus i, .versus .mine { display: none; } .games .n { display: none; } .games time { grid-column: 2; text-align: left; } .watch { grid-column: 3; grid-row: 1 / 3; }
+  .games a { grid-template-columns: 54px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 10px; padding: 8px 0 10px; } .games strong { font-size: 22px; grid-row: 1 / 3; align-self: center; } .versus { grid-row: 1; display: flex; gap: 4px; } .versus canvas { margin-inline: -8px; } .foe { flex: 1; margin-left: 8px; } .versus i, .versus .mine { display: none; } .games .n { display: none; } .games time { grid-column: 2; text-align: left; } .watch { grid-column: 3; grid-row: 1 / 3; }
   .decked .keys { margin-top: 14px; gap: 10px; } .decked .keys .key { font-size: 17px; padding: 12px 18px; } .decked .keys .key:first-child { flex: 1 0 100%; } .decked .keys .quiet { flex: 1; font-size: 15px; padding-inline: 8px; } .decked .head { right: var(--gutter); } .decked .say { margin-top: 8px; }
   .gemcost { width: 32px; height: 32px; font-size: 14px; } .peak { font-size: 18px; }
   .desk { left: 0; right: 0; max-width: none; padding-inline: var(--gutter); color: var(--ink); } .desk .say { color: var(--ink); } .desk .soft, .desk label small { color: var(--inkSoft); }
   .column ul { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
-  .decks { gap: 6px; } .decks button { width: calc((100vw - 60px) / 3); }
+  .decks { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 14px 6px; } .decks button { width: 100%; padding-inline: 0; }
 }
-@media (max-width: 350px) { .who b { font-size: 15px; margin-right: 0; } .versus b { font-size: 14px; } .deckname b { font-size: 11px; } .watch { display: none; } }
+@media (max-width: 350px) { .deckname { --full: 11px; } .watch { display: none; } }

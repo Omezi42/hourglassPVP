@@ -2,7 +2,7 @@
 import {currentUser} from "./auth.js";
 import {BY_ID, compareByCost, paletteOf} from "./data.js";
 import {drawScene} from "./engine.js";
-import {allLetters, esc, fold, html, narrow} from "./dom.js";
+import {allLetters, esc, fold, html, named, narrow} from "./dom.js";
 import {UNREADABLE, chip, drawRidge, ends, facts, fillChips, ground, leaderOf, notice, percent, plant, rateRow, ridge, share, unroll, waitFor, when} from "./dunes.js";
 import {authedBatchGet, authedDoc, authedQuery} from "./firestore.js";
 import {CPU_KIND_KEY, KIND_LABELS, RECORD_FIELDS, analyze, deckKey, toMyGame} from "./mypage_stats.js";
@@ -44,8 +44,10 @@ async function readMine(uid) {
 /** デッキの呼び名。ゲームの一覧に同じ30枚があればその名前、無ければコストの高いカードの名前。 */
 function deckNamer(player) {
   const names = new Map((player.decks ?? []).map((deck) => [deckKey(deck.ids ?? []), deck.name || DEFAULT_DECK_NAME]));
-  return (ids, hints = DECK_HINT_CARDS) => names.get(deckKey(ids)) ??
+  const nameOf = (ids, hints = DECK_HINT_CARDS) => names.get(deckKey(ids)) ??
     `${[...new Set(ids)].map((id) => BY_ID[id]).filter(Boolean).sort((a, b) => compareByCost(b, a)).slice(0, hints).map((card) => card.display_name).join("・")}など`;
+  nameOf.given = (ids) => names.has(deckKey(ids));
+  return nameOf;
 }
 
 export async function mypagePage(root, today) {
@@ -88,7 +90,7 @@ export async function mypagePage(root, today) {
 function gameRow(game, nameOf, names) {
   const mine = leaderOf(game.myDeck), foe = leaderOf(game.opponentDeck);
   return `<li><a href="/#replay/${game.id}"><strong class="${game.result}">${RESULT_LABELS[game.result]}</strong>
-    <span class="versus">${chip(mine)}<span class="mine">${esc(nameOf(game.myDeck, 1))}</span><i>対</i>${chip(foe)}<b>${esc(names[game.opponentUid] || DEFAULT_NAME)}</b></span>
+    <span class="versus">${chip(mine)}<span class="mine">${named(nameOf(game.myDeck, 1))}</span><i>対</i>${chip(foe)}<span class="foe">${named(names[game.opponentUid] || DEFAULT_NAME)}</span></span>
     <span class="n">${KIND_LABELS[game.kind] ?? esc(game.kind)}</span><span class="n">${game.first ? "先手" : "後手"}</span><span class="n">${game.turns}手</span><time>${when(game.finishedAt)}</time><span class="watch">再生</span></a></li>`;
 }
 
@@ -109,6 +111,7 @@ function sunAndDunes(stage, scene, width, height, p, result, nameOf) {
   Object.assign(stage.querySelector(".tally").style, small ? {left: 0, width: "100%", top: `${disc[1] + r + 12}px`} : {left: `${disc[0] - r}px`, width: `${r * 2}px`, top: `${base + 14}px`});
   stage.querySelector(".behind").replaceChildren(html(`<span class="half fromleft" style="top:${base - full / 2}px;left:${small ? 0 : from - 60}px"><b>勝率50%</b></span>`));
   const labels = stage.querySelector(".labels");
-  labels.innerHTML = decks.map((deck, i) => `<div class="mound${deck.games < STEADY_GAMES ? " faint" : ""}"><span class="deckname" style="left:${xs[i] - step / 2}px;width:${step}px;top:${base + 4}px"><strong>${percent(deck.wins, deck.decided)}</strong><b>${fold(nameOf(deck.sample.myDeck, 1))}</b><span>${deck.games}局</span></span></div>`).join("");
+  const label = (ids) => (nameOf.given(ids) ? named(nameOf(ids)) : `<b>${fold(nameOf(ids, 1))}</b>`);
+  labels.innerHTML = decks.map((deck, i) => `<div class="mound${deck.games < STEADY_GAMES ? " faint" : ""}"><span class="deckname" style="left:${xs[i] - step / 2}px;width:${step}px;top:${base + 4}px"><strong>${percent(deck.wins, deck.decided)}</strong>${label(deck.sample.myDeck)}<span>${deck.games}局</span></span></div>`).join("");
   decks.forEach((deck, i) => { const leader = leaderOf(deck.sample.myDeck); if (leader) plant(labels.children[i], leader, xs[i], peaks[i][1], small ? 84 : 122, p); });
 }
