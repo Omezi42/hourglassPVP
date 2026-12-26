@@ -10,6 +10,10 @@ const FOLLOW_PACE := 20.0
 const PRESS := Vector2(48.0, 0.95)
 const CANCEL := Vector2(26.0, 0.8)
 const POP := Vector2(30.0, 0.24)
+## 重い物が着いたときの、ばね・下がり始める速さ・先に立っている器の揺れ。
+const LAND := Vector2(30.0, 0.42)
+const LAND_RATE := 330.0
+const LAND_SWAY := 1.3
 const STEP := 1.0 / 240.0
 ## 止まったと見なす沈みと速さ。
 const STILL := Vector2(0.05, 2.0)
@@ -55,6 +59,17 @@ func move(at: float, inside: bool) -> void:
 func let_go(fired: bool) -> void:
 	held = false
 	_spring = POP if fired else CANCEL
+
+
+## 押していない板の `at` に、重い物が着いた。少し沈んで戻る。
+func take_weight(at: float) -> void:
+	if held:
+		return
+	_aim = clampf(at, -1.0, 1.0)
+	finger = _aim
+	_spring = LAND
+	_rate = LAND_RATE
+	shake(LAND_SWAY)
 
 
 ## 動きを止めて平らに戻す。

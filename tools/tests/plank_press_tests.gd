@@ -20,6 +20,7 @@ func run(assert_true: Callable) -> void:
 	_test_press(assert_true)
 	_test_cancel(assert_true)
 	_test_pop(assert_true)
+	_test_weight(assert_true)
 
 
 func _test_press(assert_true: Callable) -> void:
@@ -70,6 +71,22 @@ func _test_pop(assert_true: Callable) -> void:
 		assert_true.call(press.is_still(), "PlankPress: comes to rest %.2f" % at)
 		if at == RIDER:
 			assert_true.call(_landings > 0, "PlankPress: the rider leaves and lands")
+
+
+## 重い物が着くと、その側へ傾いて沈み、止まる。押している最中は指に任せる。
+func _test_weight(assert_true: Callable) -> void:
+	var press := _made()
+	press.take_weight(-RIDER)
+	press.advance(FRAME)
+	assert_true.call(press.depth() > 0.0, "PlankPress: a landing weight sinks it")
+	assert_true.call(press.tilt() > 0.0, "PlankPress: the side the weight landed on is deeper")
+	_until_still(press)
+	assert_true.call(press.is_still(), "PlankPress: comes to rest after the weight")
+	press.settle()
+	press.grip(RIDER)
+	press.take_weight(-RIDER)
+	_run(press, HOLD_FRAMES)
+	assert_true.call(press.tilt() < 0.0, "PlankPress: a weight does not move a held plank")
 
 
 func _made() -> PlankPress:

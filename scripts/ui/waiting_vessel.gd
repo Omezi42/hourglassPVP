@@ -1,7 +1,7 @@
 class_name WaitingVessel
 extends Control
 ## 相手を待つあいだ画面に立つ砂時計(GameDesign.md 11章)。ランクマッチの待機画面・待機の帯では砂が落ち続け、落ちきると返る。
-## ルームマッチでは止まったまま、入口の板に乗り(`ride()`)、席に着く。相手が決まると、対局の前の場面(`MeetingSpot`)へ滑る。原点は足元の中央。
+## ルームマッチでは止まったまま、入口の板から席の板へ乗り換える(`ride()`)。相手が決まると、対局の前の場面(`MeetingSpot`)へ滑る。原点は足元の中央。
 
 ## 返してから次に返すまで。返る動きを含む。
 const CYCLE_SECONDS := 6.0
@@ -47,12 +47,17 @@ func stand(foot: Vector2, tall: float, grows_to := 0.0) -> void:
 
 
 ## 押し込める板 `plank` の、画面の横の位置 `foot_x` に乗る。板と一緒に沈み、離すと跳ねて着く。
+## ほかの板に乗っていたら、そこから降りる。
 func ride(plank: SinkSlab, foot_x: float) -> void:
-	if _plank == null:
+	if _plank != plank:
+		if _plank == null:
+			_dust = SandGrains.new()
+			add_child(_dust)
+		else:
+			_plank.felt.disconnect(_on_plank_felt)
+			_plank.let_off(_rider)
 		_plank = plank
 		_rider = plank.carry()
-		_dust = SandGrains.new()
-		add_child(_dust)
 		_rider.shook.connect(_on_shook)
 		_rider.landed.connect(func() -> void: GlassSwing.kick(_dust, Vector2.ZERO, _tall))
 		plank.felt.connect(_on_plank_felt)

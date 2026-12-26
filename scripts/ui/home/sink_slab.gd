@@ -67,6 +67,17 @@ func carry() -> PlankRider:
 	return _sink.carry()
 
 
+## 上から降ろす。
+func let_off(rider: PlankRider) -> void:
+	_sink.riders.erase(rider)
+
+
+## 画面の横の位置 `x` に重い物が着いた。その重みで少し沈んで戻る。
+func take_weight(x: float) -> void:
+	_sink.take_weight(share_at(x))
+	set_process(true)
+
+
 ## 上に立つ物の、いまの足元の沈み(下が正)。
 func drop_of(rider: PlankRider) -> float:
 	return lift() + _sink.drop_of(rider)

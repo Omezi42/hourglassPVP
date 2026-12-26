@@ -72,11 +72,3 @@ func _let_press(on: bool) -> void:
 	var how := Control.MOUSE_BEHAVIOR_INHERITED if on else Control.MOUSE_BEHAVIOR_DISABLED
 	mouse_behavior_recursive = how
 	planks.mouse_behavior_recursive = how
-
-
-static func place_slab(slab: SandSlab, area: Rect2, px: int) -> void:
-	slab.position = area.position
-	slab.custom_minimum_size = area.size
-	slab.size = area.size
-	slab.font_size = px
-	slab.queue_redraw()

@@ -50,8 +50,8 @@ var _plan := Plan.new()
 var _seats := MeetingPlate.Plan.new()
 var _plates := Control.new()
 var _tiles := CodeTiles.new()
-var _start := SandSlab.make(START, Vector2.ZERO, 1, SandSlab.Kind.MAIN)
-var _close := SandSlab.make(CLOSE, Vector2.ZERO, 1, SandSlab.Kind.SIDE)
+var _start := SinkSlab.sinking(START)
+var _close := SinkSlab.sinking(CLOSE, SandSlab.Kind.SIDE)
 var _exit := SandWord.make(EXIT, SandWord.On.SAND)
 var _copy := SandWord.make(COPY, SandWord.On.NIGHT)
 var _deck := SandWord.make(CHANGE_DECK, SandWord.On.NIGHT)
@@ -125,14 +125,31 @@ func _ready() -> void:
 	_deck.pressed.connect(deck_pressed.emit)
 
 
+## 板に押された砂を受け取る。
+func sink_into(p_sand: PlankSand) -> void:
+	sand = p_sand
+	_start.sand = sand
+	_close.sand = sand
+
+
+## 「対局を開始」の上の、`seat` の所に器を乗せる。
+func carry(vessel: WaitingVessel, seat: MeetingPlate.Seat) -> void:
+	vessel.ride(_start, foot(seat).x)
+
+
 func compose(to_portrait: bool) -> void:
 	portrait = to_portrait
 	_plan = _portrait_plan() if portrait else Plan.new()
 	_seats = MeetingPlate.plan(portrait)
-	place_slab(_start, _plan.start, _plan.start_px)
+	var zoom := HomeLayout.of(portrait).press_zoom()
+	_start.font_size = _plan.start_px
+	_start.lay_at(_plan.start, zoom)
 	_start.note_font = _plan.note_px
 	_start.note_below = portrait
-	place_slab(_close, _plan.close, _plan.close_px)
+	if not portrait:
+		_close.font_size = _plan.close_px
+		_close.lay_at(_plan.close, zoom)
+	carry(foe_vessel, MeetingPlate.Seat.FOE)
 	_place_top()
 	var reach := REACH if portrait else SandWord.REACH
 	_exit.place(_plan.exit_at, _plan.exit_px, HORIZONTAL_ALIGNMENT_RIGHT, reach)
@@ -219,6 +236,7 @@ func seat_foe(at_once: bool) -> void:
 
 func _land(at: Vector2) -> void:
 	SoundBank.play(SoundBank.Sfx.FOE_SEATED)
+	_start.take_weight(at.x)
 	var palette := SandPalette.today()
 	var colors := [palette.sand_hi, palette.sand_mid]
 	var spray := SandGrains.spray(PUFF_GRAINS, colors, Vector2(tall() * 0.3, 4.0), PUFF_LIFT)
