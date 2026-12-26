@@ -58,6 +58,7 @@ const CpuSpellSearchTests = preload("res://tools/tests/cpu_spell_search_tests.gd
 const SoloModeTests = preload("res://tools/tests/solo_mode_tests.gd")
 const WeeklyBossTests = preload("res://tools/tests/weekly_boss_tests.gd")
 const RankTests = preload("res://tools/tests/rank_tests.gd")
+const RankMonthTurnTests = preload("res://tools/tests/rank_month_turn_tests.gd")
 const PvpDisplayTests = preload("res://tools/tests/pvp_display_tests.gd")
 const MatchStatsSyncTests = preload("res://tools/tests/match_stats_sync_tests.gd")
 const AccountSyncTests = preload("res://tools/tests/account_sync_tests.gd")
@@ -79,6 +80,7 @@ const SandGrainsTests = preload("res://tools/tests/sand_grains_tests.gd")
 const GlassSwingTests = preload("res://tools/tests/glass_swing_tests.gd")
 const PagePullTests = preload("res://tools/tests/page_pull_tests.gd")
 const PlankPressTests = preload("res://tools/tests/plank_press_tests.gd")
+const HeadingGlyphTests = preload("res://tools/tests/heading_glyph_tests.gd")
 
 const PART_ARG := "--part="
 const PARTS := ["rules", "chain", "screens", "online"]
@@ -196,6 +198,8 @@ func _run_screens() -> void:
 func _run_online() -> void:
 	var rank_tests := RankTests.new()
 	await rank_tests.run(_assert_true)
+	var rank_month_turn := RankMonthTurnTests.new()
+	await rank_month_turn.run(_assert_true)
 	PvpDisplayTests.new().run(_assert_true)
 	SoundSettingsTests.new().run(_assert_true)
 	OnlineTests.new().run(_assert_true)
@@ -238,6 +242,7 @@ func _run_online() -> void:
 	GlassSwingTests.new().run(_assert_true)
 	PagePullTests.new().run(_assert_true)
 	PlankPressTests.new().run(_assert_true)
+	HeadingGlyphTests.new().run(_assert_true)
 
 
 func _test_match_clock_ticks_down_and_times_out() -> void:

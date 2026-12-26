@@ -12,8 +12,6 @@ const RETRY := 3
 ## 段位を動かさない対局の下限(GameDesign.md 15章「不正な稼ぎ方への線引き」と同じ線)。
 const MIN_MOVES := CurrencyRules.MIN_MOVES
 const JST_OFFSET_HOURS := 9
-## `_grant_season_reward()` が月末報酬を渡せなかったときの戻り値。
-const REWARD_FAILED := -1
 
 ## 月末報酬(GameDesign.md 28章)。到達した最高段位の帯に応じた砂金
 ## (2026-09-15、ユーザー判断で確定)。
@@ -23,6 +21,13 @@ const SEASON_REWARDS := {
 	"gold": 800,
 	"platinum": 3000,
 }
+const NO_CEREMONY := {"transitioned": false, "peak_tier": "", "reward": 0}
+
+## 対局の終わりに切り替えたシーズンの成績。まだ見せていないので、次に `ensure_current_season()` を呼んだ画面へ渡す。
+static var _unseen := NO_CEREMONY
+static var _unseen_uid := ""
+## 対局の結果を書いている途中か。
+static var _writing := false
 
 
 ## いま(JST基準)のシーズンキー("2026-09")。`at_unix_time`はテスト用(負値なら現在時刻)。
@@ -50,10 +55,10 @@ static func days_left_in_season(at_unix_time: float = -1.0) -> int:
 
 
 ## 画面へ出す自分の段位。保存がまだ前のシーズンなら、切り替わった後の初期値で返す
-## (初期化の書き込みは次にランクマッチかランク画面へ入ったとき。GameDesign.md 28章)。
-static func standing() -> Dictionary:
+## (初期化の書き込みは、次に1局を終えたとき・ランクマッチかランク画面へ入ったとき。GameDesign.md 28章)。
+static func standing(at_unix_time: float = -1.0) -> Dictionary:
 	var season := AccountService.rank_season()
-	if season != "" and season != current_season_key():
+	if season != "" and season != current_season_key(at_unix_time):
 		return {
 			"tier": RankRules.INITIAL_TIER,
 			"stars": 0,
@@ -81,48 +86,79 @@ static func standing() -> Dictionary:
 static func ensure_current_season(
 	client: FirestoreClient, uid: String, at_unix_time: float = -1.0
 ) -> Dictionary:
-	var none := {"transitioned": false, "peak_tier": "", "reward": 0}
 	if uid == "" or client == null:
-		return none
+		return NO_CEREMONY
+	# 対局の結果もシーズンを切り替えることがある。同時に走らせると、月末報酬を二重に渡す。
+	while _writing:
+		await client.get_tree().process_frame
 	var current := current_season_key(at_unix_time)
-	var previous := AccountService.rank_season()
-	if previous == current:
-		return none
-	var is_first_season := previous.is_empty()
-	var peak_tier := AccountService.rank_peak_tier()
-	var reward := 0
-	if not is_first_season and AccountService.rank_reward_claimed_season() != previous:
-		reward = await _grant_season_reward(client, uid, previous, peak_tier)
-		# 報酬を渡せないまま段位を切り替えると、旧シーズンの報酬を受け取る機会が消える
-		if reward == REWARD_FAILED:
-			return none
-		if reward > 0:
-			FunnelService.reach(FunnelService.SEASON_REWARD)
+	if AccountService.rank_season() == current:
+		return _take_unseen(uid)
+	# 手元の控えは、読み損ねて空のことも、ほかの端末より古いこともある。前のシーズンの値は読めた文書から取る。
 	for _attempt in range(RETRY):
 		var doc: Dictionary = await client.get_document_meta(AccountService.path(uid))
 		if not AccountService.read_succeeded(doc):
-			return none
+			return NO_CEREMONY
 		var fields: Dictionary = doc.get("fields", {})
-		if str(fields.get("rank_season", "")) == current:
+		if str(fields.get("rank_season", "")) >= current:
 			AccountService.apply_local_fields(fields)
-			return {"transitioned": not is_first_season, "peak_tier": peak_tier, "reward": reward}
-		var data := {
-			"rank_season": current,
-			"rank_tier": RankRules.INITIAL_TIER,
-			"rank_stars": 0,
-			"rank_rating": 0,
-			"rank_peak_tier": RankRules.INITIAL_TIER,
-			"rank_progress_score": RankRules.progress_score(RankRules.INITIAL_TIER, 0, 0),
-			"rank_win_streak": 0,
-			"updated_at": Time.get_unix_time_from_system(),
-		}
+			return _take_unseen(uid)
+		var data := _turned(fields, current)
+		data["updated_at"] = Time.get_unix_time_from_system()
 		var ok: bool = await client.commit(
 			[client.update_write(AccountService.path(uid), data, _precondition(doc))]
 		)
 		if ok:
 			AccountService.apply_local_fields(data)
-			return {"transitioned": not is_first_season, "peak_tier": peak_tier, "reward": reward}
-	return none
+			return _past_season(fields)
+	return NO_CEREMONY
+
+
+static func _take_unseen(uid: String) -> Dictionary:
+	var seen := _unseen if _unseen_uid == uid else NO_CEREMONY
+	_unseen = NO_CEREMONY
+	return seen
+
+
+## シーズンの始まりの値(GameDesign.md 28章「シーズン」)。
+static func _season_start(season: String) -> Dictionary:
+	return {
+		"rank_season": season,
+		"rank_tier": RankRules.INITIAL_TIER,
+		"rank_stars": 0,
+		"rank_rating": 0,
+		"rank_peak_tier": RankRules.INITIAL_TIER,
+		"rank_progress_score": RankRules.progress_score(RankRules.INITIAL_TIER, 0, 0),
+		"rank_win_streak": 0,
+	}
+
+
+## まだ受け取っていない月末報酬の額。1度も遊んでいなければ0。
+static func _unpaid_reward(fields: Dictionary) -> int:
+	if fields.get("rank_reward_claimed_season", "") == fields.get("rank_season", ""):
+		return 0
+	var peak: String = _standing_in(fields)["peak"]
+	return int(SEASON_REWARDS.get(RankRules.bracket_of(peak), 0))
+
+
+## `season` へ切り替える書き込み。まだなら月末報酬も一緒に渡す(別々に書くと、報酬だけ・切り替えだけで止まりうるため)。
+static func _turned(fields: Dictionary, season: String) -> Dictionary:
+	var data := _season_start(season)
+	var reward := _unpaid_reward(fields)
+	if reward > 0:
+		data["currency"] = int(fields.get("currency", 0)) + reward
+		data["rank_reward_claimed_season"] = fields["rank_season"]
+	return data
+
+
+## 切り替える前の `fields` から、「前のシーズンの成績」に出すもの。前のシーズンが無ければ何も出さない。
+static func _past_season(fields: Dictionary) -> Dictionary:
+	if str(fields.get("rank_season", "")).is_empty():
+		return NO_CEREMONY
+	var reward := _unpaid_reward(fields)
+	if reward > 0:
+		FunnelService.reach(FunnelService.SEASON_REWARD)
+	return {"transitioned": true, "peak_tier": _standing_in(fields)["peak"], "reward": reward}
 
 
 ## 対局1つぶん進めた段位(GameDesign.md 28章)。`standing()` と同じ並びで受け取り、同じ並びで返す。
@@ -166,72 +202,79 @@ static func _standing_in(fields: Dictionary) -> Dictionary:
 ## 対局の結果を段位へ反映する(GameDesign.md 28章)。MIN_MOVES手未満の対局は数えない
 ## (15章「不正な稼ぎ方への線引き」と同じ不正対策)。`host`はunityroomランキングへの
 ## 送信(`UnityroomRankingClient`)がHTTPRequestをぶら下げるためのノード。
+##
+## 対局のあいだに月をまたいでいたら、月末報酬・シーズンの切り替え・この1局を1回の書き込みで済ませる
+## (結果の画面は `standing()` の★から数えるので、前のシーズンの★へ足すと食い違うため)。
 static func apply_result(
-	client: FirestoreClient, host: Node, uid: String, won: bool, move_count: int
+	client: FirestoreClient,
+	host: Node,
+	uid: String,
+	won: bool,
+	move_count: int,
+	at_unix_time: float = -1.0
 ) -> void:
 	if uid == "" or client == null or move_count < MIN_MOVES:
 		return
+	_writing = true
+	var written := await _write_result(client, uid, won, current_season_key(at_unix_time))
+	_writing = false
+	if written:
+		await _tell_boards(client, host, uid, won)
+
+
+## 段位を書けたら true。
+static func _write_result(client: FirestoreClient, uid: String, won: bool, season: String) -> bool:
 	for _attempt in range(RETRY):
 		var doc: Dictionary = await client.get_document_meta(AccountService.path(uid))
 		if not AccountService.read_succeeded(doc):
-			return
+			return false
 		var fields: Dictionary = doc.get("fields", {})
-		var next := after(_standing_in(fields), won)
-		var tier: String = next["tier"]
-		var data := {
-			"rank_tier": tier,
-			"rank_stars": next["stars"],
-			"rank_rating": next["rating"],
-			"rank_win_streak": next["streak"],
-			"rank_peak_tier": next["peak"],
-			"rank_progress_score":
-			RankRules.progress_score(tier, int(next["stars"]), int(next["rating"])),
-		}
+		var played := str(fields.get("rank_season", ""))
+		# ほかの端末が、もう次のシーズンへ進めている。
+		if played > season:
+			return false
+		var turns := not played.is_empty() and played != season
+		var data := _turned(fields, season) if turns else {"rank_season": season}
+		data.merge(_ranked(after(_standing_in(data if turns else fields), won)), true)
 		data["updated_at"] = Time.get_unix_time_from_system()
 		var ok: bool = await client.commit(
 			[client.update_write(AccountService.path(uid), data, _precondition(doc))]
 		)
 		if ok:
 			AccountService.apply_local_fields(data)
-			# プラチナのままレートが動いた/いまプラチナへ昇格したときだけ、
-			# unityroomの公開ランキングへも送る(GameDesign.md 28章「要調査」への回答。
-			# UnityroomRankingClientのクラス冒頭を参照)。
-			if tier == RankRules.PLATINUM_KEY:
-				UnityroomRankingClient.send_score(
-					host, UnityroomRankingClient.RANK_SCOREBOARD_ID, float(next["rating"])
-				)
-			# 勝った対局は今週のランク勝利数にも足す(GameDesign.md 28章「今週の勝利数」)。
-			# 段位の書き込みの後に続けて行い、呼び出し側(`CardMatchOutcome`)は待たない。
-			if won:
-				await WeeklyRankBoard.record_win(client, uid)
-			return
+			if turns:
+				_unseen = _past_season(fields)
+				_unseen_uid = uid
+			return true
+	return false
 
 
-## 実際に加算できた額を返す(対象外なら0、読み書きに失敗したら`REWARD_FAILED`)。
-## 呼び出し側が表彰演出へ表示する額を知るために使う。
-static func _grant_season_reward(
-	client: FirestoreClient, uid: String, old_season: String, peak_tier: String
-) -> int:
-	var amount := int(SEASON_REWARDS.get(RankRules.bracket_of(peak_tier), 0))
-	if amount <= 0:
-		return 0
-	for _attempt in range(RETRY):
-		var doc: Dictionary = await client.get_document_meta(AccountService.path(uid))
-		if not AccountService.read_succeeded(doc):
-			return REWARD_FAILED
-		var fields: Dictionary = doc.get("fields", {})
-		var data := {
-			"currency": int(fields.get("currency", 0)) + amount,
-			"rank_reward_claimed_season": old_season,
-			"updated_at": Time.get_unix_time_from_system(),
-		}
-		var ok: bool = await client.commit(
-			[client.update_write(AccountService.path(uid), data, _precondition(doc))]
+## `standing()` と同じ並びを、保存する値にする。
+static func _ranked(next: Dictionary) -> Dictionary:
+	return {
+		"rank_tier": next["tier"],
+		"rank_stars": next["stars"],
+		"rank_rating": next["rating"],
+		"rank_win_streak": next["streak"],
+		"rank_peak_tier": next["peak"],
+		"rank_progress_score":
+		RankRules.progress_score(next["tier"], int(next["stars"]), int(next["rating"])),
+	}
+
+
+## 段位を書けたあとに、ほかの順位表へも送る。
+static func _tell_boards(client: FirestoreClient, host: Node, uid: String, won: bool) -> void:
+	# プラチナのままレートが動いた/いまプラチナへ昇格したときだけ、
+	# unityroomの公開ランキングへも送る(GameDesign.md 28章「要調査」への回答。
+	# UnityroomRankingClientのクラス冒頭を参照)。
+	if AccountService.rank_tier() == RankRules.PLATINUM_KEY:
+		UnityroomRankingClient.send_score(
+			host, UnityroomRankingClient.RANK_SCOREBOARD_ID, float(AccountService.rank_rating())
 		)
-		if ok:
-			AccountService.apply_local_fields(data)
-			return amount
-	return REWARD_FAILED
+	# 勝った対局は今週のランク勝利数にも足す(GameDesign.md 28章「今週の勝利数」)。
+	# 段位の書き込みの後に続けて行い、呼び出し側(`CardMatchOutcome`)は待たない。
+	if won:
+		await WeeklyRankBoard.record_win(client, uid)
 
 
 static func _precondition(doc: Dictionary) -> Dictionary:
