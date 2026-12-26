@@ -190,7 +190,8 @@ func opened() -> void:
 	if kind == Kind.BATTLE:
 		_watch.look()
 		return
-	GateScreen.prepare()
+	# この画面を組んだコマは長いので、次のコマで頼む。
+	get_tree().process_frame.connect(GateScreen.prepare, CONNECT_ONE_SHOT)
 	if await _status.fetch_weekly_rank():
 		_write_solo()
 
