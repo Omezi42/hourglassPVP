@@ -32,10 +32,12 @@ static func _names() -> PackedStringArray:
 	return names
 
 
-## いちばん大事な1手の板と、対戦待ちが終わったわけ。
+## いちばん大事な1手の板と、対戦待ちが終わったわけ・勝ちを告げる字。
 static func _fixed() -> PackedStringArray:
 	return [
 		CardShopScreen.BUY,
 		CardRankedMatchScreen.FAILED,
 		CardRankedMatchScreen.UNSYNCED,
+		CardRankedMatchScreen.AGAIN,
+		FoeHpDisc.WON,
 	]

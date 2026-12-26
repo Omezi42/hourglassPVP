@@ -81,6 +81,7 @@ const GlassSwingTests = preload("res://tools/tests/glass_swing_tests.gd")
 const PagePullTests = preload("res://tools/tests/page_pull_tests.gd")
 const PlankPressTests = preload("res://tools/tests/plank_press_tests.gd")
 const HeadingGlyphTests = preload("res://tools/tests/heading_glyph_tests.gd")
+const WaitAgainTests = preload("res://tools/tests/wait_again_tests.gd")
 
 const PART_ARG := "--part="
 const PARTS := ["rules", "chain", "screens", "online"]
@@ -221,6 +222,8 @@ func _run_online() -> void:
 	await PlayTimeTests.new().run(_assert_true)
 	var waiting_cpu := WaitingCpuTests.new()
 	await waiting_cpu.run(_assert_true)
+	var wait_again := WaitAgainTests.new()
+	await wait_again.run(_assert_true)
 	TutorialScriptTests.new().run(_assert_true)
 	CpuDeckTests.new().run(_assert_true)
 	CpuMatchSettingsTests.new().run(_assert_true)

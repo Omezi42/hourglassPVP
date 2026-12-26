@@ -318,6 +318,10 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
 1秒(帯の `FOUND_NOTICE_SECONDS` と同じ値)待ってから `matched` を発行し、対局の画面では `CardMatchOpening` が同じ絵から始まる。
 `Main` はこのつなぎだけ、画面を横へずらさずに重ねる(`_cross_fade()`)。
 
+**失敗の板「再度マッチング」は `_enter_queue()` から始める**(`begin_match()` のうち、デッキを控え直さない後半)。待っている間にほかの画面で
+デッキを替えていても、画面に名前の出ているデッキで待ち直すため。サインインとシーズンの確認の返事は、何度目の待機か(`_round`)を確かめてから使う
+(やめた待機が後から失敗に変わったり、始め直したときにキューへ2重に入ったりしないように)。
+
 マッチが成立したら `matched(match_id, my_side, opponent_uid)` を発行し、`Main` は
 これを `_on_ranked_match_found()` へそのままつなぐ(`CardRoomScreen.matched` が
 `_on_room_match_found()` へつながるのと同じ形)。

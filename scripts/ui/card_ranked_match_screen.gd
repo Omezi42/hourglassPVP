@@ -22,6 +22,8 @@ const WAITING := "マッチング中"
 const CPU := "CPUと対戦する"
 const CPU_NOTE := "相手が見つかるまでの間に1局"
 const STOP := "待つのをやめる"
+const AGAIN := "再度マッチング"
+const AGAIN_NOTE := "同じデッキで相手を探す"
 const DECK := "使用デッキ"
 ## 印にカーソルを乗せたときだけ出す説明(GameDesign.md 11章)。
 const ANNOUNCE_NOTE := "公式Discordサーバーへ「対戦相手をさがしている人がいる」と通知を送りました"
@@ -52,6 +54,8 @@ var started_msec := 0
 var _queue: RankedMatchmakingQueue
 var _wait_funnel := RankedWaitFunnel.new(self)
 var _step := Step.IDLE
+## 何度目の待機か。通信の返事が、やめた待機や前の待機のものなら捨てる。
+var _round := 0
 ## 自分を除く待機人数。読めていないときは負。
 var _others := -1
 ## 版の違う相手しかいないときの1行(掴まないだけで、待つのは続ける)。
@@ -68,6 +72,8 @@ var _planks := Control.new()
 var _cpu := SandSlab.make(CPU, Vector2.ZERO, 1, SandSlab.Kind.MAIN)
 var _stop_slab := SandSlab.make(STOP, Vector2.ZERO, 1, SandSlab.Kind.SIDE)
 var _stop_word := SandWord.make(STOP, SandWord.On.SAND)
+## 失敗で終わったときの、ただ1つの板。
+var _again := SandSlab.make(AGAIN, Vector2.ZERO, 1, SandSlab.Kind.MAIN)
 var _back := SandWord.make_back(TITLE)
 var _browse := SandWord.make(BROWSE, SandWord.On.NIGHT)
 var _sky := PaintedShape.new(_paint_sky)
@@ -153,6 +159,8 @@ func _init() -> void:
 	_cpu.note = CPU_NOTE
 	_planks.add_child(_cpu)
 	_planks.add_child(_stop_slab)
+	_again.note = AGAIN_NOTE
+	_planks.add_child(_again)
 	for part: CanvasItem in [_sky, _clock, _ground, _headline, _badge, _back, _browse, _stop_word]:
 		face.add_child(part)
 	# 表彰式はほかの部品より手前へ描くため、最後の子にする。
@@ -166,6 +174,7 @@ func _ready() -> void:
 	_cpu.pressed.connect(_on_cpu_pressed)
 	_stop_slab.pressed.connect(_on_back_pressed)
 	_stop_word.pressed.connect(_on_back_pressed)
+	_again.pressed.connect(_enter_queue)
 	_back.pressed.connect(_on_back_pressed)
 	_browse.pressed.connect(browse_requested.emit)
 	EscClose.attach(self, _on_back_pressed)
@@ -194,8 +203,10 @@ func _compose() -> void:
 	var reach := PORTRAIT_REACH if portrait else SandWord.REACH
 	_browse.place(_plan.browse_at, _plan.browse_px, right, reach)
 	_place_slab(_cpu, _plan.main, _plan.main_px)
-	_cpu.note_font = _plan.note_px
-	_cpu.note_below = portrait
+	_place_slab(_again, _plan.main if portrait else _plan.main.merge(_plan.stop), _plan.main_px)
+	for slab: SandSlab in [_cpu, _again]:
+		slab.note_font = _plan.note_px
+		slab.note_below = portrait
 	_place_slab(_stop_slab, _plan.stop, _plan.stop_px)
 	_stop_word.place(_plan.stop.position, _plan.stop_px, right, PORTRAIT_REACH)
 	_badge.fit(portrait)
@@ -214,14 +225,17 @@ static func _place_slab(slab: SandSlab, area: Rect2, px: int) -> void:
 ## いまの段(`_step`)に合わせて、押せるものと字を出し直す。
 func _refresh() -> void:
 	var waits := _step == Step.WAITING
-	_planks.visible = waits
-	_stop_slab.visible = not portrait
+	var ended := _step == Step.ENDED
+	_planks.visible = waits or ended
+	_again.visible = ended
+	_cpu.visible = not ended
+	_stop_slab.visible = not portrait and not ended
 	_stop_word.visible = waits and portrait
 	_browse.visible = waits
 	_browse.disabled = queue == null
 	_back.visible = _step != Step.FOUND
 	_sky.visible = _step != Step.FOUND
-	_ground.visible = waits
+	_ground.visible = waits or ended
 	_clock.visible = waits
 	_headline.visible = _step == Step.FOUND
 	_vessel.run(waits)
@@ -243,27 +257,37 @@ func _lay_out() -> void:
 # --- 待機 ----------------------------------------------------------------
 
 
-## デッキを決めたところから開く。シーズンを確認してからキューへ参加する。
+## デッキを決めたところから開く。
 func begin_match() -> void:
 	if _step == Step.WAITING or _step == Step.FOUND:
 		return
+	deck = CardDeckSave.selected_deck().duplicate()
+	_deck_name = _selected_name()
+	await _enter_queue()
+
+
+## シーズンを確認してからキューへ参加する。失敗のあとの「再度マッチング」は、デッキを選び直さずここから始める。
+func _enter_queue() -> void:
+	_round += 1
+	var mine := _round
 	started_msec = Time.get_ticks_msec()
 	_seconds = 0
 	_others = -1
 	_version_note = ""
-	deck = CardDeckSave.selected_deck().duplicate()
-	_deck_name = _selected_name()
 	_standing = RankStanding.current()
 	_badge.clear_note()
 	_cpu.disabled = true
 	_step = Step.WAITING
 	_lay_out()
 	_refresh()
-	if not await NetSession.sign_in():
+	var signed_in := await NetSession.sign_in()
+	if not _still(mine):
+		return
+	if not signed_in:
 		_fail(FAILED, FAILED_HINT)
 		return
 	var season := await RankProgress.ensure_current_season(NetSession.client, NetSession.auth.uid)
-	if _step != Step.WAITING:
+	if not _still(mine):
 		return
 	_standing = RankStanding.current()
 	if bool(season.get("transitioned", false)):
@@ -281,6 +305,10 @@ func begin_match() -> void:
 	_wait_funnel.begin()
 	_cpu.disabled = false
 	_refresh()
+
+
+func _still(waiting_round: int) -> bool:
+	return waiting_round == _round and _step == Step.WAITING
 
 
 static func _selected_name() -> String:
