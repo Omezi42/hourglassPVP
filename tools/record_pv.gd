@@ -271,6 +271,8 @@ func _setup_match() -> void:
 	# 決着(カット7)は結果パネルを直接呼んで見せ、実際の後始末(CardMatchOutcome)は通さない。
 	match_screen.state.match_ended.disconnect(match_screen._on_match_ended)
 	_quietly(match_screen._on_mulligan_confirmed.bind([]))
+	# 対局を開くと手札は隠れ、戻すのはマリガン画面が閉じる合図。前の場面を飛ばすと出ないので直接戻す。
+	match_screen._hand.fade(true, 0.0)
 	_dress_hand(HAND_IDS)
 	var my := match_screen.my_side
 	var foe := MatchState.other_side(my)
