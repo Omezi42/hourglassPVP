@@ -134,7 +134,7 @@
 ## 4.0.5 デッキ編集・デッキ一覧
 
 - `CardDeckEditorScreen`(`SandScreen`)は、奥の層(`middle`)に `CardWall`(全カードの一覧)と `DeckPlank`(板)、手前(`face`)に `DeckBed`(入れたカード)と字の入口を置く。一覧の下端は板に、板の下端は手前の砂に隠れる。編成中のデッキは画面が `_deck` の配列で持ち、変えるたびに3つへ渡す(部品は自分では持たない)
-- **`CardWall` は見えている段の `CardTile` だけを作って使い回す**(254枚を全部置くと、部品と絵の控えが端末の記憶を使い切るため)。面の絵は直近 `KEEP` 枚ぶんだけ控え、古いものから `CardFaceArt.release()` で手放す。`release()` はほかで使っている絵を残すので、**札を描く部品は絵(`Texture2D`)を自分の変数にも持つ**
+- **`CardWall` は見えている段の `CardTile` だけを作って使い回す**(254枚を全部置くと、部品と絵の控えが端末の記憶を使い切るため)。面の絵は直近 `KEEP` 枚ぶんだけ控え、古いものから `CardFaceArt.release()` で手放す。`release()` はほかで使っている絵を残すので、**札を描く部品は絵(`Texture2D`)を自分の変数にも持つ**。見える範囲の前後に先に作っておく段は、`_skip_unseen()` が描画だけを止める(枠で切られて見えない札にも、見えている札と同じ描画の回数がかかるため)
 - `CardTile` の面・字・印は手札と同じ `CardFaceArt.picture()` + `CardFaceInk.paint()`。`name_only` は一言を外して名前を大きくする(縦の一覧)。乗る・押す・首を振るは位置と大きさだけで動かし、描き直さない。`CardSpread` は押せない `CardTile` を敷くだけの並び(「30枚を見る」)
 - `DeckBed` は種類ごとに `DeckPiece` を1つ持ち、`show_deck(deck, moving, coming)` で差分だけを足し引きする。`coming`(飛んでくるカード)は場所だけ空けて待ち、`VesselFlight` が着いたら `land()` で立つ。`seat_rect()` は滑っている途中でも着く先を返す
 - **一覧の札と砂丘の器を運ぶ動きは `DeckCarry` が持つ**(Godotのドラッグ&ドロップは使わない。運ぶ姿を途中で替え、離した所から飛ばすため)。`CardTile` / `DeckPiece` の `_get_drag_data()` は `lifted` を出して null を返し、以後の動きは `_input()` で受ける(引き抜いた器は、運んでいる間に片づくことがあるため)。姿は `HandCard` の `melt` で札 ⇄ 器。砂丘へ入ると `entered`、出ると `exited`、砂丘で離すと `dropped(card, from)` を出し、デッキの中身は画面が変える。運んでいる札は `touched` を立て、一覧が送られても使い回さない

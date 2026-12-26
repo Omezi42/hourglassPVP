@@ -11,6 +11,8 @@ signal lifted(tile: CardTile, at: Vector2)
 const BAR_ROOM := 16.0
 ## 見えている範囲の上下に、先に作っておく段。
 const SPARE_ROWS := 1
+## 札の絵と枚数の印が、札の上下へはみ出す量より大きい余り(札の1単位に対する比)。
+const SPILL := 28.0
 ## 面の絵を控えておく枚数。超えたら、見えなくなって久しい札の絵から手放す。
 const KEEP := 96
 
@@ -37,6 +39,8 @@ func _init() -> void:
 	add_child(_scroll)
 	TouchScroll.enable(_scroll)
 	_scroll.get_v_scroll_bar().value_changed.connect(func(_value: float) -> void: _sync())
+	# 画面が出ると、Godot が中の部品をすべて描く側へ戻す。
+	visibility_changed.connect(_skip_unseen, CONNECT_DEFERRED)
 
 
 func arrange(area: Rect2, columns: int, gap: Vector2, name_only := false) -> void:
@@ -107,6 +111,16 @@ func _sync() -> void:
 	for index in range(first, last + 1):
 		if not _tiles.has(index):
 			_bring(index)
+	_skip_unseen()
+
+
+## 先に作っておいた段は、見えるまで画面へ描かせない(枠で切られて見えないのに、描く手間は見えている札と同じため)。
+## `visible` は変えない(指が置かれた札まで隠すと、送っている指が途切れる)。
+func _skip_unseen() -> void:
+	var seen := Rect2(0.0, _scroll.scroll_vertical, size.x, size.y).grow(SPILL * _unit)
+	for tile: CardTile in _tiles.values():
+		var shown := seen.intersects(Rect2(tile.position, tile.size))
+		RenderingServer.canvas_item_set_visible(tile.get_canvas_item(), shown)
 
 
 func _bring(index: int) -> void:
