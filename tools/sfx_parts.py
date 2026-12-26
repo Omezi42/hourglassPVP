@@ -382,6 +382,18 @@ def bowls(notes, step, dur, amp=0.9, soft=0.003):
     return x
 
 
+# 撥の幅 × 音の高さ。2 で鳴らなくなる(mallet())ので、その手前の柔らかい当たり。
+CHORD_SOFTNESS = 0.9
+
+
+def chord(notes, step, dur, fall):
+    """日の和音。低い鉢から順に重ねる。どの鉢も同じ柔らかさで打ち、1つ上がるごとに fall dB ずつ静かにする。"""
+    x = np.zeros(n_of(dur + step * len(notes)))
+    for i, midi in enumerate(notes):
+        at(x, bowl(midi, dur, 10 ** (-fall * i / 20), CHORD_SOFTNESS / note(midi)), step * i)
+    return x
+
+
 def far(make):
     """奥の丘(相手)で起きた音。少しこもって遠い。"""
     return lambda: lowpass(make(), 3600, 1)

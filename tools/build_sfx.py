@@ -318,8 +318,8 @@ def result_win():
     """日が昇る。砂が舞い上がり、勝敗の字が出るところで日の和音が開く。"""
     x = np.zeros(n_of(3.6))
     put(x, drift(.60, lambda t: ease(t, 0, .3) * (1 - ease(t, .35, .60)), .4, 600, 11000), .04, .32)
-    chord = layer(bowls([62, 67, 71, 74, 79, 83], .055, 2.9), boom(.9, 90, 44, .2, .003), -4)
-    return put(x, chord, RESULT_TEXT_AT, .85)
+    bloom = layer(chord([62, 67, 71, 74, 79, 83], .055, 2.9, 2.5), boom(.9, 90, 44, .2, .003), -3)
+    return put(x, bloom, RESULT_TEXT_AT, .76)
 
 
 def result_lose():
@@ -356,7 +356,7 @@ def rank_up():
     x = np.zeros(n_of(3.0))
     hit = layer(strike(1.0, brass(990, .40), .0004, .3), boom(.8, 96, 46, .18, .002), -5)
     put(x, hit, 0, .55)
-    put(x, bowls([67, 71, 74, 79], .05, 2.4), .02, .8)
+    put(x, chord([67, 71, 74, 79], .05, 2.4, 3.0), .02, .94)
     return x
 
 
@@ -498,7 +498,7 @@ def legend():
     """砂が一度に落ち、日の和音が高く開く。勝利の音より短く、明るい。"""
     x = np.zeros(n_of(3.0))
     put(x, layer(boom(1.0, 110, 42, .18, .002), splash(.8, .14, 1.0), -2), 0, .7)
-    return put(x, bowls([67, 74, 78, 81, 86, 90], .045, 2.5, .9, .002), .04, .85)
+    return put(x, chord([67, 74, 78, 81, 86, 90], .045, 2.5, 2.5), .04, .80)
 
 
 def coins():
@@ -555,13 +555,13 @@ SOUNDS = [
     ("board_open", board_open, -16.5, 0.18),
     ("turn_order", turn_order, -24, 0.18),
     ("vessel_shatter", vessel_shatter, -15.5, 0.20),
-    ("result_win", result_win, -16, 0.20),
+    ("result_win", result_win, -16.9, 0.20),
     ("result_lose", result_lose, -20, 0.20),
     ("gold", coins, -25, 0.08),
     ("pack_open", pack_open, -18.5, 0.16),
     ("star", star, -25.0, 0.14),
     ("rank_fill", rank_fill, -24.0, 0.14),
-    ("rank_up", rank_up, -18.5, 0.18),
+    ("rank_up", rank_up, -18.3, 0.18),
     ("rank_step", rank_step, -22, 0.12),
     ("pack_pick", pack_pick, -26, 0.08),
     ("goods", goods, -22, 0.14),
@@ -573,7 +573,7 @@ SOUNDS = [
     ("card_dust", card_dust, -26, 0.10),
     ("time_stop", time_stop, -20, 0.16),
     ("legend_rise", legend_rise, -22, 0.18),
-    ("legend", legend, -16.5, 0.22),
+    ("legend", legend, -18.1, 0.22),
 ]
 SOUNDS += [("mana_%d" % (i + 1), mana(i), -29, 0.10) for i in range(len(MANA_STEPS))]
 # 両方の丘で起きる音。
