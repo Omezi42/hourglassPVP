@@ -85,7 +85,7 @@ func show_off(pile: DigPile, piles: Array[DigPile], grains: SandGrains, portrait
 
 ## ほかの山が暗くなり、舞っていた砂が宙で止まる。
 func _stop_time(pile: DigPile, piles: Array[DigPile], grains: SandGrains) -> void:
-	SoundBank.play(SoundBank.Sfx.SIG_FREEZE)
+	SoundBank.play(SoundBank.Sfx.TIME_STOP)
 	var palette := SandPalette.today()
 	var spray := SandGrains.spray(
 		HOVERING, [palette.sand_hi, palette.accent], Vector2(110.0, 20.0), Vector2(0.0, -260.0)
@@ -179,7 +179,7 @@ func _go_back(pile: DigPile, piles: Array[DigPile]) -> void:
 			tween.tween_property(other, "modulate", Color.WHITE, RETURN_SECONDS)
 	await tween.finished
 	pile.stand()
-	SoundBank.play(SoundBank.Sfx.PLACE_HEAVY)
+	SoundBank.play(SoundBank.Sfx.CARD_STAND)
 	for part: CanvasItem in [_card, _title, _sun]:
 		part.visible = false
 

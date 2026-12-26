@@ -65,6 +65,8 @@ var _standing := 0
 var _headline: PaintedShape
 ## 「対戦相手を待っています」と「戻る」。
 var _patience: Control
+## それが出てくる動き。相手が先に届いたら止める(後から出てきて、相手の名前に重なるため)。
+var _patience_in: Tween
 var _message := ""
 ## 砂の面を描き終えるまでは止めておく(1コマ目が長く止まっても、描きかけを見せないため)。
 var _tweens: Array[Tween] = []
@@ -163,7 +165,6 @@ func play(own: MeetingPlate.Player, foe: MeetingPlate.Player, then: Callable) ->
 		stop()
 		_own = own
 		_open(0)
-		SoundBank.play(SoundBank.Sfx.MATCH_START)
 		at = STAND_DELAY
 	_waiting = false
 	_then = then
@@ -176,8 +177,6 @@ func wait_for_foe(own: MeetingPlate.Player, standing: int) -> void:
 	_own = own
 	_waiting = true
 	_open(standing)
-	if standing == 0:
-		SoundBank.play(SoundBank.Sfx.MATCH_START)
 
 
 ## 相手が来ないまま終わったわけなど、待っているあいだの1行を差し替える。
@@ -224,7 +223,10 @@ func _open(standing: int) -> void:
 	_headline.visible = standing == 1
 	if _waiting:
 		_make_patience()
-		tween.tween_property(_patience, "modulate:a", 1.0, TEXT_SECONDS).set_delay(WAIT_SECONDS)
+		_patience_in = _new_tween()
+		_patience_in.tween_property(_patience, "modulate:a", 1.0, TEXT_SECONDS).set_delay(
+			WAIT_SECONDS
+		)
 
 
 func _new_tween() -> Tween:
@@ -377,6 +379,8 @@ func _welcome(foe: MeetingPlate.Player, at: float) -> void:
 	_texts.append(_write(foe, MeetingPlate.Seat.FOE))
 	var tween := _new_tween()
 	if _patience != null:
+		_tweens.erase(_patience_in)
+		_patience_in.kill()
 		tween.tween_property(_patience, "modulate:a", 0.0, LEAVE_SECONDS)
 		_patience.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	tween.tween_property(_headline, "modulate:a", 0.0, LEAVE_SECONDS)
@@ -386,7 +390,8 @@ func _welcome(foe: MeetingPlate.Player, at: float) -> void:
 		_show_text(tween, 1, 0.0)
 	else:
 		_stand(tween, 1, at)
-		tween.tween_callback(SoundBank.play.bind(SoundBank.Sfx.PLACE_HEAVY)).set_delay(at)
+		var met := SoundBank.play.bind(SoundBank.Sfx.FACE_OFF)
+		tween.tween_callback(met).set_delay(at + STAND_SECONDS)
 	var read_until := at + STAND_SECONDS + TEXT_SECONDS + READ_SECONDS
 	for i in _figures.size():
 		_sink(tween, i, read_until)
@@ -422,6 +427,9 @@ func _stand(tween: Tween, index: int, at: float) -> void:
 	)
 	var width := _plan.spot.height * 0.32
 	tween.tween_callback(_puff.bind(figure.position.x, width, STAND_GRAINS)).set_delay(at)
+	tween.tween_callback(SoundBank.play.bind(SoundBank.Sfx.STAND)).set_delay(at)
+	var ring := SoundBank.play_form.bind(MeetingSpot.VESSEL, MeetingSpot.SAND.x)
+	tween.tween_callback(ring).set_delay(at + STAND_SECONDS)
 	_show_text(tween, index, at + STAND_SECONDS * 0.7)
 
 

@@ -90,7 +90,7 @@ def layer(base, x, rel_db, time=0.0):
 # ---- 励振 ----
 
 def mallet(width):
-    """撥が当たる力の形(面積1)。幅が狭い(硬い)ほど高い響きまで鳴らす。"""
+    """撥が当たる力の形(面積1)。幅が狭い(硬い)ほど高い響きまで鳴らす。2/width Hz の高さは、谷に入って鳴らない。"""
     n = max(2, int(SR * width))
     m = 0.5 - 0.5 * np.cos(2 * np.pi * (np.arange(n) + 0.5) / n)
     return m / m.sum()

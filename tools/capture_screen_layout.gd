@@ -67,6 +67,8 @@ func _shoot(spec: String, portrait: bool, out_dir: String) -> void:
 		screen.callv(parts[1], call_args)
 	screen.visible = true
 	await get_tree().create_timer(SETTLE_SECONDS).timeout
+	# 絵は後から焼かれる。待たないと空の器が写り、焼き待ちを残して終わると落ちる。
+	await StillBaker.finish()
 	for i in SETTLE_FRAMES:
 		await RenderingServer.frame_post_draw
 	var name := spec.get_file().get_basename().replace("|", "_").replace(",", "_").replace('"', "")

@@ -1,13 +1,86 @@
 extends RefCounted
 
 ## 読みやすさの設定(GameDesign.md 9章)の検証。
-## 文字の大きさ「大」が場のバッジへ効くことと、「演出を短く」の保存・尺の倍率。
+## 文字の大きさ「大」が場のバッジへ効くことと、「演出を短く」の保存・尺の倍率、近い字と印のあいだのあき。
 ## 判定はハーネス側の_assert_trueをCallableで受け取って共有する。
+
+## 横の自分の列の、場の一言の2段目の字の足元から、手札の札の上端まで。
+const HAND_CLEARANCE := 14.0
+## 菱形の縁取りの大きさと、名前の字の高さ(どちらも元の大きさに対する比)。
+const RARITY_RIM := 1.36
+const NAME_TALL := 0.82
+## 縦の手番の板で、反転権の下線から下の段の字の頭まで。
+const LINE_CLEARANCE := 3.0
+## 縦の直前の手で、1件の字の右端から次の1件まで。
+const ITEM_CLEARANCE := 8.0
 
 
 func run(assert_true: Callable) -> void:
 	_stat_badges(assert_true)
 	_short_fx(assert_true)
+	_own_row_clears_the_hand(assert_true)
+	_rarity_clears_the_name(assert_true)
+	_armed_line_clears_the_sides(assert_true)
+	_attack_rows_keep_the_verb(assert_true)
+
+
+func _own_row_clears_the_hand(assert_true: Callable) -> void:
+	var layout := CardMatchLayout.landscape()
+	var view := CardView.new()
+	view.label_scale = layout.label_scale
+	var second := CardViewText.NOTE_FONT_SIZE.x * CardViewText.NOTE_LINE_PITCH
+	var below := CardViewText.note_baseline(view) + second - CardView.FOOT_Y
+	view.free()
+	assert_true.call(
+		layout.hand_top - (layout.own_foot.y + below) >= HAND_CLEARANCE,
+		"the second note row of the own side should stay clear of the hand"
+	)
+
+
+func _rarity_clears_the_name(assert_true: Callable) -> void:
+	var marked := CardLibrary.all_cards().filter(RarityPaint.marked)
+	for large: bool in [false, true]:
+		TextSize.set_for_test(large)
+		for card: CardData in marked:
+			var look := CardFaceInk.Look.new(card)
+			var gem := CardFaceInk.spot(CardFaceInk.Part.RARITY, look, 0.0)
+			var name_foot := CardFaceInk.spot(CardFaceInk.Part.NAME, look, 0.0).at.y
+			var name_top := name_foot - CardFaceInk._name_px(card, CardFaceInk.NAME_PX) * NAME_TALL
+			var gem_foot := gem.at.y + CardFaceInk.RARITY_HALF * RARITY_RIM
+			assert_true.call(gem_foot < name_top, "%s の菱形が名前に触れない" % card.id)
+	TextSize.set_for_test(false)
+
+
+func _armed_line_clears_the_sides(assert_true: Callable) -> void:
+	var rail := MatchRail.new()
+	rail.place(CardMatchLayout.portrait_set())
+	var mark := rail.flip
+	var side_top := mark.dots_rect().get_center().y
+	side_top += mark.side_font * (SandSlab.BASELINE - NAME_TALL)
+	assert_true.call(
+		side_top - mark.line_rect().end.y >= LINE_CLEARANCE, "縦で反転権を選んだときの下線が、下の段の「自分」に掛からない"
+	)
+	rail.free()
+
+
+func _attack_rows_keep_the_verb(assert_true: Callable) -> void:
+	var font := TextGlyphs.ui_font()
+	var portrait := CardMatchLayout.portrait_set()
+	for layout: CardMatchLayout in [CardMatchLayout.landscape(), portrait]:
+		var px := layout.history_small_font
+		var room := layout.history_room
+		for card: CardData in CardLibrary.all_cards():
+			var head := "相手 %s" % card.display_name
+			var row := CardMatchActionHistory.fitted(head, px, room, CardMatchActionHistory.ATTACK)
+			var width := font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			assert_true.call(
+				row.ends_with(CardMatchActionHistory.ATTACK) and width <= room,
+				"直前の手の「%s」が、何をした手かまで読める" % row
+			)
+	assert_true.call(
+		portrait.history_step.x - portrait.history_indent - portrait.history_room >= ITEM_CLEARANCE,
+		"縦の直前の手の字が、次の1件の線に触れない"
+	)
 
 
 func _stat_badges(assert_true: Callable) -> void:

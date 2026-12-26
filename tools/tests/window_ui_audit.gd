@@ -17,6 +17,8 @@ const CLOSE_LIMIT_MSEC := 3000
 ## 板を引く長さ(砂の上に出ている背丈に対する割合)と、引くコマ数・離す前に止めておく秒数。
 const SHORT_PULL := 0.15
 const LONG_PULL := 0.6
+## 離すと閉じる所を、少しだけ過ぎた長さ。
+const JUST_ENOUGH := WindowPull.ENOUGH + 0.05
 const PULL_FRAMES := 5
 const HOLD_SECONDS := 0.15
 ## 板の上の縁から、つかむ所まで。
@@ -186,10 +188,11 @@ func _check_pull(tag: String, window: SandWindow) -> void:
 	if not window.is_open() or _is_off(window, home):
 		_audit.problems.append("%s: 少し引いて離しても、元の高さへ戻らない" % tag)
 	var leaves := window.can_leave()
-	var word := window.leave_word()
-	await _pull(at, window.standing() * LONG_PULL)
-	if word != null and word.chosen != leaves:
-		_audit.problems.append("%s: 離すと閉じる合図が、閉じるかどうかと食い違う" % tag)
+	await _pull(at, window.standing() * JUST_ENOUGH + WindowPull.SLACK)
+	_check_told(tag, window, leaves)
+	_drag(at + Vector2(0.0, window.standing() * LONG_PULL), window.standing() * LONG_PULL)
+	await create_timer(HOLD_SECONDS).timeout
+	_check_told(tag, window, leaves)
 	_touch(at + Vector2(0.0, window.standing() * LONG_PULL), false)
 	if window.is_open() == leaves:
 		_audit.problems.append("%s: 大きく引いて離しても%s" % [tag, "閉じない" if leaves else "閉じてしまう"])
@@ -197,6 +200,30 @@ func _check_pull(tag: String, window: SandWindow) -> void:
 		await _until_still(window)
 		if _is_off(window, home):
 			_audit.problems.append("%s: 閉じない窓の板が、元の高さへ戻らない" % tag)
+
+
+## 離すと閉じる合図が、閉じるときだけ、砂に隠れない所に出ている。
+func _check_told(tag: String, window: SandWindow, leaves: bool) -> void:
+	var word := window.leave_word()
+	if word == null:
+		if leaves:
+			_audit.problems.append("%s: 離すと閉じる所まで引いても、合図の字が無い" % tag)
+		return
+	if word.chosen != leaves:
+		_audit.problems.append("%s: 離すと閉じる合図が、閉じるかどうかと食い違う" % tag)
+	elif leaves and (not word.is_visible_in_tree() or _is_buried(word, window)):
+		_audit.problems.append("%s: 離すと閉じる合図の「%s」が砂に隠れる" % [tag, word.label])
+	elif leaves and _touches_title(word, window):
+		_audit.problems.append("%s: 離すと閉じる合図の「%s」が見出しと重なる" % [tag, word.label])
+
+
+func _touches_title(word: SandWord, window: SandWindow) -> bool:
+	var wide := SandText.title_width(window.title, window._title_px(), SandWindow.TITLE_TRACKING)
+	return not window.title.is_empty() and word.position.x < window._pad() + wide
+
+
+func _is_buried(word: SandWord, window: SandWindow) -> bool:
+	return word.get_global_rect().end.y > window._crest()
 
 
 ## 途中まで送ってある一覧の上から引いても、板は動かない。

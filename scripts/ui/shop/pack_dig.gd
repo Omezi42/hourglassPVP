@@ -148,6 +148,7 @@ func _ready() -> void:
 	_close_word.pressed.connect(_leave)
 	_slab.pressed.connect(_on_slab)
 	_swing.woke.connect(set_process.bind(true))
+	_swing.tipped.connect(SoundBank.play.bind(SoundBank.Sfx.FLIP))
 	set_process(false)
 
 
@@ -243,10 +244,11 @@ func _show_pack(index: int) -> void:
 	_vessel.seal()
 	_vessel.visible = true
 	_words.queue_redraw()
-	SoundBank.play(SoundBank.Sfx.RISE_HEAVY)
+	SoundBank.play(SoundBank.Sfx.STAND)
 	var tween := create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tween.tween_method(_lift_vessel, 0.0, 1.0, VESSEL_SECONDS)
 	await tween.finished
+	SoundBank.play_form(_pack.vessel, 0.0)
 	_step = Step.SEALED
 	_words.queue_redraw()
 
@@ -285,7 +287,6 @@ func _process(delta: float) -> void:
 	_swing.advance(delta)
 	var arrived := _swing.turns != before or absf(_swing.lean()) < GlassSwing.CATCH_TILT
 	if not _swing.held and _swing.is_upturned() and arrived:
-		SoundBank.play(SoundBank.Sfx.FLIP)
 		_pour = create_tween()
 		_run_out()
 		return
@@ -309,7 +310,7 @@ func _turn_vessel() -> void:
 func _run_out() -> void:
 	_step = Step.TURNING
 	_words.queue_redraw()
-	_pour.tween_callback(_vessel.turned)
+	_pour.tween_callback(_start_fall)
 	_pour.tween_method(_vessel.fall, 0.0, 1.0, FALL_SECONDS)
 	_pour.tween_callback(_break_seal)
 	_pour.tween_method(_vessel.loosen, 0.0, 1.0, LOOSEN_SECONDS)
@@ -319,6 +320,12 @@ func _run_out() -> void:
 	_vessel.visible = false
 	_step = Step.DIG
 	_dig_all.visible = true
+
+
+func _start_fall() -> void:
+	_vessel.turned()
+	SoundBank.play_form(_pack.vessel, SealedVessel.FULL)
+	SoundBank.play(SoundBank.Sfx.PACK_FALL)
 
 
 func _break_seal() -> void:
@@ -495,7 +502,7 @@ func _unearth(pile: DigPile, swells: bool) -> void:
 
 
 func _swell(pile: DigPile) -> void:
-	SoundBank.play(SoundBank.Sfx.RISE_HEAVY)
+	SoundBank.play(SoundBank.Sfx.PILE_SWELL)
 	var tween := create_tween().set_ease(Tween.EASE_IN)
 	tween.tween_method(pile.swell, 0.0, 1.0, SWELL_SECONDS)
 	await tween.finished
@@ -503,7 +510,7 @@ func _swell(pile: DigPile) -> void:
 
 ## 砂が左右へ払われ、札が立つ。レア以上はその色の砂粒が弾ける。
 func _raise(pile: DigPile) -> void:
-	SoundBank.play(SoundBank.Sfx.RISE_LIGHT)
+	SoundBank.play(SoundBank.Sfx.CARD_DIG)
 	var palette := SandPalette.today()
 	var at := pile.peak()
 	for way: float in [-1.0, 1.0]:
@@ -518,6 +525,7 @@ func _raise(pile: DigPile) -> void:
 		spray.floor_y = pile.card_rect().end.y + 14.0
 		_grains.burst(at + Vector2(way * 22.0, 18.0), spray)
 	if pile.card.rarity != CardEnums.Rarity.COMMON:
+		SoundBank.play(SoundBank.Sfx.CARD_SPARK)
 		var hue := RarityPaint.color(pile.card.rarity)
 		var spark := SandGrains.spray(
 			SPARK_GRAINS, [hue, hue.lightened(0.4)], Vector2(40.0, 10.0), Vector2(0.0, -330.0)
@@ -526,7 +534,7 @@ func _raise(pile: DigPile) -> void:
 		spark.life = 0.9
 		_grains.burst(at, spark)
 	await pile.dig().finished
-	SoundBank.play(SoundBank.Sfx.PLACE_LIGHT)
+	SoundBank.play(SoundBank.Sfx.CARD_STAND)
 
 
 ## 上限を超えた札が、右上から砂粒へ崩れて残高へ飛ぶ。
@@ -543,7 +551,7 @@ func _crumble(pile: DigPile) -> void:
 		Vector2.ZERO
 	)
 	spray.life = FLIGHT_SECONDS
-	SoundBank.play(SoundBank.Sfx.SETTLE)
+	SoundBank.play(SoundBank.Sfx.CARD_DUST)
 	_grains.stream(from, to, Vector2(14.0, 6.0), box.size.y * 0.4, 0.3, spray)
 	await get_tree().create_timer(FLIGHT_SECONDS).timeout
 	_dust += RarityTable.get_table().gain_of(pile.card.rarity)

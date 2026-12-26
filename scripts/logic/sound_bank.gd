@@ -116,6 +116,19 @@ enum Sfx {
 	RANK_UP,
 	BUTTON_SOFT,
 	DIG_BRUSH,
+	STAND,
+	FACE_OFF,
+	RANK_STEP,
+	PACK_PICK,
+	GOODS,
+	PACK_FALL,
+	PILE_SWELL,
+	CARD_DIG,
+	CARD_STAND,
+	CARD_SPARK,
+	CARD_DUST,
+	TIME_STOP,
+	FOE_SEATED,
 }
 
 const SETTINGS_PATH := "user://sound_settings.json"
@@ -232,6 +245,19 @@ const SFX_PATHS := {
 	Sfx.LEGEND: "res://assets/sfx/legend.wav",
 	Sfx.BUTTON_SOFT: "res://assets/sfx/press_soft.wav",
 	Sfx.DIG_BRUSH: "res://assets/sfx/dig_brush.wav",
+	Sfx.STAND: "res://assets/sfx/stand.wav",
+	Sfx.FACE_OFF: "res://assets/sfx/face_off.wav",
+	Sfx.RANK_STEP: "res://assets/sfx/rank_step.wav",
+	Sfx.PACK_PICK: "res://assets/sfx/pack_pick.wav",
+	Sfx.GOODS: "res://assets/sfx/goods.wav",
+	Sfx.PACK_FALL: "res://assets/sfx/pack_fall.wav",
+	Sfx.PILE_SWELL: "res://assets/sfx/pile_swell.wav",
+	Sfx.CARD_DIG: "res://assets/sfx/card_dig.wav",
+	Sfx.CARD_STAND: "res://assets/sfx/card_stand.wav",
+	Sfx.CARD_SPARK: "res://assets/sfx/card_spark.wav",
+	Sfx.CARD_DUST: "res://assets/sfx/card_dust.wav",
+	Sfx.TIME_STOP: "res://assets/sfx/time_stop.wav",
+	Sfx.FOE_SEATED: "res://assets/sfx/foe_seated.wav",
 	Sfx.VESSEL: "res://assets/sfx/vessel_glass_1.wav",
 }
 ## 奥の丘(相手側)で鳴る版を持つ音。ファイル名の末尾に `FAR_SUFFIX` が付く。
@@ -304,6 +330,11 @@ static func play_vessel(kind: String, share: float, far := false) -> void:
 		if share >= edge:
 			step += 1
 	_play_file(Sfx.VESSEL, _path_of(VESSEL_PATH % [kind, step], far))
+
+
+## 形 `art_key` の器が、上の砂の割合 `share` で鳴る。対局の駒でない器(封をした砂時計など)が使う。
+static func play_form(art_key: String, share: float) -> void:
+	play_vessel(HourglassForms.form(art_key).rings_as, share)
 
 
 static func _path_of(path: String, far: bool) -> String:

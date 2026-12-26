@@ -80,7 +80,7 @@
 | `ranked_*` | `RankedWaitFunnel`(下記) |
 | `daily_puzzle` | `Main._on_puzzle_stage_selected()`(今日の1問を選んだとき) |
 | `ranked_matched_in_<秒>` / `ranked_matched_over` | `RankedWaitFunnel.end()`。成立のとき、待機を始めてからの秒数を `FunnelService.ranked_matched_band()` で帯へ変える |
-| `season_reward` | `RankProgress.ensure_current_season()` が月末報酬を渡せたとき(額が0より大きい) |
+| `season_reward` | `RankProgress` が前のシーズンの月末報酬を渡せたとき(額が0より大きい。`ensure_current_season()` と、月をまたいだ対局の `apply_result()`) |
 | `match_end_cpu_lv<N>` / `match_end_cpu_set_<弾>` | `CardMatchOutcome.finish()`。誘導対局・練習ルールを除くCPU戦で、`FunnelService.reach_first_cpu_end()` が最初の1局だけ立てる(N は `CardCpuStrategy.Difficulty` の値。弾は `main_set_of()` が最多枚数の `set_id`) |
 | `gate_start` / `gate_start_lv<N>` | `CardMatchSolo.start()`。関門の画面から挑んだ最初の1局。N は選んだ強さ(1〜3) |
 | `gate_first_win` / `gate_first_lose` / `gate_first_quit` | `CardMatchSolo` の終局。最初の1局だけ。投了は `MatchState.end_reason` が `SURRENDER` で、`SoloBattleRules.decided`(特殊勝利条件で決めた)が false のとき `gate_first_quit` |

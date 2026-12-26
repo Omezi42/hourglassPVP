@@ -82,6 +82,9 @@ var hand_select_lift := 0.0
 ## 直前の手の1件目の字の左下と、次の1件への送り。
 var history_position := Vector2.ZERO
 var history_step := Vector2.ZERO
+## 直前の手の、線から字の左端までと、字に使える幅。字は情報帯の名前の列にそろえる。
+var history_indent := 0.0
+var history_room := 0.0
 var history_font := 17
 var history_small_font := 13
 var history_tiles := 0
@@ -185,12 +188,15 @@ static func _make_landscape() -> CardMatchLayout:
 	var middle := l.screen_size.x * 0.5
 	l.foe_foot = Vector2(middle - first * l.foe_pitch, 222.0)
 	l.own_foot = Vector2(middle - first * l.own_pitch, 486.0)
-	l.hand_area = Rect2(300, 544, 684, 172)
-	l.hand_top = 556.0
-	l.history_position = Vector2(56, 122)
+	l.hand_area = Rect2(300, 548, 684, 172)
+	# 駒の一言の2段目(y=544 まで)と札の上端のあいだを空ける。
+	l.hand_top = 560.0
+	l.history_position = Vector2(62, 122)
+	l.history_indent = 49.0
+	l.history_room = 138.0
 	l.history_step = Vector2(0, 46)
 	l.history_tiles = CardMatchActionHistory.MAX_ITEMS
-	l.plaque_rect = Rect2(28, 372, 150, 74)
+	l.plaque_rect = Rect2(13, 372, 165, 74)
 	l.assist_position = Vector2(846, 28)
 	l.menu_rect = Rect2(1136, 676, 88, 32)
 	l.version_position = Vector2(1124, 698)
@@ -238,12 +244,14 @@ static func _make_portrait() -> CardMatchLayout:
 	l.hand_select_lift = PORTRAIT_HAND_SELECT_LIFT
 	l.detail_scale = PORTRAIT_DETAIL_SCALE
 	l.text_scale = PORTRAIT_TEXT_SCALE
-	l.history_position = Vector2(26, 180)
-	l.history_step = Vector2(232, 0)
+	l.history_position = Vector2(70, 180)
+	l.history_indent = 56.0
+	l.history_room = 168.0
+	l.history_step = Vector2(235, 0)
 	l.history_font = 22
 	l.history_small_font = 18
 	l.history_tiles = PORTRAIT_HISTORY_TILES
-	l.plaque_rect = Rect2(476, 162, 230, 48)
+	l.plaque_rect = Rect2(484, 162, 224, 48)
 	l.assist_position = Vector2(334, 62)
 	l.assist_font = 21
 	l.menu_rect = Rect2(566, 1204, 136, 72)

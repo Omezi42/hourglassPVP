@@ -4,7 +4,23 @@ UIに依存しない、対局ルールそのものを扱う層。
 
 ## 3.1 `MatchState`(`scripts/logic/match_state.gd`, Node)
 
-対局中の唯一の真実を保持する。
+対局中の唯一の真実を保持する。**手を解決する手順は3つの static のクラスへ分け**、`MatchState` には状態・シグナル・
+問い合わせと、効果からも呼ぶ土台の処理だけを置く。
+
+| クラス | 持つもの |
+|---|---|
+| `MatchState` | 状態とシグナル / 開始とマリガン / 問い合わせ(`can_*()`・`attackable_slots()`・`play_cost()`)/ コイン / 土台の処理(`draw()`・`_resolve_flipped()`・`damage_player()`・`damage_unit()`・`_destroy_unit()`・`_cleanup_dead()`・`_fire()`)/ 反転と反転権 |
+| `MatchTurn`(`scripts/logic/match_turn.gd`) | 手番の始まりと終わり・時間切れ(`begin()` / `end()` / `time_up()`)。落砂とマナの持ち越しもここ |
+| `MatchCardPlay`(`scripts/logic/match_card_play.gd`) | 手札から使う手(`play()` / `cast()`)。自分の砂術への反応(`fire_own_spell()`)もここ |
+| `MatchCombat`(`scripts/logic/match_combat.gd`) | 攻撃と戦闘(`attack()` / `resolve_units()`)。貫通・吸命・与ダメージと攻撃したときの効果もここ |
+
+- **外から呼ぶ口は `MatchState` の関数のまま**(`end_turn()`・`play_card()`・`cast_spell()`・`attack()` など。中身を1行で渡す)。
+  UI・CPU・オンライン・再生は、分けた先のクラスを直接呼ばない
+- **分けた先は `MatchState` を変数に持たず、引数で受け取る。**CPUの先読みは写し(`SpellForecast.fork()`)を何千も作るため、
+  持ち合いの後始末(3.2節の `release()`)と、写し1つあたりの重さを増やさない
+- 問い合わせは CPU が1手ごとに何度も呼ぶため、1段挟まずに `MatchState` へ置く
+- 反転(`flip()` / `use_flip_right()`)は中身が `_resolve_flipped()` を呼ぶだけに近く、`_resolve_flipped()` は効果の連鎖の途中で
+  繰り返し通る(呼び出しの深さに上限がある。3.2節)ため、分けない
 
 保持するもの:両プレイヤーの `hp` / `mana` / `max_mana` / `deck`(山札)/ `hand` /
 `board`(6枠の `CardInstance`、空きは null)/ `graveyard`、`current_turn`、`first_side`、
@@ -16,7 +32,7 @@ UIに依存しない、対局ルールそのものを扱う層。
 (到達したら `EndReason.DRAW` で打ち切る。シミュレーションが止まらなくなるのを防ぐためで、
 実対局では持ち時間(GameDesign.md 5章)が先に尽きる)。
 
-**手番の流れ**(GameDesign.md 3章)は `_begin_turn()` と `end_turn()` の2つだけで表す。
+**手番の流れ**(GameDesign.md 3章)は `_begin_turn()` と `end_turn()` の2つだけで表す(中身は `MatchTurn`)。
 
 **繰り返し働くトリガー**(GameDesign.md 6章)の発火点は2つだけで、どちらも
 既にある処理へ乗せる。**新しいループを増やさない。**
@@ -26,7 +42,7 @@ UIに依存しない、対局ルールそのものを扱う層。
   左の枠から順に解決し、1体を選ぶ効果の対象は `end_turn(picks)` が受け取る。`picks` は枠ごとに対象の枠を並べた長さ6の配列(選んでいない枠は -1)で、
   空・-1・もういない枠なら `_single_unit()` の既定に任せる。`time_up()`・CPU・`picks` を持たない棋譜は空のまま呼ぶ。
   どの駒が選ぶか・だれを選べるかは `TurnEndPicks`(`scripts/logic/turn_end_picks.gd`, static)が1箇所で決め、画面と解決が同じものを読む
-- **被弾(`ON_DAMAGED`)**:`damage_unit()` と `_resolve_unit_combat()` が
+- **被弾(`ON_DAMAGED`)**:`damage_unit()` と `MatchCombat.resolve_units()` が
   `take_damage()` で実際に砂を削れたときだけ。**硝子で無効化されたときは発動しない**
   (受けたのはダメージではなく、防がれた攻撃であるため)。**発動は生き残った駒に限る**
   (死んだ駒は `ON_DEATH` が受け持つ)
@@ -63,9 +79,10 @@ UIに依存しない、対局ルールそのものを扱う層。
   `ON_FLIP` の効果を解決する
   `cannot_attack` を持つ駒は `can_attack()` が常に false を返す(反転はできる)
 - `attack(side, slot, target_slot)` … `target_slot` が -1 なら相手プレイヤー、0以上なら
-  相手の砂時計。**砂時計を攻撃した場合は相打ち**として `_resolve_unit_combat()` へ回す
+  相手の砂時計。**砂時計を攻撃した場合は相打ち**として `MatchCombat.resolve_units()` へ回す
 
-**戦闘の処理順序**(`_resolve_unit_combat()`)は、キーワードの相互作用を壊さないため固定する。
+**戦闘の処理順序**(`MatchCombat.resolve_units()`。効果が駒を戦わせるときも `MatchState._resolve_unit_combat()` から同じ処理を通る)は、
+キーワードの相互作用を壊さないため固定する。
 
 1. 攻撃力・体力・毒砂を持つかを**両者ぶん先に控える**(同時攻撃であり、片方の減少がもう片方の値に
    影響してはならない。毒砂は総量で付く札があり、受けた後では変わる)
@@ -188,10 +205,15 @@ UIに依存しない、対局ルールそのものを扱う層。
 
 ## 3.3 検証
 
-`tools/tests/v5_rules_tests.gd`(`run_tests.gd` から呼ぶ)が、生涯ダメージの式・砂の3つの
-移動・初期手札と先手のドロー無し・空き枠が無い場合に出せないこと・召喚酔いと疾走・相打ち・守護/硝子/貫通/
-吸命/毒砂/連撃・設置効果6種・反転トリガー・疲労を検証する。`run_tests.gd` は1000行の
-上限に達しているため、v5.0 のテストはこの別ファイルへ置く。
+土台のルールのテストは、見るものごとに次のファイルへ分ける(いずれも `run_tests.gd` から呼ぶ)。`run_tests.gd` には足さない。
+
+| ファイル(`tools/tests/`) | 見るもの |
+|---|---|
+| `v5_rules_tests.gd` | 生涯ダメージの式・砂の3つの移動・初期手札とドロー・出せる条件・召喚酔いと疾走・相打ち・守護/硝子/貫通/吸命/毒砂/連撃・疲労・コイン・反転権 |
+| `v5_effect_tests.gd` | 設置効果・反転トリガーの解決と、紋章を飛ばす信号の型 |
+| `v5_playthrough_tests.gd` | `MatchAction` で進める対局。CPU同士が指し切れること・同じ種と同じ手で同じ対局になること |
+| `card_deck_tests.gd` | 全カードの読み込みと数値の決まり・一覧の並び・デッキコード・プリセット・共有用のデッキ表 |
+| `device_record_tests.gd` | 端末に覚えておくもの(保存したデッキ・切断から戻る対局・戦績) |
 
 `tools/tests/effect_chain_sweep_tests.gd`(`run_tests.gd` から呼ぶ)は、全カード × 全種類の砂時計で埋めた盤面の
 総当たりで出し・返し・殴り、連鎖が上限へ届かないこと・正規の連鎖の深さが上限の半分以下であることだけを見る

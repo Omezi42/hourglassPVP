@@ -236,19 +236,42 @@ def mana(i):
 
 
 # ---- 始まりと決着 ----
-# CardMatchOpening の STAND_DELAY・FOE_STAND_DELAY・STAND_SECONDS と同じ。
-STAND_AT = (0.20, 0.38)
-STAND_LAND = 0.24
+# WaitingVessel の SLIDE_SECONDS と同じ。
+MEET_SLIDE = 0.46
 
 
 def match_start():
-    """2つの器が砂から立ち、向き合う。2つ目が立ちきるところで低い一打。"""
-    x = np.zeros(n_of(2.8))
-    for i, start in enumerate(STAND_AT):
-        put(x, rise(1)(), start, .30)
-        put(x, place(1 + i), start + STAND_LAND, .55 + .15 * i)
-    toll = layer(bowl(55, 2.1, 1.0, .003), boom(.9, 80, 36, .24, .002), -1)
-    return put(x, toll, STAND_AT[1] + STAND_LAND, .62)
+    """相手が決まった。鉢が2つずつ呼び交わし、待っていた器が砂を滑って、向き合う場所へ着く。"""
+    x = np.zeros(n_of(2.6))
+    put(x, layer(bowls([67, 71], .07, 2.0, 1.0, .0025), boom(.6, 110, 55, .12, .003), -7), 0, .60)
+    put(x, bowls([74, 79], .07, 1.9, 1.0, .003), .24, .55)
+    d = MEET_SLIDE
+    put(x, drift(d + .05, lambda t: np.sin(np.pi * np.clip(t / d, 0, 1)) ** 1.5, .35, 300, 8000), 0, .22)
+    return put(x, layer(boom(.3, 150, 84, .05, .003), splash(.3, .05, .4), -3), d, .34)
+
+
+# CardMatchOpening と PackDig の、器が立ちきるまでの秒(STAND_SECONDS・VESSEL_SECONDS)。
+STAND_SECONDS = 0.42
+
+
+def stand():
+    """日の前に、器が砂を割って立つ。勢いよく出て、最後に砂へ腰を下ろす。器の鳴りは、鳴らす側が重ねる。"""
+    d = STAND_SECONDS
+    x = np.zeros(n_of(1.0))
+    env = lambda t: ease(t, 0, .06) * (1 - .8 * ease(t, .12, d)) * (1 - ease(t, d - .05, d + .05))
+    put(x, drift(d + .1, env, .75, 220, 8500), 0, .50)
+    return put(x, layer(boom(.5, 120, 66, .09, .003), splash(.4, .06, .55), -2), d, .55)
+
+
+def face_off():
+    """2つの器が向き合ったところで、低い一打。"""
+    return layer(bowl(55, 2.1, 1.0, .003), boom(.9, 80, 36, .24, .002), -1)
+
+
+def foe_seated():
+    """ルームマッチの席に、相手の器(木)が降りて着く。重い一打のあと、「相手が決まった」音の呼びかけの半分だけが鳴る。"""
+    landing = layer(place(2), knock("wood", .9, 1.2), -4)
+    return layer(landing, bowls([67, 71], .07, 1.7, 1.0, .0025), -4, .12)
 
 
 BOARD_RISE = 0.5
@@ -337,6 +360,48 @@ def rank_up():
     return x
 
 
+def rank_step():
+    """器が坂を1歩登る。砂を踏んで、底のガラスが小さく鳴る。"""
+    x = layer(splash(.35, .045, .35), boom(.2, 190, 110, .03, .003), -7)
+    return layer(x, knock("glass", .9, .35, .3, .6), -11, .004)
+
+
+# ---- 開封とショップ ----
+# ShopPackStage の SWAP_SECONDS と同じ。
+PACK_SWAP = 0.36
+
+
+def pack_pick():
+    """選んだ弾の器が、砂の上を滑って日の前へ来る。"""
+    d = PACK_SWAP
+    x = drift(d + .06, lambda t: np.sin(np.pi * np.clip(t / d, 0, 1)) ** 1.5, .35, 300, 8000)
+    return layer(x, boom(.2, 160, 96, .03, .004), -5, d - .02)
+
+
+# ShopExhibit の HOP_SECONDS と同じ。
+GOODS_HOP = 0.22
+
+
+def goods():
+    """払った砂金が届いて、品が自分の物になる。小さく跳ねて、砂へ着く。"""
+    x = np.zeros(n_of(1.2))
+    for i, midi in enumerate((79, 86)):
+        put(x, strike(.9, glass(note(midi), .22), .0006), .05 * i, .40)
+    return put(x, layer(splash(.3, .04, .4), boom(.2, 170, 100, .03, .003), -4), GOODS_HOP, .85)
+
+
+# PackDig の FALL_SECONDS と同じ。
+PACK_FALL = 1.0
+
+
+def pack_fall():
+    """返した器の上の部屋から、砂が落ちきる。上が空くほど細く高くなり、最後のひとつまみで途切れる。"""
+    d = PACK_FALL
+    body = drift(d, lambda t: ease(t, 0, .12) * (1 - ease(t, .35, d * .95)), .45, 500, 7000)
+    thin = drift(d, lambda t: ease(t, .1, d * .8) * (1 - ease(t, d - .05, d)), .05, 2200, 12000)
+    return layer(body, thin, -1)
+
+
 # PackDig の LOOSEN_SECONDS と同じ。
 SEAL_SECONDS = 0.26
 
@@ -350,6 +415,70 @@ def pack_open():
     put(x, layer(boom(.6, 150, 62, .09, .002), strike(.3, glass(1250, .10), .0005), -9), SEAL_SECONDS, .8)
     pour = drift(1.2, lambda t: ease(t, 0, .05) * (1 - ease(t, .25, 1.15)), 1.0)
     return put(x, pour, SEAL_SECONDS + .02, .7)
+
+
+# PackDig の SWELL_SECONDS と同じ。
+PILE_SWELL = 0.42
+
+
+def pile_swell():
+    """エピックの山がふくらむ。中から押された砂が低く鳴り、崩れる寸前に隙間の光が細く響く。"""
+    d = PILE_SWELL
+    push = lambda t: ease(t, 0, d) ** 1.4 * (1 - ease(t, d - .02, d + .05))
+    x = layer(drift(d + .1, push, .85, 160, 4500), boom(d + .1, 70, 96, .5, .3), -6)
+    light = lambda t: ease(t, .10, d) ** 2 * (1 - ease(t, d, d + .22))
+    return layer(x, light(t_axis(.7)) * strike(.7, glass(note(81), 1.2) + glass(note(88), 1.0), .0012), -9)
+
+
+# DigPile の RISE_SECONDS と同じ。
+CARD_RISE = 0.42
+
+
+def card_dig():
+    """山が左右へ払われ、札が砂を割って出てくる。"""
+    x = drift(.40, lambda t: ease(t, 0, .025) * np.exp(-np.clip(t - .05, 0, None) / .075), .4, 500, 10000)
+    slide = drift(CARD_RISE, lambda t: ease(t, .04, .14) * (1 - ease(t, .16, CARD_RISE)), .1, 1800, 11000)
+    return layer(x, slide, -6)
+
+
+def card_stand():
+    """掘り出した札が、砂の上に立つ「とっ」。"""
+    return layer(strike(.12, wood(620, .016), .0010), splash(.16, .025, .15), -5)
+
+
+def card_spark():
+    """レア以上の札から、その色の砂粒が弾けて散る。"""
+    x = np.zeros(n_of(1.0))
+    for i, midi in enumerate((86, 91, 93, 98)):
+        at(x, strike(.5, glass(note(midi), .10), .0003), .035 * i + RNG.uniform(0, .012), .9 - .17 * i)
+    return layer(x, grains(.6, 11, 2800, 6200, .02, .038), -6)
+
+
+# PackDig の FLIGHT_SECONDS と同じ。
+DUST_FLIGHT = 0.7
+
+
+def card_dust():
+    """上限を超えた札が砂粒へ崩れ、弧を描いて残高へ飛び込む。"""
+    d = DUST_FLIGHT
+    x = np.zeros(n_of(1.1))
+    put(x, drift(.4, lambda t: ease(t, 0, .02) * np.exp(-t / .07), .3, 700, 10000), 0, .42)
+    put(x, drift(d, lambda t: ease(t, .05, d * .6) * (1 - ease(t, d * .7, d)), .05, 2000, 12000), 0, .30)
+    return put(x, layer(grains(.35, 7, 3000, 6000, 0, .022), strike(.3, glass(note(91), .06), .0004), -4), d - .10, .34)
+
+
+# DigLegend の DARK_SECONDS と同じ。
+TIME_STOP = 0.22
+
+
+def time_stop():
+    """時が止まる。噴き上がった砂が宙で急に黙り、張りつめた響きだけが細く残る。"""
+    x = np.zeros(n_of(1.0))
+    burst = drift(TIME_STOP, lambda t: ease(t, 0, .02) * (1 - .35 * ease(t, .03, .2)) * (1 - ease(t, TIME_STOP - .012, TIME_STOP)), .7, 300, 10000)
+    put(x, burst, 0, .62)
+    put(x, layer(boom(.5, 120, 58, .08, .002), knock("stone", .7, .6, .3), -8), TIME_STOP, .55)
+    held = material(note(93), GLASS[:2], [1, .4], .45, .55)
+    return put(x, strike(.75, held, .0008), TIME_STOP, .30)
 
 
 # DigLegend の GATHER_SECONDS と同じ。
@@ -420,6 +549,9 @@ SOUNDS = [
     ("turn_end", turn_end, -29, 0.20),
     ("turn_start", turn_start, -23, 0.20),
     ("match_start", match_start, -18, 0.18),
+    ("stand", stand, -22, 0.12),
+    ("face_off", face_off, -19, 0.18),
+    ("foe_seated", foe_seated, -19, 0.16),
     ("board_open", board_open, -16.5, 0.18),
     ("turn_order", turn_order, -24, 0.18),
     ("vessel_shatter", vessel_shatter, -15.5, 0.20),
@@ -430,6 +562,16 @@ SOUNDS = [
     ("star", star, -25.0, 0.14),
     ("rank_fill", rank_fill, -24.0, 0.14),
     ("rank_up", rank_up, -18.5, 0.18),
+    ("rank_step", rank_step, -22, 0.12),
+    ("pack_pick", pack_pick, -26, 0.08),
+    ("goods", goods, -22, 0.14),
+    ("pack_fall", pack_fall, -27, 0.08),
+    ("pile_swell", pile_swell, -22, 0.14),
+    ("card_dig", card_dig, -25, 0.10),
+    ("card_stand", card_stand, -23, 0.05),
+    ("card_spark", card_spark, -28, 0.14),
+    ("card_dust", card_dust, -26, 0.10),
+    ("time_stop", time_stop, -20, 0.16),
     ("legend_rise", legend_rise, -22, 0.18),
     ("legend", legend, -16.5, 0.22),
 ]

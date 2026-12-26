@@ -87,6 +87,7 @@ func _play() -> void:
 	for hop in RankSlope.HOPS:
 		var at := full + CLIMB_SECONDS * (hop + 1) / RankSlope.HOPS
 		_tween.tween_callback(_step).set_delay(at)
+	_tween.tween_callback(_ring).set_delay(full + CLIMB_SECONDS)
 	_tween.chain().tween_callback(_wait_out)
 
 
@@ -137,8 +138,13 @@ func _spark() -> void:
 	_grains.burst(_head.position, spray)
 
 
+## 登りきった器の鳴り。
+func _ring() -> void:
+	SoundBank.play_form(_slope.figure.art_key, RankSlope.POUR.x)
+
+
 func _step() -> void:
-	SoundBank.play(SoundBank.Sfx.PLACE_LIGHT)
+	SoundBank.play(SoundBank.Sfx.RANK_STEP)
 	var palette := SandPalette.today()
 	var colors := [palette.sand_hi, palette.sand_mid]
 	var spray := SandGrains.spray(STEP_GRAINS, colors, Vector2(40.0, 4.0), STEP_LIFT)

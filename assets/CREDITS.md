@@ -96,20 +96,6 @@ Open Goldberg Variations と Open Well-Tempered Clavier は、いずれも Kimik
 | `flip_right.png` | 対局画面の反転権のボタン | Uターン矢印-2(12605) |
 | `hourglass.png` | 砂時計の紋章(タイトル・通貨・行動の列など) | スタンダードな砂時計アイコン(11603) |
 | `rulebook.png` | ホームのルールブック(遊び方の入口) | 文章付きのノートアイコン素材3(11124) |
-| `boon_tough_body.png` | 遠征の恩恵「丈夫な体」のメダル | ハートのアイコン素材 1(11296) |
-| `boon_deep_spring.png` | 遠征の恩恵「深い泉」のメダル | 波アイコン1(16243) |
-| `boon_keen_eye.png` | 遠征の恩恵「目利き」のメダル | 虫眼鏡のアイコン(10819) |
-| `boon_preemptive_sand.png` | 遠征の恩恵「先制の砂」のメダル | 弓矢アイコン(14115) |
-| `boon_well_prepared.png` | 遠征の恩恵「用意周到」のメダル | トランプアイコン1(14031) |
-| `boon_win_streak.png` | 遠征の恩恵「勝ち癖」のメダル | トロフィーアイコン(14520) |
-| `boon_early_riser.png` | 遠征の恩恵「早起き」のメダル | 初日の出のアイコン(11817) |
-| `boon_flip_sting.png` | 遠征の恩恵「返し上手」のメダル | カミナリアイコン(10242) |
-| `boon_glass_heart.png` | 遠征の恩恵「硝子の心臓」のメダル | 失恋の無料素材1(14109) |
-| `boon_heavy_sand.png` | 遠征の恩恵「重い砂」のメダル | 分銅のアイコン(13072) |
-| `boon_light_pack.png` | 遠征の恩恵「身軽」のメダル | 羽アイコン1(14640) |
-| `boon_parting_gift.png` | 遠征の恩恵「置き土産」のメダル | シンプルなプレゼントアイコン(11665) |
-| `boon_sand_pouch.png` | 遠征の恩恵「砂袋」のメダル | 麻袋型のドル袋の無料アイコン(無地)(10273) |
-| `boon_small_army.png` | 遠征の恩恵「小さな軍勢」のメダル | ローマのレギオン(12213) |
 | `announcements.png` | ホームのお知らせ(お知らせとプレゼントの入口) | 手紙の無料アイコンその7(12532) |
 | `profile.png` | 縦のホームのアカウントの入口 | 人物アイコン(15835) |
 

@@ -8,6 +8,10 @@ const AccountTests = preload("res://tools/tests/account_tests.gd")
 const AccountServiceTests = preload("res://tools/tests/account_service_tests.gd")
 const ReadFailureTests = preload("res://tools/tests/read_failure_tests.gd")
 const V5RulesTests = preload("res://tools/tests/v5_rules_tests.gd")
+const V5EffectTests = preload("res://tools/tests/v5_effect_tests.gd")
+const V5PlaythroughTests = preload("res://tools/tests/v5_playthrough_tests.gd")
+const CardDeckTests = preload("res://tools/tests/card_deck_tests.gd")
+const DeviceRecordTests = preload("res://tools/tests/device_record_tests.gd")
 const MulliganTests = preload("res://tools/tests/mulligan_tests.gd")
 const V5VocabularyTests = preload("res://tools/tests/v5_vocabulary_tests.gd")
 const StillTimeTests = preload("res://tools/tests/still_time_tests.gd")
@@ -54,6 +58,7 @@ const CpuSpellSearchTests = preload("res://tools/tests/cpu_spell_search_tests.gd
 const SoloModeTests = preload("res://tools/tests/solo_mode_tests.gd")
 const WeeklyBossTests = preload("res://tools/tests/weekly_boss_tests.gd")
 const RankTests = preload("res://tools/tests/rank_tests.gd")
+const RankMonthTurnTests = preload("res://tools/tests/rank_month_turn_tests.gd")
 const PvpDisplayTests = preload("res://tools/tests/pvp_display_tests.gd")
 const MatchStatsSyncTests = preload("res://tools/tests/match_stats_sync_tests.gd")
 const AccountSyncTests = preload("res://tools/tests/account_sync_tests.gd")
@@ -75,6 +80,7 @@ const SandGrainsTests = preload("res://tools/tests/sand_grains_tests.gd")
 const GlassSwingTests = preload("res://tools/tests/glass_swing_tests.gd")
 const PagePullTests = preload("res://tools/tests/page_pull_tests.gd")
 const PlankPressTests = preload("res://tools/tests/plank_press_tests.gd")
+const HeadingGlyphTests = preload("res://tools/tests/heading_glyph_tests.gd")
 
 const PART_ARG := "--part="
 const PARTS := ["rules", "chain", "screens", "online"]
@@ -138,6 +144,10 @@ func _run_rules() -> void:
 	_test_match_clock_ticks_down_and_times_out()
 	_test_match_clock_resets_only_when_the_turn_changes_sides()
 	V5RulesTests.new().run(_assert_true)
+	V5EffectTests.new().run(_assert_true)
+	V5PlaythroughTests.new().run(_assert_true)
+	CardDeckTests.new().run(_assert_true)
+	DeviceRecordTests.new().run(_assert_true)
 	MulliganTests.new().run(_assert_true)
 	V5VocabularyTests.new().run(_assert_true)
 	StillTimeTests.new().run(_assert_true)
@@ -188,6 +198,8 @@ func _run_screens() -> void:
 func _run_online() -> void:
 	var rank_tests := RankTests.new()
 	await rank_tests.run(_assert_true)
+	var rank_month_turn := RankMonthTurnTests.new()
+	await rank_month_turn.run(_assert_true)
 	PvpDisplayTests.new().run(_assert_true)
 	SoundSettingsTests.new().run(_assert_true)
 	OnlineTests.new().run(_assert_true)
@@ -230,6 +242,7 @@ func _run_online() -> void:
 	GlassSwingTests.new().run(_assert_true)
 	PagePullTests.new().run(_assert_true)
 	PlankPressTests.new().run(_assert_true)
+	HeadingGlyphTests.new().run(_assert_true)
 
 
 func _test_match_clock_ticks_down_and_times_out() -> void:
