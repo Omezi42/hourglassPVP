@@ -36,12 +36,12 @@ fi
 # 起動時に裏で読み込むスクリプトの順番(Architecture.md 4.0.6節)。古くても壊れはしないが、毎回書き直す。
 # 対局画面の輪が型・preload で起動経路へ漏れていたら失敗する。
 load_order_status=0
-"$GODOT" --headless --path . --script res://tools/gen_script_load_order.gd > logs/check_load_order.log 2>&1 || load_order_status=1
+"$GODOT" --headless --path . --script res://tools/gen_script_load_order.gd > logs/check_load_order.log 2>&1 || load_order_status=$?
 FILES=$( (echo "$FILES"; git status --porcelain scripts/boot/script_load_order.gd | awk '{print $2}') | grep . | sort -u)
 
 status=0
 if [ $load_order_status -ne 0 ]; then
-  echo "== script load order: NG"
+  echo "== script load order: NG (終了コード $load_order_status)"
   grep -A20 "leaks" logs/check_load_order.log
   status=1
 fi
@@ -59,7 +59,9 @@ CLASS_CACHE=.godot/global_script_class_cache.cfg
 missing=$(git ls-files -co --exclude-standard 'scripts/*.gd' 'tools/*.gd' 'tools/**/*.gd' | xargs grep -h '^class_name ' | awk '{print $2}'   | while read -r c; do grep -q "\"class\": &\"$c\"" "$CLASS_CACHE" 2>/dev/null || echo "$c"; done)
 if [ -n "$missing" ]; then
   echo "== class_name の登録を更新 ($(echo "$missing" | wc -l) 件)"
-  timeout "$GODOT_TIMEOUT" "$GODOT" --headless --path . --import > logs/check_import.log 2>&1
+  # 取り込みは終わり際に落ちても済んでいることがあり(Pitfalls.md)、済んでいなければ後のテストが落ちる。知らせるだけにする。
+  timeout "$GODOT_TIMEOUT" "$GODOT" --headless --path . --import > logs/check_import.log 2>&1 \
+    || echo "== 警告: --import が終了コード $? で終わった (logs/check_import.log)"
 fi
 
 # ポリゴン系の描画は ShapePaint を通す(Web版で描き直すたびにGLの番号を使い捨て、メモリが積み上がるため。Pitfalls.md)。
@@ -94,15 +96,32 @@ run_apart() {
   local name=$1; shift
   local home="$ROOT/logs/user_$name"
   mkdir -p "$home"
+  rm -f "logs/check_$name.code"
   APPDATA="$(cygpath -w "$home")" timeout "$GODOT_TIMEOUT" "$GODOT" --headless --path . "$@" > "logs/check_$name.log" 2>&1
+  echo $? > "logs/check_$name.code"
 }
 
-# 通ったと書いてあり、エラーが1つも無いことを見る。
+# 合格の行を出した後で落ちても通らないように、終わり方も見る(終わり際の Segmentation fault は行からは分からない)。
+ended_well() {
+  local name=$1 code
+  code=$(cat "logs/check_$name.code" 2>/dev/null)
+  case "$code" in
+    0) return 0 ;;
+    124) echo "  $name: 時間切れ (${GODOT_TIMEOUT}秒)" ;;
+    "") echo "  $name: 終了コードが残っていない" ;;
+    *) echo "  $name: 異常終了 (終了コード $code)" ;;
+  esac
+  return 1
+}
+
+# 通ったと書いてあり、エラーが1つも無く、ふつうに終わったことを見る。
 report() {
   local name=$1 passed=$2 log="logs/check_$1.log"
-  echo "$name: $(grep -E "$passed|FAILED|SCRIPT ERROR|Parse Error|Parent node is busy" "$log" | head -20)"
+  local errors="FAILED|SCRIPT ERROR|Parse Error|Parent node is busy|CrashHandlerException"
+  echo "$name: $(grep -E "$passed|$errors" "$log" | head -20)"
   grep -q "$passed" "$log" || status=1
-  if grep -qE "FAILED|SCRIPT ERROR|Parse Error|Parent node is busy" "$log"; then status=1; fi
+  if grep -qE "$errors" "$log"; then status=1; fi
+  ended_well "$name" || status=1
 }
 
 # 長いテストの組を先に、画面の検査をその後ろへ続けて、1つの列に `SLOTS` 本ずつ流す。
@@ -164,10 +183,12 @@ for screen in solo deck window; do
   report "${screen}_ui" "$screen ui audit passed"
 done
 grep -hE "^(landscape|portrait)[/:]" logs/check_solo_ui.log logs/check_deck_ui.log logs/check_window_ui.log | head -20
-if grep -E "SCRIPT ERROR|Parse Error|Failed to load" logs/check_smoke.log | head -10 | grep .; then
-  status=1
-else
+smoke_errors=$(grep -E "SCRIPT ERROR|Parse Error|Failed to load|CrashHandlerException" logs/check_smoke.log | head -10)
+[ -z "$smoke_errors" ] || echo "$smoke_errors"
+if ended_well smoke && [ -z "$smoke_errors" ]; then
   echo "smoke: ok"
+else
+  status=1
 fi
 
 [ $status -eq 0 ] && echo "== ALL OK" || echo "== NG (logs/check_*.log)"

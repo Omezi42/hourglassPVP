@@ -86,6 +86,8 @@ func _set_up() -> void:
 	match_screen._outcome = QuietOutcome.new(match_screen)
 	match_screen._opening.stop()
 	_quietly(match_screen._on_mulligan_confirmed.bind([]))
+	# 前の場面を飛ばすと手札が透明のまま残り、描かないぶん軽く測れてしまう(Pitfalls.md)。
+	match_screen._hand.fade(true, 0.0)
 	_dress_hand(HAND)
 	var state := match_screen.state
 	var my := match_screen.my_side
