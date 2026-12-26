@@ -90,7 +90,7 @@ func _audit_entrance() -> void:
 	var entrance := screen._entrance
 	entrance.crowd = RankedWaitLine.room_entrance_line(12)
 	await _measure("入口", screen)
-	_expect(entrance._join.disabled and not entrance._create.disabled, "コードが空なのに参加できる")
+	_expect(entrance._join.disabled and not entrance.create_slab.disabled, "コードが空なのに参加できる")
 	entrance.tiles.type(CODE)
 	_expect(not entrance._join.disabled, "4桁そろっても参加できない")
 	screen._on_time_limit_picked(false)
@@ -102,7 +102,7 @@ func _audit_entrance() -> void:
 	screen._step = CardRoomScreen.Step.CREATING
 	screen._on_dots()
 	await _measure("作成中", screen)
-	_expect(entrance._create.disabled and entrance._join.disabled, "通信のあいだに押せる")
+	_expect(entrance.create_slab.disabled and entrance._join.disabled, "通信のあいだに押せる")
 	screen._fail(CardRoomScreen.OFFLINE)
 	await _measure("作成の失敗", screen)
 	await _close(screen)

@@ -31,9 +31,9 @@ var _index_word := SandWord.make(INDEX, SandWord.On.NIGHT)
 var _count := PaintedShape.new(_paint_count)
 var _brief := PuzzleBrief.new()
 var _rack := PuzzleRack.new()
-var _go := SandSlab.make(GO, Vector2.ZERO, UiPalette.T_BODY, SandSlab.Kind.MAIN)
-var _daily_slab := SandSlab.make(DAILY, Vector2.ZERO, UiPalette.T_BODY, SandSlab.Kind.SIDE)
-var _endless_slab := SandSlab.make(ENDLESS, Vector2.ZERO, UiPalette.T_BODY, SandSlab.Kind.SIDE)
+var _go := SinkSlab.sinking(GO)
+var _daily_slab := SinkSlab.sinking(DAILY, SandSlab.Kind.SIDE)
+var _endless_slab := SinkSlab.sinking(ENDLESS, SandSlab.Kind.SIDE)
 var _index := PuzzleIndex.new()
 
 
@@ -76,7 +76,10 @@ static func _portrait_plan() -> Plan:
 func _init() -> void:
 	super(PuzzleBrief.POSE)
 	visible = false
-	for slab: SandSlab in [_go, _daily_slab, _endless_slab]:
+	var sand := PlankSand.new(PuzzleBrief.POSE)
+	_view.ledge(SandLand.front_count(PuzzleBrief.POSE) - 1).add_child(sand)
+	for slab: SinkSlab in [_go, _daily_slab, _endless_slab]:
+		slab.sand = sand
 		_view.ledge(0).add_child(slab)
 	for part: CanvasItem in [_brief, _rack, _count, _index_word, _back]:
 		face.add_child(part)
@@ -190,10 +193,8 @@ func _compose() -> void:
 		slab.queue_redraw()
 
 
-static func _place(slab: SandSlab, area: Rect2, px: int, note_px: int) -> void:
-	slab.position = area.position
-	slab.custom_minimum_size = area.size
-	slab.size = area.size
+func _place(slab: SinkSlab, area: Rect2, px: int, note_px: int) -> void:
+	slab.lay_at(area, HomeLayout.of(portrait).press_zoom())
 	slab.font_size = px
 	slab.note_font = note_px
 

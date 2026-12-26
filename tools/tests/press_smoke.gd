@@ -1,5 +1,5 @@
 extends SceneTree
-## 板を押し込む検査(`home_press_smoke.gd` / `choice_press_smoke.gd`)の土台。画面を縦横で置き、
+## 板を押し込む検査(`home` / `choice` / `puzzle` / `room` の `*_press_smoke.gd`)の土台。画面を縦横で置き、
 ## 横はマウス、縦は指で押す。
 
 const SAVE := "user://press_smoke_decks.json"
@@ -8,6 +8,10 @@ const LIMIT_MSEC := 3000
 const HURRY := 6.0
 const NEARLY := 0.9
 const SAME := 0.01
+const LEFT := Vector2(0.25, 0.5)
+const RIGHT := Vector2(0.75, 0.5)
+## 上は器と隣の板の間、下は砂。
+const OUTSIDE := Vector2(0.5, -0.6)
 
 ## 画面より先に部品を読む(画面から読み始めると、終了のときに Godot が落ちる)。
 var _parts := SandWord
@@ -40,6 +44,39 @@ func _run() -> void:
 ## 継ぐ側が、いまの向きの画面を置いて確かめる。
 func _check() -> void:
 	pass
+
+
+## `rest` に置いた板を押し込み、傾き・砂・やめる・1回だけ進むことを確かめる。`heaps` は砂が盛り上がるはずか。
+func _check_plank(plank: SinkSlab, rest: Rect2, heaps: bool) -> void:
+	var what := plank.label
+	var fired := [0]
+	var count := func() -> void: fired[0] += 1
+	plank.pressed.connect(count)
+	_button(rest, LEFT, true)
+	await _until(func() -> bool: return plank._sink.share() > NEARLY, what + "が、押しても沈まない")
+	_expect(plank.rotation < 0.0, what + "の左を押しても、左が深く沈まない")
+	_expect((_pushed(plank) > 0.0) == heaps, what + "の、砂の盛り上がりが違う")
+	_move(rest, RIGHT)
+	await _until(func() -> bool: return plank.rotation > 0.0, what + "の傾きが指に付いてこない")
+	_move(rest, OUTSIDE)
+	await _until(
+		func() -> bool: return plank._sink.share() < 1.0 - NEARLY, what + "が、外へずらしても浮き上がらない"
+	)
+	_button(rest, OUTSIDE, false)
+	await _until(_is_flat.bind(plank, rest), what + "をやめた後、平らに戻らない")
+	_expect(fired[0] == 0, what + "の外で離したのに進む")
+	_button(rest, LEFT, true)
+	await process_frame
+	_button(rest, LEFT, false)
+	_expect(fired[0] == 1, "%sを短く押して離しても、1回だけ進まない(%d回)" % [what, fired[0]])
+	await _until(_is_flat.bind(plank, rest), what + "を離した後、平らに戻らない")
+	_expect(_pushed(plank) == 0.0, what + "を離した後、砂が盛り上がったまま")
+	plank.pressed.disconnect(count)
+
+
+func _pushed(plank: SinkSlab) -> float:
+	var heap: Vector2 = plank.sand._heaps.get(plank, Vector2.ZERO)
+	return heap.y
 
 
 func _is_flat(plank: SinkSlab, rest: Rect2) -> bool:

@@ -32,7 +32,7 @@ func _init() -> void:
 
 ## 上に立てる器。`share` は上の部屋に残っている砂の割合。
 func add_vessel(share := HALF) -> void:
-	var vessel := PlankVessel.new(_sink.carry(), share)
+	var vessel := PlankVessel.new(carry(), share)
 	_vessels.append(vessel)
 	_feet.add_child(vessel)
 

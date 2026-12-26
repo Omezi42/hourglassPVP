@@ -27,7 +27,7 @@ var resuming := false
 ## デッキが足りていて、対局に入れる。
 var ready_to_battle := true
 ## 上に立つ今日の砂時計。
-var rider := _sink.carry()
+var rider := carry()
 var _busy := false
 var _dots := 0
 var _dots_timer := Timer.new()
@@ -57,7 +57,7 @@ func _init() -> void:
 func arrange(layout: HomeLayout) -> void:
 	_layout = layout
 	lay_at(layout.plank, layout.press_zoom())
-	rider.at = _share_of(layout.glass_at.x - layout.plank.position.x)
+	rider.at = share_at(layout.glass_at.x)
 	tracking = layout.plank_tracking
 	note_font = layout.plank_note
 	note_x = layout.plank_note_x
@@ -65,11 +65,6 @@ func arrange(layout: HomeLayout) -> void:
 	_fit_label()
 	queue_redraw()
 	_rank.queue_redraw()
-
-
-## 上に立つ器の、いまの足元の沈み(下が正)。
-func rider_drop() -> float:
-	return lift() + _sink.drop_of(rider)
 
 
 ## 段位・途中の対局・デッキの枚数を読み直す。

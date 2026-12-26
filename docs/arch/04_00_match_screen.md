@@ -186,10 +186,10 @@ v1.0(位相制)の画面・クラス・`data/hourglasses/*.tres` は削除済み
 | `TodayGlass` / `TodayName` | 今日の砂時計(`hold(tap)` につないだ `SandTap` の上で、指に付いて回る。角度は `GlassSwing`(10.24節)。`turn_over()` は押したときの半回転。止まっている間は `_process` を切る)/ 「今日のカード {名前}」。読めない間は名前を出さない |
 | `HomeMissions` / `HomeSolo` | 空の右の2列。`HomeSolo` の言葉は `SoloStatus`、関門の粒は `GateLights`(どちらも選ぶ画面と共用) |
 | `HomePlank` | 板「対戦する」。途中の対局があるときは見出しを「対局へ戻る」へ替えて押すと復帰する。右に段位(`RankStanding`)。待っている人の数は子の `WaitingWatch` が、画面が見えている間だけ一定の間隔で読む |
-| `SinkSlab` | 砂へ押し込める板(`HomePlank` と `ChoicePlank` の親)。押す・外へずらす・離すを受けて `PlankPress` を進め、沈みと傾きを板そのものの `position` と `rotation` へ掛ける(字・段位・器・「つぎはここ」を一緒に動かすため)。押しているあいだだけ押せる範囲を上下へ広げる(沈んだ板から指が外れた扱いにしないため)。傾いた縁は段に見えるので、ぼかした縁を重ねる。止まったら `_process` を切る。画面は `lay_at(場所, 倍率)` で置く。倍率は `HomeLayout.press_zoom()` で、選ぶ画面も同じ深さにする |
-| `PlankPress` / `PlankRider` | 板を押し込む動き(指の側の沈み・傾き・離したときの跳ね)/ 上に立つ器1つの揺れ・浮き。描かない。器は `PlankPress.carry(位置)` で足し、`shook`(沈む・跳ねる勢い)と `landed`(浮いて戻った)を受けて動かす |
-| `PlankVessel` | 選ぶ画面の板の上に立つ器1つ。板の沈みと傾きは親の板から掛かるので、`PlankRider` の浮きと揺れの差だけを足す。中のガラスは `GlassSwing` で揺れる。ホームの板の上は、板の子ではない `TodayGlass` を `HomeScreen` が同じ `PlankRider` で動かす |
-| `PlankSand` | 板に押された砂。画面に1つ置き、板の `sand` へ渡す。両脇の盛り上がり(`SandLand.heap()`。2枚が同時に動いても合わせて盛る)と、縁から出る粒(`SandGrains`)。手前の砂より前の層 `SandView.ledge(0)` へ置く。砂に届かない板(縦の上の段)は盛り上げず、粒も出さない |
+| `SinkSlab` | 砂へ押し込める板(`HomePlank` と `ChoicePlank` の親。リーサルパズルとルームマッチの入口の板は `SinkSlab.sinking()` でそのまま使う)。押す・外へずらす・離すを受けて `PlankPress` を進め、沈みと傾きを板そのものの `position` と `rotation` へ掛ける(字・段位・器・「つぎはここ」を一緒に動かすため)。押しているあいだだけ押せる範囲を上下へ広げる(沈んだ板から指が外れた扱いにしないため)。傾いた縁は段に見えるので、ぼかした縁を重ねる。止まったら `_process` を切る。画面は `lay_at(場所, 倍率)` で置く。上に立つ物は `carry()` で足し、`felt` を受けて `drop_of()`(足元の沈み)と `rotation`(板の傾き)に合わせて動かす。倍率は `HomeLayout.press_zoom()` で、選ぶ画面も同じ深さにする |
+| `PlankPress` / `PlankRider` | 板を押し込む動き(指の側の沈み・傾き・離したときの跳ね)/ 上に立つ器1つの揺れ・浮き。描かない。`shook`(沈む・跳ねる勢い)と `landed`(浮いて戻った)を受けて動かす |
+| `PlankVessel` | 選ぶ画面の板の上に立つ器1つ。板の沈みと傾きは親の板から掛かるので、`PlankRider` の浮きと揺れの差だけを足す。中のガラスは `GlassSwing` で揺れる。板の子ではない器も同じ `PlankRider` で動く(ホームは `HomeScreen` が `TodayGlass` を、ルームマッチは `WaitingVessel.ride()`) |
+| `PlankSand` | 板に押された砂。画面に1つ置き、板の `sand` へ渡す。両脇の盛り上がり(`SandLand.heap()`。2枚が同時に動いても合わせて盛る)と、縁から出る粒(`SandGrains`)。いちばん手前の砂より前の層(`SandView.ledge()`)へ置く。下端が砂に埋まる板だけが盛り上げ、粒を出す(砂に届かない縦の上の段と、砂の上に置いた板は出さない) |
 | `HomeProp` | 砂に半分埋もれた小物(カード / 本 / 宝箱)と、見出し・状態の1行。触れたときの動きは `_hover`(開いたまま保つ)と `_play`(1度だけ流す)で描き分ける。状態の文が変わったら光らせる。押すと `_press` で沈み、`SandFoot.grow` で足元の砂が盛り上がる。離したときの飛び出しは `_pop` と `_burst`(絵にだけ掛ける) |
 | `NextMark` | 「つぎはここ」。どの入口に付けるかは `NextStep.current()`(`scripts/logic/next_step.gd`)が決める |
 | `SkyMotes` | 空の砂粒。1度だけ描き、動きは頂点シェーダー(毎コマ描き直さないため) |

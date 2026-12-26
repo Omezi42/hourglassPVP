@@ -66,6 +66,9 @@ func _init() -> void:
 		middle.add_child(part)
 	for part: Control in [_entrance, _lobby, _back]:
 		face.add_child(part)
+	var sand := PlankSand.new(ENTRANCE_POSE)
+	_view.ledge(SandLand.front_count(ENTRANCE_POSE) - 1).add_child(sand)
+	_entrance.sink_into(sand)
 	_dots_timer.wait_time = DOTS_SECONDS
 	_dots_timer.timeout.connect(_on_dots)
 	_crowd_timer.wait_time = RankedMatchmakingQueue.WAITING_POLL_SECONDS
@@ -112,6 +115,7 @@ func _compose() -> void:
 	)
 	for part: RoomPart in [_entrance, _lobby]:
 		part.compose(portrait)
+	_vessel.ride(_entrance.create_slab, (PORTRAIT_VESSEL if portrait else VESSEL).x)
 	_refresh()
 	_stand()
 
