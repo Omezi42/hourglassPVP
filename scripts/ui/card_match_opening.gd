@@ -163,7 +163,6 @@ func play(own: MeetingPlate.Player, foe: MeetingPlate.Player, then: Callable) ->
 		stop()
 		_own = own
 		_open(0)
-		SoundBank.play(SoundBank.Sfx.MATCH_START)
 		at = STAND_DELAY
 	_waiting = false
 	_then = then
@@ -176,8 +175,6 @@ func wait_for_foe(own: MeetingPlate.Player, standing: int) -> void:
 	_own = own
 	_waiting = true
 	_open(standing)
-	if standing == 0:
-		SoundBank.play(SoundBank.Sfx.MATCH_START)
 
 
 ## 相手が来ないまま終わったわけなど、待っているあいだの1行を差し替える。
@@ -386,7 +383,8 @@ func _welcome(foe: MeetingPlate.Player, at: float) -> void:
 		_show_text(tween, 1, 0.0)
 	else:
 		_stand(tween, 1, at)
-		tween.tween_callback(SoundBank.play.bind(SoundBank.Sfx.PLACE_HEAVY)).set_delay(at)
+		var met := SoundBank.play.bind(SoundBank.Sfx.FACE_OFF)
+		tween.tween_callback(met).set_delay(at + STAND_SECONDS)
 	var read_until := at + STAND_SECONDS + TEXT_SECONDS + READ_SECONDS
 	for i in _figures.size():
 		_sink(tween, i, read_until)
@@ -422,6 +420,9 @@ func _stand(tween: Tween, index: int, at: float) -> void:
 	)
 	var width := _plan.spot.height * 0.32
 	tween.tween_callback(_puff.bind(figure.position.x, width, STAND_GRAINS)).set_delay(at)
+	tween.tween_callback(SoundBank.play.bind(SoundBank.Sfx.STAND)).set_delay(at)
+	var ring := SoundBank.play_form.bind(MeetingSpot.VESSEL, MeetingSpot.SAND.x)
+	tween.tween_callback(ring).set_delay(at + STAND_SECONDS)
 	_show_text(tween, index, at + STAND_SECONDS * 0.7)
 
 

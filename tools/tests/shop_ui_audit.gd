@@ -1,6 +1,6 @@
 extends SceneTree
 ## ショップと開封の合格基準(機械で測れるもの。`SandAudit`)を縦横で確かめる。
-## あわせて、板の文言と押せるかどうか・弾と品の選び替え・開封を最後まで進められることを見る。
+## あわせて、板の文言と押せるかどうか・弾と品の選び替え・開封を最後まで進められること・開封の節目の音の順番を見る。
 ## 引数 `-- landscape` / `-- portrait` で向きを絞る(省略で両方)。
 
 const SETTLE_SECONDS := 0.5
@@ -9,6 +9,21 @@ const LIMIT_MSEC := 9000
 const PACK := "first"
 const GOLD := 1250
 const DUST := 340
+## `_audit_dig()` の1パック目(レジェンド → 払ったレア → 残り全部)で、この順に鳴る音。
+const DIG_SOUNDS: Array[SoundBank.Sfx] = [
+	SoundBank.Sfx.STAND,
+	SoundBank.Sfx.PACK_FALL,
+	SoundBank.Sfx.PACK_OPEN,
+	SoundBank.Sfx.TIME_STOP,
+	SoundBank.Sfx.LEGEND_RISE,
+	SoundBank.Sfx.LEGEND,
+	SoundBank.Sfx.CARD_STAND,
+	SoundBank.Sfx.DIG_BRUSH,
+	SoundBank.Sfx.CARD_DIG,
+	SoundBank.Sfx.CARD_SPARK,
+	SoundBank.Sfx.PILE_SWELL,
+	SoundBank.Sfx.CARD_DUST,
+]
 
 ## `SandAudit` より先に部品を読む(`SandAudit` から読み始めると、終了のときに Godot が落ちる)。
 var _parts := SandWord
@@ -120,6 +135,7 @@ func _audit_dig(screen: CardShopScreen) -> void:
 		cards.append(_any_of(rarity))
 	var entry := {"cards": cards, "overflow": [false, false, false, false, true]}
 	var pack := PackDefinition.load_pack(PACK)
+	SoundBank.play_log.clear()
 	screen._enter_dig(pack, [entry, entry], {}, DUST)
 	var dig := screen._dig
 	await _until(func() -> bool: return dig._step == PackDig.Step.SEALED, "封をした器が立たない")
@@ -148,6 +164,7 @@ func _audit_dig(screen: CardShopScreen) -> void:
 	await _measure("掘り終わり", screen)
 	var gain := RarityTable.get_table().gain_of(CardEnums.Rarity.COMMON)
 	_expect(dig._dust == DUST + gain, "上限を超えたぶんの砂粒が残高へ入らない")
+	_expect_sounds(DIG_SOUNDS)
 	dig._slab.pressed.emit()
 	await _until(func() -> bool: return dig._step == PackDig.Step.SEALED, "つぎのパックが立たない")
 	_expect(dig._index == 1, "つぎのパックへ進まない")
@@ -158,6 +175,17 @@ func _audit_dig(screen: CardShopScreen) -> void:
 	dig._close_word.pressed.emit()
 	await _measure("ショップへ戻った", screen)
 	_expect(not dig.visible and screen._main.is_visible_in_tree(), "閉じても棚へ戻らない")
+
+
+func _expect_sounds(expected: Array[SoundBank.Sfx]) -> void:
+	if SoundBank.is_muted():
+		return
+	var from := 0
+	for sfx in expected:
+		from = SoundBank.play_log.find(sfx, from) + 1
+		_expect(from > 0, "開封の節目の音が、順番どおりに鳴らない: %s" % SoundBank.Sfx.find_key(sfx))
+		if from == 0:
+			return
 
 
 static func _any_of(rarity: CardEnums.Rarity) -> String:

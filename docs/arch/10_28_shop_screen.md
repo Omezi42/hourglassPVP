@@ -47,7 +47,20 @@
 - **時を止めるのは `SandGrains.set_process(false)`**(粒の時計が進まなくなる)。集まる砂は `SandFigure`(10.10.4節)
 - 地形を暗くするのは `SandView.light()`(その画面に貼った絵だけに掛かる)
 - 見せ場のあいだは `DigLegend` が画面全体の押しを受け取る(ほかの山の上を押しても閉じられるように)
-- 音は `Sfx.PACK_OPEN`(封が割れて砂があふれる)・`LEGEND_RISE`・`LEGEND`。秒は `PackDig.LOOSEN_SECONDS`・`DigLegend.GATHER_SECONDS` に合わせてある
-  (`tools/build_sfx.py` の同じ名前の値と対)
+- 音は動きの節目ごとに鳴らす。秒は右の定数に合わせてある(`tools/build_sfx.py` の同じ意味の値と対)
+
+| 節目 | 音 | 合わせる秒 |
+|---|---|---|
+| 封をした器が立つ | `STAND` → 立ちきったら器の鳴り(`play_vessel()`) | `PackDig.VESSEL_SECONDS` |
+| ガラスが返る(指で横倒しを越えた・押した) | `FLIP`(ホーム・図鑑の砂時計と同じ動きなので同じ音) | |
+| 返りきって砂が落ちる | 器の鳴り + `PACK_FALL` | `PackDig.FALL_SECONDS` |
+| 封が割れて砂があふれる | `PACK_OPEN` | `PackDig.LOOSEN_SECONDS` |
+| 山を払う | `DIG_BRUSH` | |
+| エピックの山がふくらむ | `PILE_SWELL` | `PackDig.SWELL_SECONDS` |
+| 札が砂を割って出る(レア以上は色の砂粒も) | `CARD_DIG`(+ `CARD_SPARK`) | `DigPile.RISE_SECONDS` |
+| 札が立つ・レジェンドが列へ戻る | `CARD_STAND` | |
+| 上限を超えた札が残高へ飛ぶ | `CARD_DUST` | `PackDig.FLIGHT_SECONDS` |
+| レジェンド: 時が止まる → 砂が昇る → 立つ | `TIME_STOP` → `LEGEND_RISE` → `LEGEND` | `DigLegend.DARK_SECONDS`・`GATHER_SECONDS` |
+| 棚で弾を選ぶ・買った品が届く | `PACK_PICK`・`GOODS` | `ShopPackStage.SWAP_SECONDS`・`ShopExhibit.HOP_SECONDS` |
 
 `tools/tests/shop_ui_audit.gd` が、縦横の全部の面と、全レアリティを含む2パックを最後まで掘り出す流れを見る。

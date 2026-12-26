@@ -131,7 +131,7 @@
 `CardMatchFinale` が `CardMatchResult.Outcome.rank` へ渡す(砂金の表示と同じ考え方)。書き込みが済むと手元の値は替わるので、前の値は `RankChange` が控える。
 
 昇格していたら `CardMatchResult._leave()` が、「再度マッチング」「ホームへ」の知らせを出す前に `RankPromotion` を子として1度だけ見せる。
-秒は `RankPromotion.FILL_SECONDS` と音 `Sfx.RANK_FILL`(`tools/build_sfx.py` の `RANK_FILL_SECONDS`)で揃える。
+秒は `RankPromotion.FILL_SECONDS` と音 `Sfx.RANK_FILL`(`tools/build_sfx.py` の `RANK_FILL_SECONDS`)で揃える。坂を登る器は、足が着くたびに `RANK_STEP`、登りきったところでその器の鳴り(`play_vessel()`)を重ねる。
 `tools/tests/rank_ui_audit.gd` が、縦横の表の面・段位ごとの器の位置・結果の★・昇格の場面をはさむ順番を見る。
 
 ## unityroomランキング連携

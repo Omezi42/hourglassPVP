@@ -343,7 +343,7 @@ func _pick_pack(index: int) -> void:
 	_words = ""
 	if _pack_choice != null:
 		_pack_choice.chosen = index
-	SoundBank.play(SoundBank.Sfx.PLACE_LIGHT)
+	SoundBank.play(SoundBank.Sfx.PACK_PICK)
 	_stage.choose(index)
 	_lineup.show_pack(_packs[index], portrait, true)
 	_refresh()
@@ -401,7 +401,7 @@ func _pour_gold() -> void:
 	SoundBank.play(SoundBank.Sfx.GOLD)
 	_grains.stream(from, _exhibit.heart(), Vector2(30.0, 20.0), 0.0, GOLD_SECONDS * 0.5, spray)
 	await get_tree().create_timer(GOLD_SECONDS).timeout
-	SoundBank.play(SoundBank.Sfx.PLACE_HEAVY)
+	SoundBank.play(SoundBank.Sfx.GOODS)
 	_exhibit.hop()
 
 

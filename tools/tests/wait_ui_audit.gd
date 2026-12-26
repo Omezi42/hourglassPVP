@@ -10,6 +10,10 @@ const PATIENCE_SECONDS := 2.0
 const LIMIT_MSEC := 9000
 const DECK_NAME := "いちばん長いデッキの名前です、ね"
 const WAITED_MSEC := 754000
+## 相手の器が立ってから盤面になるまでに、1度ずつこの順に鳴る音。
+const MEET_SOUNDS: Array[SoundBank.Sfx] = [
+	SoundBank.Sfx.STAND, SoundBank.Sfx.FACE_OFF, SoundBank.Sfx.BOARD_OPEN
+]
 
 ## `SandAudit` より先に部品を読む(`SandAudit` から読み始めると、終了のときに Godot が落ちる)。
 var _parts := SandWord
@@ -164,11 +168,14 @@ func _audit_opening() -> void:
 	foe.name = "いちばん長い名前の人"
 	foe.title = "駆け出し決闘者"
 	foe.standing = "ゴールド1"
+	SoundBank.play_log.clear()
 	opening.play(CardMatchOpening._own_of(board), foe, func() -> void: done[0] = true)
 	await _measure("両者が立つ", opening, 1.2)
 	var limit := Time.get_ticks_msec() + LIMIT_MSEC
 	while opening.visible and Time.get_ticks_msec() < limit:
 		await process_frame
 	_expect(done[0] and not opening.visible, "対局の盤面へ進まない")
+	var heard := SoundBank.play_log.filter(func(sfx: int) -> bool: return sfx in MEET_SOUNDS)
+	_expect(SoundBank.is_muted() or heard == MEET_SOUNDS, "相手の器が立つ音から盤面になる音までが、順番に鳴らない")
 	board.queue_free()
 	await process_frame
