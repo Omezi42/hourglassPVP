@@ -67,7 +67,7 @@
   static var をすべて初期値へ戻す**。エラーは出ず、「外から代入した static var が効かない」ように見える
 - **対局画面へたどれるスクリプト(`SandMove` や各カードの演出)に `static var` を置かない。**Godot は static var を持つ
   スクリプトを終了まで手放さないため、参照している対局画面まわりが丸ごと残り、**終了時に Segmentation fault で落ちる**
-  (テストは「passed」と出た後なので `check.sh` は ALL OK のまま。`logs/check_all.log` の `Segmentation fault` で気づく)。
+  (テストは「passed」と出た後だが、`check.sh` は終了コードも見るので「異常終了」として落ちる)。
   控えは `SandShape` や `SandForms` のような、対局画面を参照しない小さなクラスに置く
 - **配列の負の添字は末尾から数え、エラーにならない。**対局画面はプレイヤー(HPの器)を枠 -1 で表すため、
   `view_at(side, -1)` は**最後の枠の駒を返す**。枠を受け取る演出の処理では -1 を先に弾く
