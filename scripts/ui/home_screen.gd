@@ -61,7 +61,7 @@ func _init() -> void:
 		middle.add_child(part)
 	_plank.add_child(_plank_mark)
 	_plank.sand = PlankSand.new(_pose_name)
-	_view.ledge(0).add_child(_plank.sand)
+	_view.over_sand().add_child(_plank.sand)
 	for part: Control in [_glass_tap, _today, _missions, _solo, _decks, _almanac, _shop, _header]:
 		face.add_child(part)
 	_solo.add_child(_solo_mark)

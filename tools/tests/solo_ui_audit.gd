@@ -78,6 +78,8 @@ func _audit_gates(portrait: bool) -> void:
 		for gate in everyone:
 			await _pick(screen, gate, portrait, crossed)
 		await _audit.check_turned("%s/関門の板" % _side_name(portrait), screen, screen._plank)
+		var sand := screen._plank._go.sand
+		await _audit.check_turned("%s/払った砂" % _side_name(portrait), screen, sand, true)
 		await _close(screen)
 
 

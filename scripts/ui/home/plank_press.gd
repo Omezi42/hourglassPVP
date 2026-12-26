@@ -96,6 +96,11 @@ func depth() -> float:
 	return _depth
 
 
+## 横の位置 `at` での沈み。
+func depth_at(at: float) -> float:
+	return _depth * _sunk(at)
+
+
 ## 沈みきった深さに対する割合(0〜1)。
 func share() -> float:
 	return clampf(_depth / deep, 0.0, 1.0) if deep > 0.0 else 0.0
@@ -108,7 +113,7 @@ func tilt() -> float:
 
 ## 上に立つ器の足元の沈み。
 func drop_of(rider: PlankRider) -> float:
-	return _depth * _sunk(rider.at) - rider.air
+	return depth_at(rider.at) - rider.air
 
 
 ## ばねが引く強さ。`spring` は速さと粘り。

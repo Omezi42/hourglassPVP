@@ -12,6 +12,7 @@ var _ledges: Array[Control] = []
 ## `middle` と一緒に薄れる層。面の番号で引く。
 var _standing: Dictionary[int, Control] = {}
 var _buried: Control
+var _over_sand: Control
 
 
 func _init(pose_name: String) -> void:
@@ -29,10 +30,7 @@ func _ready() -> void:
 ## `front` 番目の面(奥から)の手前で、次の面の奥になる層(稜線に立つ器)。
 func ledge(front: int) -> Control:
 	while _ledges.size() <= front:
-		var layer := Control.new()
-		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_ledges.append(layer)
-		add_child(layer)
+		_ledges.append(_add_layer())
 		_line_up()
 	return _ledges[front]
 
@@ -41,11 +39,17 @@ func ledge(front: int) -> Control:
 ## `ledge()` の番号では指さない。
 func buried() -> Control:
 	if _buried == null:
-		_buried = Control.new()
-		_buried.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_buried)
+		_buried = _add_layer()
 		_line_up()
 	return _buried
+
+
+## いちばん手前の砂の面のすぐ手前になる層(板から払った砂)。
+func over_sand() -> Control:
+	if _over_sand == null:
+		_over_sand = _add_layer()
+		_line_up()
+	return _over_sand
 
 
 ## `ledge(front)` のうち、画面が替わるときに `middle` と一緒に薄れる所。器はここへ、砂に埋まる板は `ledge()` へ置く。
@@ -77,6 +81,13 @@ func drop_sky() -> void:
 	_panes[0].hide()
 
 
+func _add_layer() -> Control:
+	var layer := Control.new()
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(layer)
+	return layer
+
+
 func _follow() -> void:
 	var pictures := SandLand.scene().pictures()
 	while _panes.size() > pictures.size():
@@ -104,5 +115,7 @@ func _line_up() -> void:
 	if _buried != null:
 		stack.insert(maxi(stack.find(_panes.back()), 0) if _panes else stack.size(), _buried)
 	stack.insert(_panes.size() - own, middle)
+	if _over_sand != null:
+		stack.append(_over_sand)
 	for i in stack.size():
 		move_child(stack[i], i)

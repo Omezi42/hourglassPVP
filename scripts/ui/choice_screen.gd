@@ -129,7 +129,7 @@ func _init(p_kind: Kind) -> void:
 	else:
 		_make_solo()
 	var sand := PlankSand.new(_pose_name)
-	_view.ledge(0).add_child(sand)
+	_view.over_sand().add_child(sand)
 	for plank in _planks:
 		plank.sand = sand
 		middle.add_child(plank)

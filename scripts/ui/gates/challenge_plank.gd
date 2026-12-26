@@ -148,6 +148,11 @@ func show_challenge(
 	queue_redraw()
 
 
+## 「挑む」に押された砂。画面が置いて渡す。
+func take_sand(sand: PlankSand) -> void:
+	_go.sand = sand
+
+
 func lock(locked: bool) -> void:
 	_go.disabled = locked
 	_go.queue_redraw()

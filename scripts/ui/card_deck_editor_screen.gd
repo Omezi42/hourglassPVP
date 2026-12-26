@@ -78,6 +78,9 @@ func _init() -> void:
 	# 一覧の下の端は板の奥へ、板の下の端は手前の砂の奥へ隠れる。
 	middle.add_child(_wall)
 	middle.add_child(_plank)
+	var sand := PlankSand.new(POSE)
+	_view.over_sand().add_child(sand)
+	_plank.take_sand(sand)
 	for part: Control in [_head, _bed, _back, _filter_word, _preset_word, _share_word]:
 		face.add_child(part)
 	add_child(_reader)

@@ -67,7 +67,7 @@ func _init() -> void:
 	for part: Control in [_entrance, _lobby, _back]:
 		face.add_child(part)
 	var sand := PlankSand.new(ENTRANCE_POSE)
-	_view.ledge(SandLand.front_count(ENTRANCE_POSE) - 1).add_child(sand)
+	_view.over_sand().add_child(sand)
 	_entrance.sink_into(sand)
 	_dots_timer.wait_time = DOTS_SECONDS
 	_dots_timer.timeout.connect(_on_dots)

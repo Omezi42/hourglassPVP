@@ -30,8 +30,8 @@ const WARM_SIDE := 8
 var zoom := 1.0
 ## 地形の姿の名前。
 var _pose_name := ""
-## 沈んでいる板ごとの、押された所と割合。
-var _heaps: Dictionary[SinkSlab, Vector2] = {}
+## 沈んでいる面ごとの、押された所と割合。
+var _heaps: Dictionary[SandTap, Vector2] = {}
 ## いま地形へ足してある盛り上がり。
 var _shown: Array[Vector3] = []
 
@@ -60,12 +60,12 @@ func reaches(x: float, y: float) -> bool:
 	return y > SandLand.front_of(_pose_name, -1).top_at(x)
 
 
-## `slab` に押された `x` の両脇を、`share` の割合だけ盛り上げる。0で平らに戻す。
-func heap(slab: SinkSlab, x: float, share: float) -> void:
+## `tap` に押された `x` の両脇を、`share` の割合だけ盛り上げる。0で平らに戻す。
+func heap(tap: SandTap, x: float, share: float) -> void:
 	if share > 0.0:
-		_heaps[slab] = Vector2(x, share)
+		_heaps[tap] = Vector2(x, share)
 	else:
-		_heaps.erase(slab)
+		_heaps.erase(tap)
 	var extra: Array[Vector3] = []
 	for pushed: Vector2 in _heaps.values():
 		for one in HEAPS:
