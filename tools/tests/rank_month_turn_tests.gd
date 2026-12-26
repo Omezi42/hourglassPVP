@@ -22,6 +22,8 @@ func run(assert_true: Callable) -> void:
 	await _test_unread_season_is_left_alone(assert_true)
 	await _test_other_device_is_ahead(assert_true)
 	await _test_missing_season_keeps_stars(assert_true)
+	await _test_reward_survives_an_unread_profile(assert_true)
+	await _test_reward_is_not_paid_by_two_devices(assert_true)
 	AccountService.reset()
 
 
@@ -206,4 +208,45 @@ func _test_missing_season_keeps_stars(assert_true: Callable) -> void:
 		_saved(seat)["rank_season"] == "2027-01" and _saved(seat)["rank_tier"] == "bronze2",
 		"印の無い段位は、そのまま今のシーズンのものになること"
 	)
+	seat["client"].queue_free()
+
+
+## サインインのときにプロフィールを読めなかった端末でも、月末報酬を渡してから切り替える。
+func _test_reward_survives_an_unread_profile(assert_true: Callable) -> void:
+	var seat := _seat(_late_gold("2026-12"))
+	AccountService.reset()
+	seat["client"].fail_reads = 1
+	await AccountService.load_profile(seat["client"], seat["uid"])
+	assert_true.call(AccountService.rank_season().is_empty(), "読めなかったプロフィールは、シーズンが空であること")
+	var shown := await RankProgress.ensure_current_season(
+		seat["client"], seat["uid"], _at(NEW_YEAR)
+	)
+	var gold: int = RankProgress.SEASON_REWARDS["gold"]
+	assert_true.call(
+		_saved(seat)["currency"] == 100 + gold,
+		"プロフィールを読み損ねても、月末報酬を渡すこと(いまは %d)" % _saved(seat)["currency"]
+	)
+	assert_true.call(
+		shown == {"transitioned": true, "peak_tier": "gold3", "reward": gold},
+		"プロフィールを読み損ねても、前のシーズンの成績を出せること(いまは %s)" % shown
+	)
+	assert_true.call(AccountService.currency() == 100 + gold, "手元の砂金も、保存した額になること")
+	seat["client"].queue_free()
+
+
+## ほかの端末がもう切り替えていたら、手元の控えが前のシーズンのままでも、報酬も成績もくり返さない。
+func _test_reward_is_not_paid_by_two_devices(assert_true: Callable) -> void:
+	var seat := _seat(_late_gold("2026-12"))
+	var turned := _late_gold("2027-01")
+	turned.merge({"rank_reward_claimed_season": "2026-12", "currency": 900}, true)
+	seat["client"].store[seat["path"]]["fields"] = turned
+	var shown := await RankProgress.ensure_current_season(
+		seat["client"], seat["uid"], _at(NEW_YEAR)
+	)
+	assert_true.call(
+		_saved(seat)["currency"] == 900,
+		"ほかの端末が受け取った月末報酬を、もう一度渡さないこと(いまは %d)" % _saved(seat)["currency"]
+	)
+	assert_true.call(not shown["transitioned"], "ほかの端末で見た成績を、もう一度出さないこと")
+	assert_true.call(AccountService.rank_season() == "2027-01", "手元の段位が、進んだ先のものになること")
 	seat["client"].queue_free()
