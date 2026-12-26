@@ -2,6 +2,9 @@ class_name MatchState
 extends Node
 ## v5.0の対局そのもの(GameDesign.md 2〜5章)。UIに依存しない唯一の真実を保持する。
 ## 旧ルール(位相制)の GameState とは別物であり、混ぜて使わない。
+##
+## 状態・シグナル・問い合わせ(`can_*()` など)と、効果からも呼ぶ土台の処理(引く・反転・ダメージ・破壊)を持つ。
+## 手を解決する手順は `MatchTurn`(手番)・`MatchCardPlay`(手札から使う)・`MatchCombat`(攻撃と戦闘)が持つ。
 
 signal hp_changed(side: int, new_hp: int)
 signal mana_changed(side: int, current: int, maximum: int)
@@ -304,67 +307,15 @@ func empty_slots(side: int) -> Array:
 # --- 手番 ---------------------------------------------------------------
 
 
+## 手番の始まり。マナの回復・駒の行動の戻し・ドローは `MatchTurn.begin()`。
 func _begin_turn() -> void:
-	turn_count += 1
-	var side := current_turn
-	flips_this_turn.clear()
-	max_mana[side] = mini(max_mana[side] + 1, MAX_MANA)
-	# 持ち越しは回復に足してから、「次 −n」を引く(GameDesign.md 6章)。
-	var refilled := mini(max_mana[side] + int(mana_carry.get(side, 0)), MAX_MANA)
-	mana[side] = maxi(refilled - int(mana_debt.get(side, 0)), 0)
-	mana_debt[side] = 0
-	mana_carry[side] = 0
-	mana_changed.emit(side, mana[side], max_mana[side])
-	for unit in units(side):
-		unit.begin_turn()
-	draw(side, 1, false)
-	board_changed.emit(side)
-	turn_started.emit(side)
+	MatchTurn.begin(self)
 
 
 ## 自分の手番を終える。自分の砂時計の砂が1粒ずつ落ち、手番が相手へ移る。
 ## `picks` は落砂で選んだ対象(`TurnEndPicks`)。空なら解決の既定に任せる。
 func end_turn(picks: Array = []) -> void:
-	if _match_over:
-		return
-	var side := current_turn
-	# 自分でターンを終えたなら席にいる。連続の時間切れは数え直す(GameDesign.md 5章)。
-	# **`time_up()` はこの後でカウントを書き戻す**ため、ここで消えても矛盾しない。
-	turn_forfeits[side] = 0
-	_resolve_turn_end_effects(side, picks)
-	CardSealEffects.release_turn_locks(self, side)
-	if _match_over:
-		return
-	_store_mana_carry(side)
-	_refresh_held_keywords()
-	for slot in BOARD_SIZE:
-		var unit: CardInstance = board[side][slot]
-		if unit == null:
-			continue
-		# 静止の駒は落ちない。落ちていないのに砂が流れる演出を出さない。
-		if unit.tick(sand_drop_count) > 0:
-			unit_ticked.emit(side, slot)
-		if unit.is_dead():
-			_destroy_unit(side, slot)
-	CardTurncoatEffects.return_loaned(self, side)
-	board_changed.emit(side)
-	if _deck_exhausted[side]:
-		fatigue_damage.emit(side, FATIGUE_DAMAGE)
-		damage_player(side, FATIGUE_DAMAGE)
-		finished_by_fatigue = _match_over
-	if _match_over:
-		return
-	if turn_count >= MAX_TURNS:
-		_finish(-1, EndReason.DRAW)
-		return
-	current_turn = other_side(side)
-	_begin_turn()
-
-
-## 手番の終わりに残したマナを、持ち越す駒がいれば次の手番へ預ける。持ち越すのは1回ぶん(2体いても足さない)。
-func _store_mana_carry(side: int) -> void:
-	if CardEarlyBellEffects.carries_mana(self, side):
-		mana_carry[side] = maxi(int(mana[side]), 0)
+	MatchTurn.end(self, picks)
 
 
 ## 持ち時間が尽きた。**敗北ではなく、その手番を強制的に終えて相手へ渡す**
@@ -372,17 +323,7 @@ func _store_mana_carry(side: int) -> void:
 ## 何か1手でも指していれば `end_turn()` がカウントを0へ戻しているため、
 ## ここへ来るのは「その手番に何もできなかった」場合に限られる。
 func time_up(side: int) -> bool:
-	if _match_over or current_turn != side:
-		return false
-	var count: int = int(turn_forfeits.get(side, 0)) + 1
-	turn_forfeited.emit(side, count)
-	if count >= TURN_FORFEIT_LIMIT:
-		_finish(other_side(side), EndReason.TIMEOUT)
-		return true
-	end_turn()
-	# `end_turn()` が0へ戻した後に書き戻す。順序を逆にすると連続を数えられない。
-	turn_forfeits[side] = count
-	return true
+	return MatchTurn.time_up(self, side)
 
 
 ## 投了・切断による時間切れ。どちらも盤面を変えずに相手の勝ちで終局する。
@@ -440,15 +381,6 @@ func _draw_one(side: int) -> void:
 		_deck_exhausted[side] = true
 
 
-## `MatchDeckTop.playable_hand()` の位置の札を取り出す。山札の一番上なら山札から抜く(空になれば疲労の印を立てる)。
-func _take_card(side: int, index: int) -> void:
-	if index < hand[side].size():
-		hand[side].remove_at(index)
-	else:
-		MatchDeckTop.take_top(self, side)
-	hand_changed.emit(side)
-
-
 func _shuffled(cards: Array) -> Array:
 	var copy := cards.duplicate()
 	for i in range(copy.size() - 1, 0, -1):
@@ -496,28 +428,7 @@ func play_cost(side: int, card: CardData) -> int:
 ## 手札の1枚を場の空き枠へ出す。埋まっている枠へは出せない(上書き設置は行わない)。
 ## target は ENEMY_UNIT を対象に取る設置効果のための指定 {"side":..., "slot":...}。
 func play_card(side: int, hand_index: int, slot: int, target: Dictionary = {}) -> bool:
-	if not can_play(side, hand_index):
-		return false
-	if slot < 0 or slot >= BOARD_SIZE:
-		return false
-	if board[side][slot] != null:
-		return false
-	var card := MatchDeckTop.card_at(self, side, hand_index)
-	mana[side] -= play_cost(side, card)
-	_take_card(side, hand_index)
-	mana_changed.emit(side, mana[side], max_mana[side])
-	var unit := CardInstance.new(card)
-	if unit.has_keyword(CardEnums.Keyword.QUICK):
-		unit.summoned_this_turn = false
-	board[side][slot] = unit
-	unit_played.emit(side, slot)
-	board_changed.emit(side)
-	_fire(side, unit, CardEnums.Trigger.ON_PLAY, target)
-	# 持ち場を入れ替えて去った駒(トレイター)は、出たことにならない。
-	if board[side][slot] == unit:
-		CardPourSandEffects.fire_entered(self, side, slot)
-	_cleanup_dead()
-	return true
+	return MatchCardPlay.play(self, side, hand_index, slot, target)
 
 
 # --- 砂術 ---------------------------------------------------------------
@@ -536,29 +447,12 @@ func can_cast(side: int, hand_index: int) -> bool:
 ## 手札の砂術を1枚撃つ。盤面へは置かず、効果を解決して墓地へ積む。
 ## target は対象を1体取る効果のための指定 {"side":..., "slot":...}。
 func cast_spell(side: int, hand_index: int, target: Dictionary = {}) -> bool:
-	if not can_cast(side, hand_index):
-		return false
-	var card := MatchDeckTop.card_at(self, side, hand_index)
-	mana[side] -= play_cost(side, card)
-	_take_card(side, hand_index)
-	mana_changed.emit(side, mana[side], max_mana[side])
-	graveyard[side].append(card)
-	spell_cast.emit(side, card)
-	# 盤面に置かない CardInstance をその場で作って既存の解決経路へ流す。
-	# _slot_of() が -1 を返すため、光の筋の出どころは陣地側になる(余砂と同じ)。
-	_fire(side, CardInstance.new(card), CardEnums.Trigger.ON_PLAY, target)
-	_cleanup_dead()
-	_fire_own_spell(side)
-	CardPeekEffects.fire_foe_spell(self, side, card)
-	return true
+	return MatchCardPlay.cast(self, side, hand_index, target)
 
 
-## 自分の砂術に反応する駒(詠砂の刻)を、砂術を解決し終えた後に発火する。
+## 効果が砂術を撃ったとき(`CardForesightEffects`)も、自分の砂術への反応を起こす口。
 func _fire_own_spell(side: int) -> void:
-	for unit in units(side):
-		if not unit.is_dead() and not unit.effects_for(CardEnums.Trigger.ON_OWN_SPELL).is_empty():
-			_fire(side, unit, CardEnums.Trigger.ON_OWN_SPELL, {})
-	_cleanup_dead()
+	MatchCardPlay.fire_own_spell(self, side)
 
 
 # --- 反転 ---------------------------------------------------------------
@@ -699,106 +593,19 @@ func can_attack(side: int, slot: int, target_slot: int) -> bool:
 
 ## 攻撃する。target_slot が -1 なら相手プレイヤーへの攻撃。
 func attack(side: int, slot: int, target_slot: int) -> bool:
-	if not can_attack(side, slot, target_slot):
-		return false
-	var attacker: CardInstance = board[side][slot]
-	attacker.attacks_this_turn += 1
-	attack_performed.emit(side, slot, target_slot)
-	if target_slot < 0:
-		var power := CardDuelEffects.strike_power(attacker)
-		damage_player(other_side(side), power)
-		_lifesteal(side, attacker, power)
-		_fire_attacked(side, attacker)
-		return true
-	var defender: CardInstance = board[other_side(side)][target_slot]
-	_resolve_unit_combat(side, slot, target_slot, -1, true)
-	_cleanup_dead()
-	CardDuelEffects.fire_attack_kill(self, side, attacker, defender)
-	_fire_attacked(side, attacker)
-	return true
+	return MatchCombat.attack(self, side, slot, target_slot)
 
 
-## 攻撃したときに働く効果(スパーク。GameDesign.md 6章)。戦闘を解決し終えた後、攻撃した駒が砕けていなければ働く。
+## 効果が攻撃させたとき(`CardTurncoatEffects`)も、攻撃したときの効果を起こす口。
 func _fire_attacked(side: int, attacker: CardInstance) -> void:
-	if _match_over or attacker.is_dead() or not board[side].has(attacker):
-		return
-	if attacker.effects_for(CardEnums.Trigger.ON_ATTACK).is_empty():
-		return
-	_fire(side, attacker, CardEnums.Trigger.ON_ATTACK, {})
-	_cleanup_dead()
+	MatchCombat.fire_attacked(self, side, attacker)
 
 
-## 通常は攻撃側の相手の駒と戦う。`foe_side` を渡すと、その側の駒と戦う(相手の駒どうしを戦わせる同士討ち)。
-## `real_attack` は自分の攻撃として戦うとき(攻撃を和らげるフェンサーが働く)。戦わせる効果・同士討ちでは偽。
+## 効果が駒を戦わせるとき(`CardDuelEffects` / `CardTurncoatEffects`)の口。引数は `MatchCombat.resolve_units()` と同じ。
 func _resolve_unit_combat(
 	side: int, slot: int, target_slot: int, foe_side := -1, real_attack := false
 ) -> void:
-	if foe_side < 0:
-		foe_side = other_side(side)
-	var attacker: CardInstance = board[side][slot]
-	var defender: CardInstance = board[foe_side][target_slot]
-	# **双方に同じ倍率がかかるため、相打ちの対称性は崩れない**(GameDesign.md 27章)。
-	# 倍撃(コンボ系カード。GameDesign.md 6章。`strike_power()`)は持っている側だけに掛かるため、
-	# clash_damage_multiplier と違い相打ちの対称性を崩す非対称な強化になる。
-	var attacker_power := CardDuelEffects.strike_power(attacker) * clash_damage_multiplier
-	var defender_power := CardDuelEffects.strike_power(defender) * clash_damage_multiplier
-	# 総量で付く毒砂(ミドル)は、受けた後に見ると反撃で変わった総量で判定してしまう。
-	var attacker_poison := attacker.has_keyword(CardEnums.Keyword.POISON)
-	var defender_poison := defender.has_keyword(CardEnums.Keyword.POISON)
-	if real_attack:
-		defender_power = CardDuelEffects.after_recoil_cut(attacker, defender_power)
-	var defender_health := defender.health
-	var attacker_health := attacker.health
-	# 硝子が割れたかどうかは、削られたかどうかでは分からない(どちらも与ダメージ0)。
-	# 受ける前の状態を控えておき、消えていたら膜が吸ったものとして知らせる。
-	var defender_glass := defender.glass_intact
-	var attacker_glass := attacker.glass_intact
-	var dealt_to_defender := defender.take_damage(attacker_power)
-	var dealt_to_attacker := attacker.take_damage(defender_power)
-	if dealt_to_defender > 0:
-		unit_damaged.emit(foe_side, target_slot, dealt_to_defender)
-	elif defender_glass and not defender.glass_intact:
-		unit_shielded.emit(foe_side, target_slot)
-	if dealt_to_attacker > 0:
-		unit_damaged.emit(side, slot, dealt_to_attacker)
-	elif attacker_glass and not attacker.glass_intact:
-		unit_shielded.emit(side, slot)
-	_apply_pierce(attacker, foe_side, attacker_power, defender_health, dealt_to_defender)
-	_apply_pierce(defender, side, defender_power, attacker_health, dealt_to_attacker)
-	_lifesteal(side, attacker, dealt_to_defender)
-	_lifesteal(foe_side, defender, dealt_to_attacker)
-	if dealt_to_defender > 0 and attacker_poison:
-		defender.health = 0
-		unit_poisoned.emit(foe_side, target_slot)
-	if dealt_to_attacker > 0 and defender_poison:
-		attacker.health = 0
-		unit_poisoned.emit(side, slot)
-	CardMirrorEffects.note_slayers(attacker, defender)
-	# 被弾は毒砂まで解決してから。ここで生きている駒だけが発動できる。
-	# 戦闘のダメージだけが、与えてきた相手の駒を運ぶ(パリィ。効果によるダメージは運ばない)。
-	_resolve_damaged(foe_side, defender, dealt_to_defender, {"damager": attacker})
-	_resolve_damaged(side, attacker, dealt_to_attacker, {"damager": defender})
-	_fire_dealt(side, attacker, dealt_to_defender)
-	_fire_dealt(foe_side, defender, dealt_to_attacker)
-	CardDuelEffects.fire_survived(self, side, attacker)
-	CardDuelEffects.fire_survived(self, foe_side, defender)
-
-
-## 貫通:砂時計の体力を超えた分が相手プレイヤーへ抜ける。
-func _apply_pierce(
-	unit: CardInstance, foe_side: int, power: int, target_health: int, dealt: int
-) -> void:
-	if dealt <= 0 or not unit.has_keyword(CardEnums.Keyword.PIERCE):
-		return
-	var excess: int = power - target_health
-	if excess > 0:
-		damage_player(foe_side, excess)
-
-
-func _lifesteal(side: int, unit: CardInstance, amount: int) -> void:
-	if amount <= 0 or not unit.has_keyword(CardEnums.Keyword.LIFESTEAL):
-		return
-	heal_player(side, amount)
+	MatchCombat.resolve_units(self, side, slot, target_slot, foe_side, real_attack)
 
 
 # --- ダメージ・破壊 -----------------------------------------------------
@@ -831,32 +638,12 @@ func heal_player(side: int, amount: int) -> void:
 	_refresh_held_keywords()
 
 
-## 戦闘で相手の砂時計へダメージを与えたときに働く効果(リーチ。汲砂の刻)。生きている駒だけが働く。
-func _fire_dealt(side: int, unit: CardInstance, dealt: int) -> void:
-	if dealt <= 0 or unit.is_dead():
-		return
-	if not unit.effects_for(CardEnums.Trigger.ON_DEAL_DAMAGE).is_empty():
-		_fire(side, unit, CardEnums.Trigger.ON_DEAL_DAMAGE, {"dealt": dealt})
-
-
-## 落砂(GameDesign.md 6章):砂を1粒落とす**直前**に発動する。
-## 落とす前なのは、その1粒で壊れる駒にも最後の1回を働かせるため
-## (壊れたあとは余砂が受け持つ)。
 ## 効果の解決はすべてここを通す。**発火したことを1箇所で数えられる**ようにするため
 ## (呼び出し側へ数える処理を配ると、トリガーを足すたびに書き漏らす)。
 func _fire(side: int, unit: CardInstance, trigger: int, hint: Dictionary) -> void:
 	if not unit.effects_for(trigger).is_empty():
 		trigger_fired.emit(side, trigger)
 	_effects.resolve(side, unit, trigger, hint)
-
-
-func _resolve_turn_end_effects(side: int, picks: Array) -> void:
-	for slot in BOARD_SIZE:
-		var unit: CardInstance = board[side][slot]
-		if unit == null:
-			continue
-		_fire(side, unit, CardEnums.Trigger.ON_TURN_END, TurnEndPicks.hint(self, side, slot, picks))
-	_cleanup_dead()
 
 
 ## 被弾(GameDesign.md 6章):実際に砂を削れたときだけ発動する。
