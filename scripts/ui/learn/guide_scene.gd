@@ -59,17 +59,6 @@ static func whole() -> GuideScene:
 	return scene
 
 
-## 遊び方「相手のHPを0にしたら勝ち」。あと1度の攻撃で決まる局面。
-static func last_blow() -> GuideScene:
-	var scene := whole()
-	scene.foe_units = [[], [], [], [], [], []]
-	scene.own_units = [[], [], ["sand", 2, 3], ["crown", 2, 4], [], []]
-	scene.fresh_slot = -1
-	scene.spent_slot = -1
-	scene.foe_hp = 4
-	return scene
-
-
 ## 遊び方「後手はコインを1つ持つ」。後手の最初の番。
 static func second_turn() -> GuideScene:
 	var scene := GuideScene.new()

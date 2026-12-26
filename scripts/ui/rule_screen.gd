@@ -34,7 +34,7 @@ var _disc_tween: Tween
 
 
 func _init() -> void:
-	super("lesson", TITLE)
+	super(LessonStage.POSE, TITLE)
 	for stage: LessonStage in [_beside_stage, _stage]:
 		_view.ledge(0).add_child(stage)
 		_view.ledge(0).move_child(stage, 0)

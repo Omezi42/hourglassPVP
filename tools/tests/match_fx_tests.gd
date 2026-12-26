@@ -256,6 +256,6 @@ func _test_sample_boards_open_without_damage(assert_true: Callable) -> void:
 	demo.free()
 	var guide := GuideBoard.new()
 	root.add_child(guide)
-	guide.show_part(GuideScene.whole(), "foe_hp", false)
+	guide.show_part(GuideScene.whole(), "bars", false)
 	opens_still.call(guide, "画面の見かた")
 	guide.free()

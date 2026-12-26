@@ -170,6 +170,7 @@ const PATHS: Array[String] = [
 	"res://scripts/ui/hand/card_match_hand.gd",
 	"res://scripts/ui/match_band_plan.gd",
 	"res://scripts/ui/learn/guide_board.gd",
+	"res://scripts/ui/learn/foe_hp_disc.gd",
 	"res://scripts/ui/learn/lesson_stage.gd",
 	"res://scripts/ui/rule_pages.gd",
 	"res://scripts/ui/rule_screen.gd",

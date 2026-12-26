@@ -112,6 +112,10 @@ func _audit_lessons() -> void:
 		stage.show_page(page, true)
 		stages[page["act"]] = stage
 	await create_timer(LESSON_SECONDS).timeout
+	_check_glass(stages, LessonStage.Act.WIN, 0, [1, 9])
+	var foe_hp := stages[LessonStage.Act.WIN]._foe_hp
+	_expect(foe_hp.left == 0 and foe_hp._shown == 0, "相手のHPが0で終わらない")
+	_expect(foe_hp._won == 1.0, "相手のHPが0になっても、勝ちを告げない")
 	_check_glass(stages, LessonStage.Act.DROP, 0, [5, 0])
 	_check_glass(stages, LessonStage.Act.FLIP, 0, [4, 1])
 	_check_glass(stages, LessonStage.Act.FLIP_RIGHT, 0, [2, 3])

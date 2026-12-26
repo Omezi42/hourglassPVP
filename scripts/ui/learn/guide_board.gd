@@ -202,8 +202,6 @@ func _region(key: String) -> Array[Rect2]:
 			found = [
 				layout.rail_rect.grow(-REACH), Rect2(flip.position, flip.size), layout.menu_rect
 			]
-		"foe_hp":
-			found = [_screen._geometry.hp_bar_global_rect(MatchState.other_side(_screen.my_side))]
 		"coin":
 			found = [layout.coin_rect]
 	return found

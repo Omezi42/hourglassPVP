@@ -5,7 +5,10 @@ extends Control
 ##
 ## 押しても乗せても反応しない。対局と同じ見た目なので、押せそうに見えて押せないことを避けるため。
 
-enum Act { READ, DROP, FLIP, FLIP_RIGHT, PLAY, STRIKE, COMPARE, WORDS, BOARD, REDRAW }
+enum Act { READ, DROP, FLIP, FLIP_RIGHT, PLAY, STRIKE, COMPARE, WORDS, BOARD, REDRAW, WIN }
+
+## 遊び方の地形の姿。
+const POSE := "lesson"
 
 ## 動かない見本。「もう一度見る」を出さない。
 const STILL: Array[Act] = [Act.READ, Act.WORDS, Act.BOARD]
@@ -20,6 +23,9 @@ const CARD_STAGGER := 0.05
 const CARD_POUR := 90
 const CARD_POUR_SECONDS := 0.42
 const FALLS := 2
+## 「勝ち方」の、飛び込んで戻るまでと、砂が落ちてから次に飛び込むまで。
+const BLOW_SECONDS := 1.05
+const REST_SECONDS := 0.8
 ## 指で送られて立ったページが、動き出すまで。
 const PULLED_LEAD_SECONDS := 0.5
 ## 横に引かれて沈むとき、数字の円・くぼみ・器・添え字が消える沈み具合。
@@ -60,12 +66,22 @@ var _kept := false
 var _homes: Dictionary[CardTile, Vector2] = {}
 var _moves: Dictionary[CardTile, Tween] = {}
 var _floor := Control.new()
-var _tools := SandStage.new()
+var _tools := Land.new()
+var _foe_hp := FoeHpDisc.new()
 var _glasses: Array[CardView] = []
 var _cards: Array[CardTile] = []
 var _notes := PaintedShape.new(_paint_notes)
 var _board := GuideBoard.new()
-var _scenes := {"foe_hp": GuideScene.last_blow(), "coin": GuideScene.second_turn()}
+var _scenes := {"coin": GuideScene.second_turn()}
+
+
+## 日へ飛び込む道の途中は空なので、跡は砂の上だけに残す。
+class Land:
+	extends SandStage
+	var horizon := 0.0
+
+	func ground_at(y: float) -> SandGround:
+		return own if y >= horizon else null
 
 
 class Plan:
@@ -75,6 +91,10 @@ class Plan:
 	var one_scale := 2.0
 	var pair: Array[Vector2] = [Vector2(184.0, 440.0), Vector2(470.0, 440.0)]
 	var pair_scale := 1.6
+	## 「勝ち方」の、日の手前に立つ1体。
+	var striker := Vector2(108.0, 446.0)
+	var striker_scale := 1.2
+	var foe_hp := FoeHpDisc.Plan.new()
 	## 名前の字の大きさと、数字の円の半径の比。
 	var name_px := 21.0
 	var stat_scale := 1.0
@@ -100,6 +120,9 @@ static func portrait_plan() -> Plan:
 	plan.one_scale = 2.35
 	plan.pair = [Vector2(188.0, 796.0), Vector2(532.0, 796.0)]
 	plan.pair_scale = 1.9
+	plan.striker = Vector2(118.0, 806.0)
+	plan.striker_scale = 1.5
+	plan.foe_hp = FoeHpDisc.portrait_plan()
 	plan.name_px = 26.0
 	plan.lead_to = 0.47
 	plan.note_px = 27
@@ -126,7 +149,7 @@ func _init() -> void:
 	_board.visible = false
 	_board.closest = BOARD_CLOSEST
 	_board.dim = BOARD_DIM
-	for part: CanvasItem in [_board, _floor, _tools.traces, _notes, _tools.grains]:
+	for part: CanvasItem in [_board, _foe_hp, _floor, _tools.traces, _notes, _tools.grains]:
 		add_child(part)
 
 
@@ -135,6 +158,8 @@ func arrange(plan: Plan, ground: SandGround) -> void:
 	_plan = plan
 	_tools.own = ground
 	_tools.foe = ground
+	_tools.horizon = SandLand.pose(POSE).horizon
+	_foe_hp.plan = plan.foe_hp
 	_board.position = plan.board.position
 	_board.custom_minimum_size = plan.board.size
 	_board.size = plan.board.size
@@ -217,6 +242,7 @@ func sink(gone: float) -> void:
 	_board.modulate.a = 1.0 - gone
 	_board.position.y = _plan.board.position.y + BOARD_SINK * gone
 	_notes.modulate.a = 1.0 - minf(gone * NOTES_FADE, 1.0)
+	_foe_hp.fade(_notes.modulate.a if _page["act"] == Act.WIN else 0.0)
 
 
 ## 指で送られて立ちきった器の足元から、砂が跳ねる。
@@ -252,6 +278,10 @@ func _start(lively: bool) -> void:
 	_notes.modulate.a = 1.0
 	_board.visible = _page["act"] == Act.BOARD
 	_notes.repaint()
+	if _page["act"] == Act.WIN:
+		_foe_hp.appear(lively)
+	else:
+		_foe_hp.leave(lively)
 	if _board.visible:
 		_board.show_part(_scenes[_page["board"]], _page["board"], false)
 		return
@@ -272,8 +302,7 @@ func _stand_all(from: float, lively: bool) -> void:
 	var playing: bool = _page["act"] == Act.PLAY
 	for i in units.size():
 		var foot := _foot_of(i, units.size())
-		var zoom := _plan.one_scale if units.size() == 1 else _plan.pair_scale
-		var view := _make_glass(foot, zoom)
+		var view := _make_glass(foot, _zoom_of(units.size()))
 		if CAPTIONS.has(_page["act"]):
 			view.caption = CAPTIONS[_page["act"]][i]
 		var unit := _unit_of(units[i])
@@ -289,7 +318,15 @@ func _stand_all(from: float, lively: bool) -> void:
 
 
 func _foot_of(at: int, count: int) -> Vector2:
+	if _page["act"] == Act.WIN:
+		return _plan.striker
 	return _plan.one if count == 1 else _plan.pair[at]
+
+
+func _zoom_of(count: int) -> float:
+	if _page["act"] == Act.WIN:
+		return _plan.striker_scale
+	return _plan.one_scale if count == 1 else _plan.pair_scale
 
 
 func _make_glass(foot: Vector2, zoom: float) -> CardView:
@@ -454,6 +491,8 @@ func _run(generation: int, from: float) -> void:
 			await _compare(generation)
 		Act.REDRAW:
 			await _redraw(generation)
+		Act.WIN:
+			await _win(generation)
 
 
 ## 1粒ずつ落ちて、砕けて、もう一度立つ。
@@ -531,6 +570,26 @@ func _compare(generation: int) -> void:
 		_glasses[1].motion.play_shatter(1, Vector2.RIGHT)
 		if not await _wait(BEAT_SECONDS, generation):
 			return
+
+
+## 1体が日へ飛び込み、相手のHPを0にするまで続ける。手番が終わるたびに砂が1粒落ちて、攻撃力が増える。
+func _win(generation: int) -> void:
+	var view := _glasses[0]
+	while true:
+		view.strike_impact.connect(_hit_foe.bind(view), CONNECT_ONE_SHOT)
+		view.play_strike(_foe_hp.target())
+		if not await _wait(BLOW_SECONDS, generation) or _foe_hp.left == 0:
+			return
+		_fall(view)
+		if not await _wait(REST_SECONDS, generation):
+			return
+
+
+## 見直しで沈んでいく途中の1体が当たっても、数え直したHPは減らさない。
+func _hit_foe(view: CardView) -> void:
+	if _glasses.has(view):
+		_foe_hp.take(view.unit.attack)
+		_foe_hp.spill(_tools.grains)
 
 
 func _redraw(generation: int) -> void:

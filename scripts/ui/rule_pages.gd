@@ -5,6 +5,18 @@ extends RefCounted
 
 const CHAPTERS: Array[Dictionary] = [
 	{
+		"title": "勝ち方",
+		"pages":
+		[
+			{
+				"heading": "相手のHPを先に0にすれば勝ち",
+				"body": "HPはおたがい24から始まります。砂時計を場に出し、相手を攻撃してHPを減らしていきます。",
+				"act": LessonStage.Act.WIN,
+				"glasses": [["boiler", 3, 7]],
+			},
+		],
+	},
+	{
 		"title": "砂時計の読み方",
 		"pages":
 		[
@@ -67,7 +79,7 @@ const CHAPTERS: Array[Dictionary] = [
 		[
 			{
 				"heading": "砂時計どうしの攻撃は、相打ちになる",
-				"body": "おたがいに、相手の攻撃力ぶんのダメージを受けます。相手を直接攻撃したときは、攻撃力のぶんだけ相手のHPが減ります。",
+				"body": "おたがいに、相手の攻撃力ぶんのダメージを受けます。相手の場に守護の砂時計がいなければ、相手を直接攻撃して、攻撃力のぶんだけHPを減らせます。",
 				"act": LessonStage.Act.STRIKE,
 				"glasses": [["sand", 3, 2], ["lock", 6, 2]],
 			},
@@ -102,14 +114,9 @@ const CHAPTERS: Array[Dictionary] = [
 		"pages":
 		[
 			{
-				"heading": "相手のHPを先に0にすれば勝ち",
-				"body": "HPはおたがい24から始まります。相手の場に守護の砂時計がいなければ、相手を直接攻撃できます。デッキは30枚で、同じカードは2枚まで入ります。",
-				"act": LessonStage.Act.BOARD,
-				"board": "foe_hp",
-			},
-			{
 				"heading": "はじめの手札は、1度だけ引き直せる",
-				"body": "好きな枚数を選べます。選んだカードは、代わりを引いてから山札へ戻ります。そのカードがすぐに戻ってくることはありません。",
+				"body":
+				"好きな枚数を選べます。選んだカードは、代わりを引いてから山札へ戻ります。そのカードがすぐに戻ってくることはありません。デッキは30枚で、同じカードは2枚まで入ります。",
 				"act": LessonStage.Act.REDRAW,
 				"cards": ["sand", "tower", "crown", "janus"],
 				"redrawn": {1: "shield", 3: "dash"},

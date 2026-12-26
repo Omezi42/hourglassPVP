@@ -126,7 +126,9 @@ func _audit_waiting() -> void:
 	_expect(left[0] == 1 and screen._step == CardRankedMatchScreen.Step.IDLE, "待つのをやめても戻らない")
 	screen._fail(CardRankedMatchScreen.UNSYNCED, CardRankedMatchScreen.FAILED_HINT)
 	await _measure("失敗", screen, _land_still)
-	_expect(not screen._planks.visible and screen._back.visible, "失敗したのに板が残る")
+	_expect(screen._planks.visible and screen._again.visible, "失敗したのに、やり直す板が無い")
+	var others := screen._cpu.visible or screen._stop_slab.visible or screen._stop_word.visible
+	_expect(not others and screen._back.visible, "失敗したのに、待機中の板が残る")
 	_wait_on(screen)
 	screen._step = CardRankedMatchScreen.Step.FOUND
 	screen._show_found(false)
