@@ -91,6 +91,11 @@ func _ready() -> void:
 	_pulse.tween_property(_beam, "modulate:a", PULSE.y, PULSE_SECONDS)
 
 
+## 払っているあいだも、押した山はへこんだまま。指を離すと戻る。
+func _give_up() -> void:
+	pass
+
+
 ## `foot` は山の足元(画面の上)、`wide` は札の幅。
 func arrange(foot: Vector2, wide: float, px: int, ground: SandGround) -> void:
 	_foot = foot

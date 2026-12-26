@@ -69,7 +69,7 @@ func _check_claims() -> void:
 	_finger(at, true)
 	await _until(func() -> bool: return go._sink.share() > NEARLY, "「受け取る」が、指で押しても沈まない")
 	for i in SENDS:
-		_drag(at + SEND * (i + 1))
+		_drag(at + SEND * (i + 1), SEND)
 		await process_frame
 	await _until(_is_resting.bind(go), "押したまま一覧を送っても、「受け取る」が沈んだまま")
 	_finger(at + SEND * SENDS, false)
@@ -141,32 +141,3 @@ static func _pushed_by(go: SandGo) -> float:
 		return 0.0
 	var heap: Vector2 = go.sand._heaps.get(go, Vector2.ZERO)
 	return heap.y
-
-
-func _finger(at: Vector2, pressed: bool) -> void:
-	var touch := InputEventScreenTouch.new()
-	touch.pressed = pressed
-	touch.position = at
-	_stage.push_input(touch, true)
-	var button := InputEventMouseButton.new()
-	button.button_index = MOUSE_BUTTON_LEFT
-	button.pressed = pressed
-	button.device = InputEvent.DEVICE_ID_EMULATION
-	button.position = at
-	button.global_position = at
-	_stage.push_input(button, true)
-
-
-func _drag(at: Vector2) -> void:
-	var drag := InputEventScreenDrag.new()
-	drag.position = at
-	drag.relative = SEND
-	drag.velocity = SEND
-	_stage.push_input(drag, true)
-	var motion := InputEventMouseMotion.new()
-	motion.device = InputEvent.DEVICE_ID_EMULATION
-	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
-	motion.position = at
-	motion.global_position = at
-	motion.relative = SEND
-	_stage.push_input(motion, true)

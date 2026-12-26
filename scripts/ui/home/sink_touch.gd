@@ -76,7 +76,6 @@ func cancel() -> void:
 		return
 	_fired = false
 	_let_go()
-	_tap._aim_press(0.0)
 
 
 ## 面の左端からの位置を、-1〜1 で。

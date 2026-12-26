@@ -192,9 +192,9 @@ static func _stop(tween: Tween) -> void:
 		tween.kill()
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_SCROLL_BEGIN:
-		_stop(_hold)
+func _give_up() -> void:
+	super()
+	_stop(_hold)
 
 
 # --- 描画 ---------------------------------------------------------------

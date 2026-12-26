@@ -1,5 +1,5 @@
 extends SceneTree
-## 板を押し込む検査(`home` / `choice` / `puzzle` / `room` / `go` の `*_press_smoke.gd`)の土台。画面を縦横で置き、
+## 板を押し込む検査(`home` / `choice` / `puzzle` / `room` / `go` / `send` の `*_press_smoke.gd`)の土台。画面を縦横で置き、
 ## 横はマウス、縦は指で押す。
 
 const SAVE := "user://press_smoke_decks.json"
@@ -116,3 +116,33 @@ func _send(event: InputEventMouse, box: Rect2, at: Vector2) -> void:
 	if _portrait:
 		event.device = InputEvent.DEVICE_ID_EMULATION
 	_stage.push_input(event, true)
+
+
+## 指1本の触れる・離す。本物と同じ順(タッチから作られたマウス → タッチ)で流す。
+func _finger(at: Vector2, pressed: bool) -> void:
+	var button := InputEventMouseButton.new()
+	button.button_index = MOUSE_BUTTON_LEFT
+	button.pressed = pressed
+	button.device = InputEvent.DEVICE_ID_EMULATION
+	button.position = at
+	button.global_position = at
+	_stage.push_input(button, true)
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = pressed
+	touch.position = at
+	_stage.push_input(touch, true)
+
+
+func _drag(at: Vector2, by: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.device = InputEvent.DEVICE_ID_EMULATION
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	motion.position = at
+	motion.global_position = at
+	motion.relative = by
+	_stage.push_input(motion, true)
+	var drag := InputEventScreenDrag.new()
+	drag.position = at
+	drag.relative = by
+	drag.velocity = by
+	_stage.push_input(drag, true)
