@@ -356,6 +356,9 @@ func _swap_screen(show: Control) -> void:
 	_flash.color.a = 1.0
 	for screen in [match_screen, list_screen, title_screen]:
 		screen.visible = screen == show
+	# 地形は全画面で1つ。ゲームで `Main` がするように、出す画面の形にする。
+	if show is SandScreen:
+		(show as SandScreen).settle()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	create_tween().tween_property(_flash, "color:a", 0.0, FLASH_DURATION * 1.5)

@@ -45,6 +45,9 @@ func _save(name: String) -> void:
 func _show_only(screen: Control) -> void:
 	for node in [title_screen, match_screen, list_screen]:
 		node.visible = node == screen
+	# 地形は全画面で1つ。ゲームで `Main` がするように、出す画面の形にする。
+	if screen is SandScreen:
+		(screen as SandScreen).settle()
 
 
 func _shot_title() -> void:
@@ -107,6 +110,8 @@ func _shot_deck() -> void:
 	editor.anchor_right = 1.0
 	editor.anchor_bottom = 1.0
 	add_child(editor)
+	editor.settle()
 	editor._set_deck(CardPresetDecks.deck_of(DECK_PRESET_ID))
+	await StillBaker.finish()
 	await _wait(SETTLE_SECONDS)
 	await _save("05_deck.png")

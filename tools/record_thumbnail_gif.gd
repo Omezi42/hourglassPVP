@@ -73,6 +73,8 @@ func _run() -> void:
 	match_screen.start_cpu_match(_deck(), _deck())
 	match_screen._opening.stop()
 	match_screen._on_mulligan_confirmed([])
+	# 前の場面を飛ばすと手札が透明のまま残る(Pitfalls.md)。
+	match_screen._hand.fade(true, 0.0)
 	await _wait(0.05)
 	_setup_board()
 	match_screen.refresh()

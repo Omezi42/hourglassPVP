@@ -393,11 +393,12 @@ func _cut5() -> void:
 	await _wait(C5_HOLD)
 
 
-## 図鑑の一覧は、画面を開く `open()`(ゲームでは `Main` が呼ぶ)で並ぶ。持っていないカードも見せ、
-## 撮る人の持ち物で変わる「収集 N / M種」は出さない(撮影専用の見せ方)。
+## 図鑑の一覧は `open()` で並び、足元の砂の丘は `settle()` で入る(どちらもゲームでは `Main` が呼ぶ)。
+## 持っていないカードも見せ、撮る人の持ち物で変わる「収集 N / M種」は出さない(撮影専用の見せ方)。
 func _open_almanac() -> void:
 	list_screen._dune.owned = func(_card: CardData) -> bool: return true
 	list_screen.open()
+	list_screen.settle()
 	list_screen._count.visible = false
 
 
@@ -466,6 +467,8 @@ func _cut8() -> void:
 	await sand.cover()
 	match_screen.visible = false
 	title_screen.visible = true
+	# 地形は全画面で1つのため、図鑑の形から戻す。
+	title_screen.settle()
 	title_screen.start_label.visible = false
 	title_screen.account_button.visible = false
 	await sand.reveal()
