@@ -54,6 +54,7 @@ const CpuSpellSearchTests = preload("res://tools/tests/cpu_spell_search_tests.gd
 const SoloModeTests = preload("res://tools/tests/solo_mode_tests.gd")
 const WeeklyBossTests = preload("res://tools/tests/weekly_boss_tests.gd")
 const RankTests = preload("res://tools/tests/rank_tests.gd")
+const RankMonthTurnTests = preload("res://tools/tests/rank_month_turn_tests.gd")
 const PvpDisplayTests = preload("res://tools/tests/pvp_display_tests.gd")
 const MatchStatsSyncTests = preload("res://tools/tests/match_stats_sync_tests.gd")
 const AccountSyncTests = preload("res://tools/tests/account_sync_tests.gd")
@@ -188,6 +189,8 @@ func _run_screens() -> void:
 func _run_online() -> void:
 	var rank_tests := RankTests.new()
 	await rank_tests.run(_assert_true)
+	var rank_month_turn := RankMonthTurnTests.new()
+	await rank_month_turn.run(_assert_true)
 	PvpDisplayTests.new().run(_assert_true)
 	SoundSettingsTests.new().run(_assert_true)
 	OnlineTests.new().run(_assert_true)

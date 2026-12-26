@@ -72,6 +72,7 @@ func _fields() -> Dictionary:
 
 func _test_rank_result_keeps_standing_on_read_failure() -> void:
 	_reset_state()
+	_fields()["rank_season"] = RankProgress.current_season_key()
 	_client.fail_reads = 1
 	await RankProgress.apply_result(_client, _client, UID, true, MOVES)
 	_assert.call(_client.commit_count == 0, "rank result should not write after a failed read")
