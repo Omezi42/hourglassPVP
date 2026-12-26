@@ -22,6 +22,7 @@ func run(assert_true: Callable) -> void:
 	_rarity_clears_the_name(assert_true)
 	_armed_line_clears_the_sides(assert_true)
 	_attack_rows_keep_the_verb(assert_true)
+	_version_clears_the_hand_and_the_menu(assert_true)
 
 
 func _own_row_clears_the_hand(assert_true: Callable) -> void:
@@ -81,6 +82,21 @@ func _attack_rows_keep_the_verb(assert_true: Callable) -> void:
 		portrait.history_step.x - portrait.history_indent - portrait.history_room >= ITEM_CLEARANCE,
 		"縦の直前の手の字が、次の1件の線に触れない"
 	)
+
+
+func _version_clears_the_hand_and_the_menu(assert_true: Callable) -> void:
+	var font := TextGlyphs.ui_font()
+	var wide := CardMatchLayout.landscape()
+	var tall := CardMatchLayout.portrait_set()
+	var limits := {wide: wide.hand_area.position.x, tall: tall.menu_rect.position.x}
+	for layout: CardMatchLayout in limits:
+		var px := layout.version_font
+		var text := GameVersion.display()
+		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		assert_true.call(
+			layout.version_position.x + width < limits[layout],
+			"the version should stay clear of the hand and the menu button"
+		)
 
 
 func _stat_badges(assert_true: Callable) -> void:

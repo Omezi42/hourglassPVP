@@ -81,12 +81,9 @@ func _draw_version() -> void:
 	var layout := CardMatchLayout.current()
 	var font := TextGlyphs.ui_font()
 	var text := GameVersion.display()
-	var at := layout.version_position
 	var px := layout.version_font
-	if layout.version_right:
-		at.x -= font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var color := Color(SandPalette.today().ink, VERSION_ALPHA)
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+	draw_string(font, layout.version_position, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
 ## 通信待ち。板の上の部品を板の色で覆い、まん中へ1行で書く(待っているあいだは何も押せないため)。

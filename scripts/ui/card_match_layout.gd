@@ -105,8 +105,6 @@ var prompt_font := 19
 var prompt_small_font := 14
 var version_position := Vector2.ZERO
 var version_font := 12
-## バージョンを右揃えにするか(「メニュー」の左へ置く横)。
-var version_right := false
 ## マリガンの一群(見出し〜確定ボタン)の上端と、札の間隔。
 var mulligan_top := 0.0
 var mulligan_card_gap := 0.0
@@ -200,8 +198,7 @@ static func _make_landscape() -> CardMatchLayout:
 	l.plaque_rect = Rect2(13, 372, 165, 74)
 	l.assist_position = Vector2(846, 28)
 	l.menu_rect = Rect2(1136, 676, 88, 32)
-	l.version_position = Vector2(1124, 698)
-	l.version_right = true
+	l.version_position = Vector2(32, 706)
 	l.replay_center = Vector2(middle, 319.0)
 	l.replay_columns = CardMatchReplay.CONTROLS
 	l.mulligan_top = 110.0
