@@ -206,11 +206,20 @@ func _check_pull(tag: String, window: SandWindow) -> void:
 func _check_told(tag: String, window: SandWindow, leaves: bool) -> void:
 	var word := window.leave_word()
 	if word == null:
+		if leaves:
+			_audit.problems.append("%s: 離すと閉じる所まで引いても、合図の字が無い" % tag)
 		return
 	if word.chosen != leaves:
 		_audit.problems.append("%s: 離すと閉じる合図が、閉じるかどうかと食い違う" % tag)
 	elif leaves and (not word.is_visible_in_tree() or _is_buried(word, window)):
 		_audit.problems.append("%s: 離すと閉じる合図の「%s」が砂に隠れる" % [tag, word.label])
+	elif leaves and _touches_title(word, window):
+		_audit.problems.append("%s: 離すと閉じる合図の「%s」が見出しと重なる" % [tag, word.label])
+
+
+func _touches_title(word: SandWord, window: SandWindow) -> bool:
+	var wide := SandText.title_width(window.title, window._title_px(), SandWindow.TITLE_TRACKING)
+	return not window.title.is_empty() and word.position.x < window._pad() + wide
 
 
 func _is_buried(word: SandWord, window: SandWindow) -> bool:

@@ -81,7 +81,8 @@ var _risen := 0.0
 var _closing := false
 ## 押すと `dismiss()` する控えの1手(「やめる」)。
 var _leave: SandWord
-## 「やめる」のある窓を下へ引いて、離すと閉じる所まで来たときだけ、見出しの右に出る同じ字。
+## 「閉じる」を出していない窓を下へ引いて、離すと閉じる所まで来たときだけ、見出しの右に出る字。
+## 「やめる」のある窓では同じ「やめる」、ほかは「閉じる」。
 var _leave_sign := SandWord.make("", SandWord.On.NIGHT)
 var _pull := WindowPull.new(self)
 
@@ -166,6 +167,7 @@ func refill() -> void:
 		word.queue_free()
 	_sides.clear()
 	_leave = null
+	_leave_sign.label = CLOSE
 	_go.visible = false
 	_go.danger = false
 	_go_action = Callable()
@@ -409,10 +411,11 @@ func depth() -> float:
 
 
 ## 離すと閉じる所まで来たかを見せる字。足元の「やめる」は、そこまで引くと砂に隠れているので使わない。
+## 閉じさせない窓では null。
 func leave_word() -> SandWord:
-	if _leave != null:
-		return _leave_sign
-	return _close_word if _close_word.visible else null
+	if _leave == null and _close_word.visible:
+		return _close_word
+	return _leave_sign if _leave != null or can_leave() else null
 
 
 ## 離すと閉じるなら、押すと閉じる字を砂色にして太い線を引く。
