@@ -24,10 +24,13 @@ class Outcome:
 	var cleared := false
 	## 決着をつけたカード。
 	var card: CardData = null
-	## 「リーサルパズル ・ 第1問」のような所属の1行。
+	## 「リーサルパズル」「関門」のような所属の1行と、その横に明るい字で添える強さ(「上級」)。
 	var eyebrow := ""
+	var eyebrow_tail := ""
 	## 問題名・ステージ名。空なら行ごと出さない(エンドレス)。
 	var stage_name := ""
+	## 問題名・ステージ名の横に小さく添える語(「相手 速攻」)。
+	var stage_note := ""
 	## ひとことは「前 + 大きな数字 + 後」。数字が負なら数字を出さない。
 	var summary_lead := ""
 	var summary_value := -1
@@ -55,9 +58,11 @@ func show_for(outcome: Outcome) -> void:
 	sheet.risen = outcome.cleared
 	sheet.card = outcome.card
 	sheet.eyebrow = outcome.eyebrow
+	sheet.eyebrow_tail = outcome.eyebrow_tail
 	sheet.head = CLEARED_HEAD if outcome.cleared else FAILED_HEAD
 	if not outcome.stage_name.is_empty():
 		sheet.lines = [outcome.stage_name]
+		sheet.line_note = outcome.stage_note
 	sheet.value_lead = outcome.summary_lead
 	sheet.value = outcome.summary_value
 	sheet.value_tail = outcome.summary_tail
@@ -80,13 +85,13 @@ func _fill_sand(sheet: Sheet, outcome: Outcome) -> void:
 		if reward.gold > 0:
 			sheet.gold = reward.gold
 		if reward.gold_pending:
-			sheet.notes.append(PENDING_NOTE)
+			sheet.notes.append(PackedStringArray([PENDING_NOTE]))
 		if reward.is_empty() and reward.already_cleared:
-			sheet.notes.append("クリア済み(報酬は初回のみ)")
+			sheet.notes.append(PackedStringArray(["クリア済み(報酬は初回のみ)"]))
 		if not reward.cards().is_empty() or not reward.icons().is_empty():
 			sheet.tray = ResultTray.gifts.bind(reward)
 	if not outcome.cleared_note.is_empty():
-		sheet.notes.append(outcome.cleared_note)
+		sheet.notes.append(PackedStringArray([outcome.cleared_note]))
 
 
 ## 次にいちばん押されるものを板に、残りを小さい板にする(GameDesign.md 24章の表)。

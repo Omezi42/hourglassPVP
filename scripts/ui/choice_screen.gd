@@ -199,9 +199,11 @@ func _write_waiting() -> void:
 
 
 func _write_solo() -> void:
-	_planks[1].note = _status.weekly_line()
+	_planks[1].note = _status.weekly_name()
+	_planks[1].note_tail = _status.weekly_state()
 	var note := _status.puzzle_note()
 	_planks[2].note = SoloStatus.PUZZLE if note.is_empty() else note
+	_planks[2].note_tail = _status.puzzle_tail()
 	_planks[2].note_quiet = not _status.puzzle_waiting()
 	for plank in _planks:
 		plank.queue_redraw()

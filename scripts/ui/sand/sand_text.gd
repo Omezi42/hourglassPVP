@@ -15,8 +15,8 @@ const SHORTEST_ROW := 0.6
 ## 縦書きで、右上へ寄せて書く小さな仮名。
 const SMALL_KANA := "ァィゥェォッャュョヮぁぃぅぇぉっゃゅょゎ"
 const SMALL_KANA_SHIFT := Vector2(0.10, -0.10)
-## 副題の中の区切り。
-const DOT := " ・ "
+## 1行の中で、添える語の前に空ける幅(字の大きさに対する比)。
+const TAIL_GAP := 1.0
 ## 縦書きで、横倒しにする記号。
 const LYING_TURNED := "ー-〜"
 ## 字の背の高さ(大きさに対する比)。
@@ -90,20 +90,26 @@ static func fit(text: String, px: int, room: float) -> int:
 	return maxi(floori(px * room / width), MIN_PX)
 
 
-## 区切り(空白・「・」)で折って、幅へ収まる行に分ける。区切りの無い長い語は折らない。
+## 空白で折って、幅へ収まる行に分ける。区切りの無い長い語は折らない。
 static func lines(text: String, px: int, room: float) -> PackedStringArray:
 	var made := PackedStringArray()
 	var row := ""
-	for word in text.replace(DOT, " " + DOT.strip_edges() + " ").split(" ", false):
+	for word in text.split(" ", false):
 		var joined := word if row.is_empty() else row + " " + word
 		if not row.is_empty() and width_of(joined, px) > room:
-			made.append(row.trim_suffix(" " + DOT.strip_edges()))
-			row = "" if word == DOT.strip_edges() else word
+			made.append(row)
+			row = word
 		else:
 			row = joined
 	if not row.is_empty():
 		made.append(row)
 	return made
+
+
+## 添える語 `tail` を `text` の右へ置くときの、`text` の左端からの位置。右に入らなければ負(次の行へ置く)。
+static func tail_x(text: String, tail: String, px: int, room: float) -> float:
+	var x := width_of(text, px) + px * TAIL_GAP
+	return x if x + width_of(tail, px) <= room else -1.0
 
 
 ## 文を幅へ収まる行に分ける。区切り(、。)か「を」、ひらがなの後の漢字・カタカナ・数字の前で折り、

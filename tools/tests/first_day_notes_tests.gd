@@ -40,8 +40,8 @@ func _test_tomorrow_mission_line() -> void:
 	_assert.call(
 		DailyMissionService.tomorrow() > DailyMissionService.today(), "tomorrow is a later date"
 	)
-	var line := CardMatchOutcome.tomorrow_mission_line()
-	_assert.call(line.begins_with("明日のミッション ・ "), "the preview line: " + line)
+	var line := " ".join(CardMatchOutcome.tomorrow_mission_line())
+	_assert.call(line.begins_with("明日のミッション "), "the preview line: " + line)
 	_assert.call(line.contains(str(mission["text"])), "the line names the mission: " + line)
 	_assert.call(line.contains(str(int(mission["reward"]))), "the line names the reward: " + line)
 	_assert.call(

@@ -61,7 +61,7 @@
   `preset`(`CardPresetDecks` のid。中身を二重に持たないため)か `cards`(id → 枚数)のどちらかを持ち、
   組み立ては `CardPresetDecks.build()` を共用する。**`CardPresetDecks` と同じく表として持ち `.tres` にしない**
   (デッキはカードの参照の並びにすぎず、プリセットと流儀を揃えるため)。
-  相手の名前は `"CPU ・ " + name` として `start_cpu_match()` の `foe_name` へ渡す。「もう一度」(`CardMatchCpu.rematch()`)も引き直す
+  相手の名前は `name`(空なら「CPU」)を `start_cpu_match()` の `foe_name` へ渡す。称号の行の「CPU」は `CardCpuDecks.title_id_for(foe_name)` が決める(名前が「CPU」なら空の称号)。「もう一度」(`CardMatchCpu.rematch()`)も引き直す
 - 表の健全さは `tools/tests/cpu_deck_tests.gd` が見張る:全行が補充(`_fill`)なしでちょうど30枚になる・
   同名2枚まで・パックに含まれないカードセット(ソロモード限定。10.15節)のカードを含まない。
   カードを消したり枚数の制限を変えたりしたときに、黙って別の中身へすり替わるのを防ぐため

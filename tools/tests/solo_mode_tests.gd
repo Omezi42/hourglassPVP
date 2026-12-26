@@ -18,6 +18,7 @@ func run(assert_true: Callable) -> void:
 	_test_flip_disabled_blocks_only_the_normal_flip()
 	_test_clash_damage_multiplier_doubles_combat_damage()
 	_test_gates_are_complete()
+	_test_belonging_words()
 	_test_bosses_are_complete()
 	_test_foe_hp_follows_the_gate_and_the_gentle_cut()
 	_test_flip_rights_follow_the_gate()
@@ -60,6 +61,18 @@ func _place(state: MatchState, side: int, slot: int, dropped: int) -> CardInstan
 
 func _challenge(id: String, level := SoloChallenge.Level.EXPERT) -> SoloChallenge:
 	return SoloChallenge.at_gate(SoloGateLibrary.find_by_id(id), level, _deck_of("sand"))
+
+
+## 所属と強さは分けて渡す。主には強さが無い(27章)。
+func _test_belonging_words() -> void:
+	var gate := SoloChallenge.at_gate(
+		SoloGateLibrary.all_gates()[0], SoloChallenge.Level.EXPERT, []
+	)
+	_assert.call(gate.belongs_to() == "関門" and gate.level_name() == "上級", "a gate and its level")
+	var boss := SoloChallenge.at_gate(
+		SoloGateLibrary.all_bosses()[0], SoloChallenge.Level.EXPERT, []
+	)
+	_assert.call(boss.belongs_to() == "主" and boss.level_name().is_empty(), "a boss has no level")
 
 
 ## 関門のルールを重ねた対局。`rules` は信号の相手なので、対局より先に消えないよう一緒に返す。

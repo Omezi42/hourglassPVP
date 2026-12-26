@@ -188,7 +188,9 @@ func _outcome(
 	outcome.offers_deck = true
 	outcome.quit_label = "今週の主へ" if _challenge.is_weekly() else "関門へ"
 	outcome.eyebrow = _challenge.belongs_to()
-	outcome.stage_name = "%s ・ %s" % [gate.display_name, _challenge.foe_name()]
+	outcome.eyebrow_tail = _challenge.level_name()
+	outcome.stage_name = gate.display_name
+	outcome.stage_note = "相手 %s" % _challenge.foe_name()
 	if won:
 		_write_win(outcome, turns, int(state.hp[_screen.my_side]))
 		if earned.is_best:

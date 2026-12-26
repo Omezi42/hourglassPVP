@@ -225,7 +225,7 @@ func _adopt_hp() -> void:
 ## CPU戦を開始する。`difficulty` 省略時は前回選んだ思考レベルを使う(GameDesign.md 13章)。
 ## `tutorial_script` を渡すと誘導対局として始める(GameDesign.md 18章)。CPUの手を
 ## 台本から出す `TutorialCpuStrategy` に差し替え、マリガンの札の選択を塞ぐ。
-## `foe_name` は対局中に出す相手の名前(既定「CPU」。13章「CPU ・ デッキ名」)。
+## `foe_name` は対局中に出す相手の名前(既定「CPU」。13章)。
 ## `settings` はCPU戦の設定(13章)。省略すると従来のCPU戦(待っている間のCPU戦・誘導対局)。
 func start_cpu_match(
 	deck_self: Array,

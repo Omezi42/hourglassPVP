@@ -89,7 +89,7 @@ static func build_line() -> String:
 	# バージョンは GameVersion からだけ読む(参照が2箇所へ散ると片方だけ古くなる)
 	var version := GameVersion.version()
 	if version != "":
-		line += " ・ v%s" % version
+		line += " v%s" % version
 	return line
 
 

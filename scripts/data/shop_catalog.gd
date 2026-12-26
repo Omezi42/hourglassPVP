@@ -110,10 +110,6 @@ static func item_detail(kind: Kind, id: String) -> String:
 			# 中身のカードそのものは砂時計一覧・デッキ編集で確認できるため、
 			# ここでは狙いの1行と枚数だけを添える(GameDesign.md 21章)。
 			return "%s(%s)" % [CardSetLibrary.description(id), CardSetLibrary.count_text(id)]
-		Kind.PACK:
-			return (
-				"1パック %d枚・全%d種" % [PackDefinition.load_pack(id).cards_per_pack, planned_cards(id)]
-			)
 		_:
 			return "名前の横に出る紋章"
 

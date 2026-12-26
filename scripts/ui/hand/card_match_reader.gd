@@ -25,7 +25,7 @@ const CAGED := "檻に封じられている(攻撃できない)"
 const FLIP_SEALED := "反転できない(封じられた)"
 const FRESH := "次の自分のターンから動ける"
 const SPENT := "このターンの%sは済み"
-const JOIN := "・"
+const JOIN := "、"
 
 var _screen: Control
 var _layer := Control.new()

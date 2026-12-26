@@ -74,12 +74,15 @@ func _draw_columns(y: float, palette: SandPalette) -> void:
 	var half := size.x * 0.5
 	var note := palette.accent if _status.puzzle_waiting() else palette.soft
 	_draw_column(0.0, y, GATES, _status.gate_line(), _status.gate_note(), palette.soft)
-	_draw_column(half, y, PUZZLE, SoloStatus.PUZZLE, _status.puzzle_note(), note)
+	var rows := _draw_column(half, y, PUZZLE, SoloStatus.PUZZLE, _status.puzzle_note(), note)
+	var at := Vector2(half, y + NOTE_DROP + NOTE_STEP * rows)
+	_draw_tail(at)
 
 
+## 状態を書いた行の数を返す。
 func _draw_column(
 	x: float, y: float, label: String, line: String, note: String, note_color: Color
-) -> void:
+) -> int:
 	var palette := SandPalette.today()
 	var room := size.x * 0.5 - COLUMN_GAP
 	var left := HORIZONTAL_ALIGNMENT_LEFT
@@ -92,6 +95,7 @@ func _draw_column(
 	for i in rows.size():
 		var at := Vector2(x, y + NOTE_DROP + NOTE_STEP * i)
 		SandText.line(self, rows[i], at, small, note_color, left, room)
+	return rows.size()
 
 
 ## 縦: 上下に積む。
@@ -102,10 +106,19 @@ func _draw_stacked(y: float, palette: SandPalette) -> void:
 	var used := SandText.line(self, _status.gate_line(), Vector2(0.0, y), body, palette.text)
 	var at := Vector2(used + PORTRAIT_NOTE_GAP, y)
 	SandText.line(self, _status.gate_note(true), at, small, palette.soft, left, size.x - at.x)
-	SandText.line(self, PUZZLE, Vector2(0.0, y + PORTRAIT_PUZZLE_DROP), body, palette.text)
+	var head := Vector2(0.0, y + PORTRAIT_PUZZLE_DROP)
+	head.x = SandText.line(self, PUZZLE, head, body, palette.text) + PORTRAIT_NOTE_GAP
+	_draw_tail(head)
 	var note := _status.puzzle_note()
 	if note.is_empty():
 		note = SoloStatus.PUZZLE
 	var color := palette.accent if _status.puzzle_waiting() else palette.soft
 	var foot := Vector2(0.0, y + PORTRAIT_NOTE_DROP)
 	SandText.line(self, note, foot, small, color, left, size.x)
+
+
+## 今日の1問の状態に添える語(「3日連続」「次は0:00」)。
+func _draw_tail(at: Vector2) -> void:
+	var tail := _status.puzzle_tail()
+	if not tail.is_empty():
+		SandText.line(self, tail, at, _layout.note_font, SandPalette.today().text)
