@@ -11,6 +11,8 @@ const RARITY_RIM := 1.36
 const NAME_TALL := 0.82
 ## 縦の手番の板で、反転権の下線から下の段の字の頭まで。
 const LINE_CLEARANCE := 3.0
+## 縦の直前の手で、1件の字の右端から次の1件まで。
+const ITEM_CLEARANCE := 8.0
 
 
 func run(assert_true: Callable) -> void:
@@ -19,6 +21,7 @@ func run(assert_true: Callable) -> void:
 	_own_row_clears_the_hand(assert_true)
 	_rarity_clears_the_name(assert_true)
 	_armed_line_clears_the_sides(assert_true)
+	_attack_rows_keep_the_verb(assert_true)
 
 
 func _own_row_clears_the_hand(assert_true: Callable) -> void:
@@ -58,6 +61,26 @@ func _armed_line_clears_the_sides(assert_true: Callable) -> void:
 		side_top - mark.line_rect().end.y >= LINE_CLEARANCE, "縦で反転権を選んだときの下線が、下の段の「自分」に掛からない"
 	)
 	rail.free()
+
+
+func _attack_rows_keep_the_verb(assert_true: Callable) -> void:
+	var font := TextGlyphs.ui_font()
+	var portrait := CardMatchLayout.portrait_set()
+	for layout: CardMatchLayout in [CardMatchLayout.landscape(), portrait]:
+		var px := layout.history_small_font
+		var room := layout.history_room
+		for card: CardData in CardLibrary.all_cards():
+			var head := "相手 %s" % card.display_name
+			var row := CardMatchActionHistory.fitted(head, px, room, CardMatchActionHistory.ATTACK)
+			var width := font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			assert_true.call(
+				row.ends_with(CardMatchActionHistory.ATTACK) and width <= room,
+				"直前の手の「%s」が、何をした手かまで読める" % row
+			)
+	assert_true.call(
+		portrait.history_step.x - portrait.history_indent - portrait.history_room >= ITEM_CLEARANCE,
+		"縦の直前の手の字が、次の1件の線に触れない"
+	)
 
 
 func _stat_badges(assert_true: Callable) -> void:

@@ -8,16 +8,12 @@ extends Control
 ## 適用されても同じ信号が出るため、経路ごとに積む処理を書かずに済む。
 
 const MAX_ITEMS := 4
-## 1件の大きさ。字の大きさに対する比で持つ。
-const ITEM_WIDTH := 9.4
+const ATTACK := "へ攻撃"
 const LINE_WIDTH := 4.0
-const LINE_SHIFT := -14.0
+## 名前の行の下がり(名前の字の大きさに対する比)。
 const NAME_DROP := 1.18
-## 器の高さ(1件の高さに対する比)と、器に空ける幅(器の高さに対する比)。
+## 器の高さ(1件の高さに対する比)。
 const ART_HEIGHT := 0.94
-const ART_ROOM := 0.86
-## 器と字の間(名前の字の大きさに対する比)。
-const ART_GAP := 0.4
 ## 新しい1件が左から滑り込む量と時間。古い件は1段ぶん送られる。
 const APPEAR_SHIFT := 24.0
 const APPEAR_DURATION := 0.22
@@ -32,6 +28,9 @@ var _hovered: CardData
 var _step := Vector2.ZERO
 var _name_px := 17
 var _verb_px := 13
+## 1件の左端から字の左端までと、字に使える幅。
+var _indent := 0.0
+var _room := 0.0
 ## 並べる件数(縦は3件)。積むのは常に `MAX_ITEMS` 件。
 var _shown := MAX_ITEMS
 
@@ -54,14 +53,16 @@ func set_layout(layout: CardMatchLayout, spare: int = 0) -> void:
 	_name_px = layout.history_font
 	_verb_px = layout.history_small_font
 	_shown = layout.history_tiles - spare
+	_indent = layout.history_indent
+	_room = layout.history_room
 	# 1件目の「自分 設置」の行の頭が `history_position` に来るように置く。
-	position = layout.history_position + Vector2(LINE_SHIFT, -_verb_px)
+	position = layout.history_position - Vector2(_indent, _verb_px)
 	size = _step * (_shown - 1) + _item_size()
 	queue_redraw()
 
 
 func _item_size() -> Vector2:
-	return Vector2(_name_px * ITEM_WIDTH, _verb_px + _name_px * (NAME_DROP + 0.3))
+	return Vector2(_indent + _room, _verb_px + _name_px * (NAME_DROP + 0.3))
 
 
 ## 新しい対局の状態へつなぎ直す。前の対局の状態は解放済みのため切らなくてよい。
@@ -117,12 +118,10 @@ func _on_mouse_exited() -> void:
 
 
 func _on_attack(side: int, slot: int, target_slot: int) -> void:
-	var verb := "本体へ攻撃"
+	var target: CardData = null
 	if target_slot >= 0:
-		var target := _unit_card(MatchState.other_side(side), target_slot)
-		if target != null:
-			verb = "%sへ攻撃" % target.display_name
-	_push(side, verb, _unit_card(side, slot))
+		target = _unit_card(MatchState.other_side(side), target_slot)
+	_push(side, target.display_name if target != null else "本体", _unit_card(side, slot), ATTACK)
 
 
 func _unit_card(side: int, slot: int) -> CardData:
@@ -130,10 +129,11 @@ func _unit_card(side: int, slot: int) -> CardData:
 	return unit.data if unit != null else null
 
 
-func _push(side: int, verb: String, card: CardData) -> void:
+## `tail` は、幅が足りなくても切らずに残す語。
+func _push(side: int, verb: String, card: CardData, tail := "") -> void:
 	if card == null:
 		return
-	_items.push_front({"side": side, "verb": verb, "card": card})
+	_items.push_front({"side": side, "verb": verb, "card": card, "tail": tail})
 	# 積み直しで板の中身がずれるため、次にカーソルが動いたとき出し直させる。
 	_hovered = null
 	if _items.size() > MAX_ITEMS:
@@ -168,23 +168,33 @@ func _draw_item(at: Vector2, item: Dictionary, alpha: float) -> void:
 	var tall := _item_size().y
 	draw_rect(Rect2(at + Vector2(0.0, 1.0), Vector2(LINE_WIDTH, tall - 4.0)), Color(tone, alpha))
 	var art := tall * ART_HEIGHT
-	var foot := Vector2(at.x - LINE_SHIFT + art * ART_ROOM * 0.5, at.y + art)
+	var foot := at + Vector2((LINE_WIDTH + _indent) * 0.5, art)
 	SandMarks.likeness(self, foot, art, item["card"], Color(1.0, 1.0, 1.0, alpha))
-	var left := at.x - LINE_SHIFT + art * ART_ROOM + _name_px * ART_GAP
-	var room := at.x + _item_size().x - left
+	var left := at.x + _indent
 	var verb := "%s %s" % ["自分" if own else "相手", item["verb"]]
-	_text(Vector2(left, at.y + _verb_px), verb, _verb_px, Color(palette.soft, alpha), room)
+	verb = fitted(verb, _verb_px, _room, item["tail"])
+	_text(Vector2(left, at.y + _verb_px), verb, _verb_px, Color(palette.soft, alpha))
 	var card: CardData = item["card"]
 	var base := at.y + _verb_px + _name_px * NAME_DROP
-	_text(Vector2(left, base), card.display_name, _name_px, Color(palette.text, alpha), room)
+	var shown := fitted(card.display_name, _name_px, _room)
+	_text(Vector2(left, base), shown, _name_px, Color(palette.text, alpha))
 
 
 ## 幅を超える文字は `…` で切る(`draw_string` の幅指定は切らずに縮めないため)。
-func _text(pos: Vector2, value: String, font_size: int, color: Color, max_width: float) -> void:
+## `tail` は切らずに末尾へ残す(何をした手かが読めなくならないように)。
+static func fitted(value: String, font_size: int, max_width: float, tail := "") -> String:
+	var font := TextGlyphs.ui_font()
 	var shown := value
 	while (
 		shown.length() > 1
-		and _font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_width
+		and (
+			font.get_string_size(shown + tail, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			> max_width
+		)
 	):
 		shown = shown.left(shown.length() - 2) + "…"
-	draw_string(_font, pos, shown, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+	return shown + tail
+
+
+func _text(pos: Vector2, value: String, font_size: int, color: Color) -> void:
+	draw_string(_font, pos, value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
