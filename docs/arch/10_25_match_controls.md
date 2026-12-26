@@ -13,6 +13,8 @@
 - 引くのは `CardWords`(`scripts/logic/card_words.gd`、staticのみ)だけ。守護など5語の説明と「攻撃はできない」「反転はできない」は
   ここが1か所で足し、データには書かない(文言が枚数ぶんに散らばらないように)
 - 場の駒は `CardWords.standing(unit)` / `CardWords.unit_paragraphs(unit)` が、与えられた語・消された状態・与えられた効果を反映して返す
+- 場の一言が入りきらないときに残す順は `CardWords.standing_words(unit)` が語ごとの `Keep` で返し、
+  どこまで入るかは `CardViewText` が `NOTE_LEAST` の字の大きさで決めて `CardWords.joined()` で文に戻す(幅を知るのは描く側だけのため)
 - 全カードが3つの文を持つこと・文の中の数が効果の数と合うこと・1段の字数・6章で使わないと決めた言い方が無いこと・同じことの別の言い方が混ざらないこと(`UNEVEN`)は `collection_display_tests.gd` が見る。
   文を持たなくてよいのは、語だけのカードと何も持たないカードだけ
 
