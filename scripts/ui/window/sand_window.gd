@@ -81,6 +81,8 @@ var _risen := 0.0
 var _closing := false
 ## 押すと `dismiss()` する控えの1手(「やめる」)。
 var _leave: SandWord
+## 「やめる」のある窓を下へ引いて、離すと閉じる所まで来たときだけ、見出しの右に出る同じ字。
+var _leave_sign := SandWord.make("", SandWord.On.NIGHT)
 var _pull := WindowPull.new(self)
 
 
@@ -97,7 +99,9 @@ func _init() -> void:
 	_scroll.add_child(body)
 	_go.pressed.connect(func() -> void: _go_action.call())
 	_close_word.pressed.connect(dismiss)
-	for part: CanvasItem in [_face, _scroll, _go, _foot, _close_word]:
+	_leave_sign.visible = false
+	_leave_sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for part: CanvasItem in [_face, _scroll, _go, _foot, _close_word, _leave_sign]:
 		_plate.add_child(part)
 	for part: CanvasItem in [_dim, _plate, _drift, _grains]:
 		add_child(part)
@@ -214,6 +218,7 @@ func set_side(text: String, action: Callable) -> SandWord:
 	_sides.append(word)
 	if action == dismiss:
 		_leave = word
+		_leave_sign.label = text
 	return word
 
 
@@ -306,7 +311,8 @@ func _pad() -> float:
 func _place_head() -> void:
 	var at := Vector2(_plate.size.x - _pad(), px(HEAD_BASE))
 	var right := HORIZONTAL_ALIGNMENT_RIGHT
-	_close_word.place(at, px(CLOSE_PX), right, TOUCH * unit)
+	for word: SandWord in [_close_word, _leave_sign]:
+		word.place(at, px(CLOSE_PX), right, TOUCH * unit)
 
 
 func _place_foot(line: float) -> void:
@@ -402,11 +408,20 @@ func depth() -> float:
 	return size.y + LIP * unit - _crest() + standing()
 
 
-## 押すと閉じる字。
+## 離すと閉じる所まで来たかを見せる字。足元の「やめる」は、そこまで引くと砂に隠れているので使わない。
 func leave_word() -> SandWord:
 	if _leave != null:
-		return _leave
+		return _leave_sign
 	return _close_word if _close_word.visible else null
+
+
+## 離すと閉じるなら、押すと閉じる字を砂色にして太い線を引く。
+func tell_leave(on: bool) -> void:
+	var word := leave_word()
+	if word != null:
+		word.chosen = on
+		word.modulate = SandPalette.today().accent if on else Color.WHITE
+	_leave_sign.visible = on and word == _leave_sign
 
 
 func _gone() -> void:

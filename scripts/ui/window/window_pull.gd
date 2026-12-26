@@ -263,10 +263,7 @@ func _tell(on: bool) -> void:
 	if on == _tells:
 		return
 	_tells = on
-	var word := _window.leave_word()
-	if word != null:
-		word.chosen = on
-		word.modulate = SandPalette.today().accent if on else Color.WHITE
+	_window.tell_leave(on)
 	if _past_tween != null and _past_tween.is_valid():
 		_past_tween.kill()
 	var light := func(value: float) -> void: _past = value
