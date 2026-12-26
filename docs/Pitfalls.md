@@ -16,6 +16,9 @@
   `uid_cache.bin` をworktreeの `.godot/` へ写してから `--import` し直す
 - **`tools/tests/run_tests.gd` は `scripts/ui/` を読まないため、UIのパースエラーを検出できない。**
   UIを触ったら `--quit-after` での起動スモークまで回す
+- **画面の監査(`sand_audit.gd`)は描き直しのたびに字を集める。**測っているあいだに経過時間などの字が書き変わると、
+  前の字も拾って「重なる」で落ちる(PCが混んでいなくても、秒の変わり目に当たれば起きる)。測る前に
+  画面の `process_mode` を止める
 - **GUIのクリックはヘッドレスでは一切届かない**(`push_input` しても
   `gui_get_hovered_control()` は none のまま)。押下の確認は非ヘッドレスで行う
 - **演出のスクリーンショットは `Engine.time_scale` を0.2程度へ落として撮る。**
