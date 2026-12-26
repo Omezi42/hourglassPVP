@@ -5,6 +5,9 @@ extends RefCounted
 ## どのカードでも同じ文になる語の説明と「攻撃はできない」はここが1か所で足す。
 ## 段落は `[いつ, 何が起こる]` の2つの文字列で、`FOLD` は折り返してよい文節の切れ目。
 
+## 場の一言が入りきらないとき、残す順。器と名前から分からないものほど先に残す。
+enum Keep { GRANTED, WORD, OWN, SHOWN }
+
 const FOLD := "|"
 const LINE := "\n"
 ## いつ と 何が起こる の間。
@@ -15,6 +18,7 @@ const NO_FLIP := "反転はできない|(反転権でも)"
 ## 効果で出てくる小さな砂時計は一覧にもデッキにも無いので、出すカードの側で中身を言う。
 const TOKEN := "攻撃力%d、|体力%dの|小さな|砂時計"
 const TOKEN_WEAK := "体力%dの|小さな|砂時計"
+const MORE := "…"
 const RECAST := "いま使うと|%s"
 
 ## 語の説明(段落)。
@@ -61,6 +65,8 @@ const WHEN := {
 	"被弾": "傷ついたとき",
 	"常在": "",
 }
+## 足元の輪とガラスの膜でも見える語。
+const SHOWN_WORDS: Array[int] = [CardEnums.Keyword.GUARD, CardEnums.Keyword.GLASS]
 ## 写し取った効果(マスク)の「いつ」の前に添える言葉。
 const COPIED := "写した効果"
 const BRIEF_ROWS := 2
@@ -80,19 +86,33 @@ static func brief(card: CardData) -> PackedStringArray:
 
 ## 場の一言。これから起こることだけを、いまの駒の状態で言う。空白と `FOLD` が、2段に折ってよい所。
 static func standing(unit: CardInstance) -> String:
+	return joined(standing_words(unit))
+
+
+## 場の一言を作る語。文 → 残す順(`Keep`)。並びは書く順。
+static func standing_words(unit: CardInstance) -> Dictionary:
 	if unit.silenced:
-		return SILENCED
-	var words: PackedStringArray = []
+		return {SILENCED: Keep.WORD}
+	var words := {}
 	for keyword in _own_keywords(unit):
 		var word: String = STANDING.get(keyword, "")
 		if not word.is_empty():
-			words.append(word)
+			words[word] = Keep.SHOWN if keyword in SHOWN_WORDS else Keep.WORD
 	if not unit.data.board_text.is_empty():
-		words.append(unit.data.board_text)
+		words[unit.data.board_text] = Keep.OWN
 	for effect in unit.granted_effects:
 		if not effect.shown_board.is_empty() and not words.has(effect.shown_board):
-			words.append(effect.shown_board)
-	return " ".join(words)
+			words[effect.shown_board] = Keep.GRANTED
+	return words
+
+
+## `words` のうち `kept` だけを1つの文にする。形でも見える語のほかを外したら、続きがあることを `MORE` で示す。
+static func joined(words: Dictionary, kept: Array = words.keys()) -> String:
+	var said := " ".join(words.keys().filter(func(word: String) -> bool: return word in kept))
+	var cut := words.keys().any(
+		func(word: String) -> bool: return not word in kept and words[word] != Keep.SHOWN
+	)
+	return said + MORE if cut else said
 
 
 ## 札の全文。

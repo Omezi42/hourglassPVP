@@ -1,13 +1,15 @@
 class_name CardViewText
 extends RefCounted
-## 場の駒の下の文字(名前と、場の一言)。場の一言は1行に入らなければ2段に折り、
-## それでも入らなければ字を縮める。
+## 場の駒の下の文字(名前と、場の一言)。場の一言は1行に入らなければ2段に折る。
+## 読める大きさで入らなければ、入るところまで書いて「…」で終える。
 ## 状態(`label_scale` / `note_hidden`)は `CardView` に残し、ここは描画だけを持つ。
 
 const MIN_FONT_SIZE := 9
 ## 場の一言の字の大きさ(横・縦)と、2段に折ったときの段の送り。
 const NOTE_FONT_SIZE := Vector2(13.5, 13.0)
 const NOTE_LINE_PITCH := 1.12
+## 場の一言をここまでは縮めてよい大きさ(横・縦)。
+const NOTE_LEAST := Vector2(12.5, 9.0)
 ## 足元からの距離は字の大きさから決まる。
 const NAME_FONT_SIZE := 15
 const NAME_GAP := 10.0
@@ -20,7 +22,7 @@ static func board_labels(view: CardView, tint: Color) -> void:
 	_name(view, under.text * tint)
 	if view.note_hidden or view.shown == null:
 		return
-	var note := CardWords.standing(view.shown)
+	var note := _fitted(view)
 	if not note.is_empty():
 		_note(view, note, under.text_soft * tint)
 
@@ -40,7 +42,7 @@ static func name_row_bottom(view: CardView) -> float:
 
 ## 名前と場の一言の下端(枠の中の高さ)。
 static func labels_bottom(view: CardView) -> float:
-	var note := CardWords.standing(view.shown) if view.shown != null else ""
+	var note := _fitted(view) if view.shown != null else ""
 	if note.is_empty():
 		return name_row_bottom(view)
 	return (
@@ -96,9 +98,35 @@ static func _width(view: CardView, text: String, px: int) -> float:
 	return view._font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 
-static func _note_font(view: CardView) -> int:
-	var size_px := NOTE_FONT_SIZE.y if CardMatchLayout.current().portrait else NOTE_FONT_SIZE.x
+static func _note_font(view: CardView, sizes := NOTE_FONT_SIZE) -> int:
+	var size_px := sizes.y if CardMatchLayout.current().portrait else sizes.x
 	return roundi(size_px * view.label_scale)
+
+
+## 読める大きさで入る場の一言。入らなければ、器と名前から分からないものから順に残す。
+static func _fitted(view: CardView) -> String:
+	var words := CardWords.standing_words(view.shown)
+	var whole := CardWords.joined(words)
+	if _fits(view, whole):
+		return whole
+	var by_need := words.keys()
+	by_need.sort_custom(func(a: String, b: String) -> bool: return words[a] < words[b])
+	var is_shown := func(word: String) -> bool: return words[word] == CardWords.Keep.SHOWN
+	var kept := [by_need[0]]
+	for word: String in by_need.slice(1):
+		if not is_shown.call(word) and _fits(view, CardWords.joined(words, kept + [word])):
+			kept.append(word)
+	# 守護と硝子は、片方だけ書くともう片方が無いように読めるので、まとめて残すか外す。
+	var all := kept + by_need.filter(is_shown)
+	return CardWords.joined(words, all if _fits(view, CardWords.joined(words, all)) else kept)
+
+
+static func _fits(view: CardView, note: String) -> bool:
+	var least := _note_font(view, NOTE_LEAST)
+	for line in _rows(view, note):
+		if _width(view, line, least) > view.label_room:
+			return false
+	return true
 
 
 ## 縮めずに1行へ入ればそのまま、入らなければ2段。

@@ -1,7 +1,7 @@
 class_name CardMatchActionHistory
 extends Control
 ## 直前の手の列(GameDesign.md 9章)。相手の砂丘の端へ、直近の手を新しい順に直に書く。
-## 左端の線の色が誰の手か、小さな器と名前がどのカードかを示す。
+## 器が立つ砂の色が誰の手か(明るい砂=自分 / 朱い砂=相手)、小さな器と名前がどのカードかを示す。
 ## カーソルを乗せるとそのカードの詳細を出す(駒と同じパネル)。
 ##
 ## **手は `MatchState` の信号から拾う**。自分の操作・CPU・オンラインの相手のどの経路で
@@ -9,11 +9,13 @@ extends Control
 
 const MAX_ITEMS := 4
 const ATTACK := "へ攻撃"
-const LINE_WIDTH := 4.0
 ## 名前の行の下がり(名前の字の大きさに対する比)。
 const NAME_DROP := 1.18
 ## 器の高さ(1件の高さに対する比)。
 const ART_HEIGHT := 0.94
+## 器が立つ砂の、足元からの広がり(器の高さに対する比)と、手前の陰の濃さ。
+const SAND_HALF := Vector2(0.52, 0.14)
+const SAND_SHADE := 0.30
 ## 新しい1件が左から滑り込む量と時間。古い件は1段ぶん送られる。
 const APPEAR_SHIFT := 24.0
 const APPEAR_DURATION := 0.22
@@ -164,11 +166,9 @@ func _draw() -> void:
 func _draw_item(at: Vector2, item: Dictionary, alpha: float) -> void:
 	var own: bool = item["side"] == _screen.my_side
 	var palette := SandPalette.today()
-	var tone := palette.accent if own else SandPalette.foe
-	var tall := _item_size().y
-	draw_rect(Rect2(at + Vector2(0.0, 1.0), Vector2(LINE_WIDTH, tall - 4.0)), Color(tone, alpha))
-	var art := tall * ART_HEIGHT
-	var foot := at + Vector2((LINE_WIDTH + _indent) * 0.5, art)
+	var art := _item_size().y * ART_HEIGHT
+	var foot := at + Vector2(_indent * 0.5, art)
+	_draw_sand(foot, art, palette.sand_hi if own else SandPalette.foe, alpha)
 	SandMarks.likeness(self, foot, art, item["card"], Color(1.0, 1.0, 1.0, alpha))
 	var left := at.x + _indent
 	var verb := "%s %s" % ["自分" if own else "相手", item["verb"]]
@@ -178,6 +178,14 @@ func _draw_item(at: Vector2, item: Dictionary, alpha: float) -> void:
 	var base := at.y + _verb_px + _name_px * NAME_DROP
 	var shown := fitted(card.display_name, _name_px, _room)
 	_text(Vector2(left, base), shown, _name_px, Color(palette.text, alpha))
+
+
+## 器が立つ砂。手前へ向かって陰る。
+func _draw_sand(foot: Vector2, tall: float, sand: Color, alpha: float) -> void:
+	var lit := Color(sand, alpha)
+	var low := Color(sand.darkened(SAND_SHADE), alpha)
+	var patch := UiKit.ellipse(foot, SAND_HALF * tall)
+	UiKit.vgrad(get_canvas_item(), patch, [[0.0, lit], [1.0, low]], true)
 
 
 ## 幅を超える文字は `…` で切る(`draw_string` の幅指定は切らずに縮めないため)。

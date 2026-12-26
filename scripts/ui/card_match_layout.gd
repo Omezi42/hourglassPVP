@@ -82,7 +82,8 @@ var hand_select_lift := 0.0
 ## 直前の手の1件目の字の左下と、次の1件への送り。
 var history_position := Vector2.ZERO
 var history_step := Vector2.ZERO
-## 直前の手の、線から字の左端までと、字に使える幅。字は情報帯の名前の列にそろえる。
+## 直前の手の、左端から字の左端までと、字に使える幅。器はその間の真ん中に立つ。
+## 器と字を情報帯のアイコンと名前の列にそろえる。
 var history_indent := 0.0
 var history_room := 0.0
 var history_font := 17
@@ -104,8 +105,6 @@ var prompt_font := 19
 var prompt_small_font := 14
 var version_position := Vector2.ZERO
 var version_font := 12
-## バージョンを右揃えにするか(「メニュー」の左へ置く横)。
-var version_right := false
 ## マリガンの一群(見出し〜確定ボタン)の上端と、札の間隔。
 var mulligan_top := 0.0
 var mulligan_card_gap := 0.0
@@ -191,16 +190,15 @@ static func _make_landscape() -> CardMatchLayout:
 	l.hand_area = Rect2(300, 548, 684, 172)
 	# 駒の一言の2段目(y=544 まで)と札の上端のあいだを空ける。
 	l.hand_top = 560.0
-	l.history_position = Vector2(62, 122)
-	l.history_indent = 49.0
+	l.history_position = Vector2(62, 116)
+	l.history_indent = 60.0
 	l.history_room = 138.0
 	l.history_step = Vector2(0, 46)
 	l.history_tiles = CardMatchActionHistory.MAX_ITEMS
 	l.plaque_rect = Rect2(13, 372, 165, 74)
 	l.assist_position = Vector2(846, 28)
 	l.menu_rect = Rect2(1136, 676, 88, 32)
-	l.version_position = Vector2(1124, 698)
-	l.version_right = true
+	l.version_position = Vector2(32, 706)
 	l.replay_center = Vector2(middle, 319.0)
 	l.replay_columns = CardMatchReplay.CONTROLS
 	l.mulligan_top = 110.0
@@ -244,14 +242,14 @@ static func _make_portrait() -> CardMatchLayout:
 	l.hand_select_lift = PORTRAIT_HAND_SELECT_LIFT
 	l.detail_scale = PORTRAIT_DETAIL_SCALE
 	l.text_scale = PORTRAIT_TEXT_SCALE
-	l.history_position = Vector2(70, 180)
+	l.history_position = Vector2(72, 180)
 	l.history_indent = 56.0
 	l.history_room = 168.0
 	l.history_step = Vector2(235, 0)
 	l.history_font = 22
 	l.history_small_font = 18
 	l.history_tiles = PORTRAIT_HISTORY_TILES
-	l.plaque_rect = Rect2(484, 162, 224, 48)
+	l.plaque_rect = Rect2(489, 162, 219, 48)
 	l.assist_position = Vector2(334, 62)
 	l.assist_font = 21
 	l.menu_rect = Rect2(566, 1204, 136, 72)

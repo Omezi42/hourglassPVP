@@ -7,9 +7,6 @@ extends Control
 ##
 ## 特殊ルールの全文は、触れている(乗せている)間だけ、手札の一言(`HandCard`)と同じ濃い面に出す。
 
-## 左端の砂色の線と、字までの間。
-const LINE_WIDTH := 4.0
-const TEXT_LEFT := 14.0
 ## 行の下端(札の高さに対する比)。横は3行、縦は名前と目標(目標の無い対局は強さ)の2行。
 const ROWS: Array[float] = [0.22, 0.56, 0.90]
 const COMPACT_ROWS: Array[float] = [0.42, 0.86]
@@ -137,8 +134,7 @@ func _draw() -> void:
 	var palette := SandPalette.today()
 	var strong := palette.text if _compact else palette.ink
 	var soft := palette.soft if _compact else palette.ink_soft
-	draw_rect(Rect2(0.0, 0.0, LINE_WIDTH, size.y), palette.accent)
-	var room := size.x - TEXT_LEFT
+	var room := size.x
 	if _compact:
 		_text(_row(COMPACT_ROWS[0]), _gate.display_name, _kind_px, strong, room)
 		if _goal_value >= 0:
@@ -153,7 +149,7 @@ func _draw() -> void:
 
 
 func _row(ratio: float) -> Vector2:
-	return Vector2(TEXT_LEFT, size.y * ratio)
+	return Vector2(0.0, size.y * ratio)
 
 
 func _draw_goal(pos: Vector2, max_width: float, color: Color) -> void:

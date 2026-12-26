@@ -22,6 +22,8 @@ func run(assert_true: Callable) -> void:
 	_rarity_clears_the_name(assert_true)
 	_armed_line_clears_the_sides(assert_true)
 	_attack_rows_keep_the_verb(assert_true)
+	_version_clears_the_hand_and_the_menu(assert_true)
+	_granted_notes_stay_readable(assert_true)
 
 
 func _own_row_clears_the_hand(assert_true: Callable) -> void:
@@ -81,6 +83,62 @@ func _attack_rows_keep_the_verb(assert_true: Callable) -> void:
 		portrait.history_step.x - portrait.history_indent - portrait.history_room >= ITEM_CLEARANCE,
 		"縦の直前の手の字が、次の1件の線に触れない"
 	)
+
+
+func _version_clears_the_hand_and_the_menu(assert_true: Callable) -> void:
+	var font := TextGlyphs.ui_font()
+	var wide := CardMatchLayout.landscape()
+	var tall := CardMatchLayout.portrait_set()
+	var limits := {wide: wide.hand_area.position.x, tall: tall.menu_rect.position.x}
+	for layout: CardMatchLayout in limits:
+		var px := layout.version_font
+		var text := GameVersion.display()
+		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		assert_true.call(
+			layout.version_position.x + width < limits[layout],
+			"the version should stay clear of the hand and the menu button"
+		)
+
+
+## 能力をいくつも足された駒の一言が、どのカードでも読める大きさで隣の駒の手前までに入る。
+func _granted_notes_stay_readable(assert_true: Callable) -> void:
+	var was_portrait := CardMatchLayout.current().portrait
+	var fuse: CardEffectData = CardLibrary.find_by_id("fuseline").effects.back().granted_effect
+	var view := CardView.new()
+	view._font = TextGlyphs.ui_font()
+	for portrait: bool in [false, true]:
+		var layout := CardMatchLayout.choose(portrait)
+		for opponent: bool in [false, true]:
+			var row_scale := layout.row_scale(opponent)
+			view.label_scale = layout.label_scale * layout.piece_scale / row_scale
+			view.label_room = (
+				(layout.row_pitch(opponent) - CardMatchArrange.LABEL_GAP) / row_scale
+			)
+			for card: CardData in CardLibrary.all_cards():
+				if not card.is_spell:
+					_check_granted_note(view, card, fuse, assert_true)
+	view.shown = null
+	view.free()
+	CardMatchLayout.choose(was_portrait)
+
+
+func _check_granted_note(
+	view: CardView, card: CardData, fuse: CardEffectData, assert_true: Callable
+) -> void:
+	var unit := CardInstance.new(card)
+	unit.grant_keyword(CardEnums.Keyword.GUARD)
+	unit.grant_keyword(CardEnums.Keyword.GLASS)
+	unit.grant_effect(fuse)
+	view.shown = unit
+	var note := CardViewText._fitted(view)
+	assert_true.call(CardViewText._fits(view, note), "%s の一言が読める大きさで入る" % card.id)
+	assert_true.call(note.contains(fuse.shown_board), "%s の足された効果が残る" % card.id)
+	var words := CardWords.standing_words(unit)
+	var cut := words.keys().any(
+		func(word: String) -> bool:
+			return words[word] != CardWords.Keep.SHOWN and not note.contains(word)
+	)
+	assert_true.call(note.ends_with(CardWords.MORE) == cut, "%s の続きを「…」で示す" % card.id)
 
 
 func _stat_badges(assert_true: Callable) -> void:
