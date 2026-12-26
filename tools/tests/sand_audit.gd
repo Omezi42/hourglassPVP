@@ -64,6 +64,30 @@ func check_buried(tag: String, pose: String) -> void:
 				break
 
 
+## 開いてある画面の向きを変えても、`part` が手前の砂のすぐ奥(`ahead` なら手前)の層に残るか。見たら元の向きへ戻す。
+## 砂の面の数は、縦横で違うことがある。
+func check_turned(tag: String, screen: SandScreen, part: Node, ahead := false) -> void:
+	var portrait := ScreenOrientation.is_portrait()
+	await _turn(screen, not portrait)
+	var view := screen._view
+	var layer := part
+	while layer.get_parent() != view:
+		layer = layer.get_parent()
+	var nearest: int = view._panes.back().get_index()
+	var at := layer.get_index()
+	if (at <= nearest) if ahead else (at != nearest - 1):
+		var side := "手前" if ahead else "すぐ奥"
+		problems.append("%s: 向きを変えると、手前の砂の%sから外れる" % [tag, side])
+	await _turn(screen, portrait)
+
+
+static func _turn(screen: SandScreen, portrait: bool) -> void:
+	ScreenOrientation.force_portrait_for_test(portrait)
+	screen.settle()
+	screen.apply_orientation(portrait)
+	await screen.get_tree().process_frame
+
+
 ## 手前の砂より奥の層(`SandView`)に置いた字か。
 static func _is_behind_sand(item: Node) -> bool:
 	while item != null:
