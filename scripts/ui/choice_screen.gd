@@ -189,7 +189,9 @@ func open() -> void:
 func opened() -> void:
 	if kind == Kind.BATTLE:
 		_watch.look()
-	elif await _status.fetch_weekly_rank():
+		return
+	GateScreen.prepare()
+	if await _status.fetch_weekly_rank():
 		_write_solo()
 
 

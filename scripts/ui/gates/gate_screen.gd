@@ -30,6 +30,14 @@ func _init() -> void:
 	_plank.level_picked.connect(_on_level_picked)
 
 
+## 開くコマに器の絵(部品60枚ほど)をまとめて描くと長く止まるので、前の画面から頼んで、少しずつ描いておく。
+static func prepare() -> void:
+	var gates := SoloGateLibrary.all_gates() + SoloGateLibrary.all_bosses()
+	var keys := gates.map(func(gate: SoloGateData) -> String: return gate.vessel)
+	HourglassForms.request(keys, HourglassForms.scale_for(GateStand.BASE))
+	HourglassForms.request(DeckRow.vessel_keys(), DeckRow.vessel_step(DeckRow.PORTRAIT_TALL))
+
+
 func open() -> void:
 	var uid := StageReward.current_uid()
 	var fresh := _shown.is_empty() or uid != _uid

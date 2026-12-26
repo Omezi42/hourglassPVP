@@ -53,16 +53,27 @@ func _init() -> void:
 func reload() -> void:
 	var decks := CardDeckSave.list_decks()
 	_name = FIRST_DECK if decks.is_empty() else str(decks[CardDeckSave.selected_index()]["name"])
+	_keys = vessel_keys()
+	arrange(_portrait)
+
+
+## いま選んでいるデッキの砂時計。コスト順。
+static func vessel_keys() -> Array[String]:
 	var cards: Array[CardData] = []
 	for card: CardData in CardDeckSave.selected_deck():
 		if not card.is_spell and not cards.has(card):
 			cards.append(card)
 	cards.sort_custom(func(a: CardData, b: CardData) -> bool: return a.cost < b.cost)
-	_keys.clear()
+	var keys: Array[String] = []
 	for card in cards:
 		if HourglassForms.has_vessel(card.art_key()):
-			_keys.append(card.art_key())
-	arrange(_portrait)
+			keys.append(card.art_key())
+	return keys
+
+
+## 器の絵を描く細かさの段。
+static func vessel_step(tall: float) -> float:
+	return HourglassForms.scale_for(tall * ScreenOrientation.pixel_scale())
 
 
 func arrange(portrait: bool) -> void:

@@ -89,12 +89,12 @@ GameDesign.md 27章の実装方針。**「誰に・どの強さで・どのデ�
 | クラス | 責務 |
 |---|---|
 | `ChallengeScreen` | 黒い板・使うデッキ・戻る・ヘッダーの右の1〜2行。`battle_requested(challenge)` / `deck_change_requested` を出す |
-| `GateScreen` | 関門の画面。選んでいる関門と強さを持ち、`GateField` と板をそろえる。越えて戻ったときの演出の順番もここ |
+| `GateScreen` | 関門の画面。選んでいる関門と強さを持ち、`GateField` と板をそろえる。越えて戻ったときの演出の順番もここ。`prepare()` は、開く前に器の絵を頼む(10.19節) |
 | `WeeklyBossScreen` | 今週の主の画面。主の器と `BossStandings` |
 | `GateField` | 稜線に立つ15の器の並びと入力。押す・なぞる・乗る を1つの面で受け、選んだものを `chosen` で知らせる。並びの幅の計算(選んだものだけ広い)もここ |
 | `GateStand` | 器1つ。埋もれ具合・大きさ・粒を1つの値で動かす。埋もれているあいだは砂の面の後ろの層、足が砂から離れたら手前の層へ移す(砂に埋もれた分を、砂の面そのものに隠させるため) |
 | `ChallengePlank` | 黒い板と「挑む」(`SandGo`。押された砂は `ChallengeScreen` が渡す)、強さの3つ |
-| `DeckRow` | 砂の上の使うデッキ。名前・「替える」・デッキの砂時計 |
+| `DeckRow` | 砂の上の使うデッキ。名前・「替える」・デッキの砂時計(`vessel_keys()`) |
 | `BossStandings` | 今週の主の順位表 |
 | `GateLights` | 関門の進み具合の粒(static)。ホームと選ぶ画面で共用 |
 
