@@ -164,6 +164,24 @@ static func paint(canvas: CanvasItem, part: Part, look: Look, at: Vector2, d: fl
 			_full(canvas, look, at, d)
 
 
+## 動かない札の字と印をすべて描く。`corner` は札の左上。
+static func paint_rest(canvas: CanvasItem, look: Look, corner: Vector2, d: float) -> void:
+	for part in look.parts():
+		if part in [Part.NAME, Part.BRIEF, Part.RARITY]:
+			paint(canvas, part, look, corner + spot(part, look, 0.0).at * d, d)
+	var cost := SandMarks.Mark.new(
+		spot(Part.COST, look, 0.0).at * d, COST_RADIUS * d, cost_color(look), look.cost
+	)
+	var stats: Array[SandMarks.Mark] = []
+	if not look.card.is_spell:
+		var radius := STAT_RADIUS * d
+		var at := spot(Part.ATTACK, look, 0.0).at * d
+		stats.append(SandMarks.Mark.new(at, radius, SandPalette.attack, look.attack))
+		at = spot(Part.HEALTH, look, 0.0).at * d
+		stats.append(SandMarks.Mark.new(at, radius, SandPalette.health, look.health))
+	SandMarks.group(canvas, corner, cost, stats, look.palette.plate_low, look.tint)
+
+
 static func _name(canvas: CanvasItem, look: Look, at: Vector2, d: float) -> void:
 	var ink := look.palette.ink * look.tint
 	var room := _name_room(look.card)

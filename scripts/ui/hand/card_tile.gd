@@ -232,10 +232,7 @@ func _paint_face(shape: PaintedShape) -> void:
 		return
 	var rect := Rect2(-size * 0.5, size)
 	shape.draw_texture_rect(_picture, CardFaceArt.picture_rect(rect), false)
-	for part: CardFaceInk.Part in _look.parts():
-		if part != CardFaceInk.Part.FULL:
-			var at := rect.position + CardFaceInk.spot(part, _look, 0.0).at * unit
-			CardFaceInk.paint(shape, part, _look, at, unit)
+	CardFaceInk.paint_rest(shape, _look, rect.position, unit)
 
 
 ## 印の中心(札の中心から)。
