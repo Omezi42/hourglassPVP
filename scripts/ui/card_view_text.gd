@@ -10,7 +10,7 @@ const NOTE_FONT_SIZE := Vector2(13.5, 13.0)
 const NOTE_LINE_PITCH := 1.12
 ## 足元からの距離は字の大きさから決まる。
 const NAME_FONT_SIZE := 15
-const NAME_GAP := 13.0
+const NAME_GAP := 10.0
 const NOTE_PITCH := 1.12
 
 

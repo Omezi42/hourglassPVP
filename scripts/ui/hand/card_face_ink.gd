@@ -21,13 +21,15 @@ const COST_RADIUS := 12.0
 const STAT_INSET := 14.0
 const STAT_RADIUS := 12.0
 const RARITY_HALF := 4.2
+## 菱形を砂地の線から上げる量。下の角が名前の字に触れないところまで。
+const RARITY_RAISE := 3.0
 ## 読む大きさでは、四隅の印を札に対して小さくして文に場所を譲る。
 const OPEN_MARK := 0.78
 const OPEN_STAT_INSET := 14.7
 const OPEN_STAT_RAISE := 2.0
 const NAME_PX := 14.0
 const OPEN_NAME_PX := 11.0
-const NAME_DROP := 16.5
+const NAME_DROP := 17.0
 const NAME_ROOM := WIDTH - 10.0
 ## 一言を載せない札の名前。砂地の中央に大きく置く。
 const LONE_NAME_PX := 19.0
@@ -128,7 +130,7 @@ static func spot(part: Part, look: Look, open: float) -> Spot:
 	var stat_y := line - OPEN_STAT_RAISE * open
 	match part:
 		Part.RARITY:
-			return Spot.new(Vector2(WIDTH * 0.5, line), mark)
+			return Spot.new(Vector2(WIDTH * 0.5, line - RARITY_RAISE * mark), mark)
 		Part.COST:
 			return Spot.new(Vector2.ONE * EDGE * mark, mark)
 		Part.ATTACK:

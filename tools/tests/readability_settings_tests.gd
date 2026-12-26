@@ -1,13 +1,48 @@
 extends RefCounted
 
 ## 読みやすさの設定(GameDesign.md 9章)の検証。
-## 文字の大きさ「大」が場のバッジへ効くことと、「演出を短く」の保存・尺の倍率。
+## 文字の大きさ「大」が場のバッジへ効くことと、「演出を短く」の保存・尺の倍率、近い字と印のあいだのあき。
 ## 判定はハーネス側の_assert_trueをCallableで受け取って共有する。
+
+## 横の自分の列の、場の一言の2段目の字の足元から、手札の札の上端まで。
+const HAND_CLEARANCE := 14.0
+## 菱形の縁取りの大きさと、名前の字の高さ(どちらも元の大きさに対する比)。
+const RARITY_RIM := 1.36
+const NAME_TALL := 0.82
 
 
 func run(assert_true: Callable) -> void:
 	_stat_badges(assert_true)
 	_short_fx(assert_true)
+	_own_row_clears_the_hand(assert_true)
+	_rarity_clears_the_name(assert_true)
+
+
+func _own_row_clears_the_hand(assert_true: Callable) -> void:
+	var layout := CardMatchLayout.landscape()
+	var view := CardView.new()
+	view.label_scale = layout.label_scale
+	var second := CardViewText.NOTE_FONT_SIZE.x * CardViewText.NOTE_LINE_PITCH
+	var below := CardViewText.note_baseline(view) + second - CardView.FOOT_Y
+	view.free()
+	assert_true.call(
+		layout.hand_top - (layout.own_foot.y + below) >= HAND_CLEARANCE,
+		"the second note row of the own side should stay clear of the hand"
+	)
+
+
+func _rarity_clears_the_name(assert_true: Callable) -> void:
+	var marked := CardLibrary.all_cards().filter(RarityPaint.marked)
+	for large: bool in [false, true]:
+		TextSize.set_for_test(large)
+		for card: CardData in marked:
+			var look := CardFaceInk.Look.new(card)
+			var gem := CardFaceInk.spot(CardFaceInk.Part.RARITY, look, 0.0)
+			var name_foot := CardFaceInk.spot(CardFaceInk.Part.NAME, look, 0.0).at.y
+			var name_top := name_foot - CardFaceInk._name_px(card, CardFaceInk.NAME_PX) * NAME_TALL
+			var gem_foot := gem.at.y + CardFaceInk.RARITY_HALF * RARITY_RIM
+			assert_true.call(gem_foot < name_top, "%s の菱形が名前に触れない" % card.id)
+	TextSize.set_for_test(false)
 
 
 func _stat_badges(assert_true: Callable) -> void:
