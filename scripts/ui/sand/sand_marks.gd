@@ -43,6 +43,50 @@ static func number(
 	digits(canvas, font, at, radius, value, tint)
 
 
+## 並べて置く数字1つ。`at` は並びの起点から。
+class Mark:
+	extends RefCounted
+	var at: Vector2
+	var radius := 0.0
+	var color: Color
+	var value := 0
+
+	func _init(p_at: Vector2, p_radius: float, p_color: Color, p_value: int) -> void:
+		at = p_at
+		radius = p_radius
+		color = p_color
+		value = p_value
+
+
+## コスト(菱形)と、攻撃力・体力(円。砂術では空)を、`origin` を起点に並べて描く。
+## 下の面をすべて描いてから数字を続けて描く(面と字を交互に描くと、替わるたびに描画の回数が増えるため)。
+static func group(
+	canvas: CanvasItem,
+	origin: Vector2,
+	cost: Mark,
+	stats: Array[Mark],
+	plate: Color,
+	tint := Color.WHITE
+) -> void:
+	disc(canvas, origin + cost.at, cost.radius, cost.color, plate, true, tint)
+	var ci := canvas.get_canvas_item()
+	var key := [&"sand_stats", plate, tint]
+	for mark in stats:
+		key.append_array([mark.at, mark.radius, mark.color])
+	ShapeCache.draw(
+		ci,
+		key,
+		origin,
+		func(from: Vector2) -> void:
+			for mark in stats:
+				var color := mark.color * tint
+				_number_shape(ci, from + mark.at, mark.radius, color, plate * tint, false)
+	)
+	var font := TextGlyphs.ui_font()
+	for mark: Mark in [cost] + stats:
+		digits(canvas, font, origin + mark.at, mark.radius, mark.value, tint)
+
+
 ## 数字の下の色の面。
 static func disc(
 	canvas: CanvasItem,
@@ -149,16 +193,15 @@ static func likeness(
 
 ## 足元が原点、高さ `tall` の器に添えるコスト・攻撃力・体力。
 static func numbers(canvas: CanvasItem, tall: float, card: CardData) -> void:
-	var font := TextGlyphs.ui_font()
-	var plate := SandPalette.today().plate_low
 	var radius := maxf(tall * STAND_RADIUS, STAND_RADIUS_MIN)
-	number(canvas, font, COST_AT * tall, radius, card.cost, SandPalette.cost, plate, true)
-	if card.is_spell:
-		return
-	var at := STAT_AT * tall
-	number(canvas, font, at, radius, card.initial_health(), SandPalette.health, plate)
-	at.x = -at.x
-	number(canvas, font, at, radius, card.initial_attack, SandPalette.attack, plate)
+	var cost := Mark.new(COST_AT * tall, radius, SandPalette.cost, card.cost)
+	var stats: Array[Mark] = []
+	if not card.is_spell:
+		var at := STAT_AT * tall
+		stats.append(Mark.new(at, radius, SandPalette.health, card.initial_health()))
+		at.x = -at.x
+		stats.append(Mark.new(at, radius, SandPalette.attack, card.initial_attack))
+	group(canvas, Vector2.ZERO, cost, stats, SandPalette.today().plate_low)
 
 
 ## レアリティの菱形。左上の面だけを明るくして、金属の塊に見せる。

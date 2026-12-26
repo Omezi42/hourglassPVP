@@ -49,7 +49,7 @@
 | `HourglassArt`(`scripts/logic/hourglass_art.gd`, staticのみ) | 器を1枚の動かない絵(3状態)として使うところの窓口。砂術は null |
 | `HourglassVessel`(`scripts/ui/hourglass_vessel.gd`) | 器1つの Control。後ろ・ガラス・前の3枚を重ね、砂の量・ガラスの回転・崩れの進みを受け取る。原点は足元の中央 |
 | `CardFaceArt`(`scripts/ui/card_face_art.gd`) | 札の面(空・日・砂丘・縁の線)と、その上の器か砂術の模様を1枚の絵にする。カードの裏も同じ道具で作る |
-| `HandCardPaint` / `SandMarks`(`scripts/ui/hand_card_paint.gd`, `scripts/ui/sand/sand_marks.gd`) | 面の絵の上へ、対局中に変わるもの(名前・キーワード・数字・紋章・菱形・選択の縁)を描く |
+| `HandCardPaint` / `SandMarks`(`scripts/ui/hand_card_paint.gd`, `scripts/ui/sand/sand_marks.gd`) | 面の絵の上へ、対局中に変わるもの(名前・キーワード・数字・紋章・菱形・選択の縁)を描く。数字がいくつか並ぶときは `SandMarks.group()` で、下の面をまとめてから数字を続けて描く(面と字が替わるたびに描画の回数が増えるため) |
 
 - **ガラスの uniform は、砂の量・回転・流れが変わったコマだけ渡し直す。**止まっている器は何も計算しない
 - **部品の絵は大きさの段(設計図の0.5・1・2倍)で控える。**場の駒・札の面・一覧は同じ0.5倍の1枚を、縮小版(mipmap)で共用する。端数の高さで控えを増やさないため
