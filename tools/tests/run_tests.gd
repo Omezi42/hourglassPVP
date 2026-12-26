@@ -76,6 +76,7 @@ const SandGrainsTests = preload("res://tools/tests/sand_grains_tests.gd")
 const GlassSwingTests = preload("res://tools/tests/glass_swing_tests.gd")
 const PagePullTests = preload("res://tools/tests/page_pull_tests.gd")
 const PlankPressTests = preload("res://tools/tests/plank_press_tests.gd")
+const HeadingGlyphTests = preload("res://tools/tests/heading_glyph_tests.gd")
 
 const PART_ARG := "--part="
 const PARTS := ["rules", "chain", "screens", "online"]
@@ -233,6 +234,7 @@ func _run_online() -> void:
 	GlassSwingTests.new().run(_assert_true)
 	PagePullTests.new().run(_assert_true)
 	PlankPressTests.new().run(_assert_true)
+	HeadingGlyphTests.new().run(_assert_true)
 
 
 func _test_match_clock_ticks_down_and_times_out() -> void:
