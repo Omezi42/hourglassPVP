@@ -1,6 +1,7 @@
 extends SceneTree
 ## 関門と今週の主の画面の合格基準(機械で測れるもの。`SandAudit`)を、進み具合ごとに縦横で確かめる。
-## あわせて、15の相手がどれも指で選べること、板の文が手前の砂に隠れないことを見る。
+## あわせて、15の相手がどれも指で選べること、板の文が手前の砂に隠れないこと、向きを変えても板が砂の層から
+## 外れないことを見る。
 ## `scripts/ui/` を読むため `run_tests.gd` とは別に `tools/check.sh` から起動する。
 ## 引数 `-- landscape` / `-- portrait` で向きを絞る(省略で両方)。
 
@@ -35,6 +36,7 @@ func _run() -> void:
 		_stage.size = ScreenOrientation.base_size()
 		await _audit_gates(portrait)
 		await _audit_weekly(portrait)
+		await _audit_turned(portrait)
 		var stands := SoloGateLibrary.all_gates().size() + SoloGateLibrary.all_bosses().size()
 		expected += CROSSED.size() * stands + WEEKS.size() * STANDINGS.size()
 	ScreenOrientation.force_portrait_for_test(false)
@@ -135,6 +137,21 @@ func _audit_weekly(portrait: bool) -> void:
 			await _audit.check(tag, screen, portrait)
 			_audit.check_buried(tag, WeeklyBossScreen.POSE)
 	WeeklyBossBoard.clear_cache()
+	await _close(screen)
+
+
+## 反対の向きで開いてから回す。砂の面の数は縦横で違う。
+func _audit_turned(portrait: bool) -> void:
+	ScreenOrientation.force_portrait_for_test(not portrait)
+	var screen := GateScreen.new()
+	_open(screen)
+	ScreenOrientation.force_portrait_for_test(portrait)
+	screen.settle()
+	screen.apply_orientation(portrait)
+	await process_frame
+	var nearest: Control = screen._view._panes.back()
+	if screen._plank.get_parent().get_index() != nearest.get_index() - 1:
+		_audit.problems.append("%s: 回すと、板が手前の砂のすぐ奥から外れる" % _side_name(portrait))
 	await _close(screen)
 
 

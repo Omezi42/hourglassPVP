@@ -11,6 +11,7 @@ var _panes: Array[TextureRect] = []
 var _ledges: Array[Control] = []
 ## `middle` と一緒に薄れる層。面の番号で引く。
 var _standing: Dictionary[int, Control] = {}
+var _buried: Control
 
 
 func _init(pose_name: String) -> void:
@@ -34,6 +35,17 @@ func ledge(front: int) -> Control:
 		add_child(layer)
 		_line_up()
 	return _ledges[front]
+
+
+## いちばん手前の砂の面のすぐ奥になる層(手前の砂に埋まる板)。面の数は縦横で違うことがあるので、
+## `ledge()` の番号では指さない。
+func buried() -> Control:
+	if _buried == null:
+		_buried = Control.new()
+		_buried.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_buried)
+		_line_up()
+	return _buried
 
 
 ## `ledge(front)` のうち、画面が替わるときに `middle` と一緒に薄れる所。器はここへ、砂に埋まる板は `ledge()` へ置く。
@@ -89,6 +101,8 @@ func _line_up() -> void:
 	var own := mini(SandLand.front_count(_pose_name), maxi(_panes.size() - 1, 0))
 	for i in range(_ledges.size() - 1, -1, -1):
 		stack.insert(mini(_panes.size() - own + i + 1, stack.size()), _ledges[i])
+	if _buried != null:
+		stack.insert(maxi(stack.find(_panes.back()), 0) if _panes else stack.size(), _buried)
 	stack.insert(_panes.size() - own, middle)
 	for i in stack.size():
 		move_child(stack[i], i)
