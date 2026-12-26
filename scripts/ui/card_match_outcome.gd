@@ -11,7 +11,8 @@ const PRACTICE_LINE := "練習ルールのため、報酬と戦績の対象外"
 const SEND_WAIT_FRAMES := 600
 
 ## 初日の結果の画面へ添える、明日のミッションの1行(GameDesign.md 23章)。
-const TOMORROW_MISSION_FORMAT := "明日のミッション ・ %s(%s %d)"
+const TOMORROW_MISSION := "明日のミッション"
+const TOMORROW_MISSION_FORMAT := "%s(%s %d)"
 
 ## 直近の `finish()` が、結果の画面へ「ルール」への導線を出すべき局か(初めてのCPU戦の敗北。GameDesign.md 9章)。
 var rules_hint := false
@@ -70,8 +71,8 @@ func finish(kind: int, deck: Array) -> MatchReward:
 		RankProgress.apply_result(_screen._client, _screen, uid, won, state.turn_count)
 	var reward := grant(kind, won, state.turn_count, uid)
 	if kind == CurrencyRules.MatchKind.CPU:
-		reward.add(WelcomeDays.tomorrow_line())
-		reward.add(tomorrow_mission_line())
+		reward.add_parts(WelcomeDays.tomorrow_line())
+		reward.add_parts(tomorrow_mission_line())
 	return reward
 
 
@@ -82,17 +83,15 @@ func _never_lost_to_cpu(uid: String) -> bool:
 
 
 ## その端末で初めて遊んだ日だけ、明日のミッションを1つ予告する。以前から遊んでいる端末には控えが無く、出さない。
-static func tomorrow_mission_line() -> String:
+static func tomorrow_mission_line() -> PackedStringArray:
 	var first_day := UiState.first_play_date()
 	if first_day.is_empty() or first_day != DailyMissionService.today():
-		return ""
+		return []
 	var mission := DailyMissionService.tomorrow_preview()
 	if mission.is_empty():
-		return ""
-	return (
-		TOMORROW_MISSION_FORMAT
-		% [mission["text"], CurrencyRules.CURRENCY_NAME, int(mission["reward"])]
-	)
+		return []
+	var about := [mission["text"], CurrencyRules.CURRENCY_NAME, int(mission["reward"])]
+	return [TOMORROW_MISSION, TOMORROW_MISSION_FORMAT % about]
 
 
 ## 分析用の記録(GameDesign.md 22章)。**オンライン対戦だけ**が対象で、CPU戦・

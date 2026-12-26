@@ -43,7 +43,7 @@ func start(
 	s._own_bar.title_id = AccountService.title_id()
 	s._foe_bar.display_name = foe_name
 	s._foe_bar.icon_id = UserProfileLibrary.CPU_ICON_ID
-	s._foe_bar.title_id = UserProfileLibrary.CPU_TITLE_ID
+	s._foe_bar.title_id = CardCpuDecks.title_id_for(foe_name)
 	s._set_playmats(AccountService.playmat_id(), PlaymatLibrary.CPU_ID)
 	# 山札の種は対局ごとに決める。
 	var rng := RandomNumberGenerator.new()

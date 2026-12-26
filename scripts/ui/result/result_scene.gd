@@ -47,6 +47,10 @@ const STAND_GRAINS := 70
 const PLANK_GRAINS := 90
 const GOLD_GRAINS := 60
 const GRAIN_SIZE := 4.0
+## 行の横に小さく添える語の大きさ(行の字に対する比)。
+const LINE_NOTE_RATIO := 0.8
+## 砂の上の行の、前置きと濃い字の間・その後ろの添える語の間(字の大きさに対する比)。
+const NOTE_GAPS: Array[float] = [0.0, 0.5, 1.0]
 
 var main: SandSlab
 var small: Array[SandSlab] = []
@@ -85,9 +89,13 @@ class Sheet:
 	var card: CardData
 	## 大きな字の上の所属(パズル・ソロモード)。
 	var eyebrow := ""
+	## 所属の横に明るい字で添える語(「上級」)。
+	var eyebrow_tail := ""
 	var head := ""
 	## 勝敗の字の下の行。
 	var lines: Array[String] = []
+	## 最初の行の横に小さく添える語(「相手 速攻」)。
+	var line_note := ""
 	## 「あと N 体」のような、数字だけを大きく出す行。数字が負なら数字を出さない。
 	var value_lead := ""
 	var value := -1
@@ -98,8 +106,8 @@ class Sheet:
 	var rank: RankChange
 	var gold := 0
 	var gold_note := ""
-	## 砂の上の小さな行。
-	var notes: Array[String] = []
+	## 砂の上の小さな行(1行の形は `MatchReward.lines`)。
+	var notes: Array[PackedStringArray] = []
 	## 砂に並べるものを作る(`func(layout: ResultLayout) -> Control`)。
 	var tray := Callable()
 	## 内訳の下の下線つきの1行。
@@ -286,15 +294,25 @@ func _write_texts() -> void:
 	var palette := SandPalette.today()
 	var framed := not _sheet.eyebrow.is_empty()
 	if framed:
-		_line([SandLine.piece(_sheet.eyebrow, l.eyebrow_font, palette.soft)], l.eyebrow_at)
+		var px := l.eyebrow_font
+		var belong: Array[SandLine.Piece] = [SandLine.piece(_sheet.eyebrow, px, palette.soft)]
+		if not _sheet.eyebrow_tail.is_empty():
+			belong.append(SandLine.piece(_sheet.eyebrow_tail, px, palette.text, px))
+		_line(belong, l.eyebrow_at)
 	var tone := palette.text if _sheet.risen else palette.soft
 	var head_font := l.framed_head_font if framed else l.head_font
 	var head := SandLine.title(_sheet.head, head_font, tone, l.head_tracking)
 	var room := l.framed_head_room if framed else l.head_room
 	_line([head], l.framed_head_at if framed else l.head_at, room)
 	var at := l.framed_line_at if framed else l.line_at
-	for text in _sheet.lines:
-		_line([SandLine.piece(text, l.line_font, palette.text)], at)
+	for i in _sheet.lines.size():
+		var row: Array[SandLine.Piece] = [
+			SandLine.piece(_sheet.lines[i], l.line_font, palette.text)
+		]
+		if i == 0 and not _sheet.line_note.is_empty():
+			var small_px := roundi(l.line_font * LINE_NOTE_RATIO)
+			row.append(SandLine.piece(_sheet.line_note, small_px, palette.soft, l.line_font))
+		_line(row, at)
 		at.y += l.line_pitch
 	if not _sheet.value_lead.is_empty():
 		_write_value(at)
@@ -370,7 +388,11 @@ func _write_sand() -> void:
 	if not l.portrait and not gifted:
 		at.y -= l.note_pitch * maxi(_sheet.notes.size() - 1, 0)
 	for note in _sheet.notes:
-		_line([SandLine.piece(note, l.note_font, palette.ink_soft)], at, l.note_room, side)
+		var pieces: Array[SandLine.Piece] = []
+		for i in note.size():
+			var tone := palette.ink if i == 1 else palette.ink_soft
+			pieces.append(SandLine.piece(note[i], l.note_font, tone, l.note_font * NOTE_GAPS[i]))
+		_line(pieces, at, l.note_room, side)
 		at.y += l.note_pitch
 
 

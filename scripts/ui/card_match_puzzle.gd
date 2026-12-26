@@ -67,7 +67,7 @@ func _begin_state() -> void:
 	_screen.bar_for(MatchState.Side.A).title_id = AccountService.title_id()
 	_screen.foe_bar.display_name = "パズル"
 	_screen.foe_bar.icon_id = UserProfileLibrary.CPU_ICON_ID
-	_screen.foe_bar.title_id = UserProfileLibrary.CPU_TITLE_ID
+	_screen.foe_bar.title_id = UserProfileLibrary.NO_TITLE_ID
 	_screen._begin_state(CardPresetDecks.basic(), CardPresetDecks.basic(), 1, false)
 
 
@@ -118,7 +118,7 @@ func _outcome(cleared: bool, reward: StageReward) -> CardChallengeResult.Outcome
 	outcome.reward = reward
 	outcome.card = _screen.decider.stands_for(_screen.state)
 	if _endless:
-		outcome.eyebrow = "リーサルパズル ・ エンドレス"
+		outcome.eyebrow = "エンドレス"
 	elif DailyPuzzle.is_daily(_stage):
 		outcome.eyebrow = DailyPuzzle.EYEBROW
 		outcome.stage_name = _stage.title

@@ -61,8 +61,8 @@ func _test_welcome_days() -> void:
 	_assert.call(int(fields["currency"]) == 150, "day 1 should add 100 to the balance")
 	_assert.call(not WelcomeDays.can_claim_today(), "day 1 cannot be claimed twice")
 	_assert.call(
-		WelcomeDays.tomorrow_line() == "明日来ると テーマを1つ選べる ・ はじめの7日 2/7",
-		"tomorrow line after day 1: " + WelcomeDays.tomorrow_line()
+		" ".join(WelcomeDays.tomorrow_line()) == "明日来ると テーマを1つ選べる はじめの7日 2/7",
+		"tomorrow line after day 1: " + " ".join(WelcomeDays.tomorrow_line())
 	)
 	_assert.call(await WelcomeDays.claim(client, UID) == 0, "a second claim on the same day")
 	_assert.call(int(fields["currency"]) == 150, "a same-day claim must not add gold")

@@ -8,9 +8,7 @@ extends RefCounted
 ## 二重に持たない)か `cards`(id → 枚数)のどちらかを持つ。組み立ては
 ## `CardPresetDecks.build()` を共用する。
 
-## 対局中の相手の名前(GameDesign.md 13章)。名前が空(記録から選んだデッキ。11章)なら
-## 「CPU」だけを出す。
-const FOE_NAME_PREFIX := "CPU ・ "
+## デッキ名が空(記録から選んだデッキ。GameDesign.md 11章)のときの、対局中の相手の名前。
 const FOE_NAME_PLAIN := "CPU"
 
 const DECKS: Array[Dictionary] = [
@@ -195,15 +193,22 @@ static func card_ids_of(id: String) -> Array[String]:
 	return ids
 
 
-## `{"name", "cards"}` から対局中に出す相手の名前を作る(GameDesign.md 13章・11章)。
+## `{"name", "cards"}` から対局中に出す相手の名前を作る(GameDesign.md 13章・11章)。CPUであることは称号の行が示す。
 static func foe_name(deck: Dictionary) -> String:
 	var name := str(deck.get("name", ""))
-	return FOE_NAME_PLAIN if name.is_empty() else FOE_NAME_PREFIX + name
+	return FOE_NAME_PLAIN if name.is_empty() else name
 
 
 ## idから直接、対局中に出す相手の名前を作る(ソロモード・27章)。
 static func foe_name_of(id: String) -> String:
 	return foe_name({"name": name_of(id)})
+
+
+## 相手の称号の行。名前がもう「CPU」なら空ける(同じことを2回書かない)。
+static func title_id_for(shown_name: String) -> String:
+	if shown_name == FOE_NAME_PLAIN:
+		return UserProfileLibrary.NO_TITLE_ID
+	return UserProfileLibrary.CPU_TITLE_ID
 
 
 static func _cards_of(row: Dictionary) -> Array:

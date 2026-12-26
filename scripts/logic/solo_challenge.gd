@@ -53,14 +53,14 @@ func difficulty() -> CardCpuStrategy.Difficulty:
 	return CardCpuStrategy.Difficulty.EXPERT
 
 
-## 相手の名前(「CPU ・ 速攻」)。
+## 相手の名前(「速攻」)。
 func foe_name() -> String:
 	return foe_name_of(gate, cpu_deck)
 
 
 static func foe_name_of(p_gate: SoloGateData, p_cpu_deck: String) -> String:
 	if p_gate.foe_uses_player_deck:
-		return CardCpuDecks.FOE_NAME_PREFIX + OWN_DECK_NAME
+		return OWN_DECK_NAME
 	return CardCpuDecks.foe_name_of(p_cpu_deck)
 
 
@@ -77,10 +77,15 @@ func foe_hp_delta() -> int:
 	return mini(bonus, maxi(bonus, 0) - GENTLE_HP_CUT) if gentle else bonus
 
 
-## 所属(「ソロモード ・ 関門 ・ 上級」)。
+## 所属(「関門」「主」「今週の主」)。
 func belongs_to() -> String:
 	if is_weekly():
 		return WeeklyBoss.NAME
 	if gate.is_boss():
-		return "ソロモード ・ 主"
-	return "ソロモード ・ 関門 ・ %s" % LEVEL_NAMES[level]
+		return "主"
+	return "関門"
+
+
+## 所属の横に添える強さ(「上級」)。強さを選ばない主は空。
+func level_name() -> String:
+	return "" if is_weekly() or gate.is_boss() else LEVEL_NAMES[level]

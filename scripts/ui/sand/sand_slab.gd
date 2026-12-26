@@ -56,6 +56,8 @@ var badge := "":
 var note := ""
 var note_font := UiPalette.T_BODY
 var note_below := false
+## `note` の後ろへ、見出しと同じ色で添える語(「3位」)。`note` の右に入らなければ次の行へ置く。`note_below` の板だけ。
+var note_tail := ""
 ## 副題を控えめな色にする(いちばん大きい板の脇に並ぶ板)。
 var note_quiet := false
 ## 副題が押せない理由。押せないあいだも読める濃さのまま出す。
@@ -191,9 +193,15 @@ func _draw_main_text(face: Rect2, color: Color, note_color: Color) -> void:
 	var below := note_below and not note.is_empty()
 	var at := face.position + Vector2(MAIN_INDENT, face.size.y * 0.5 + font_size * BASELINE)
 	var rows := PackedStringArray([note])
+	var tail_x := 0.0
 	if below:
-		rows = SandText.lines(note, note_font, face.size.x - MAIN_INDENT * 2.0)
-		at.y -= note_font * (NOTE_DROP + (rows.size() - 1) * NOTE_LEADING * 0.5)
+		var wide := face.size.x - MAIN_INDENT * 2.0
+		rows = SandText.lines(note, note_font, wide)
+		var count := rows.size()
+		if not note_tail.is_empty():
+			tail_x = SandText.tail_x(rows[-1], note_tail, note_font, wide)
+			count += int(tail_x < 0.0)
+		at.y -= note_font * (NOTE_DROP + (count - 1) * NOTE_LEADING * 0.5)
 	var width := SandText.title(self, label, at, font_size, color, tracking)
 	if not tail.is_empty():
 		var middle := face.position.y + face.size.y * 0.5 + tail_font * BASELINE
@@ -214,3 +222,7 @@ func _draw_main_text(face: Rect2, color: Color, note_color: Color) -> void:
 		var room := face.end.x - at.x - SIDE_PADDING
 		SandText.line(self, row, at, note_font, note_color, HORIZONTAL_ALIGNMENT_LEFT, room)
 		at.y += note_font * NOTE_LEADING
+	if below and not note_tail.is_empty():
+		if tail_x >= 0.0:
+			at += Vector2(tail_x, -note_font * NOTE_LEADING)
+		SandText.line(self, note_tail, at, note_font, color)

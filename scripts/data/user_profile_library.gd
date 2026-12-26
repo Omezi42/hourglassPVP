@@ -5,6 +5,8 @@ extends RefCounted
 
 const DEFAULT_ICON_ID := "sand"
 const DEFAULT_TITLE_ID := "novice"
+## 称号の行を空ける。
+const NO_TITLE_ID := "none"
 
 const EMBLEM_DIR := "res://assets/hourglasses/emblems/"
 
@@ -156,8 +158,8 @@ const TITLES: Dictionary = {
 	},
 	"cpu_basic":
 	{
-		"name": "AI思考体",
-		"display": "AI思考体",
+		"name": "CPU",
+		"display": "CPU",
 	},
 	"proposer":
 	{

@@ -5,8 +5,8 @@ extends RefCounted
 var gold := 0
 ## 額に添える内訳(「(日曜イベント)」「(3勝ボーナス 1/3)」)。
 var note := ""
-## 続きの行(報酬の対象外の理由・はじめの7日・明日のミッション)。
-var lines: Array[String] = []
+## 続きの行(報酬の対象外の理由・はじめの7日・明日のミッション)。1行は [文] か、[前置き, 濃い字で読ませる語, 添える語]。
+var lines: Array[PackedStringArray] = []
 
 
 static func of(result: Dictionary) -> MatchReward:
@@ -21,4 +21,10 @@ static func of(result: Dictionary) -> MatchReward:
 
 func add(line: String) -> void:
 	if not line.is_empty():
-		lines.append(line)
+		lines.append(PackedStringArray([line]))
+
+
+## 濃さを分けて読ませる行。添える語は無くてもよい。
+func add_parts(parts: PackedStringArray) -> void:
+	if not parts.is_empty():
+		lines.append(parts)

@@ -309,7 +309,7 @@ func _shoot_results(portrait: bool) -> void:
 		outcome.decider.how = MatchDecider.How.ATTACK
 		outcome.reward = MatchReward.new()
 		outcome.reward.gold = 30
-		outcome.reward.add("明日来ると テーマを1つ選べる ・ はじめの7日 3/7")
+		outcome.reward.add_parts(["明日来ると", "100砂金", "はじめの7日 3/7"])
 		outcome.rules_hint = not won
 		await _shoot_result(
 			match_screen._result, outcome, portrait, "result_%s_%s.png" % [won, suffix]
@@ -317,8 +317,8 @@ func _shoot_results(portrait: bool) -> void:
 		var solved := CardChallengeResult.Outcome.new()
 		solved.cleared = won
 		solved.card = outcome.decider.card
-		solved.eyebrow = "リーサルパズル ・ 第3問"
-		solved.stage_name = "守りの向こう"
+		solved.eyebrow = "リーサルパズル"
+		solved.stage_name = "第3問 守りの向こう"
 		solved.summary_lead = "相手のHP" if won else "相手のHP あと"
 		solved.summary_value = 12 if won else 3
 		solved.summary_tail = "を削りきった" if won else ""

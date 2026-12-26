@@ -14,7 +14,7 @@
 | `SandTap`(`scripts/ui/sand/sand_tap.gd`) | 押せる物の土台(`Button`)。乗る・押すの進みを尺で動かし、変わったら `felt` を出す。見た目は継ぐ側が描く |
 | `GlassSwing`(`scripts/ui/glass_swing.gd`) | 首を軸に指へ付いて回るガラスの角度。つかんでいる間はばね、離すと重みのある振り子。`hold(tap, neck)` で `SandTap` につなぐか、`feel(event, neck)` へ入力を渡す。描くのは持ち主で、`lean()`(傾き)・`is_upturned()`(上下の部屋が入れ替わっているか)・`flow()`(首の砂)を読む。`TodayGlass`・`AlmanacGlass`・`PackDig` が使う |
 | `SandWord` / `SandText` / `SandMoney` | 字だけの入口(「‹ 戻る先」など)/ 字の描き方(見出しの明朝・縦書き・折り返し・幅に収める。static)/ 砂金の残高 |
-| `SandSlab`(`scripts/ui/sand/sand_slab.gd`) | 黒い板(`SandTap` を継ぐ)。主と小の2種。砂へ埋まる下端、乗ると2pxせり上がり押すと沈む動き、押せないときの字の沈みを持つ。`note` が板の中の説明、`tail` が右端の添え書き(「3/11」) |
+| `SandSlab`(`scripts/ui/sand/sand_slab.gd`) | 黒い板(`SandTap` を継ぐ)。主と小の2種。砂へ埋まる下端、乗ると2pxせり上がり押すと沈む動き、押せないときの字の沈みを持つ。`note` が板の中の説明、`note_tail` がその後ろへ見出しと同じ色で添える語(「3位」。入らなければ次の行)、`tail` が右端の添え書き(「3/11」) |
 | `SandGo`(`scripts/ui/sand/sand_go.gd`) | 板の端に嵌まった砂色の「いま押す1手」(「挑む」「保存する」)。押せないときは板に沈んだ色になり、理由の1行を添える |
 | `SandGrains`(`scripts/ui/sand/sand_grains.gd`) | 砂粒。飛んで落ちる粒と、行き先のある粒の2種だけ。対局と画面の演出はすべてこれと `HourglassVessel` で描く。画面が隠れて止められたら、出ている粒を消す(時計が止まり、戻ったときに続きから飛ぶため) |
 | `SandTraces`(`scripts/ui/sand/sand_traces.gd`) | 砂の面に残る跡(波紋・轍・小山)。形は1度だけ描き、動かすのは値と濃さだけ |

@@ -32,6 +32,7 @@ var _solo: CardMatchSolo
 var _font: Font
 var _gate: SoloGateData
 var _belong_text := ""
+var _level_text := ""
 var _goal_lead := ""
 var _goal_value := -1
 var _goal_tail := ""
@@ -72,7 +73,8 @@ func apply_layout(layout: CardMatchLayout) -> void:
 
 func start(challenge: SoloChallenge) -> void:
 	_gate = challenge.gate
-	_belong_text = "関門 ・ %s" % SoloChallenge.LEVEL_NAMES[challenge.level]
+	_belong_text = "関門"
+	_level_text = challenge.level_name()
 	if challenge.is_weekly():
 		_belong_text = WeeklyBoss.NAME
 	elif _gate.is_boss():
@@ -144,9 +146,9 @@ func _draw() -> void:
 		if _goal_value >= 0:
 			_draw_goal(_row(COMPACT_ROWS[1]), room, soft)
 		else:
-			_text(_row(COMPACT_ROWS[1]), _belong_text, _sub_px, soft, room)
+			_draw_belong(_row(COMPACT_ROWS[1]), room, soft, strong)
 		return
-	_text(_row(ROWS[0]), _belong_text, _sub_px, soft, room)
+	_draw_belong(_row(ROWS[0]), room, soft, strong)
 	_text(_row(ROWS[1]), _gate.display_name, _kind_px, strong, room)
 	if _goal_value >= 0:
 		_draw_goal(_row(ROWS[2]), room, strong)
@@ -154,6 +156,13 @@ func _draw() -> void:
 
 func _row(ratio: float) -> Vector2:
 	return Vector2(TEXT_LEFT, size.y * ratio)
+
+
+## 所属と、字1つぶん空けて濃い字で強さ。
+func _draw_belong(pos: Vector2, room: float, soft: Color, strong: Color) -> void:
+	_text(pos, _belong_text, _sub_px, soft, room)
+	var used := SandText.width_of(_belong_text, _sub_px) + _sub_px
+	_text(pos + Vector2(used, 0.0), _level_text, _sub_px, strong, room - used)
 
 
 func _draw_goal(pos: Vector2, max_width: float, color: Color) -> void:

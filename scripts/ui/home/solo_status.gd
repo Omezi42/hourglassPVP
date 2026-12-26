@@ -9,7 +9,6 @@ const BOSS_NEXT := "あと%dつで %s"
 const BOSS_SOON := "あと%dつで主"
 const BOSS_BEATEN := "倒した主 %d / %d"
 const PUZZLE := "1手番で仕留める"
-const WEEKLY := "%s ・ %s"
 const WEEKLY_OPEN := "まだ倒していません"
 const WEEKLY_RANK := "%d位"
 const WEEKLY_OUTSIDE := "圏外"
@@ -47,7 +46,14 @@ func gate_note(short := false) -> String:
 func puzzle_note() -> String:
 	if daily == null:
 		return ""
-	return DailyPuzzle.done_line(uid) if daily_cleared else DailyPuzzle.open_line(uid)
+	return DailyPuzzle.DONE_LINE if daily_cleared else DailyPuzzle.OPEN_LINE
+
+
+## 今日の1問の状態に添える語(「3日連続」「次は0:00」)。無ければ空。
+func puzzle_tail() -> String:
+	if daily == null:
+		return ""
+	return DailyPuzzle.done_tail(uid) if daily_cleared else DailyPuzzle.open_tail(uid)
 
 
 ## 今日の1問がまだ解かれずに待っているか。
@@ -55,18 +61,21 @@ func puzzle_waiting() -> bool:
 	return daily != null and not daily_cleared
 
 
-## 今週の主の名前と、まだ倒していない / 自己最高 / 順位(順位は読み込めたときだけ)。
-func weekly_line() -> String:
+## 今週の主の名前。
+func weekly_name() -> String:
+	return WeeklyBoss.boss_of(GameWeek.current()).display_name
+
+
+## 今週の主をまだ倒していない / 自己最高 / 順位(順位は読み込めたときだけ)。
+func weekly_state() -> String:
 	var week := GameWeek.current()
-	var boss := WeeklyBoss.boss_of(week)
 	var best := SoloProgress.weekly_best(uid, week)
 	if best.is_empty():
-		return WEEKLY % [boss.display_name, WEEKLY_OPEN]
+		return WEEKLY_OPEN
 	if not WeeklyBossBoard.has_cache(week):
-		var mine := WeeklyBoss.main_text(boss, int(best["turns"]), int(best["hp"]))
-		return WEEKLY % [boss.display_name, mine]
+		return WeeklyBoss.main_text(WeeklyBoss.boss_of(week), int(best["turns"]), int(best["hp"]))
 	var rank := WeeklyBossBoard.cached_rank(week, uid)
-	return WEEKLY % [boss.display_name, WEEKLY_OUTSIDE if rank <= 0 else WEEKLY_RANK % rank]
+	return WEEKLY_OUTSIDE if rank <= 0 else WEEKLY_RANK % rank
 
 
 ## 倒した週の順位がまだ読めていなければ読む。読めたら true(1行を書き直す)。
