@@ -90,6 +90,7 @@ func _audit_entrance() -> void:
 	var entrance := screen._entrance
 	entrance.crowd = RankedWaitLine.room_entrance_line(12)
 	await _measure("入口", screen)
+	await _audit.check_turned("%s/払った砂" % _side, screen, entrance.sand, true)
 	_expect(entrance._join.disabled and not entrance.create_slab.disabled, "コードが空なのに参加できる")
 	entrance.tiles.type(CODE)
 	_expect(not entrance._join.disabled, "4桁そろっても参加できない")

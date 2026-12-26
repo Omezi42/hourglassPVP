@@ -1,6 +1,7 @@
 extends SceneTree
 ## 関門と今週の主の画面の合格基準(機械で測れるもの。`SandAudit`)を、進み具合ごとに縦横で確かめる。
-## あわせて、15の相手がどれも指で選べること、板の文が手前の砂に隠れないことを見る。
+## あわせて、15の相手がどれも指で選べること、板の文が手前の砂に隠れないこと、向きを変えても板が砂の層から
+## 外れないことを見る。
 ## `scripts/ui/` を読むため `run_tests.gd` とは別に `tools/check.sh` から起動する。
 ## 引数 `-- landscape` / `-- portrait` で向きを絞る(省略で両方)。
 
@@ -76,6 +77,7 @@ func _audit_gates(portrait: bool) -> void:
 		_open(screen)
 		for gate in everyone:
 			await _pick(screen, gate, portrait, crossed)
+		await _audit.check_turned("%s/関門の板" % _side_name(portrait), screen, screen._plank)
 		await _close(screen)
 
 
@@ -135,6 +137,7 @@ func _audit_weekly(portrait: bool) -> void:
 			await _audit.check(tag, screen, portrait)
 			_audit.check_buried(tag, WeeklyBossScreen.POSE)
 	WeeklyBossBoard.clear_cache()
+	await _audit.check_turned("%s/今週の主の板" % _side_name(portrait), screen, screen._plank)
 	await _close(screen)
 
 

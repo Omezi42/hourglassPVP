@@ -85,6 +85,7 @@ func _audit_screen() -> void:
 	screen._daily = null
 	screen._compose()
 	await _measure("今日の1問が無い日", screen)
+	await _audit.check_turned("%s/払った砂" % _side, screen, screen._go.sand, true)
 	screen.queue_free()
 	await process_frame
 

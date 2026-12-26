@@ -92,10 +92,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	# 板は手前の砂に埋まるので、いちばん手前の砂の面のすぐ奥へ置く。
-	var behind := _view.ledge(SandLand.front_count(POSE) - 2)
 	for plank: SandSlab in [_plank, _peek_plank]:
-		behind.add_child(plank)
+		_view.buried().add_child(plank)
 	_back.pressed.connect(back_pressed.emit)
 	_plank.pressed.connect(_add)
 	_peek_plank.pressed.connect(_open_peek)

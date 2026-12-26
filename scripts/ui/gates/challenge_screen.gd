@@ -42,8 +42,7 @@ func _init(pose_name: String, title: String) -> void:
 
 func _ready() -> void:
 	EscClose.attach(self, back_pressed.emit)
-	# 板は手前の砂に埋まるので、いちばん手前の砂の面のすぐ奥へ置く。
-	_view.ledge(SandLand.front_count(_pose_name) - 2).add_child(_plank)
+	_view.buried().add_child(_plank)
 	apply_orientation(ScreenOrientation.is_portrait())
 
 

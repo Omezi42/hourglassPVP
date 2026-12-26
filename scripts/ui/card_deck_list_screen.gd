@@ -107,10 +107,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	EscClose.attach(self, _go_back)
-	# 板は手前の砂に埋まるので、いちばん手前の砂の面のすぐ奥へ置く。
-	var behind := _view.ledge(SandLand.front_count(_pose_name) - 2)
 	for plank: SandSlab in [_plank, _peek_plank, _delete_plank]:
-		behind.add_child(plank)
+		_view.buried().add_child(plank)
 	_back.pressed.connect(_go_back)
 	_sort_word.pressed.connect(_sort.bind(true))
 	_intro_word.pressed.connect(intros_requested.emit)
