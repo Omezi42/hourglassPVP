@@ -218,7 +218,7 @@ func seat_foe(at_once: bool) -> void:
 
 
 func _land(at: Vector2) -> void:
-	SoundBank.play(SoundBank.Sfx.PLACE_HEAVY)
+	SoundBank.play(SoundBank.Sfx.FOE_SEATED)
 	var palette := SandPalette.today()
 	var colors := [palette.sand_hi, palette.sand_mid]
 	var spray := SandGrains.spray(PUFF_GRAINS, colors, Vector2(tall() * 0.3, 4.0), PUFF_LIFT)

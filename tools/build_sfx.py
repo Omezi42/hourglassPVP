@@ -268,6 +268,12 @@ def face_off():
     return layer(bowl(55, 2.1, 1.0, .003), boom(.9, 80, 36, .24, .002), -1)
 
 
+def foe_seated():
+    """ルームマッチの席に、相手の器(木)が降りて着く。重い一打のあと、「相手が決まった」音の呼びかけの半分だけが鳴る。"""
+    landing = layer(place(2), knock("wood", .9, 1.2), -4)
+    return layer(landing, bowls([67, 71], .07, 1.7, 1.0, .0025), -4, .12)
+
+
 BOARD_RISE = 0.5
 
 
@@ -545,6 +551,7 @@ SOUNDS = [
     ("match_start", match_start, -18, 0.18),
     ("stand", stand, -22, 0.12),
     ("face_off", face_off, -19, 0.18),
+    ("foe_seated", foe_seated, -19, 0.16),
     ("board_open", board_open, -16.5, 0.18),
     ("turn_order", turn_order, -24, 0.18),
     ("vessel_shatter", vessel_shatter, -15.5, 0.20),

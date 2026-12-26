@@ -128,6 +128,7 @@ enum Sfx {
 	CARD_SPARK,
 	CARD_DUST,
 	TIME_STOP,
+	FOE_SEATED,
 }
 
 const SETTINGS_PATH := "user://sound_settings.json"
@@ -256,6 +257,7 @@ const SFX_PATHS := {
 	Sfx.CARD_SPARK: "res://assets/sfx/card_spark.wav",
 	Sfx.CARD_DUST: "res://assets/sfx/card_dust.wav",
 	Sfx.TIME_STOP: "res://assets/sfx/time_stop.wav",
+	Sfx.FOE_SEATED: "res://assets/sfx/foe_seated.wav",
 	Sfx.VESSEL: "res://assets/sfx/vessel_glass_1.wav",
 }
 ## 奥の丘(相手側)で鳴る版を持つ音。ファイル名の末尾に `FAR_SUFFIX` が付く。

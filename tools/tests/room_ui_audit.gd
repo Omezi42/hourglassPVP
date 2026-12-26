@@ -120,9 +120,14 @@ func _audit_host() -> void:
 	lobby.foe = MeetingPlate.Player.new()
 	lobby.foe.name = LONG_NAME
 	lobby.foe.title = "駆け出し決闘者"
+	SoundBank.play_log.clear()
 	lobby.seat_foe(false)
 	screen._refresh()
 	await _measure("相手が着く", screen)
+	_expect(
+		SoundBank.is_muted() or SoundBank.play_log.count(SoundBank.Sfx.FOE_SEATED) == 1,
+		"相手が席に着く音が1度だけ鳴らない"
+	)
 	_expect(not lobby._start.disabled, "相手が着いても開始できない")
 	_expect(
 		lobby.foe_vessel.position.is_equal_approx(lobby.foot(MeetingPlate.Seat.FOE)), "相手の器が席に着かない"
