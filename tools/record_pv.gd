@@ -285,6 +285,7 @@ func _setup_match() -> void:
 
 func _run() -> void:
 	_setup_match()
+	_prepare_almanac()
 	match_screen.visible = true
 	await _cut1()
 	await _cut2()
@@ -392,16 +393,31 @@ func _cut5() -> void:
 	await _wait(C5_HOLD)
 
 
-## 6. 砂時計図鑑。左は自動スクロール、右は3枚をめくって見せる。
+## 図鑑の一覧は、画面を開く `open()`(ゲームでは `Main` が呼ぶ)で並ぶ。持っていないカードも見せ、
+## 撮る人の持ち物で変わる「収集 N / M種」は出さない(撮影専用の見せ方)。
+func _open_almanac() -> void:
+	list_screen._dune.owned = func(_card: CardData) -> bool: return true
+	list_screen.open()
+	list_screen._count.visible = false
+
+
+## 一覧の器の絵は1コマに1枚ずつ後から焼かれ、流している間には追いつかないため、先に頼んでおく。
+## 撮る前に `StillBaker.finish()` で出そろうのを待つ。
+func _prepare_almanac() -> void:
+	for card in CardLibrary.sorted_by_cost():
+		AlmanacPiece.prepare(list_screen._dune._plan.tall, card)
+
+
+## 6. 砂時計図鑑。一覧を自動で送りながら、3枚を日の前に立てて見せる。
 func _cut6() -> void:
 	await sand.cover()
 	match_screen.visible = false
+	# 対局のカットの間に焼き終わらなければ、幕の下で待つ。
+	await StillBaker.finish()
 	list_screen.visible = true
+	_open_almanac()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	# 未購入のカードでも「未発見」表示にしない(撮影専用の見せ方)。
-	list_screen._dune.owned = func(_card: CardData) -> bool: return true
-	list_screen._dune.refresh()
 	list_screen._choice.visible = false
 	list_screen._back.visible = false
 	var scroll := list_screen._dune._scroll

@@ -367,7 +367,13 @@ func _swap_screen(show: Control) -> void:
 func _run() -> void:
 	_setup_match()
 	match_screen.visible = true
+	# 撮り始める前に待つ。待った分のコマは start.txt の番号で結合から外れる。
+	# 音声も同じ所から切り出すため、BGMは待つ間は止めて撮り始めに頭から鳴らす。
+	MusicPlayer.stop()
+	_prepare_almanac()
+	await StillBaker.finish()
 	await get_tree().process_frame
+	MusicPlayer.play(MusicPlayer.Track.MATCH)
 	_begin_capture()
 	await _v1_hook()
 	await _v2_sand()
@@ -520,8 +526,7 @@ func _v6_clash() -> void:
 
 ## 7. 図鑑を次々にめくり、種類の多さを数え上げる。
 func _v7_almanac() -> void:
-	list_screen._dune.owned = func(_card: CardData) -> bool: return true
-	list_screen._dune.refresh()
+	_open_almanac()
 	list_screen._choice.visible = false
 	list_screen._back.visible = false
 	await _swap_screen(list_screen)

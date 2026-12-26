@@ -25,6 +25,7 @@ func _run() -> void:
 	_out_dir = args[0] if not args.is_empty() else "user://store_screens"
 	DirAccess.make_dir_recursive_absolute(_out_dir)
 	_setup_match()
+	_prepare_almanac()
 	await _shot_title()
 	await _shot_board()
 	await _shot_flip()
@@ -93,10 +94,8 @@ func _shot_flip() -> void:
 
 func _shot_almanac() -> void:
 	_show_only(list_screen)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	list_screen._dune.owned = func(_card: CardData) -> bool: return true
-	list_screen._dune.refresh()
+	_open_almanac()
+	await StillBaker.finish()
 	list_screen._stand(_card(ALMANAC_CARD_ID))
 	await _wait(SETTLE_SECONDS)
 	await _save("04_almanac.png")
