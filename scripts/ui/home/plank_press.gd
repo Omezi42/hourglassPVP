@@ -10,6 +10,10 @@ const FOLLOW_PACE := 20.0
 const PRESS := Vector2(48.0, 0.95)
 const CANCEL := Vector2(26.0, 0.8)
 const POP := Vector2(30.0, 0.24)
+## 重い物が着いたときの、ばね・下がり始める速さ・先に立っている器の揺れ。
+const LAND := Vector2(30.0, 0.42)
+const LAND_RATE := 330.0
+const LAND_SWAY := 1.3
 const STEP := 1.0 / 240.0
 ## 止まったと見なす沈みと速さ。
 const STILL := Vector2(0.05, 2.0)
@@ -57,6 +61,17 @@ func let_go(fired: bool) -> void:
 	_spring = POP if fired else CANCEL
 
 
+## 押していない板の `at` に、重い物が着いた。少し沈んで戻る。
+func take_weight(at: float) -> void:
+	if held:
+		return
+	_aim = clampf(at, -1.0, 1.0)
+	finger = _aim
+	_spring = LAND
+	_rate = LAND_RATE
+	shake(LAND_SWAY)
+
+
 ## 動きを止めて平らに戻す。
 func settle() -> void:
 	held = false
@@ -96,6 +111,11 @@ func depth() -> float:
 	return _depth
 
 
+## 横の位置 `at` での沈み。
+func depth_at(at: float) -> float:
+	return _depth * _sunk(at)
+
+
 ## 沈みきった深さに対する割合(0〜1)。
 func share() -> float:
 	return clampf(_depth / deep, 0.0, 1.0) if deep > 0.0 else 0.0
@@ -108,7 +128,7 @@ func tilt() -> float:
 
 ## 上に立つ器の足元の沈み。
 func drop_of(rider: PlankRider) -> float:
-	return _depth * _sunk(rider.at) - rider.air
+	return depth_at(rider.at) - rider.air
 
 
 ## ばねが引く強さ。`spring` は速さと粘り。

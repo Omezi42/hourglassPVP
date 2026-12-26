@@ -1,5 +1,5 @@
 extends SceneTree
-## 板を押し込む検査(`home` / `choice` / `puzzle` / `room` の `*_press_smoke.gd`)の土台。画面を縦横で置き、
+## 板を押し込む検査(`home` / `choice` / `puzzle` / `room` / `go` の `*_press_smoke.gd`)の土台。画面を縦横で置き、
 ## 横はマウス、縦は指で押す。
 
 const SAVE := "user://press_smoke_decks.json"

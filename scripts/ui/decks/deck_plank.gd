@@ -88,6 +88,11 @@ func arrange(portrait: bool) -> void:
 	queue_redraw()
 
 
+## 「保存する」に押された砂。画面が置いて渡す。
+func take_sand(sand: PlankSand) -> void:
+	_save.sand = sand
+
+
 func deck_name() -> String:
 	return _name.text
 

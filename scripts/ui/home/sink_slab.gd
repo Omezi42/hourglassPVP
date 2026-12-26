@@ -4,9 +4,7 @@ extends SandSlab
 ## 上に立つ器は `carry()` で足し、`felt` を受けて動かす。
 
 ## 沈む深さ(`HomeLayout.press_zoom()` を掛ける)。
-const PRESS_DEEP := 14.0
-const SHAKE_DOWN := 0.9
-const SHAKE_POP := 2.4
+const PRESS_DEEP := SinkTouch.FULL_DEEP
 ## 傾いているあいだ、上の面の奥と手前の縁に重ねるぼかした線の、半分の太さ。細い線が段に見えるため。
 const RIMS: Array[float] = [1.8, 2.0]
 ## 手前の線の、板の上端からの高さ。
@@ -17,15 +15,15 @@ const RIM_WARMTH: Array[float] = [0.10, 0.78]
 const EDGE_BLUR := Vector2(0.8, 1.3)
 
 ## 押された砂。画面が1つ置いて渡す。
-var sand: PlankSand
+var sand: PlankSand:
+	get:
+		return _touch.sand
+	set(value):
+		_touch.sand = value
 var _rim := Control.new()
-var _sink := PlankPress.new()
+var _touch := SinkTouch.new(self)
+var _sink := _touch.sink
 var _rest := Vector2.ZERO
-## 下端が砂に届く。
-var _touching := false
-## 押して離したことが決まった。
-var _fired := false
-var _inside := false
 
 
 static func sinking(text: String, role := Kind.MAIN) -> SinkSlab:
@@ -44,9 +42,6 @@ func _init() -> void:
 	_rim.draw.connect(_draw_rim)
 	add_child(_rim)
 	felt.connect(func() -> void: _rim.position.y = lift())
-	button_up.connect(_on_up)
-	gui_input.connect(_on_input)
-	pressed.connect(func() -> void: _fired = true)
 
 
 ## `_init` で切っても、準備ができたときにエンジンが有効へ戻す。
@@ -59,15 +54,9 @@ func lay_at(rect: Rect2, zoom: float) -> void:
 	_rest = rect.position
 	size = rect.size
 	pivot_offset = size * 0.5
-	_sink.deep = PRESS_DEEP * zoom
-	_sink.half = size.x * 0.5
-	if sand != null:
-		sand.zoom = zoom
-		# 砂の上に置いた板は、下端が砂に埋まっていない。
-		var x := rect.get_center().x
-		_touching = (
-			sand.reaches(x, rect.end.y + _sink.deep) and not sand.reaches(x, rect.position.y)
-		)
+	_touch.place(rect, PRESS_DEEP * zoom)
+	# 沈んだ板から指が外れた扱いにしない。
+	_touch.slack = _sink.deep * (1.0 + PlankPress.TILT)
 	_lie_flat()
 	queue_redraw()
 	_rim.queue_redraw()
@@ -78,6 +67,17 @@ func carry() -> PlankRider:
 	return _sink.carry()
 
 
+## 上から降ろす。
+func let_off(rider: PlankRider) -> void:
+	_sink.riders.erase(rider)
+
+
+## 画面の横の位置 `x` に重い物が着いた。その重みで少し沈んで戻る。
+func take_weight(x: float) -> void:
+	_sink.take_weight(share_at(x))
+	set_process(true)
+
+
 ## 上に立つ物の、いまの足元の沈み(下が正)。
 func drop_of(rider: PlankRider) -> float:
 	return lift() + _sink.drop_of(rider)
@@ -85,7 +85,7 @@ func drop_of(rider: PlankRider) -> float:
 
 ## 画面の横の位置 `x` を、板の左端から右端までを -1〜1 とした割合で返す。
 func share_at(x: float) -> float:
-	return _share_of(x - _rest.x)
+	return _touch.share_of(x - _rest.x)
 
 
 ## 端が1px動くほど傾いているか(0〜1)。
@@ -94,18 +94,14 @@ func slant() -> float:
 
 
 func _process(delta: float) -> void:
-	# 押しているあいだに押せなくなると、離した知らせが届かない。
-	if disabled and _sink.held:
-		_let_go()
-	_sink.advance(delta)
-	if _sink.is_still():
+	if _touch.advance(delta):
+		_lay()
+	else:
 		_lie_flat()
-		return
-	_lay()
 
 
 func _lie_flat() -> void:
-	_sink.settle()
+	_touch.settle()
 	set_process(false)
 	_lay()
 
@@ -114,71 +110,15 @@ func _lay() -> void:
 	position = _rest + Vector2(0.0, _sink.depth())
 	rotation = _sink.tilt()
 	_rim.modulate.a = slant()
-	if sand != null:
-		sand.heap(self, _finger_x(), _sink.share() if _touching else 0.0)
+	_touch.heap()
 	felt.emit()
-
-
-func _press_down(at: float) -> void:
-	_fired = false
-	_inside = true
-	_sink.grip(_share_of(at))
-	reach.y = _sink.deep * (1.0 + PlankPress.TILT)
-	if _touching:
-		sand.push_out(_finger_x())
-	_sink.shake(-SHAKE_DOWN)
-	set_process(true)
-
-
-## 押したまま外へずらすと、離す前から浮き上がる。
-## 押したことをここで受けるのは、押したまま隠れた次の1回だけ `button_down` が出ないため。
-func _on_input(event: InputEvent) -> void:
-	var button := event as InputEventMouseButton
-	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
-		if not disabled:
-			_press_down(button.position.x)
-		return
-	var motion := event as InputEventMouseMotion
-	if motion == null or not _sink.held:
-		return
-	var inside := _has_point(motion.position)
-	_sink.move(_share_of(motion.position.x), inside)
-	if inside != _inside:
-		_inside = inside
-		_aim_press(float(inside))
-		_aim_hover(float(inside))
-
-
-## `pressed` は `button_up` より先に出る。
-func _on_up() -> void:
-	_let_go()
-	if not _fired:
-		return
-	if _touching:
-		sand.shake_off(_finger_x(), _rest.x, size.x)
-	_sink.shake(SHAKE_POP)
-
-
-func _let_go() -> void:
-	reach.y = 0.0
-	_sink.let_go(_fired)
 
 
 ## 隠れると、離した知らせが届かないことがある。
 func _settle() -> void:
 	super()
 	if not is_visible_in_tree():
-		reach.y = 0.0
 		_lie_flat()
-
-
-## 板の左端からの位置を、-1〜1 で。
-func _share_of(x: float) -> float:
-	return x / _sink.half - 1.0
-
-
-func _finger_x() -> float:
-	return _rest.x + (_sink.finger + 1.0) * _sink.half
 
 
 func _draw_rim() -> void:

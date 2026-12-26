@@ -130,6 +130,7 @@ func _audit_host() -> void:
 		"相手が席に着く音が1度だけ鳴らない"
 	)
 	_expect(not lobby._start.disabled, "相手が着いても開始できない")
+	await _audit.check_turned("%s/部屋の中の払った砂" % _side, screen, lobby.sand, true)
 	_expect(
 		lobby.foe_vessel.position.is_equal_approx(lobby.foot(MeetingPlate.Seat.FOE)), "相手の器が席に着かない"
 	)

@@ -43,6 +43,9 @@ func _init(pose_name: String, title: String) -> void:
 func _ready() -> void:
 	EscClose.attach(self, back_pressed.emit)
 	_view.buried().add_child(_plank)
+	var sand := PlankSand.new(_pose_name)
+	_view.over_sand().add_child(sand)
+	_plank.take_sand(sand)
 	apply_orientation(ScreenOrientation.is_portrait())
 
 

@@ -46,7 +46,7 @@ func stand(keys: Array[String], foot_x: float, height: float) -> void:
 			continue
 		var x := foot_x + (i - (_vessels.size() - 1) * 0.5) * height * APART
 		vessel.position = Vector2(x, -FOOT_LIFT)
-		vessel.rider.at = _share_of(x)
+		vessel.rider.at = _touch.share_of(x)
 		vessel.stand(keys[i], height)
 
 

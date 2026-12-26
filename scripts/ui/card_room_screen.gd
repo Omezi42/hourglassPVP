@@ -66,15 +66,21 @@ func _init() -> void:
 		middle.add_child(part)
 	for part: Control in [_entrance, _lobby, _back]:
 		face.add_child(part)
-	var sand := PlankSand.new(ENTRANCE_POSE)
-	_view.ledge(SandLand.front_count(ENTRANCE_POSE) - 1).add_child(sand)
-	_entrance.sink_into(sand)
+	_entrance.sink_into(_add_sand(ENTRANCE_POSE))
+	_lobby.sink_into(_add_sand(HOST_POSE))
 	_dots_timer.wait_time = DOTS_SECONDS
 	_dots_timer.timeout.connect(_on_dots)
 	_crowd_timer.wait_time = RankedMatchmakingQueue.WAITING_POLL_SECONDS
 	_crowd_timer.timeout.connect(_refresh_crowd)
 	add_child(_dots_timer)
 	add_child(_crowd_timer)
+
+
+## 姿 `pose` の地形で、板から払った砂。
+func _add_sand(pose: String) -> PlankSand:
+	var sand := PlankSand.new(pose)
+	_view.over_sand().add_child(sand)
+	return sand
 
 
 func _ready() -> void:
@@ -115,9 +121,17 @@ func _compose() -> void:
 	)
 	for part: RoomPart in [_entrance, _lobby]:
 		part.compose(portrait)
-	_vessel.ride(_entrance.create_slab, (PORTRAIT_VESSEL if portrait else VESSEL).x)
+	_ride()
 	_refresh()
 	_stand()
+
+
+## 自分の器を、いまの段の板に乗せる(参加した側の席に板は無い)。
+func _ride() -> void:
+	if _seated() and _lobby.is_host:
+		_lobby.carry(_vessel, MeetingPlate.Seat.OWN)
+	else:
+		_vessel.ride(_entrance.create_slab, (PORTRAIT_VESSEL if portrait else VESSEL).x)
 
 
 ## 器を、いまの段の場所へ動かさずに置く。
@@ -205,6 +219,7 @@ func _change_stage(pose: String, at_once: bool) -> void:
 	_pose_name = pose
 	if not is_node_ready():
 		return
+	_ride()
 	if at_once or not is_visible_in_tree():
 		_stand()
 		return

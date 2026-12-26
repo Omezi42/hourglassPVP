@@ -77,7 +77,7 @@ func _init() -> void:
 	super(PuzzleBrief.POSE)
 	visible = false
 	var sand := PlankSand.new(PuzzleBrief.POSE)
-	_view.ledge(SandLand.front_count(PuzzleBrief.POSE) - 1).add_child(sand)
+	_view.over_sand().add_child(sand)
 	for slab: SinkSlab in [_go, _daily_slab, _endless_slab]:
 		slab.sand = sand
 		_view.ledge(0).add_child(slab)
