@@ -37,14 +37,27 @@ func _init() -> void:
 	visibility_changed.connect(_settle)
 
 
+## 一覧を指で送る・窓を引くなど、押したまま引き始めると、`Button` は押したことを取り消す。離すのを待たずに見た目も戻す。
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_SCROLL_BEGIN:
+		_give_up()
+
+
 func _has_point(point: Vector2) -> bool:
 	return Rect2(-reach, size + reach * 2.0).has_point(point)
+
+
+## 押したことが取り消された。乗った姿は、一覧を送る指のときだけ戻す(マウスはまだ乗っている)。
+func _give_up() -> void:
+	_aim_press(0.0)
+	if TouchScroll.is_sending():
+		_aim_hover(0.0)
 
 
 func _aim_hover(target: float) -> void:
 	if _hover_tween != null and _hover_tween.is_valid():
 		_hover_tween.kill()
-	if not is_inside_tree() or (disabled and target > 0.0):
+	if not is_inside_tree() or _hover == target or (disabled and target > 0.0):
 		return
 	_hover_tween = create_tween()
 	_hover_tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
@@ -54,7 +67,7 @@ func _aim_hover(target: float) -> void:
 func _aim_press(target: float) -> void:
 	if _press_tween != null and _press_tween.is_valid():
 		_press_tween.kill()
-	if not is_inside_tree() or (disabled and target > 0.0):
+	if not is_inside_tree() or _press == target or (disabled and target > 0.0):
 		return
 	_press_tween = create_tween()
 	_press_tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)

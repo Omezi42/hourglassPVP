@@ -143,11 +143,12 @@ func _on_gui_input(event: InputEvent, control: Control) -> void:
 
 
 ## タッチから作られたマウス。スクロールした指の「離した」と、流れを止めた指の「押した」は、押した扱いにしない。
+## ただしボタンへの「離した」は渡す(押したことは送り始めに取り消してあり、渡さないと次の1回だけ `button_down` が出ない)。
 ## すき間を押したときはScrollContainer自身の指スクロールとも二重に動くため止める。
 func _guard_press(button: InputEventMouseButton, control: Control) -> void:
 	var stops := button != null and button.pressed and (_caught or _is_flowing())
 	var sent := button != null and not button.pressed and _scrolled
-	if control == _scroll or stops or sent:
+	if control == _scroll or stops or (sent and not control is BaseButton):
 		control.accept_event()
 
 

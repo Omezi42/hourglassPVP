@@ -190,9 +190,9 @@ func _stop_hold() -> void:
 		_hold.kill()
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_SCROLL_BEGIN:
-		_stop_hold()
+func _give_up() -> void:
+	super()
+	_stop_hold()
 
 
 func _gui_input(event: InputEvent) -> void:

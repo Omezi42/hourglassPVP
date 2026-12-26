@@ -63,12 +63,6 @@ func _ready() -> void:
 	set_process(false)
 
 
-## 指で一覧を送る・窓を引くと、押したことが取り消され、`button_up` は出ない。
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_SCROLL_BEGIN:
-		_touch.cancel()
-
-
 func _process(delta: float) -> void:
 	if _touch.advance(delta):
 		_lay()
@@ -92,6 +86,11 @@ func _settle() -> void:
 	super()
 	if not is_visible_in_tree():
 		_lie_flat()
+
+
+func _give_up() -> void:
+	super()
+	_touch.cancel()
 
 
 ## 砂に埋まらずに見えている高さ。
