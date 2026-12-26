@@ -8,8 +8,13 @@ const SIDES: Array[String] = ["自分", "相手"]
 const DOT_GAP := 2.8
 const DOT_HOLE := 1.4
 const DISABLED_ALPHA := 0.55
+## 選んでいる最中の下線の太さと、字の足元からの下がり(字の大きさに対する比)。
 const LINE := 3.0
+const LINE_DROP := 0.24
 const CENTER := 0.46
+## 縦の「反転権」の段と粒の段の高さ。下線が粒の段の字に掛からないだけ離す。
+const STACK_LABEL := 0.34
+const STACK_ROW := 0.66
 
 ## 使う駒を選んでいる最中か。下に水色の線を引く。
 var armed := false:
@@ -47,6 +52,13 @@ func set_counts(own_left: int, own_total: int, foe_left: int, foe_total: int) ->
 	queue_redraw()
 
 
+## 選んでいる最中の下線(自分の中の位置)。
+func line_rect() -> Rect2:
+	var font := TextGlyphs.ui_font()
+	var width := font.get_string_size(LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1, label_font).x
+	return Rect2(inset, _label_y() + label_font * LINE_DROP, width, LINE)
+
+
 ## 粒の列の矩形(自分の中の位置)。
 func dots_rect() -> Rect2:
 	var center := _row_y()
@@ -70,7 +82,11 @@ func _set_lit(value: float) -> void:
 
 
 func _row_y() -> float:
-	return size.y * 0.66 if stacked else size.y * CENTER
+	return size.y * (STACK_ROW if stacked else CENTER)
+
+
+func _label_y() -> float:
+	return size.y * (STACK_LABEL if stacked else CENTER) + label_font * SandSlab.BASELINE
 
 
 func _groups_left() -> float:
@@ -96,10 +112,9 @@ func _draw() -> void:
 	var font := TextGlyphs.ui_font()
 	var fade := DISABLED_ALPHA if disabled else 1.0
 	var bright := palette.text.lerp(palette.accent, _lit if not disabled else 0.0)
-	var label_y := size.y * (0.38 if stacked else CENTER) + label_font * SandSlab.BASELINE
 	draw_string(
 		font,
-		Vector2(inset, label_y),
+		Vector2(inset, _label_y()),
 		LABEL,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1,
@@ -111,8 +126,7 @@ func _draw() -> void:
 		_draw_group(Vector2(x, _row_y()), side, palette, font)
 		x += _group_width(side) + _group_gap()
 	if armed:
-		var width := font.get_string_size(LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1, label_font).x
-		draw_rect(Rect2(inset, label_y + label_font * 0.32, width, LINE), SandPalette.select)
+		draw_rect(line_rect(), SandPalette.select)
 
 
 func _draw_group(at: Vector2, side: int, palette: SandPalette, font: Font) -> void:

@@ -9,6 +9,8 @@ const HAND_CLEARANCE := 14.0
 ## 菱形の縁取りの大きさと、名前の字の高さ(どちらも元の大きさに対する比)。
 const RARITY_RIM := 1.36
 const NAME_TALL := 0.82
+## 縦の手番の板で、反転権の下線から下の段の字の頭まで。
+const LINE_CLEARANCE := 3.0
 
 
 func run(assert_true: Callable) -> void:
@@ -16,6 +18,7 @@ func run(assert_true: Callable) -> void:
 	_short_fx(assert_true)
 	_own_row_clears_the_hand(assert_true)
 	_rarity_clears_the_name(assert_true)
+	_armed_line_clears_the_sides(assert_true)
 
 
 func _own_row_clears_the_hand(assert_true: Callable) -> void:
@@ -43,6 +46,18 @@ func _rarity_clears_the_name(assert_true: Callable) -> void:
 			var gem_foot := gem.at.y + CardFaceInk.RARITY_HALF * RARITY_RIM
 			assert_true.call(gem_foot < name_top, "%s の菱形が名前に触れない" % card.id)
 	TextSize.set_for_test(false)
+
+
+func _armed_line_clears_the_sides(assert_true: Callable) -> void:
+	var rail := MatchRail.new()
+	rail.place(CardMatchLayout.portrait_set())
+	var mark := rail.flip
+	var side_top := mark.dots_rect().get_center().y
+	side_top += mark.side_font * (SandSlab.BASELINE - NAME_TALL)
+	assert_true.call(
+		side_top - mark.line_rect().end.y >= LINE_CLEARANCE, "縦で反転権を選んだときの下線が、下の段の「自分」に掛からない"
+	)
+	rail.free()
 
 
 func _stat_badges(assert_true: Callable) -> void:
