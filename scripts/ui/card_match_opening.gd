@@ -65,6 +65,8 @@ var _standing := 0
 var _headline: PaintedShape
 ## 「対戦相手を待っています」と「戻る」。
 var _patience: Control
+## それが出てくる動き。相手が先に届いたら止める(後から出てきて、相手の名前に重なるため)。
+var _patience_in: Tween
 var _message := ""
 ## 砂の面を描き終えるまでは止めておく(1コマ目が長く止まっても、描きかけを見せないため)。
 var _tweens: Array[Tween] = []
@@ -221,7 +223,10 @@ func _open(standing: int) -> void:
 	_headline.visible = standing == 1
 	if _waiting:
 		_make_patience()
-		tween.tween_property(_patience, "modulate:a", 1.0, TEXT_SECONDS).set_delay(WAIT_SECONDS)
+		_patience_in = _new_tween()
+		_patience_in.tween_property(_patience, "modulate:a", 1.0, TEXT_SECONDS).set_delay(
+			WAIT_SECONDS
+		)
 
 
 func _new_tween() -> Tween:
@@ -374,6 +379,8 @@ func _welcome(foe: MeetingPlate.Player, at: float) -> void:
 	_texts.append(_write(foe, MeetingPlate.Seat.FOE))
 	var tween := _new_tween()
 	if _patience != null:
+		_tweens.erase(_patience_in)
+		_patience_in.kill()
 		tween.tween_property(_patience, "modulate:a", 0.0, LEAVE_SECONDS)
 		_patience.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	tween.tween_property(_headline, "modulate:a", 0.0, LEAVE_SECONDS)

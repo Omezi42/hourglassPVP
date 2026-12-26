@@ -8,6 +8,9 @@ const SETTLE_SECONDS := 0.5
 const FOUND_SECONDS := 0.7
 const PATIENCE_SECONDS := 2.0
 const LIMIT_MSEC := 9000
+## 「対戦相手を待っています」が出る(`CardMatchOpening.WAIT_SECONDS`)前に相手のデッキが届く秒と、文が出終わるはずの秒。
+const EARLY_ARRIVAL := 0.3
+const EARLY_SETTLE_SECONDS := 1.5
 const DECK_NAME := "いちばん長いデッキの名前です、ね"
 const WAITED_MSEC := 754000
 ## 相手の器が立ってから盤面になるまでに、1度ずつこの順に鳴る音。
@@ -164,12 +167,8 @@ func _audit_opening() -> void:
 	await _measure("相手が来ない", opening)
 	_expect(not opening._headline.visible, "相手が来ないのに「見つかりました」が残る")
 	var done := [false]
-	var foe := MeetingPlate.Player.new()
-	foe.name = "いちばん長い名前の人"
-	foe.title = "駆け出し決闘者"
-	foe.standing = "ゴールド1"
 	SoundBank.play_log.clear()
-	opening.play(CardMatchOpening._own_of(board), foe, func() -> void: done[0] = true)
+	opening.play(CardMatchOpening._own_of(board), _foe(), func() -> void: done[0] = true)
 	await _measure("両者が立つ", opening, 1.2)
 	var limit := Time.get_ticks_msec() + LIMIT_MSEC
 	while opening.visible and Time.get_ticks_msec() < limit:
@@ -177,5 +176,28 @@ func _audit_opening() -> void:
 	_expect(done[0] and not opening.visible, "対局の盤面へ進まない")
 	var heard := SoundBank.play_log.filter(func(sfx: int) -> bool: return sfx in MEET_SOUNDS)
 	_expect(SoundBank.is_muted() or heard == MEET_SOUNDS, "相手の器が立つ音から盤面になる音までが、順番に鳴らない")
+	await _check_early_foe(board)
 	board.queue_free()
 	await process_frame
+
+
+## 待っていると言う前に相手が届いたら、待ちの文と「戻る」を後から出さない。
+func _check_early_foe(board: CardMatchScreen) -> void:
+	var opening := board._opening
+	CardMatchOpening.wait(board)
+	while not opening._painted:
+		await process_frame
+	await create_timer(EARLY_ARRIVAL).timeout
+	opening.play(CardMatchOpening._own_of(board), _foe(), Callable())
+	await create_timer(EARLY_SETTLE_SECONDS).timeout
+	_expect(opening.visible and opening._texts.size() == 2, "相手の名前が出ていない")
+	_expect(opening._patience.modulate.a == 0.0, "早く届いた相手の名前に、待ちの文が重なる")
+	opening.stop()
+
+
+static func _foe() -> MeetingPlate.Player:
+	var foe := MeetingPlate.Player.new()
+	foe.name = "いちばん長い名前の人"
+	foe.title = "駆け出し決闘者"
+	foe.standing = "ゴールド1"
+	return foe
