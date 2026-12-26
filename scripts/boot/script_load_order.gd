@@ -39,6 +39,7 @@ const PATHS: Array[String] = [
 	"res://scripts/ui/home/plank_rider.gd",
 	"res://scripts/ui/home/plank_press.gd",
 	"res://scripts/ui/home/plank_sand.gd",
+	"res://scripts/ui/home/sink_touch.gd",
 	"res://scripts/ui/home/sink_slab.gd",
 	"res://scripts/ui/meeting_spot.gd",
 	"res://scripts/ui/waiting_vessel.gd",
