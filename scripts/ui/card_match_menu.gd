@@ -1,7 +1,7 @@
 class_name CardMatchMenu
 extends RefCounted
 ## 右下の「メニュー」(GameDesign.md 9章「対局画面の見た目」)。
-## ログ・エモート・スキップ(誘導対局)・投了を、ボタンの上へ開く板に縦に並べる。
+## ログ・エモート・投了を、ボタンの上へ開く板に縦に並べる。
 ## 出す・押せるかは対局画面とエモートの進行役が項目そのものへ書き込み、ここは並べ方だけを持つ。
 
 const PADDING := 8.0
@@ -17,7 +17,6 @@ const OPEN_SHIFT := 10.0
 
 var log_item: SandSlab
 var emote_item: SandSlab
-var skip_item: SandSlab
 var surrender_item: SandSlab
 
 var _screen: Control
@@ -55,7 +54,6 @@ func _init(screen: Control) -> void:
 	EscClose.attach(_panel, close)
 	log_item = _add_item("ログ", func() -> void: screen._log.set_open(true))
 	emote_item = _add_item("エモート", func() -> void: screen._emote.toggle_popup())
-	skip_item = _add_item("スキップ", func() -> void: screen._tutorial.request_skip())
 	surrender_item = _add_item("投了", screen._on_surrender_pressed)
 	surrender_item.danger = true
 
@@ -113,8 +111,6 @@ func toggle() -> void:
 	if _panel.visible:
 		close()
 		return
-	# 横では画面の左下に出ている(GameDesign.md 18章)。
-	skip_item.visible = _screen._tutorial.visible and _screen.layout.portrait
 	_arrange_items()
 	_panel.visible = true
 	_blocker.visible = true
@@ -135,7 +131,7 @@ func close() -> void:
 
 
 func _items() -> Array[SandSlab]:
-	return [log_item, emote_item, skip_item, surrender_item]
+	return [log_item, emote_item, surrender_item]
 
 
 ## 出す項目だけを詰めて並べる。

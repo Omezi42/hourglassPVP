@@ -11,6 +11,11 @@ const GRAIN: Array[Vector2] = [Vector2(17.0, 0.18), Vector2(11.0, 0.35), Vector2
 const PINCH_SLACK := 10.0
 const FOLLOW := 36.0
 
+## 手番の板の粒。
+var mark: MatchFlipMark:
+	get:
+		return _mark
+
 var _screen: Control
 var _mark: MatchFlipMark
 var _grain := PaintedShape.new(_paint_grain)

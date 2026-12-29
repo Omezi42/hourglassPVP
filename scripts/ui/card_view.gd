@@ -483,6 +483,13 @@ func stands() -> bool:
 	return card != null and (unit == null or unit != _gone)
 
 
+## 名前と一言と印の濃さ(器と足元と数字は別に動かす)。
+func fade_labels(alpha: float) -> void:
+	self_modulate.a = alpha
+	if _over != null:
+		_over.modulate.a = alpha
+
+
 ## 演出が器を引き取った。
 func leave() -> void:
 	_gone = unit

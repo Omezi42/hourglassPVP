@@ -149,8 +149,6 @@ static func overlays(screen: Control) -> void:
 		func(shown: bool, duration: float) -> void: screen._hand.fade(shown, duration)
 	)
 	screen.add_child(screen._mulligan)
-	# **誘導対局の帯はマリガンより後に足す**(GameDesign.md 18章)。マリガンの暗幕の下へ
-	# 敷くと、いちばん案内が要る最初の画面ですなえるが読めなくなる。
 	screen._tutorial = CardMatchTutorial.new(screen)
 	screen.add_child(screen._tutorial)
 	screen._tutorial.cpu_resumed.connect(screen._cpu_ctl.schedule)
@@ -182,22 +180,3 @@ static func overlays(screen: Control) -> void:
 			screen._solo.close()
 			screen.back_pressed.emit()
 	)
-
-
-## 誘導対局を始める(GameDesign.md 18章)。台本(`TutorialScriptData`、Architecture.md
-## 4.1.5節)の山札を切らずに使い、プレイヤーが先手、CPUの手も台本どおりに指す。
-static func start_tutorial(screen: Control) -> void:
-	var script: TutorialScriptData = load(TutorialScriptData.RESOURCE_PATH)
-	screen.start_cpu_match(script.deck_a(), script.deck_b(), -1, true, script)
-	# 相手(CPU)の開始HPだけ台本の値へ差し替える(GameDesign.md 18章「相手のHPは4から」)。
-	screen.state.hp[MatchState.other_side(screen.my_side)] = script.foe_start_hp
-	CardMatchReset.adopt_hp(screen)
-	screen.refresh()
-	screen._tutorial.watch(screen, screen.state, screen.my_side)
-
-
-## `start_cpu_match()` が誘導対局用に一度だけ立てたフラグを対局へ渡し、すぐ戻す
-## (GameDesign.md 18章)。`card_match_screen.gd` が1000行の上限に達しているための切り出し。
-static func apply_keep_deck_order(screen: Control, state: MatchState) -> void:
-	state.keep_deck_order = screen._keep_deck_order
-	screen._keep_deck_order = false

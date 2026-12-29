@@ -1,7 +1,7 @@
 class_name TutorialMarks
 extends Control
 ## 誘導対局の印(GameDesign.md 18章)。押す所は水色の線が脈打ち、指の通り道を砂粒が流れる。
-## 話題の数字は砂色の線で囲む。**手は塞がず、視線だけを誘導する。**
+## 話題の数字と駒は砂色の線で囲む。**手は塞がず、視線だけを誘導する。**
 ##
 ## 線は場所の大きさが変わったときだけ描き、脈は拡大と濃さだけで動かす(Architecture.md 10.10.3節)。
 
@@ -46,7 +46,8 @@ var _marks: Array[Mark] = []
 class Mark:
 	extends Node2D
 	var spot: TutorialFocus.Spot
-	var number := false
+	## 押す所ではなく、いま話題にしている所か。
+	var topic := false
 	var _line := PaintedShape.new(_paint)
 	var _wave := PaintedShape.new(_paint)
 	var _painted := Vector2.ZERO
@@ -56,12 +57,13 @@ class Mark:
 		add_child(_wave)
 		add_child(_line)
 
-	func aim(to: TutorialFocus.Spot, as_number: bool) -> void:
+	func aim(to: TutorialFocus.Spot, as_topic: bool) -> void:
+		var same := topic == as_topic and _painted_kind == to.kind
 		spot = to
-		number = as_number
+		topic = as_topic
 		position = to.center
 		rotation = to.turn
-		if _painted.is_equal_approx(to.size) and _painted_kind == to.kind:
+		if same and _painted.is_equal_approx(to.size):
 			return
 		_painted = to.size
 		_painted_kind = to.kind
@@ -71,7 +73,7 @@ class Mark:
 	func beat(time: float) -> void:
 		var k := fposmod(time, WAVE_SECONDS) / WAVE_SECONDS
 		var out := 1.0 - pow(1.0 - k, 2.0)
-		_wave.visible = not number
+		_wave.visible = not topic
 		_wave.scale = (_painted + Vector2.ONE * WAVE * 2.0 * out) / _painted.max(Vector2.ONE)
 		_wave.modulate.a = 0.75 * (1.0 - k)
 		var breath := (cos(time * TAU / WAVE_SECONDS) + 1.0) * 0.5
@@ -81,9 +83,10 @@ class Mark:
 		var ci := shape.get_canvas_item()
 		if spot.kind == TutorialFocus.Spot.Kind.FOOT:
 			var radius := spot.size * 0.5 * FOOT_GROW
-			UiPaint.draw_ellipse_ring(ci, Vector2.ZERO, radius, SandPalette.select, WIDTH, SEGMENTS)
+			var tone := SandPalette.today().sand_hi if topic else SandPalette.select
+			UiPaint.draw_ellipse_ring(ci, Vector2.ZERO, radius, tone, WIDTH, SEGMENTS)
 			return
-		if not number:
+		if not topic:
 			UiKit.stroke(ci, _outline(), SandPalette.select, WIDTH)
 			return
 		UiKit.stroke(ci, _outline(), SandPalette.today().ink, WIDTH * NUMBER_BACK)
@@ -130,10 +133,10 @@ func _fade(alpha: float) -> void:
 
 ## 毎コマ、いま示す場所を渡す(手札が並び替わるなど、場所は動くため)。
 func show_spots(
-	actions: Array[TutorialFocus.Spot], numbers: Array[TutorialFocus.Spot], way: PackedVector2Array
+	actions: Array[TutorialFocus.Spot], topics: Array[TutorialFocus.Spot], way: PackedVector2Array
 ) -> void:
 	_way = way
-	var count := actions.size() + numbers.size()
+	var count := actions.size() + topics.size()
 	while _marks.size() < count:
 		var mark := Mark.new()
 		_marks.append(mark)
@@ -142,12 +145,12 @@ func show_spots(
 		_marks[i].visible = i < count
 		if i >= count:
 			continue
-		var is_number := i >= actions.size()
-		var spot := numbers[i - actions.size()] if is_number else actions[i]
+		var is_topic := i >= actions.size()
+		var spot := topics[i - actions.size()] if is_topic else actions[i]
 		var home: Node = ground if spot.kind == TutorialFocus.Spot.Kind.FOOT else self
 		if _marks[i].get_parent() != home:
 			_marks[i].reparent(home, false)
-		_marks[i].aim(spot, is_number)
+		_marks[i].aim(spot, is_topic)
 
 
 func _process(delta: float) -> void:

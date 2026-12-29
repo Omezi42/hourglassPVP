@@ -89,7 +89,7 @@ func sync() -> void:
 
 ## 台本どおりに進む誘導対局と、ターン終了があきらめる手になるパズルでは聞かない。
 func _asks() -> bool:
-	return not _screen._tutorial.visible and not _screen._puzzle.active()
+	return not _screen._tutorial.ran_this_match and not _screen._puzzle.active()
 
 
 func _next() -> void:

@@ -36,6 +36,8 @@ var hp := MatchState.INITIAL_HP
 var max_hp := MatchState.INITIAL_HP
 var color := Color.WHITE
 var is_opponent := false
+## 満ちているあいだは、残りが少ない扱いにしない(上限の小さい誘導対局。GameDesign.md 18章)。
+var calm := false
 
 var _plan: MatchBandPlan
 var _origin := Vector2.ZERO
@@ -128,11 +130,11 @@ func _process(delta: float) -> void:
 
 
 func _beating() -> bool:
-	return hp > 0 and hp <= CRACK_ONE_AT
+	return hp > 0 and _crack_count() > 0
 
 
 func _crack_count() -> int:
-	if hp > CRACK_ONE_AT:
+	if hp > CRACK_ONE_AT or (calm and hp == max_hp):
 		return 0
 	return 1 if hp > CRACK_TWO_AT else 2
 

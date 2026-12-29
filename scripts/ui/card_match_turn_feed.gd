@@ -105,6 +105,6 @@ func _on_recorded(line: String, kind: String, side: int, slot: int) -> void:
 	if not _screen.is_interactive() or not NARRATED.has(kind):
 		return
 	# 誘導対局では、すなえるが相手の手を先に言う(GameDesign.md 18章)。
-	if _screen._tutorial.visible:
+	if _screen._tutorial.ran_this_match:
 		return
 	say(line, _screen._geometry.slot_center(side, slot))

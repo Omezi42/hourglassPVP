@@ -19,6 +19,8 @@ const FOE_LIT := Color(1.28, 1.22, 1.14)
 const FOE_CLOTH := Color(0.60, 0.40, 0.50)
 const FOE_FRONT := 0
 const OWN_FRONT := 1
+## 砂丘を流す(`flow()`)とき、布とくぼみが動く幅。手前の砂(`front.gdshader` の `DRIFT`)とそろえる。
+const FLOW_REACH := 380.0
 
 var scene := SandScene.new()
 var rail := MatchRail.new()
@@ -33,6 +35,7 @@ var _pose: SandPose
 var _away := 0.0
 var _own_turn := true
 var _tween: Tween
+var _flow: Tween
 ## 両者の砂丘に敷くプレイマット(GameDesign.md 9章)。
 var _own_mat := SandMat.new()
 var _foe_mat := SandMat.new()
@@ -105,6 +108,32 @@ func show_turn(own: bool, at_once: bool) -> void:
 	_tween = _screen.create_tween()
 	_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_tween.tween_method(_set_away, _away, goal, TURN_SECONDS)
+
+
+## 同じ姿のまま、砂丘を左へ流す(誘導対局の盤面の移り変わり。Architecture.md 10.24節)。
+## 布とくぼみは地形の絵とは別の節なので、同じ幅と緩急で動かす。`half` は前の物が薄れきった半ばで、`done` は着いたところで呼ぶ。
+func flow(seconds: float, half: Callable, done: Callable) -> void:
+	stop_flow()
+	scene.travel(_pose, _palette, scene.size, 1, seconds)
+	_flow = _screen.create_tween().set_trans(Tween.TRANS_CUBIC)
+	_flow.tween_method(_carry, 0.0, 0.5, seconds * 0.5).set_ease(Tween.EASE_IN)
+	_flow.tween_callback(half)
+	_flow.tween_method(_carry, 0.5, 1.0, seconds * 0.5).set_ease(Tween.EASE_OUT)
+	_flow.tween_callback(done)
+
+
+func stop_flow() -> void:
+	if _flow != null and _flow.is_valid():
+		_flow.kill()
+	_carry(1.0)
+
+
+## `gone` は流れた割合。前の物は左へ出て行きながら薄れ、半ばからは次の物が右から入ってくる。
+func _carry(gone: float) -> void:
+	var shift := -gone if gone < 0.5 else 1.0 - gone
+	for part: CanvasItem in [_own_mat, _foe_mat, floor_layer, tools.traces, tools.grains]:
+		part.position.x = shift * FLOW_REACH
+		part.modulate.a = absf(1.0 - gone * 2.0)
 
 
 ## 砂に触れた返事: 波紋が1つ広がり、砂が小さく舞う。

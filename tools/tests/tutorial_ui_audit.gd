@@ -5,7 +5,7 @@ extends SceneTree
 ## 引数 `-- landscape` / `-- portrait` で向きを絞る(省略で両方)。`large` で文字の大きさを「大」にする。
 
 const POLL_SECONDS := 0.05
-const MAX_POLLS := 1200
+const MAX_POLLS := 1800
 const SPEED := 6.0
 ## 向きを替えて戻す手順の番号。
 const TURN_AT := 6
@@ -68,6 +68,9 @@ func _play() -> void:
 	var heard := ""
 	var turned := false
 	for i in MAX_POLLS:
+		# 決着の瞬間に時間を落とすたび、速さが1倍へ戻る。
+		if Engine.time_scale == 1.0:
+			Engine.time_scale = SPEED
 		await create_timer(POLL_SECONDS).timeout
 		if t.visible and _has_spoken(t) and t._voice.text != heard:
 			heard = t._voice.text
@@ -86,7 +89,7 @@ func _play() -> void:
 
 
 func _has_spoken(t: CardMatchTutorial) -> bool:
-	return not t._due and t._voice._shown >= t._voice._length()
+	return not t._due and not t._voice.text.is_empty() and t._voice._shown >= t._voice._length()
 
 
 func _measure(t: CardMatchTutorial) -> void:
@@ -105,18 +108,11 @@ func _measure(t: CardMatchTutorial) -> void:
 
 ## 台本の手を1つ進める。
 func _advance(t: CardMatchTutorial) -> void:
-	var state := _screen.state
-	if state.is_match_over() or not _has_spoken(t):
+	if not _has_spoken(t) or _screen.strike_busy():
 		return
-	if t._showing_done or not t._callout_active.is_empty():
-		t._on_next_pressed()
-	elif state.mulligan_pending:
-		_screen._mulligan._on_confirm_pressed()
-	elif state.current_turn == _screen.my_side and not _screen.strike_busy():
-		var step := t._current_step()
-		if str(step.get("side", "")) != "a" or t._is_auto(step):
-			return
-		var moves := TutorialMoves.new(state, _screen.my_side, t._refs)
-		var action := moves.cpu_action(_screen.my_side, step)
+	if t.telling():
+		t.advance()
+	elif t._phase == CardMatchTutorial.Phase.ASK and str(t.current_step()["side"]) == "a":
+		var action := t._moves.cpu_action(_screen.my_side, t.current_step())
 		if not action.is_empty():
 			_screen._perform(action)
