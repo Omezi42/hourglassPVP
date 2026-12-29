@@ -14,7 +14,7 @@ const GOES := ["登録する", "ログイン"]
 const WORKING := ["登録しています", "ログインしています"]
 const ID_HINT := "英数字・記号(3〜20文字)"
 const PASSWORD_HINT := "6文字以上"
-const REGISTER_NOTE := "パスワードを忘れると、もとに戻せません。いまの記録と砂金はそのまま引き継ぎます。"
+const REGISTER_NOTE := "パスワードを忘れると元に戻せません。いまの記録と砂金はそのまま引き継ぎます。"
 const LOGIN_NOTE := "いまのゲストの記録とデッキと%sは、あとから取り戻せなくなります。" + "残したいときは、先に「IDを登録する」を使ってください。"
 const CANCEL := "やめる"
 

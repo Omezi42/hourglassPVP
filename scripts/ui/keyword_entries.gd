@@ -16,18 +16,18 @@ const CATEGORY_NAMES := {Kind.KEYWORD: "常在", Kind.TRIGGER: "きっかけ"}
 
 ## 語の説明。札の全文(`CardWords.MEANING`)より詳しく、起こらない場合まで書く。
 const DESCRIPTIONS := {
-	CardEnums.Keyword.GUARD: "相手は、この砂時計しか攻撃できない。ほかの砂時計もプレイヤーも狙えなくなる。",
-	CardEnums.Keyword.GLASS: "はじめに受けるダメージを、1度だけなかったことにする。",
-	CardEnums.Keyword.PIERCE: "砂時計を攻撃して余ったダメージは、相手のHPに入る。",
+	CardEnums.Keyword.GUARD: "相手はこの砂時計しか攻撃できない。ほかの砂時計もプレイヤーも狙えなくなる。",
+	CardEnums.Keyword.GLASS: "はじめに受けるダメージを1度だけなかったことにする。",
+	CardEnums.Keyword.PIERCE: "砂時計を攻撃して余ったダメージは相手のHPに入る。",
 	CardEnums.Keyword.QUICK: "出したターンから攻撃できる。",
 	CardEnums.Keyword.STILL: "ターンが終わっても砂が落ちない。体力が減らないぶん、攻撃力も増えない。",
-	CardEnums.Keyword.POISON: "戦ってダメージを与えると、その砂時計をかならず砕く。",
-	CardEnums.Keyword.LIFESTEAL: "ダメージを与えると、そのぶん自分のHPを回復する。",
+	CardEnums.Keyword.POISON: "戦ってダメージを与えるとその砂時計をかならず砕く。",
+	CardEnums.Keyword.LIFESTEAL: "ダメージを与えるとそのぶん自分のHPを回復する。",
 	CardEnums.Keyword.DOUBLE_STRIKE: "1ターンに2回攻撃できる。",
 	CardEnums.Keyword.DAMAGE_BOOST: "戦って与えるダメージが2倍になる。",
 }
 const TRIGGER_DESCRIPTIONS := {
-	CardEnums.Trigger.ON_PLAY: "手札から場に出したときに、1度だけ起こる。",
+	CardEnums.Trigger.ON_PLAY: "手札から場に出したときに1度だけ起こる。",
 	CardEnums.Trigger.ON_FLIP: "反転するたびに起こる。反転は毎ターンできるので、何度でも起こせる。",
 	CardEnums.Trigger.ON_DEATH: "この砂時計が砕けたときに起こる。",
 	CardEnums.Trigger.ON_TURN_END: "自分のターンの終わり、砂が1粒落ちる直前に起こる。場にいるあいだ、毎ターン起こる。",

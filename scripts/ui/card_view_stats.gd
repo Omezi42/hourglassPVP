@@ -7,6 +7,10 @@ extends RefCounted
 
 var health := -1
 var attack := -1
+## 反転の途中で、前の値を見せているか。
+var held: bool:
+	get:
+		return _held
 
 var _view: CardView
 ## 反転の途中。回りきるまで控えを動かさない。

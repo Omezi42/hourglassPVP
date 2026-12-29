@@ -15,7 +15,7 @@ const DECKS: Array[Dictionary] = [
 	{
 		"id": "basic",
 		"name": "基本",
-		"summary": "軽いカードを中心に、砂の進み方と相打ちを素直に使う",
+		"summary": "軽いカードで砂の進み方と相打ちを素直に使う",
 		"preset": "basic",
 	},
 	{
@@ -27,13 +27,13 @@ const DECKS: Array[Dictionary] = [
 	{
 		"id": "heavy",
 		"name": "重厚",
-		"summary": "守護と大型で受け止め、盤面を残して勝つ",
+		"summary": "守護と大型で受け止めて盤面で勝つ",
 		"preset": "heavy",
 	},
 	{
 		"id": "flip",
 		"name": "反転",
-		"summary": "反転で攻撃力を上げ、反転の効果で押し込む",
+		"summary": "反転で上げた攻撃力と反転の効果で押し込む",
 		"cards":
 		{
 			"grain": 2,
@@ -56,7 +56,7 @@ const DECKS: Array[Dictionary] = [
 	{
 		"id": "spill",
 		"name": "余砂",
-		"summary": "砂が落ちきったときの効果で、割れるほど得をする",
+		"summary": "落ちきったときの効果で割れるほど得をする",
 		"cards":
 		{
 			"seed": 2,
@@ -79,7 +79,7 @@ const DECKS: Array[Dictionary] = [
 	{
 		"id": "control",
 		"name": "除去",
-		"summary": "守護で耐え、相手の砂時計を取り除いて盤面を握る",
+		"summary": "守護で耐えて相手の砂時計を取り除いていく",
 		"cards":
 		{
 			"shield": 2,
@@ -125,7 +125,7 @@ const DECKS: Array[Dictionary] = [
 	{
 		"id": "still",
 		"name": "静止",
-		"summary": "砂を上へ戻して時間を止め、長く居座る(静止の刻)",
+		"summary": "砂を上へ戻して長く居座る(静止の刻)",
 		"cards":
 		{
 			"shield": 2,

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("script_puzzle")
 id = "stage_15"
-title = "第15問 返して、落として、また返す"
+title = "第15問 返して落としてまた返す"
 hint = "リピートは先に返した駒だけに効く。砂術と攻撃の順まで組み立てる"
 order = 15
 foe_hp = 18

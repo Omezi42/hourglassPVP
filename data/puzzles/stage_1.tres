@@ -6,7 +6,7 @@
 script = ExtResource("script_puzzle")
 id = "stage_1"
 title = "第1問 返して殴る"
-hint = "攻撃力より体力が多いなら、返したほうが打点が伸びる"
+hint = "攻撃力より体力が多いなら返したほうが打点が伸びる"
 order = 1
 foe_hp = 4
 own_hp = 24

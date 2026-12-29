@@ -71,7 +71,7 @@ static func evaluate(
 	if kind == MatchKind.CPU and cpu_today >= CPU_DAILY_LIMIT:
 		return {
 			"amount": 0,
-			"reason": "CPU戦とソロモードで%sを獲得できるのは、合わせて1日%d戦までです" % [CURRENCY_NAME, CPU_DAILY_LIMIT]
+			"reason": "CPU戦とソロモードで%sを獲得できるのは合わせて1日%d戦までです" % [CURRENCY_NAME, CPU_DAILY_LIMIT]
 		}
 	var pair: Array = REWARDS[kind]
 	var amount: int = int(pair[0] if won else pair[1])

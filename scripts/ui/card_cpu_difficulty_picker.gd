@@ -13,12 +13,12 @@ const ROWS := [
 	{
 		"value": CardCpuStrategy.Difficulty.BEGINNER,
 		"name": "初級",
-		"summary": "出せるカードを出し、攻撃する相手は気まぐれに決める",
+		"summary": "出せるカードを出して気まぐれに攻撃する",
 	},
 	{
 		"value": CardCpuStrategy.Difficulty.NORMAL,
 		"name": "中級",
-		"summary": "得な相打ちを選び、攻撃を終えた砂時計を反転する",
+		"summary": "得な相打ちを選んで攻撃の後に反転する",
 	},
 	{
 		"value": CardCpuStrategy.Difficulty.EXPERT,

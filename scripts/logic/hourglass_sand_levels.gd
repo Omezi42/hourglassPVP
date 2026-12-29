@@ -62,6 +62,12 @@ static func lower(form: HourglassFormData, rate: float, turn: float, liquid: boo
 	return Vector4(gravity.x, gravity.y, level, heap_slope(rate, turn, liquid))
 
 
+## ガラスが返りきる間近か。ここからは上下の部屋を読み替え、傾きを半回転戻して描く(ガラスは上下対称)。
+## 山が寝ている傾きのうちに替えるので、下へ回った砂に山が立っていく途中で絵が跳ねない。
+static func upended(turn: float) -> bool:
+	return cos(turn) < 0.0 and absf(sin(turn)) * HEAP_TURN_FADE < 1.0
+
+
 static func heap_slope(rate: float, turn: float, liquid: bool) -> float:
 	if liquid:
 		return 0.0

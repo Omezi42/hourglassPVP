@@ -11,7 +11,7 @@ const PRESETS: Array[Dictionary] = [
 	{
 		"id": "basic",
 		"name": "基本",
-		"summary": "軽いカードを中心に、砂の進み方と相打ちを素直に体験する",
+		"summary": "軽いカードで砂の進み方と相打ちを素直に体験する",
 		"cards":
 		{
 			"grain": 2,
@@ -57,7 +57,7 @@ const PRESETS: Array[Dictionary] = [
 	{
 		"id": "heavy",
 		"name": "重厚",
-		"summary": "守護と大型で受け止め、盤面を残して勝つ",
+		"summary": "守護と大型で受け止めて盤面で勝つ",
 		"cards":
 		{
 			"husk": 2,

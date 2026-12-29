@@ -28,9 +28,9 @@ func apply_orientation(_portrait: bool) -> void:
 
 
 func _fill() -> void:
-	_add("1局遊んで覚える", "すなえるの言うとおりに、最初の1局を指す", tutorial_requested)
-	_add("遊び方", "動く例を見ながら、ルールを順に読む", rules_requested)
-	_add("画面の見かた", "対局の画面にあるものを、1つずつ確かめる", screen_guide_requested)
+	_add("1局遊んで覚える", "すなえるの言うとおりに最初の1局を指す", tutorial_requested)
+	_add("遊び方", "動く例を見ながらルールを順に読む", rules_requested)
+	_add("画面の見かた", "対局の画面にあるものを1つずつ確かめる", screen_guide_requested)
 	_add("キーワード辞書", "札に出てくる言葉を調べる", keyword_dict_requested)
 
 

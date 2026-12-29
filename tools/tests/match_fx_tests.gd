@@ -16,6 +16,7 @@ func run(assert_true: Callable) -> void:
 	_test_glass_film_starts_on_the_vessel(assert_true)
 	_test_results_wait_for_their_effect(assert_true)
 	_test_flip_keeps_the_owed_look(assert_true)
+	_test_flip_lands_without_a_jump(assert_true)
 	_test_sample_boards_open_without_damage(assert_true)
 
 
@@ -232,6 +233,27 @@ func _test_flip_keeps_the_owed_look(assert_true: Callable) -> void:
 	)
 	view.stats.release()
 	assert_true.call(view.shown.glass_intact and view.stats.health == unit.health, "回りきると合う")
+	view.free()
+
+
+## 回りきったコマで、上下の砂が反転後の量になっていること(前の量から流し直すと、砂が一瞬戻って見える)。
+func _test_flip_lands_without_a_jump(assert_true: Callable) -> void:
+	var view := CardView.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(view)
+	var unit := CardInstance.new(CardLibrary.find_by_id("sand"))
+	unit.health = 4
+	unit.attack = 1
+	view.show_unit(unit)
+	# 砂の量は、駒を描くときに書かれる。
+	view.stats.write(false)
+	view.stats.hold(unit)
+	unit.flip()
+	view.show_unit(unit)
+	assert_true.call(view.motion.levels == Vector2(4, 1), "回っている間の砂は前のまま")
+	view.motion.finish_flip()
+	assert_true.call(view.motion.levels == Vector2(1, 4), "回りきったコマで、砂が反転後の量になる")
+	view.motion.finish_flip()
+	assert_true.call(view.motion.levels == Vector2(1, 4), "値を待たせていない駒の砂は入れ替えない")
 	view.free()
 
 

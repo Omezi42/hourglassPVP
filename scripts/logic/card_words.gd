@@ -23,9 +23,9 @@ const RECAST := "いま使うと|%s"
 
 ## 語の説明(段落)。
 const MEANING := {
-	CardEnums.Keyword.GUARD: ["守護", "相手は、|この砂時計しか|攻撃できない"],
-	CardEnums.Keyword.GLASS: ["硝子", "はじめに受ける|ダメージを、|1度だけ|なかったことにする"],
-	CardEnums.Keyword.PIERCE: ["貫通", "砂時計を|攻撃して|余った|ダメージは、|相手のHPに入る"],
+	CardEnums.Keyword.GUARD: ["守護", "相手は|この砂時計しか|攻撃できない"],
+	CardEnums.Keyword.GLASS: ["硝子", "はじめに受ける|ダメージを|1度だけ|なかったことにする"],
+	CardEnums.Keyword.PIERCE: ["貫通", "砂時計を|攻撃して|余った|ダメージは|相手のHPに入る"],
 	CardEnums.Keyword.QUICK: ["疾走", "出したターンから|攻撃できる"],
 	CardEnums.Keyword.STILL: ["静止", "ターンが終わっても|砂が落ちない"],
 	CardEnums.Keyword.POISON: ["戦ってダメージを与えると", "その砂時計を|かならず砕く"],

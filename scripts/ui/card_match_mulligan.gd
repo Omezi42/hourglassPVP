@@ -677,7 +677,7 @@ func _refresh(animate: bool = true) -> void:
 		# 誘導対局。見出しの場所では、すなえるが話す(GameDesign.md 18章)。
 		_set_texts("", "", animate)
 	else:
-		_set_texts("引き直すカードを選んでください", "選んだカードは山札へ戻し、同じ枚数を引き直します", animate)
+		_set_texts("引き直すカードを選んでください", "選んだカードは山札へ戻して同じ枚数を引き直します", animate)
 	_button.disabled = false
 	_set_button_text("このままで開始" if count == 0 else "%d枚を引き直す" % count)
 

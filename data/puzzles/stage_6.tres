@@ -6,7 +6,7 @@
 script = ExtResource("script_puzzle")
 id = "stage_6"
 title = "第6問 貫通は仕上げに使う"
-hint = "守護の体力を先に減らしておくと、貫通で余るダメージが増える"
+hint = "守護の体力を先に減らしておくと貫通で余るダメージが増える"
 order = 6
 foe_hp = 4
 own_hp = 24

@@ -18,7 +18,7 @@ const WEEKLY_NOTE := "上位%d人"
 const WEEKLY_EMPTY := "まだ今週のランクマッチの勝利がありません"
 const TO_WEEKLY := "今週の勝利数"
 const TO_SEASON := "今シーズン"
-const PRIZE_NOTE := "月末に受け取る砂金は、今シーズンの最高段位で決まる"
+const PRIZE_NOTE := "月末に受け取る砂金は今シーズンの最高段位で決まる"
 const PRIZE_LEADING := 1.5
 ## ランキングへ並べる上限(GameDesign.md 6章のクエリ方針と同じく、件数を絞って
 ## 複合インデックスのクエリを軽く保つ)。

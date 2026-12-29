@@ -17,7 +17,7 @@ const HAVE := "持っている砂粒 %s"
 const OWNED := "%d / %d枚を持っています"
 const SHOP := "ショップのパックへ"
 const WORKING := "生成しています"
-const OFFLINE := "つながらないため、生成できません"
+const OFFLINE := "つながらないため生成できません"
 
 var _card: CardData
 var _with_shop := false

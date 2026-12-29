@@ -10,7 +10,7 @@ signal card_requested(card: CardData)
 const TITLE := "キーワード辞書"
 const OWNERS := "この能力を持つ砂時計"
 const COUNT := "%d種"
-const NOBODY := "この能力を持つ砂時計は、まだありません"
+const NOBODY := "この能力を持つ砂時計はまだありません"
 const DEMO_SECONDS := 0.3
 const PORTRAIT_DUNE := Rect2(28.0, 846.0, 688.0, 434.0)
 const FADE_SECONDS := 0.18

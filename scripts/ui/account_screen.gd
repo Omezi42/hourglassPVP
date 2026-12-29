@@ -15,9 +15,9 @@ const REGISTER_NOTE := "ほかの端末でも続きから遊べます"
 const LOGIN := "登録済みのIDで入る"
 const LOGOUT := "ログアウト"
 const MEMBER := "ID: %s でログイン中"
-const GUEST_WARNING := "このブラウザのデータを消すと、\nいまの記録とデッキと砂金は失われます"
-const MEMBER_NOTE := "ほかの端末でも、同じIDとパスワードで続きから遊べます"
-const OFFLINE := "接続できないため、登録もログインもできません"
+const GUEST_WARNING := "このブラウザのデータを消すと\nいまの記録とデッキと砂金は失われます"
+const MEMBER_NOTE := "ほかの端末でも同じIDとパスワードで続きから遊べます"
+const OFFLINE := "接続できないため登録もログインもできません"
 const NOT_SAVED := "保存できませんでした。接続を確認してください"
 ## 選んでから保存するまでの待ち。続けて選び直したときに書き込みを重ねない。
 const SAVE_DELAY := 0.5

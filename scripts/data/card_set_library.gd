@@ -63,7 +63,7 @@ const SETS: Dictionary = {
 	{
 		"id": "still_time",
 		"display_name": "静止の刻",
-		"description": "時を止め、砂を巻き戻して長期戦へ持ち込む受けの9枚",
+		"description": "時を止めて砂を巻き戻す長期戦の9枚",
 		"card_ids":
 		[
 			"freeze",
@@ -85,7 +85,7 @@ const SETS: Dictionary = {
 	{
 		"id": "grave_sand",
 		"display_name": "遺砂の刻",
-		"description": "砕けた砂を墓地から呼び戻し、駒の死を力に変える7枚",
+		"description": "砕けた砂を墓地から呼び戻して力に変える7枚",
 		"card_ids": ["drift", "moss", "vigil", "relic", "cairn", "burial", "awaken", "necropolis"],
 		"price": 700,
 	},
@@ -95,7 +95,7 @@ const SETS: Dictionary = {
 	{
 		"id": "echo_time",
 		"display_name": "反響の刻",
-		"description": "1つの反転が次の反転を呼ぶ、返しの連鎖の8枚",
+		"description": "1つの反転が次の反転を呼ぶ8枚",
 		"card_ids":
 		[
 			"reverb",
@@ -116,7 +116,7 @@ const SETS: Dictionary = {
 	{
 		"id": "chase_sand",
 		"display_name": "追砂の刻",
-		"description": "先に動いた相手へ、細かな一手で追いつく10枚",
+		"description": "先に動いた相手へ細かな一手で追いつく10枚",
 		"card_ids":
 		[
 			"sling",

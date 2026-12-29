@@ -1,11 +1,11 @@
 class_name PuzzleBrief
 extends Control
-## 空に出す1問(GameDesign.md 24章)。左に題名とヒント、日の中に「相手のHP N を、この1手番で0にする」。
+## 空に出す1問(GameDesign.md 24章)。左に題名とヒント、日の中に「相手のHP N をこの1手番で0にする」。
 ## 問題が替わると、数は前の値から数えて移る。
 
 const POSE := "puzzle"
 const LEAD := "相手のHP"
-const GOAL := "を、この1手番で0にする"
+const GOAL := "をこの1手番で0にする"
 const SWAP_SECONDS := 0.22
 ## 題名とヒントが入れ替わるときに、下から上がる量。
 const RISE := 8.0
