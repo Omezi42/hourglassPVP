@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Board_flip"]
 script = ExtResource("2_stage")
 id = "tutorial_flip"
-title = "ひっくり返して、殴る"
+title = "ひっくり返して殴る"
 foe_hp = 4
 own_hp = 24
 own_units = Array[String](["-", "-", "sand:4:1"])
@@ -14,7 +14,7 @@ own_units = Array[String](["-", "-", "sand:4:1"])
 [sub_resource type="Resource" id="Board_wait"]
 script = ExtResource("2_stage")
 id = "tutorial_wait"
-title = "出して、待って、殴る"
+title = "出して待って殴る"
 foe_hp = 3
 own_hp = 24
 mana = 2
@@ -24,7 +24,7 @@ foe_units = Array[String](["-", "bell:2:1"])
 [sub_resource type="Resource" id="Board_guard"]
 script = ExtResource("2_stage")
 id = "tutorial_guard"
-title = "守護を、反転権で崩す"
+title = "守護を反転権で崩す"
 foe_hp = 4
 own_hp = 24
 own_units = Array[String](["-", "-", "sand:1:4"])
@@ -38,34 +38,34 @@ steps = Array[Dictionary]([{
 "kind": "flip",
 "side": "a",
 "stage": 0,
-"text": "ぼく、すなえる！ この砂時計を、\n手前へ引いて[ひっくり返して]みてね"
+"text": "ぼくはすなえる！ この砂時計を\n手前へ引いて[ひっくり返して]みてね"
 }, {
 "actor_ref": "own2",
-"done": "相手のHPを[0]にしたら、\nきみの勝ちだよ",
+"done": "相手のHPを[0]にしたら\nきみの勝ちだよ",
 "kind": "attack",
 "side": "a",
 "stage": 0,
 "target_kind": "face",
 "topic": "foe_hp",
-"text": "体力と攻撃力が[入れ替わった]！\nそのまま、相手を殴ってみてね"
+"text": "体力と攻撃力が[入れ替わった]！\nそのまま相手を殴ってみてね"
 }, {
 "card_id": "sand",
 "kind": "play",
 "ref": "sand",
 "side": "a",
 "stage": 1,
-"text": "つぎは[手札]の砂時計を、\nくぼみへ置いてみてね"
+"text": "つぎは[手札]の砂時計を\nくぼみへ置いてみてね"
 }, {
-"done": "ターンごとに砂が[1粒]落ちて、\n体力が攻撃力に変わるんだ",
+"done": "ターンごとに砂が[1粒]落ちて\n体力が攻撃力に変わるんだ",
 "kind": "end_turn",
 "side": "a",
 "stage": 1,
-"text": "動けるのは、つぎのターンから。\n[ターン終了]を押してみてね",
+"text": "動けるのはつぎのターンから。\n[ターン終了]を押してみてね",
 "topic": "stats",
 "topic_ref": "sand"
 }, {
 "actor_ref": "foe1",
-"done": "殴り合うと、\n[おたがい]に砂が減るんだ",
+"done": "殴り合うと\n[おたがい]に砂が減るんだ",
 "kind": "attack",
 "side": "b",
 "stage": 1,
@@ -73,7 +73,7 @@ steps = Array[Dictionary]([{
 "target_ref": "sand",
 "text": "相手の番だよ。\nこっちへ来るみたい"
 }, {
-"done": "体力が[0]になると、\n砕けちゃうよ",
+"done": "体力が[0]になると\n砕けちゃうよ",
 "kind": "end_turn",
 "side": "b",
 "stage": 1,
@@ -83,32 +83,32 @@ steps = Array[Dictionary]([{
 "kind": "flip",
 "side": "a",
 "stage": 1,
-"text": "もう、わかるよね。\n[ひっくり返して]、決めちゃおう！"
+"text": "もうわかるよね。\n[ひっくり返して]決めちゃおう！"
 }, {
 "actor_ref": "sand",
 "kind": "attack",
 "side": "a",
 "stage": 1,
 "target_kind": "face",
-"text": "そのまま、\n相手を[殴っちゃおう]！"
+"text": "そのまま\n相手を[殴っちゃおう]！"
 }, {
 "kind": "read",
 "side": "info",
 "stage": 2,
-"text": "この子は[守護]だよ。\nいる間は、相手を殴れないんだ",
+"text": "この子は[守護]だよ。\nいる間は相手を殴れないんだ",
 "topic": "guard",
 "topic_ref": "foe1"
 }, {
-"done": "攻撃力0だったから、\n体力が[0]になった！",
+"done": "攻撃力0だったから\n体力が[0]になった！",
 "kind": "flip_right",
 "side": "a",
 "stage": 2,
 "target_ref": "foe1",
 "target_side": "foe",
-"text": "[反転権]なら、相手の子も\nひっくり返せるよ"
+"text": "[反転権]なら相手の子も\nひっくり返せるよ"
 }, {
 "actor_ref": "own2",
-"done": "これで、ひととおり覚えたよ。\nつぎは[関門]に挑んでみてね",
+"done": "これでひととおり覚えたよ。\nつぎは[関門]に挑んでみてね",
 "kind": "attack",
 "side": "a",
 "stage": 2,
