@@ -5,8 +5,15 @@ X・YouTube Shorts へ毎日1本出す縦長の動画を、ゲームの実物の
 
 | ファイル | 責務 |
 |---|---|
-| `tools/record_pv.gd` / `record_pv_vertical.gd` | 紹介PV。縦長版は横長の画面を SubViewport の中で動かし、縦の枠の中でカメラのように寄せる |
-| `tools/pv_voice.py` | 台本の各行をVOICEVOXエンジンで読み上げてWAVにする。エンジンは `Documents/voicevox-engine/run.exe`(リポジトリの外)に置き、`make_short.py` が応答しなければ起動する |
+| `tools/make_pv.py` | 紹介PV1本を「読み上げ → 撮影 → ffmpegで結合」まで通しで作る入口(`wide` / `tall`)。部品は `make_short.py` と共通 |
+| `tools/pv_film.gd` | 紹介PVの本体。横と縦で同じ台本を動かす。下記「紹介PV」 |
+| `tools/record_pv_wide.gd` / `record_pv_vertical.gd` | 紹介PVの横(1920x1080)と縦(1080x1920)。配置と見出しの大きさだけを持つ |
+| `tools/pv_finger.gd` | 紹介PVで画面を触る指の印。同じ場所へタッチの入力を送る |
+| `tools/pv_overlay.gd` | 紹介PVの字(見出し・攻撃力と体力の名前・最後の題字の下の行) |
+| `tools/pv_pose.tres` / `pv_pose_tall.tres` / `pv_pose_tall_match.tres` | 1体だけを見せる場面の砂丘の形(横・縦)と、縦の対局の場面の砂丘の形 |
+| `tools/pv_narration.json` | 紹介PVのカットの時刻・見出し・読み上げ |
+| `tools/record_pv.gd` | 対局・図鑑・タイトルの本物の画面を並べる土台。`capture_match_layout.gd` / `record_match_motion.gd` / `record_store_screens.gd` / `bench/match_bench.gd` が継ぐ |
+| `tools/pv_voice.py` | 台本の各行をVOICEVOXエンジンで読み上げてWAVにする。エンジンは `Documents/voicevox-engine/run.exe`(リポジトリの外)に置き、`make_short.py` / `make_pv.py` が応答しなければ起動する |
 | `tools/shorts/make_short.py` | ショート1本を「台本 → 読み上げ → 撮影 → ffmpegで結合」まで通しで作る入口。とどめ問題の問題探し(`forge`)の並列実行も持つ。撮影前に `check.sh` と同じ判定で class_name の登録が古ければ `--import` し、撮影のログに `SCRIPT ERROR` があれば結合せずに止まる(Godotはエラーでも終了コード0で終わり、演出の抜けた動画が書き出されるため) |
 | `tools/shorts/short_film.gd` | ショート3種の土台。対局画面(`CardMatchScreen`)を縦長の SubViewport の中で動かし、画像を書き出す。下記「ショートの画面」 |
 | `tools/shorts/short_overlay.gd` / `short_pose.tres` / `fonts/` | 対局画面の上へ重ねる字(見出し・字幕の板・題字・3択の印)、ショート用の砂丘の形、見出しの明朝(字を削っていない元の書体。`.gdignore` でゲームには入らない) |
@@ -17,6 +24,27 @@ X・YouTube Shorts へ毎日1本出す縦長の動画を、ゲームの実物の
 | `tools/shorts/puzzle_forge.gd` / `puzzle_solver.gd` | とどめ問題の問題集を作る。下記 |
 | `tools/shorts/schedule.py` | 書き出した動画を投稿日へ割り振り、投稿文を添えて日付つきのフォルダへ並べる。下記 |
 | `tools/shorts/reserve.py` | 予約投稿へまだ入れていないものの一覧と、入れた印(`schedule.json` の `reserved`)。下記 |
+
+## 紹介PV
+
+**指で砂時計を返し、その1手で勝負が決まる1ターンを見せる。**ルールを項目ごとに説明しない
+(遊んでいる手元を見せれば、ひっくり返すと何が起こるかも、何のゲームかも伝わるため)。
+
+1. 1体を大きく映し、指で引いて返す。体力と攻撃力の数字が入れ替わる
+2. 回転を止めずに、器だけを次々に替える(カードの種類の多さ)
+3. 本物の対局画面で1ターン。相手のHPは残り4、サンドの攻撃力は1。ハンマーで守りを砕き、攻撃力0の守りを反転権で砕き、サンドを返して攻撃力4で勝つ
+4. 題字
+
+- **対局の場面は、指が送るタッチの入力だけで動かす。**札がほどけて器になる所・引いて回す所・矢印・予測の数字まで、遊ぶときと同じものが映る
+- 配置は、横が遊ぶときの横の画面のまま。縦は空に見出しを置くぶん、相手の帯をHPだけにして砂丘を下げる
+- 寄るときは対局画面を載せた `CanvasLayer` を拡大する(画面の部品どうしの座標は変わらないため、矢印や当たりがずれない)
+- カットの頭と動きの着地は、タイトル曲の和音の時刻に合わせる
+- 見出しの種類の数は50刻みで切り捨てて書く。いまのカード数と合わなければ、撮るときにエラーで知らせる
+- 読み上げは縦だけに入れる。横は曲と効果音だけ。前の行を言い終えるまで次の行は読まない
+- 読み上げの文に読点を入れない(読点の所で声に間が空くため)。`line_after` はカットの頭から読み始めるまでの秒数で、
+  「返す」「砕く」などの言葉が、その動きに重なるように決める
+- 1体だけの場面と対局の場面は、対局画面を2つ分けて持つ。砂丘・札・器の絵は出してから数コマかけて焼かれるため、
+  撮り始める前に両方をひと通り出して焼き終えておく(1つを並べ替えると、切り替わりの数コマだけ地面が無地になる)
 
 ## ショートの画面
 
