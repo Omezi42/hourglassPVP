@@ -50,7 +50,7 @@ Web版は1コマの大半を画素の計算に使うため、次を守る。
 - 目安(内蔵GPUのWeb版・1280×720): 止まっているとき1コマ9ms以内、演出中の遅いほうから5%の位置で15ms以内。`tools/bench/match_bench.tscn`(本物の対局画面に両者6体・手札5枚)で測る。
   `python tools/bench/run_web_bench.py --export` が、書き出しプリセット `WebBench`(機能の印 `bench`。`run/main_scene.bench` で起動シーンを差し替える)を
   書き出し、手元のChromeで横と縦を1回ずつ動かして結果を出す。`--slow 4` でCPUを1/4に絞る。50msを超えたコマは、どの手で出たかを添える
-  スマホのブラウザでの重さとメモリは未測定で、公開版へ出す前に測る
+  スマホのブラウザでの重さとメモリは未測定
 - **新しいシェーダーと粒の並びは、対局の最中に初めて使わない。**シェーダーは `Main.warm_up()`(`CardFaceArt.warm()` / `SandFigure.warm()`)、
   砂粒のシェーダーは `PlankSand`(ホームを作るときに、いちばん早く使う板の砂が1粒描いておく)、
   像の粒の並びは `HourglassPreload` → `SignatureLibrary.prepare()` が先に済ませる(初回のコマが50〜100ms止まるため)
