@@ -12,7 +12,7 @@
 `--surrenders` は棋譜も取得し、`tools/replay_match_records.gd` を Godot で回して投了した時点の局面(HP・駒・手札・直近2手番に出たカード)を出す。棋譜は手札の位置しか持たないため局面はエンジンで並べ直すしかなく、**今のカードで再生する**ので、記録の最終HP・手数と合わない局は信用しない印を付ける。
 時間切れ(`end_reason` が `timeout`)の記録だけ、`MatchRecordService._build()` が `timeout_turn`(終局時の `turn_count`)と
 `timeout_hand`(負けた側の手札の枚数)を足す。`firestore.rules` は記録の中身を縛らないため、ルールの変更は要らない。
-`analyze_matches.py` は決着の要因の下に、その平均を出す。
+`analyze_matches.py` は決着の要因の下に、その平均を出す。`--with-actions` を付けると棋譜の最後の手で、切断(`timeout`)と3回連続の時間切れ(`time_up`)に分けて数える。
 `started_at` を持たない記録は、`matches/{id}` が残っていればその `created_at` で補う(`matches` は30件で消えるため、補えるのは残っている間だけ)。
 対局画面へ棋譜の写しを持たせる案は採らない——オンライン対戦は自分の手しか手元に残しておらず、
 相手の手を含めた並びを正しく持つのは Firestore の側だけであるため。

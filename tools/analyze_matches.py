@@ -64,6 +64,8 @@ END_REASON_LABELS = {
     "timeout": "時間切れ",
     "draw": "引き分け",
 }
+# 時間切れの局の棋譜の最後の手(scripts/logic/match_action.gd の type)と、その原因。
+TIMEOUT_CAUSES = {"timeout": "切断", "time_up": "3回連続の時間切れ"}
 FUNNEL_PATH = "stats/funnel"
 MATCHES = "matches"
 # CPU戦・ソロモードの1局の時間(scripts/net/play_time_service.gd のキーと同じ)。
@@ -552,6 +554,18 @@ def timeout_line(records):
     )
 
 
+def timeout_cause_line(records):
+    """時間切れの局を、棋譜の最後の手(感情表現を除く)で切断と連続の時間切れに分ける。棋譜を取得したときだけ出す。"""
+    timed = [r for r in records if r.get("end_reason") == "timeout" and r.get("actions")]
+    if not timed:
+        return []
+    causes = Counter()
+    for record in timed:
+        moves = [a.get("type") for a in record["actions"] if a.get("type") != "emote"]
+        causes[TIMEOUT_CAUSES.get(moves[-1] if moves else "", "最後の手が残っていない")] += 1
+    return ["- 時間切れの原因: " + " / ".join("%s %d戦" % kv for kv in causes.most_common())]
+
+
 def overview_lines(records):
     total = len(records)
     first_wins = sum(1 for r in records if r.get("winner") == "a")
@@ -574,6 +588,7 @@ def overview_lines(records):
         "- 種別: " + " / ".join("%s %d戦" % (k, v) for k, v in kinds.most_common()),
         "- 決着の要因: " + reason_text,
         timeout_line(records),
+        *timeout_cause_line(records),
         "- ビルド: " + " / ".join("%s %d戦" % (k, v) for k, v in builds.most_common(5)),
         "",
     ]
@@ -737,7 +752,7 @@ def main():
     parser.add_argument(
         "--sets", action="store_true", help="デッキのカードをセット(set_id)ごとの採用率で集計して足す"
     )
-    parser.add_argument("--with-actions", action="store_true", help="棋譜も取得する(重い)")
+    parser.add_argument("--with-actions", action="store_true", help="棋譜も取得し、時間切れの原因を分けて出す(重い)")
     parser.add_argument(
         "--surrenders", action="store_true", help="投了した局を棋譜から再生して局面を出す(棋譜を取得する)"
     )
