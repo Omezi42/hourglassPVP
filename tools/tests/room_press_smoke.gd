@@ -91,9 +91,12 @@ func _check_seating(lobby: RoomLobby) -> void:
 	_expect(_is_flat(lobby._start, rest), "相手が着く前に「対局を開始」が沈む")
 	_button(rest, LEFT, false)
 	lobby.foe = MeetingPlate.Player.new()
+	# 沈んでいるのは0.1秒足らず。早回しのままだと、ほかの検査と重なって1コマが長いときに、沈みがコマの間へ隠れる。
+	Engine.time_scale = 1.0
 	lobby.seat_foe(false)
 	_room._refresh()
 	await _until(func() -> bool: return lobby._start._sink.depth() > DIP, "相手の器が着いても、板が沈まない")
+	Engine.time_scale = HURRY
 	await _until(_is_flat.bind(lobby._start, rest), "相手の器が着いた後、板が平らに戻らない")
 
 
