@@ -1,10 +1,10 @@
 class_name HomeSunaeruHint
 extends Control
 ## 誘導対局を飛ばした人の最初のホームで、すなえるが1行だけ話す(GameDesign.md 18章)。
-## 練習の入口(ルールブック)の下へ飛んできて、小さな板の上からそれを見上げる。操作の説明はしない。**1回出したら二度と出さない**
+## 練習の入口(ルールブック)の下へ飛んできて、小さな板の隣からそれを見上げる。操作の説明はしない。**1回出したら二度と出さない**
 ## (出すかどうかは `Main` が「初めてのホーム」から決める)。すなえるか言葉を押すか、ほかの操作へ移ると消える。
 
-const LINE := "練習したくなったら、ここだよ"
+const LINE := "練習したくなったらここだよ"
 const DELAY := 0.6
 const FADE := 0.35
 const FLY_SECONDS := 0.6
@@ -14,22 +14,25 @@ const SHADOW_SHIFT := Vector2(3.0, 5.0)
 const SHADOW_ALPHA := 0.45
 
 
-## 置き方。すなえるの足元は指す先の中心からの隔たりで、板の上の縁に立つ。板は左へ伸びる。
+## 置き方。板は上の帯のすぐ下で、右端を下の列にそろえる。すなえるはその左に立つ。
 class Plan:
 	extends RefCounted
-	var foot := Vector2(0.0, 106.0)
-	var tall := 64.0
+	## 板の上端と右端。
+	var corner := Vector2(1224.0, 74.0)
 	var px := 19
-	var board := 46.0
+	var board := 40.0
 	var padding := 20.0
-	## すなえるの足元から板の右端まで。
-	var right := 44.0
+	var tall := 58.0
+	## 板の左下から、すなえるの足元まで。
+	var foot := Vector2(-36.0, 0.0)
 
 
 var _target: Control
 var _plan := Plan.new()
 var _figure := Sunaeru.new()
 var _board := Control.new()
+## 誘導対局で話題の所を囲む線と同じもの。「ここ」が本のことだと分かるように、本を囲む。
+var _mark := TutorialMarks.Mark.new()
 var _tracker := PressTracker.new()
 var _tween: Tween
 var _dismissed := false
@@ -43,6 +46,13 @@ func _init(target: Control) -> void:
 	_board.draw.connect(_draw_board)
 	add_child(_board)
 	add_child(_figure)
+	_mark.visible = false
+	add_child(_mark)
+	set_process(false)
+
+
+func _process(_delta: float) -> void:
+	_mark.beat(Time.get_ticks_msec() * 0.001)
 
 
 ## 出す。指す先(ルールブックのボタン)の位置が決まるまで1コマ待ち、遅れて飛んでくる。
@@ -69,25 +79,31 @@ func show_hint(portrait: bool) -> void:
 	get_parent().visibility_changed.connect(_on_parent_visibility_changed)
 
 
-## 向きに合わせて大きさを替え、指す先の真下へ置き直す。
+## 向きに合わせて大きさと場所を替える。
 func apply_orientation(portrait: bool) -> void:
 	_plan = Plan.new()
 	if portrait:
-		_plan.foot = Vector2(0.0, 132.0)
-		_plan.tall = 82.0
-		_plan.px = 26
-		_plan.board = 64.0
-		_plan.padding = 26.0
-		_plan.right = 56.0
-	var aim := _target.get_global_rect().get_center()
-	var width := SandText.width_of(LINE, _plan.px) + _plan.padding * 2.0
-	var above := _plan.tall * Sunaeru.FULL_HEIGHT
-	position = aim + _plan.foot + Vector2(_plan.right - width, -above)
-	size = Vector2(width, above + _plan.board)
+		_plan.corner = Vector2(692.0, 94.0)
+		_plan.px = 20
+		_plan.padding = 30.0
+		_plan.tall = 50.0
+		_plan.foot = Vector2(-34.0, 4.0)
+	var wide := SandText.width_of(LINE, _plan.px) + _plan.padding * 2.0
+	var plank := Rect2(_plan.corner - Vector2(wide, 0.0), Vector2(wide, _plan.board))
+	var foot := Vector2(plank.position.x, plank.end.y) + _plan.foot
+	var body := Vector2(_plan.tall, _plan.tall * Sunaeru.FULL_HEIGHT)
+	var area := plank.merge(Rect2(foot - Vector2(body.x * 0.5, body.y), body))
+	position = area.position
+	size = area.size
 	_figure.stand(_plan.tall)
-	_figure.position = Vector2(width - _plan.right, above)
-	_figure.look_at_spot(aim - position)
-	_board.position = Vector2(0.0, above)
+	_figure.position = foot - position
+	var book := _target.get_global_rect()
+	_figure.look_at_spot(book.get_center() - position)
+	_mark.aim(TutorialFocus.Spot.over(Rect2(book.position - position, book.size)), true)
+	_mark.visible = true
+	set_process(true)
+	_board.position = plank.position - position
+	_board.size = plank.size
 	_board.queue_redraw()
 
 
@@ -100,6 +116,13 @@ func dismiss() -> void:
 	var fade := create_tween()
 	fade.tween_property(self, "modulate:a", 0.0, FADE)
 	fade.tween_callback(queue_free)
+
+
+## 押せるのは板とすなえるの上だけ。間の空いた所は、後ろにある帯のボタンへ通す。
+func _has_point(point: Vector2) -> bool:
+	var half := _plan.tall * 0.5
+	var body := Rect2(_figure.position - Vector2(half, _plan.tall), Vector2.ONE * _plan.tall)
+	return Rect2(_board.position, _board.size).has_point(point) or body.has_point(point)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -116,7 +139,7 @@ func _on_parent_visibility_changed() -> void:
 func _draw_board() -> void:
 	var palette := SandPalette.today()
 	var ci := _board.get_canvas_item()
-	var face := Rect2(0.0, 0.0, size.x, _plan.board)
+	var face := Rect2(Vector2.ZERO, _board.size)
 	var cast := Rect2(face.position + SHADOW_SHIFT, face.size)
 	UiKit.fill(ci, UiKit.rr(cast, SandSlab.CORNER), Color(palette.plate_low, SHADOW_ALPHA))
 	SandSlab.draw_plank(ci, face, palette, SandSlab.LIP * 0.5)

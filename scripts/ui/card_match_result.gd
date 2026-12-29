@@ -51,8 +51,10 @@ func show_for(outcome: Outcome) -> void:
 	sheet.risen = outcome.my_side < 0 or state.winner < 0 or state.winner == outcome.my_side
 	sheet.card = decider.stands_for(state)
 	sheet.head = _head(state.winner, outcome.my_side)
-	sheet.lines = ["%s   総手数 %d手" % [decider.reason(state), state.turn_count]]
-	sheet.scores = [[outcome.names[0], state.hp[own]], [outcome.names[1], state.hp[foe]]]
+	# 誘導対局は最後の盤面だけの数字が振り返りにならないため、手に入れたものだけを出す(GameDesign.md 18章)。
+	if outcome.next != Next.GATE:
+		sheet.lines = ["%s   総手数 %d手" % [decider.reason(state), state.turn_count]]
+		sheet.scores = [[outcome.names[0], state.hp[own]], [outcome.names[1], state.hp[foe]]]
 	sheet.rank = outcome.rank
 	var rose := outcome.rank != null and outcome.rank.promoted()
 	_promotion = outcome.rank if rose else null

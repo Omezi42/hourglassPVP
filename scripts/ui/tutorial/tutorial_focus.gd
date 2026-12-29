@@ -6,6 +6,8 @@ extends RefCounted
 ## 引いて反転する距離(駒の足元から手前へ)と、引き始める高さ。器の枠の中の寸法。
 const FLIP_PULL := 74.0
 const FLIP_GRIP := 74.0
+## 札を置いてほしいくぼみ。ほかの空いたくぼみへ置いてもよい。
+const PLAY_SLOT := 2
 
 var _screen: Control
 var _state: MatchState
@@ -52,9 +54,6 @@ func _init(screen: Control, state: MatchState, my_side: int, slot_of: Callable) 
 func action_spots(step: Dictionary) -> Array[Spot]:
 	var found: Array[Spot] = []
 	match str(step.get("kind", "")):
-		"mulligan":
-			if _state.mulligan_pending and _screen._mulligan != null:
-				found.append(Spot.over(_screen._mulligan.confirm_rect()))
 		"play":
 			var pit := _free_slot()
 			var card := _hand_card(step)
@@ -67,8 +66,11 @@ func action_spots(step: Dictionary) -> Array[Spot]:
 		"attack":
 			found.append_array(_attack_spots(step))
 		"flip":
+			# 引かずに押して「反転」の板が出たら、その板を示す。
 			var slot := _own_slot(step)
-			if slot >= 0:
+			if _flip_plank_open():
+				found.append(Spot.over(_screen._flip_button.get_global_rect()))
+			elif slot >= 0:
 				found.append(_foot(_my_side, slot))
 		"flip_right":
 			# 反転権の板を押す前は板を、押した後は対象の駒を示す(攻撃の手と同じ2段階)。
@@ -94,7 +96,7 @@ func way(step: Dictionary) -> PackedVector2Array:
 				return [_middle(_my_side, slot), _attack_goal(step)]
 		"flip":
 			var slot := _own_slot(step)
-			if slot >= 0:
+			if slot >= 0 and not _flip_plank_open():
 				var view: CardView = _screen.view_at(_my_side, slot)
 				var foot := Vector2(view.size.x * 0.5, CardView.FOOT_Y)
 				return [
@@ -108,24 +110,29 @@ func way(step: Dictionary) -> PackedVector2Array:
 	return []
 
 
-## 台本の手が話題にしている数字(GameDesign.md 18章「数字の光」)。
-func number_spots(step: Dictionary) -> Array[Spot]:
+## 説明が話題にしている数字と駒(GameDesign.md 18章)。
+func topic_spots(step: Dictionary) -> Array[Spot]:
 	var found: Array[Spot] = []
 	var geometry: CardMatchGeometry = _screen._geometry
-	match str(step.get("topic", "")):
-		"mana":
-			found.append(Spot.over(geometry.mana_badge_rect(_my_side), Spot.Kind.LINE))
-		"stats":
-			var slot: int = _slot_of.call(_my_side, str(step.get("ref", "")))
-			if slot >= 0:
-				for rect in geometry.unit_stat_rects(_my_side, slot):
-					found.append(Spot.over(rect, Spot.Kind.ROUND))
-		"foe_hp":
-			var foe := MatchState.other_side(_my_side)
-			found.append(Spot.over(geometry.hp_bar_global_rect(foe), Spot.Kind.LINE))
-		"flip_right":
-			found.append(Spot.over(geometry.flip_right_gauge_rect(), Spot.Kind.LINE))
+	var topic := str(step.get("topic", ""))
+	var foe := MatchState.other_side(_my_side)
+	if topic == "foe_hp":
+		found.append(Spot.over(geometry.hp_bar_global_rect(foe), Spot.Kind.LINE))
+		return found
+	for side: int in [_my_side, foe]:
+		var slot: int = _slot_of.call(side, str(step.get("topic_ref", "")))
+		if slot < 0:
+			continue
+		if topic == "guard":
+			found.append(_foot(side, slot))
+			continue
+		for rect in geometry.unit_stat_rects(side, slot):
+			found.append(Spot.over(rect, Spot.Kind.ROUND))
 	return found
+
+
+func _flip_plank_open() -> bool:
+	return _screen._flip_button.visible
 
 
 ## 攻撃の手は2段階で示す。自分の駒を選ぶ前は台本の駒を、選んだ後は殴る相手(駒か本体の体力)を示し、
@@ -167,9 +174,9 @@ func _foe_slot(step: Dictionary) -> int:
 	return _slot_of.call(MatchState.other_side(_my_side), str(step.get("target_ref", "")))
 
 
-## 左端の空いたくぼみ。
 func _free_slot() -> int:
-	return (_state.board[_my_side] as Array).find(null)
+	var row: Array = _state.board[_my_side]
+	return PLAY_SLOT if row[PLAY_SLOT] == null else row.find(null)
 
 
 func _hand_card(step: Dictionary) -> HandCard:

@@ -118,7 +118,6 @@ var _mulligan: CardMatchMulligan
 var _reader: CardMatchReader
 var _own_deck: Array = []
 var _tutorial: CardMatchTutorial
-var _keep_deck_order := false
 var _outcome: CardMatchOutcome
 var _match_kind: CurrencyRules.MatchKind = CurrencyRules.MatchKind.NONE
 ## CPU戦の設定(GameDesign.md 13章)。設定を通らない対局では null。
@@ -223,22 +222,16 @@ func _adopt_hp() -> void:
 
 
 ## CPU戦を開始する。`difficulty` 省略時は前回選んだ思考レベルを使う(GameDesign.md 13章)。
-## `tutorial_script` を渡すと誘導対局として始める(GameDesign.md 18章)。CPUの手を
-## 台本から出す `TutorialCpuStrategy` に差し替え、マリガンの札の選択を塞ぐ。
 ## `foe_name` は対局中に出す相手の名前(既定「CPU」。13章)。
-## `settings` はCPU戦の設定(13章)。省略すると従来のCPU戦(待っている間のCPU戦・誘導対局)。
+## `settings` はCPU戦の設定(13章)。省略すると従来のCPU戦(待っている間のCPU戦)。
 func start_cpu_match(
 	deck_self: Array,
 	deck_foe: Array,
 	difficulty: int = -1,
-	keep_deck_order: bool = false,
-	tutorial_script: TutorialScriptData = null,
 	foe_name: String = "CPU",
 	settings: CpuMatchSettings = null
 ) -> void:
-	_cpu_ctl.start(
-		deck_self, deck_foe, difficulty, keep_deck_order, tutorial_script, foe_name, settings
-	)
+	_cpu_ctl.start(deck_self, deck_foe, difficulty, foe_name, settings)
 
 
 ## 待っている間のCPU戦(GameDesign.md 11章)を、勝敗・砂金・戦績・リプレイを残さずに打ち切る。
@@ -246,9 +239,9 @@ func abandon_match() -> void:
 	_reset_for_new_match()
 
 
-## 誘導対局を始める(GameDesign.md 18章)。中身は通常のCPU戦で、指示を重ねるだけ。
+## 誘導対局を始める(GameDesign.md 18章)。決まった局面と台本を対局画面へ重ねるだけ。
 func start_tutorial_match() -> void:
-	CardMatchBuild.start_tutorial(self)
+	_tutorial.start()
 
 
 ## オンライン対戦の3つの入口は `CardMatchOnline` が持つ(Architecture.md 4.0節)。
@@ -376,7 +369,6 @@ func _begin_state(
 	state = MatchState.new()
 	add_child(state)
 	_started_msec = Time.get_ticks_msec()
-	CardMatchBuild.apply_keep_deck_order(self, state)
 	state.turn_started.connect(_on_turn_started)
 	state.match_ended.connect(_on_match_ended)
 	# 砂の演出。**ダメージ(消える)とターン終了の1粒(落ちる)を別経路で受ける**
@@ -467,6 +459,7 @@ func refresh() -> void:
 	_refresh_buttons()
 	# 対象選択に入った・演出が始まったぶんは、指が動かなくてもここで引っ込める。
 	_reader.sync()
+	TutorialParts.apply(self)
 
 
 func _refresh_row(views: Array[CardView], side: int) -> void:
@@ -509,9 +502,7 @@ func _refresh_buttons() -> void:
 	_end_turn_button.set_turn(state.current_turn == my_side)
 	_end_turn_button.set_dawn(_my_turn() and _touch.nothing_left())
 	_menu.log_item.visible = _interactive
-	# 誘導対局はスキップと役目が重なるため投了を出さない(GameDesign.md 18章)。
-	var is_tutorial := _tutorial != null and _tutorial.visible
-	_menu.surrender_item.visible = _interactive and not over and not is_tutorial
+	_menu.surrender_item.visible = _interactive and not over
 	# 攻略サイトから開いた再生には戻る先が無い(GameDesign.md 32章)。
 	_back_button.visible = not _interactive and not ReplayLaunch.requested()
 	# 縦は案内が板の中央へ入るため、出ている間はコインと時計が席を空ける(GameDesign.md 9章)。
@@ -524,6 +515,7 @@ func _refresh_buttons() -> void:
 		and not _pull.aiming()
 		and _my_turn()
 		and state.can_flip(my_side, _selection.slot)
+		and _tutorial.gate_flip_confirm()
 	)
 	_flip_fold.set_shown(show_flip)
 	# ボタンは場の一言の席へ出るため、出ているあいだその行を隠す。
@@ -579,8 +571,10 @@ func _on_flip_pressed() -> void:
 		return
 	if not _tutorial.gate_flip_confirm():
 		return
-	_perform(MatchAction.flip(my_side, _selection.slot))
-	refresh()
+	# 選択は先に解き、`refresh()` を重ねて呼ばない(`CardMatchTouch.attack()` と同じ理由)。
+	var slot := _selection.slot
+	_selection.clear()
+	_perform(MatchAction.flip(my_side, slot))
 
 
 func _on_coin_pressed() -> void:
@@ -765,10 +759,11 @@ func _on_turn_started(side: int) -> void:
 
 
 ## 自分の番が回ってきたことを、2音の鉢で知らせる手番か。**誘導対局では鳴らさない**(GameDesign.md 9章)。
-## 手番の流れはすなえるの帯が案内するため。
+## 手番の流れはすなえるが案内するため。
 func hears_own_turn(side: int) -> bool:
-	var is_tutorial := _tutorial != null and _tutorial.visible
-	return side == my_side and _interactive and not state.is_match_over() and not is_tutorial
+	if _tutorial.ran_this_match:
+		return false
+	return side == my_side and _interactive and not state.is_match_over()
 
 
 ## 対局を始めてからの秒数(マリガンを含む)。

@@ -116,7 +116,7 @@ func _on_unit_played(side: int, slot: int) -> void:
 	if trip != null:
 		job.bring = hand.deliver.bind(trip)
 	job.face_scale = _screen.layout.hand_scale
-	job.center = _screen._tutorial.reveal_center(_screen.layout.reveal_center)
+	job.center = _screen.layout.reveal_center
 	var entrance := SignatureLibrary.entrance(data)
 	if entrance != null:
 		entrance.owner = side
@@ -221,6 +221,9 @@ func _on_unit_shielded(side: int, slot: int) -> void:
 ## 枚数の字で表しているため、相手側は札の代わりに砂を流す。
 func _on_cards_drawn(side: int, count: int) -> void:
 	var bar: MatchInfoBand = _screen.bar_for(side)
+	# 山札を出していない帯(誘導対局)では、札の出どころが無い。
+	if bar.hp_only:
+		return
 	bar.play_deck_pulse(false)
 	var from: Vector2 = bar.position + bar.deck_pile_rect().get_center()
 	if side == _screen.my_side:

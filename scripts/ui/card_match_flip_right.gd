@@ -11,6 +11,11 @@ const GRAIN: Array[Vector2] = [Vector2(17.0, 0.18), Vector2(11.0, 0.35), Vector2
 const PINCH_SLACK := 10.0
 const FOLLOW := 36.0
 
+## 手番の板の粒。
+var mark: MatchFlipMark:
+	get:
+		return _mark
+
 var _screen: Control
 var _mark: MatchFlipMark
 var _grain := PaintedShape.new(_paint_grain)
@@ -132,11 +137,13 @@ func _paint_grain(shape: PaintedShape) -> void:
 ## 数がgdlintの上限に達しているため、コインと同じく戻り値だけで成否を判断させる)。
 ## 使えない対象(空き枠など)を押した場合は取り消し扱いにする。
 func use_at(target_side: int, slot: int) -> void:
-	if _screen.state.board[target_side][slot] != null:
-		_screen._perform(MatchAction.flip_right(_screen.my_side, target_side, slot))
 	_screen.selection.clear()
 	_screen._reader.hide_now()
-	_screen.refresh()
+	if _screen.state.board[target_side][slot] == null:
+		_screen.refresh()
+		return
+	# `refresh()` は重ねて呼ばない(`CardMatchTouch.attack()` と同じ理由)。
+	_screen._perform(MatchAction.flip_right(_screen.my_side, target_side, slot))
 
 
 func _ready_to_use() -> bool:

@@ -43,14 +43,7 @@ func end_turn_button_rect() -> Rect2:
 	return _screen.layout.turn_end_rect
 
 
-## マナの数字と粒の列(GameDesign.md 18章「数字の光」)。話題が「使ったマナ」の段(出す)でだけ使う。
-func mana_badge_rect(side: int) -> Rect2:
-	var bar: MatchInfoBand = _screen.bar_for(side)
-	return _to_screen(bar, bar.mana_rect())
-
-
-## 盤面の1体の体力・攻撃力の数字(GameDesign.md 18章「数字の光」)。
-## 話題が「駒の体力と攻撃力」の段(読むだけ)でだけ使う。
+## 盤面の1体の体力・攻撃力の数字。誘導対局が、説明で話題にしている間に囲む(GameDesign.md 18章)。
 func unit_stat_rects(side: int, slot: int) -> Array[Rect2]:
 	var view: CardView = _screen.view_at(side, slot)
 	var r := CardView.STAT_RADIUS * view.stat_scale
@@ -60,7 +53,7 @@ func unit_stat_rects(side: int, slot: int) -> Array[Rect2]:
 	return found
 
 
-## 体力の数字と溝(GameDesign.md 18章「数字の光」)。話題が「相手HP」の段でだけ使う。
+## 体力の数字と溝。誘導対局が、説明で話題にしている間に囲む(GameDesign.md 18章)。
 func hp_bar_global_rect(side: int) -> Rect2:
 	var bar: MatchInfoBand = _screen.bar_for(side)
 	return _to_screen(bar, bar.hp_rect())
@@ -74,12 +67,6 @@ func hp_target_global_rect(side: int) -> Rect2:
 		return rect
 	var more := maxf(TOUCH_MIN_HEIGHT - rect.size.y, 0.0) * 0.5
 	return rect.grow_individual(0.0, more, 0.0, more)
-
-
-## 反転権の残り回数を示す粒(GameDesign.md 18章「数字の光」)。話題が「反転権の残り」の
-## 段でだけ使う。
-func flip_right_gauge_rect() -> Rect2:
-	return _screen._flip_right.dots_rect()
 
 
 func _badge_rect(center: Vector2, radius: float) -> Rect2:

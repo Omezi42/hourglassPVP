@@ -85,7 +85,6 @@ static func run(screen: Control) -> void:
 		screen._opening.stop()
 	if screen._mulligan != null:
 		screen._mulligan.close(true)
-		screen._mulligan.picking_disabled = false
 	if screen._tutorial != null:
 		screen._tutorial.reset_for_new_match()
 	screen.set_process(true)

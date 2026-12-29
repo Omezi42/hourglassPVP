@@ -22,7 +22,7 @@ const PORTRAIT_HINT_FONT := 24
 ## 札の列の下端から確定ボタンまで。
 const BUTTON_MARGIN := 48.0
 ## 見出しから確定ボタンまでの一群を画面の縦の中ほどへ置く(上端は `CardMatchLayout.mulligan_top`)。
-## 誘導対局ではこの下へ帯が入る(`CardMatchTutorial` が `confirm_rect()` から決める)。値は一群の上端からの距離。
+## 値は一群の上端からの距離。
 const TITLE_Y := 32.0
 const HINT_Y := 90.0
 const CARD_ROW_Y := 152.0
@@ -77,8 +77,6 @@ const ORDER_INTRO_HOLD := 0.8
 const ORDER_INTRO_MOVE := 0.4
 const LABEL_PAD := 12
 
-## 誘導対局の間は札を選べない(GameDesign.md 18章)。「このままで開始」だけを受け付ける。
-var picking_disabled := false
 var _views: Array[CardView] = []
 var _marks: Array[MulliganPickMark] = []
 var _picked: Array[bool] = []
@@ -283,11 +281,7 @@ func show_hand(cards: Array, is_first: bool, has_coin: bool) -> void:
 	_refresh(false)
 	visible = true
 	fan_requested.emit(false, CardMatchLayout.OVERLAY_DIM_FADE)
-	# 誘導対局(札を選ばせない)では省く。すなえるの指示と重なるため。
-	if picking_disabled:
-		_start_entrance()
-	else:
-		_start_order_intro()
+	_start_order_intro()
 
 
 ## 先手・後手の一文を暗幕の中央へ大きく出し、少し止めてから見出しの上の定位置へ
@@ -329,7 +323,7 @@ func _place_turn_order(progress: float) -> void:
 
 func _end_order_intro() -> void:
 	_intro_playing = false
-	_start_entrance(false)
+	_start_entrance()
 
 
 ## 砂の下へ札と砂の面を隠す。
@@ -341,18 +335,12 @@ func _bury_all() -> void:
 
 
 ## 砂の面がせり上がり、**手札が配られるように**1枚ずつ砂の中から立つ(GameDesign.md 9章)。
-## 暗幕もあわせてフェードインさせ、唐突に画面が切り替わったように見せない。
-## `with_dim` が false のときは、暗幕と先手・後手の一文が既に出ている(`_start_order_intro()` の続き)。
-func _start_entrance(with_dim := true) -> void:
+## 暗幕と先手・後手の一文は既に出ている(`_start_order_intro()` の続き)。
+func _start_entrance() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_tween = create_tween()
 	_tween.set_parallel(true)
-	if with_dim:
-		_dim.modulate.a = 0.0
-		_tween.tween_property(_dim, "modulate:a", 1.0, CardMatchLayout.OVERLAY_DIM_FADE)
-		_turn_order.modulate.a = 0.0
-		_tween.tween_property(_turn_order, "modulate:a", 1.0, DIM_FADE_DURATION)
 	_button.modulate.a = 0.0
 	_tween.tween_property(_button, "modulate:a", 1.0, DIM_FADE_DURATION)
 	_bury_all()
@@ -484,9 +472,9 @@ static func _kill(tween: Tween) -> void:
 		tween.kill()
 
 
-## 札が乗せた・押した・選んだ・外した、に返事をする状態か。確定後(相手待ち)と誘導対局では何も反応させない。
+## 札が乗せた・押した・選んだ・外した、に返事をする状態か。確定後(相手待ち)は何も反応させない。
 func _reactive() -> bool:
-	return not (_waiting or picking_disabled or _closing)
+	return not (_waiting or _closing)
 
 
 ## 配りの途中は札の位置を配りの動きが決めているため、姿勢を動かさない。
@@ -565,7 +553,7 @@ func _on_tipped(index: int, down: bool) -> void:
 
 
 func _on_card_pressed(view: CardView) -> void:
-	if _waiting or picking_disabled or _intro_playing or _closing:
+	if _waiting or _intro_playing or _closing:
 		return
 	var index := _views.find(view)
 	# 押し込んだ札は、離した所で決め終えている。
@@ -576,11 +564,6 @@ func _on_card_pressed(view: CardView) -> void:
 	_refresh()
 	_puff(index)
 	_pose(index)
-
-
-## 確定ボタンの位置。誘導対局が押す場所として囲む(GameDesign.md 18章)。
-func confirm_rect() -> Rect2:
-	return _button.get_global_rect()
 
 
 func _on_confirm_pressed() -> void:
@@ -673,11 +656,7 @@ func _refresh(animate: bool = true) -> void:
 		_button.disabled = true
 		_set_button_text("確定しました")
 		return
-	if picking_disabled:
-		# 誘導対局。見出しの場所では、すなえるが話す(GameDesign.md 18章)。
-		_set_texts("", "", animate)
-	else:
-		_set_texts("引き直すカードを選んでください", "選んだカードは山札へ戻して同じ枚数を引き直します", animate)
+	_set_texts("引き直すカードを選んでください", "選んだカードは山札へ戻して同じ枚数を引き直します", animate)
 	_button.disabled = false
 	_set_button_text("このままで開始" if count == 0 else "%d枚を引き直す" % count)
 

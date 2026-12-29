@@ -57,6 +57,13 @@ var aimed := false:
 		_hp.groove.aimed = value
 ## いまこの側の手番か。
 var active := false
+## 名前とHPだけを出す(誘導対局。GameDesign.md 18章)。
+var hp_only := false:
+	set(value):
+		hp_only = value
+		_mana.visible = not value
+		_hp.calm = value
+		queue_redraw()
 ## 砂がこぼれる・流れる先。
 var grains: SandGrains:
 	set(value):
@@ -280,6 +287,8 @@ func _has_point(point: Vector2) -> bool:
 
 
 func _pile_at(point: Vector2) -> int:
+	if hp_only:
+		return -1
 	for pile: int in Pile.values():
 		if pile == Pile.HAND and not is_opponent:
 			continue
@@ -306,6 +315,8 @@ func _draw() -> void:
 		return
 	_draw_icon()
 	_draw_name()
+	if hp_only:
+		return
 	for pile: int in Pile.values():
 		if pile != Pile.HAND or is_opponent:
 			_draw_pile(pile)

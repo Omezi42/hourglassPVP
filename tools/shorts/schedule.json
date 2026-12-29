@@ -1835,7 +1835,8 @@
 		"id": "92",
 		"label": "とどめ問題 #92",
 		"reserved": [
-			"x"
+			"x",
+			"youtube"
 		]
 	},
 	{
@@ -1844,7 +1845,8 @@
 		"id": "hound",
 		"label": "ハウンド",
 		"reserved": [
-			"x"
+			"x",
+			"youtube"
 		]
 	},
 	{
@@ -1853,7 +1855,8 @@
 		"id": "93",
 		"label": "とどめ問題 #93",
 		"reserved": [
-			"x"
+			"x",
+			"youtube"
 		]
 	},
 	{
@@ -1862,7 +1865,8 @@
 		"id": "nibble",
 		"label": "ニブル",
 		"reserved": [
-			"x"
+			"x",
+			"youtube"
 		]
 	},
 	{
@@ -1871,7 +1875,8 @@
 		"id": "94",
 		"label": "とどめ問題 #94",
 		"reserved": [
-			"x"
+			"x",
+			"youtube"
 		]
 	},
 	{
@@ -1880,7 +1885,8 @@
 		"id": "reverb",
 		"label": "リバーブ",
 		"reserved": [
-			"x"
+			"x",
+			"youtube"
 		]
 	},
 	{
@@ -1889,7 +1895,8 @@
 		"id": "95",
 		"label": "とどめ問題 #95",
 		"reserved": [
-			"x"
+			"x",
+			"youtube"
 		]
 	},
 	{
@@ -1898,7 +1905,8 @@
 		"id": "present",
 		"label": "プレゼント",
 		"reserved": [
-			"x"
+			"x",
+			"youtube"
 		]
 	},
 	{
