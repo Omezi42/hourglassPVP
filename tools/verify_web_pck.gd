@@ -7,7 +7,7 @@ extends SceneTree
 ## エディタから書き出すと export_presets.cfg のフィルタが空へ戻る(実際に起きた)。
 ## 中身を見ずにサイズだけ眺めても気づけないため、名指しで確かめる。
 
-const FORBIDDEN := ["res://assets/bgm/", "res://tools/"]
+const FORBIDDEN := ["res://assets/bgm/", "res://logs/", "res://scratchpad/", "res://tools/"]
 const REQUIRED := [
 	"res://data/discord_webhook.txt",
 	"res://data/unityroom_hmac_key.txt",

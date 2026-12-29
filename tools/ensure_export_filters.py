@@ -2,7 +2,7 @@
 """Web / WebCheck プリセットの include_filter / exclude_filter / export_path を書き戻す。
 
 Godotのエディタで書き出すと export_presets.cfg のフィルタが空へ戻り、
-BGM(8.8MB)とシミュレーションの生データ(1.1MB)が混ざったpckができあがり、
+BGM(8.8MB)とシミュレーションの生データ(1.1MB)、確認用のスクリーンショット(logs/・scratchpad/)が混ざったpckができあがり、
 逆に data/discord_webhook.txt や data/unityroom_hmac_key.txt、data/endless_puzzles.json が落ちて
 募集通知・ランキング送信・エンドレスが働かなくなる(書体のライセンスの全文も読めなくなる)。実際にこれが起きたため、
 書き出しの直前に毎回ここで揃え直す。
@@ -17,20 +17,20 @@ COMMON_INCLUDE = '"data/discord_webhook.txt, data/unityroom_hmac_key.txt, data/e
 WANT = {
     "Web": {
         "include_filter": COMMON_INCLUDE,
-        "exclude_filter": '"assets/bgm/*, tools/*"',
+        "exclude_filter": '"assets/bgm/*, logs/*, scratchpad/*, tools/*"',
         # 書き出し先も揃える。エディタから書き出したときに build/砂時計pvp.pck という
         # 別名のpckができ、unityroomへ間違った方を上げかけたため。
         "export_path": '"build/web/index.html"',
     },
     "WebCheck": {
         "include_filter": COMMON_INCLUDE,
-        "exclude_filter": '"assets/bgm/*, tools/balance/*"',
+        "exclude_filter": '"assets/bgm/*, logs/*, scratchpad/*, tools/balance/*"',
         "export_path": '"build/web_check/index.html"',
     },
     # 対局画面の速さを測る版(tools/bench/run_web_bench.py)。
     "WebBench": {
         "include_filter": COMMON_INCLUDE,
-        "exclude_filter": '"assets/bgm/*, tools/balance/*"',
+        "exclude_filter": '"assets/bgm/*, logs/*, scratchpad/*, tools/balance/*"',
         "export_path": '"build/web_bench/index.html"',
     },
 }
