@@ -46,6 +46,9 @@ func _run() -> void:
 			"flip_by_button",
 			"flip_hits_after_flight",
 			"attack_by_pull",
+			"leave_window_while_pulling",
+			"leave_window_while_carrying",
+			"touch_taken_while_pulling",
 			"attack_face_by_tap",
 			"refuse_past_guard",
 			"grain_by_drag",
@@ -429,6 +432,41 @@ func _case_attack_by_pull() -> void:
 	await _button(false)
 	await _settle()
 	_expect(_theirs(2).health == 4 and _mine(1).health == 4, "引いて攻撃できない")
+
+
+## 引いている途中で別の窓へ移ったら、離したことにせず、やめる。
+func _case_leave_window_while_pulling() -> void:
+	await _set_up([], {1: ["sand", 5, 2]}, {2: ["tower", 6, 1]})
+	await _drag([_own(1), _foe(2)])
+	root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	await _settle()
+	_expect(_theirs(2).health == 6 and _mine(1).health == 5, "窓を離れただけで攻撃した")
+	_expect(not _s._pull.active() and _s.selection.is_empty(), "窓を離れた後も引いたまま")
+
+
+func _case_leave_window_while_carrying() -> void:
+	await _set_up(["sand", "shield"])
+	await _drag([_card_at(0), _own(2)])
+	root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	await _settle()
+	_expect(_mine(2) == null, "窓を離れただけで札を出した")
+	_all_home(2)
+
+
+## スマホで通知などに指を取られたら、離したことにせず、やめる。
+func _case_touch_taken_while_pulling() -> void:
+	await _set_up([], {1: ["sand", 5, 2]}, {2: ["tower", 6, 1]})
+	await _drag([_own(1), _foe(2)])
+	var event := InputEventMouseButton.new()
+	event.position = _at
+	event.global_position = _at
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.canceled = true
+	_held = false
+	root.push_input(event, true)
+	await _settle()
+	_expect(_theirs(2).health == 6 and _mine(1).health == 5, "指を取られただけで攻撃した")
+	_expect(not _s._pull.active() and _s.selection.is_empty(), "指を取られた後も引いたまま")
 
 
 func _case_attack_face_by_tap() -> void:

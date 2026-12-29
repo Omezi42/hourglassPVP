@@ -34,7 +34,7 @@
 
 | クラス | 責務 |
 |---|---|
-| `MatchSurface`(`scripts/ui/hand/match_surface.gd`) | 手札と12枠の上を覆う透明な受け口。`_has_point()` が真なのは札・駒・空き枠の上だけで、ほかは下の部品へ通す。駒と札は自分では入力を受けない |
+| `MatchSurface`(`scripts/ui/hand/match_surface.gd`) | 手札と12枠の上を覆う透明な受け口。`_has_point()` が真なのは札・駒・空き枠の上だけで、ほかは下の部品へ通す。駒と札は自分では入力を受けない。指を取られたとき(`is_canceled()`)と別の窓へ移ったときは、離したことにせず `CardMatchGesture.abandon()` でやめる |
 | `CardMatchGesture`(`scripts/ui/hand/card_match_gesture.gd`) | 指の動きを読み取り、選択と手へ変える。触れる・持ち上げる・運ぶ・狙う・離すと、乗せた駒の反応 |
 | `CardMatchPull`(`scripts/ui/hand/card_match_pull.gd`) | 自分の駒を引く操作(手前=反転、相手へ=攻撃) |
 | `CardMatchFlipRight`(`scripts/ui/card_match_flip_right.gd`) | 反転権のボタンと、そこからつまんで運ぶ粒 |

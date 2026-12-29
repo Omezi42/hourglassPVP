@@ -129,6 +129,12 @@ func let_go() -> bool:
 	return held
 
 
+## 決めずにやめて、描き直す(指を付けたまま別の窓へ移ったとき・通知などに指を取られたとき)。
+func abandon() -> void:
+	if holding() and let_go():
+		_screen.refresh()
+
+
 ## 札・駒・反転権の粒のどれかを、指に付けているか。
 func holding() -> bool:
 	return _screen.selection.carried or _screen._pull.active() or _screen._hand.tugged != null
