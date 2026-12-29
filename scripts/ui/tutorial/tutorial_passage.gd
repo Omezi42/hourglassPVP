@@ -54,6 +54,7 @@ func _change_board(swap: Callable) -> void:
 		if view.unit == null:
 			continue
 		view.motion.play_land(CardUnitFx.weight_for_cost(view.card.cost), 1.0, wait)
+		view.stats.hide()
 		wait += STAND_GAP
 
 
@@ -69,6 +70,7 @@ func _sink(k: float) -> void:
 		if view.stands():
 			view.art_layer.rise = 1.0 - k * k
 			view.feet.grow(1.0 - k)
+			view.feet.layer.queue_redraw()
 	_fade(1.0 - k)
 
 

@@ -82,14 +82,15 @@ static func plan_for(place: Place, portrait: bool) -> Plan:
 	return plan
 
 
+## 字は、相手の布(プレイマット)の縁より内側へ収める。縁の模様が字に掛かると読みにくいため。
 static func _plan_board(plan: Plan, portrait: bool) -> void:
 	if portrait:
 		plan.foot = Vector2(318, 490)
 		plan.tall = 100.0
 		plan.left = 262.0
-		plan.middle = 292.0
+		plan.middle = 336.0
 		plan.room = 446.0
-		plan.height = 160.0
+		plan.height = 84.0
 		plan.px = 25
 		plan.pitch = 1.42
 		plan.next = Rect2(506, 408, 198, 72)
@@ -99,9 +100,9 @@ static func _plan_board(plan: Plan, portrait: bool) -> void:
 	plan.foot = Vector2(588, 284)
 	plan.tall = 96.0
 	plan.left = 656.0
-	plan.middle = 162.0
+	plan.middle = 194.0
 	plan.room = 456.0
-	plan.height = 132.0
+	plan.height = 78.0
 	plan.px = 22
 	plan.pitch = 1.46
 	plan.next_px = 20
@@ -110,9 +111,9 @@ static func _plan_board(plan: Plan, portrait: bool) -> void:
 
 
 static func _plan_result(plan: Plan, portrait: bool) -> void:
-	plan.foot = Vector2(196, 386) if portrait else Vector2(944, 466)
+	plan.foot = Vector2(196, 386) if portrait else Vector2(928, 466)
 	plan.tall = 92.0 if portrait else 88.0
-	plan.left = 262.0 if portrait else 1004.0
+	plan.left = 262.0 if portrait else 984.0
 	plan.middle = 334.0 if portrait else 416.0
 	plan.room = 420.0 if portrait else 266.0
 	plan.height = 90.0
