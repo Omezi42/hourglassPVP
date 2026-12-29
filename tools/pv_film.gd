@@ -158,7 +158,7 @@ func _process(delta: float) -> void:
 		_now += delta / Engine.time_scale
 
 
-## 指で引いている間に別の窓へ移ると、エンジンがその場で指を離したことにし、狙いの途中の手が出てしまう。
+## 指で引いている間に別の窓へ移ると、引く操作がそこで切れ、台本どおりの手にならない。
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and _rolling and finger._down:
 		abort("撮影中に別の窓へ移りました。何も触らずに撮り直してください")
