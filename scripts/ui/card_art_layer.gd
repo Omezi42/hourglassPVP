@@ -119,7 +119,11 @@ func pour() -> void:
 	if _vessel == null or _view.card == null:
 		return
 	var levels: Vector2 = _view.motion.levels
-	_vessel.pour_stats(levels.x, levels.y, _view.card.total_sand, turn, _view.motion.flow)
+	var lean := turn
+	if HourglassSandLevels.upended(turn):
+		levels = Vector2(levels.y, levels.x)
+		lean -= PI
+	_vessel.pour_stats(levels.x, levels.y, _view.card.total_sand, lean, _view.motion.flow)
 
 
 func _draw() -> void:

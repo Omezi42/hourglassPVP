@@ -124,6 +124,10 @@ func _audit_host() -> void:
 	SoundBank.play_log.clear()
 	lobby.seat_foe(false)
 	screen._refresh()
+	# 器の重みで沈んだ板が止まってから測る(動いている間に描き直すと、同じ字を2か所に数える)。
+	await lobby._drop.finished
+	while lobby._start.is_processing():
+		await process_frame
 	await _measure("相手が着く", screen)
 	_expect(
 		SoundBank.is_muted() or SoundBank.play_log.count(SoundBank.Sfx.FOE_SEATED) == 1,

@@ -606,8 +606,11 @@ func _set_turn(k: float) -> void:
 
 
 ## 回りきった。ガラスを立て直し、値を反転後のものへ替える。
+## 上下の砂も同じコマで入れ替える(返りきったガラスと同じ見た目のまま、角度だけを0へ戻すため)。
 func finish_flip() -> void:
 	_view.art_layer.turn = 0.0
+	if _view.stats.held:
+		pour_to(roundi(_goal.y), roundi(_goal.x), true)
 	_view.art_layer.lift = 0.0
 	_view.stats.carry(0.0, FLIP_ARCS)
 	_view.stats.release()
