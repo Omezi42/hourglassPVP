@@ -97,6 +97,8 @@ const PORTRAIT_LIGHTS := Rect2(384.0, 176.0, 272.0, 118.0)
 const PORTRAIT_LIGHTS_ACROSS := 6
 const PORTRAIT_LIGHT := 6.4
 const PORTRAIT_LIGHTS_TEXT := Vector2(372.0, 372.0)
+## 2行目の右に空ける幅(縦の板の右端に合わせる)。
+const LIGHTS_NOTE_MARGIN := 24.0
 const LIGHTS_NOTE_DROP := 26.0
 const PORTRAIT_LIGHTS_NOTE_DROP := 32.0
 const GUIDE_HEIGHT := 292.0
@@ -328,4 +330,5 @@ func _draw_progress() -> void:
 	SandText.line(_sky, rows[0], at, body, palette.text)
 	if rows.size() > 1:
 		at.y += PORTRAIT_LIGHTS_NOTE_DROP if portrait else LIGHTS_NOTE_DROP
-		SandText.line(_sky, rows[1], at, note, palette.soft)
+		var room := ScreenOrientation.base_size().x - at.x - LIGHTS_NOTE_MARGIN
+		SandText.line(_sky, rows[1], at, SandText.fit(rows[1], note, room), palette.soft)

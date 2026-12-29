@@ -5,9 +5,9 @@ extends ChallengeScreen
 const TITLE := "関門"
 const COUNT := "越えた関門 %d / %d   主 %d / %d"
 const NEXT_BOSS := "あと%dつ越えると %sが現れる"
+const NEXT_CARD := "あと%dつ越えると %sが手に入る"
 const HIDDEN_RULE := "関門をあと%dつ越えると現れる"
 const PRIZE := "越えると 砂金 %d"
-const BOSS_PRIZE := "倒すと 砂金 %d"
 const DONE := "越えた"
 const BOSS_DONE := "倒した"
 
@@ -106,7 +106,7 @@ func _show_challenge() -> void:
 
 func _prize(best: int) -> String:
 	if _gate.is_boss():
-		return BOSS_DONE if best > 0 else BOSS_PRIZE % SoloRewards.BOSS_GOLD
+		return BOSS_DONE if best > 0 else _boss_prize(_uid, SoloRewards.BOSS_GOLD)
 	var gold := SoloRewards.gate_gold(best, _level)
 	return PRIZE % gold if gold > 0 else DONE
 
@@ -123,10 +123,20 @@ static func progress_lines(uid: String) -> PackedStringArray:
 	var rows := PackedStringArray(
 		[COUNT % [crossed, gates, SoloProgress.beaten_count(uid), bosses]]
 	)
-	var next := SoloProgress.next_boss(uid)
-	if next != null:
-		rows.append(NEXT_BOSS % [next.opens_at - crossed, next.display_name])
+	var next := _next_line(uid, crossed)
+	if not next.is_empty():
+		rows.append(next)
 	return rows
+
+
+## 次に近いもの1つ(限定カードか主)。同じ数なら、ここでしか知らせないカードを先に出す。
+static func _next_line(uid: String, crossed: int) -> String:
+	var boss := SoloProgress.next_boss(uid)
+	var card := SoloProgress.next_card(uid, SoloRewards.GATES)
+	if not card.is_empty() and (boss == null or int(card["gates"]) <= boss.opens_at):
+		# 別の端末の記録と合わさって条件に届いているカードは、次に勝ったときに渡る。
+		return NEXT_CARD % [maxi(int(card["gates"]) - crossed, 1), SoloRewards.card_name(card)]
+	return "" if boss == null else NEXT_BOSS % [boss.opens_at - crossed, boss.display_name]
 
 
 func _compose() -> void:

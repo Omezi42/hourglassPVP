@@ -8,6 +8,8 @@ signal battle_requested(challenge: SoloChallenge)
 signal deck_change_requested
 
 const SHORT_DECK := HomePlank.SHORT_DECK
+const BOSS_PRIZE := "倒すと 砂金 %d"
+const WITH_CARD := "%s と %s"
 const BACK_AT := Vector2(56.0, 60.0)
 const BACK_PX := 34
 const PORTRAIT_BACK_AT := Vector2(30.0, 80.0)
@@ -72,6 +74,13 @@ func _show_challenge() -> void:
 ## ヘッダーの右に出す行。2行目は砂色。
 func _head_lines() -> PackedStringArray:
 	return PackedStringArray()
+
+
+## 主を倒すと届くもの。限定カードをまだ受け取っていなければ、砂金に並べる。
+static func _boss_prize(uid: String, gold: int) -> String:
+	var line := BOSS_PRIZE % gold
+	var card := SoloProgress.next_card(uid, SoloRewards.BOSSES)
+	return line if card.is_empty() else WITH_CARD % [line, SoloRewards.card_name(card)]
 
 
 func _deck_ready() -> bool:

@@ -32,6 +32,8 @@ func run(assert_true: Callable) -> void:
 	_test_bosses_open_by_crossed_gates()
 	_test_first_rewards_are_paid_once()
 	_test_milestones_arrive_once()
+	_test_next_card_is_announced_until_it_arrives()
+	_test_guides_match_the_milestones()
 	_test_tried_and_last_gate_are_remembered()
 	_test_merge_keeps_the_better_side()
 	SoloProgress.reset_for_test()
@@ -358,6 +360,41 @@ func _test_milestones_arrive_once() -> void:
 		"the first boss brings the card and the icon"
 	)
 	_assert.call(_win("fortress").milestones.is_empty(), "a second boss brings nothing more")
+
+
+func _test_next_card_is_announced_until_it_arrives() -> void:
+	SoloProgress.reset_for_test()
+	var rows: Array[String] = []
+	for gate in SoloGateLibrary.all_gates().slice(0, 5):
+		rows.append(GateScreen.progress_lines(UID)[1])
+		_win(gate.id, SoloChallenge.Level.BEGINNER)
+	var expected: Array[String] = [
+		"あと2つ越えると チャイムが手に入る",
+		"あと1つ越えると チャイムが手に入る",
+		"あと1つ越えると 急ぎの主が現れる",
+		"あと1つ越えると ウォードが手に入る",
+		"あと2つ越えると 城塞の主が現れる",
+	]
+	_assert.call(rows == expected, "the nearest thing is announced: %s" % [rows])
+	SoloProgress.reset_for_test()
+	SoloProgress.merge_remote(UID, {"gates": {"flip_duel": 1, "guard_wall": 1, "outpaced": 1}})
+	var merged := GateScreen.progress_lines(UID)[1]
+	_assert.call(merged == "あと1つ越えると チャイムが手に入る", "a merged record: " + merged)
+	var before := GateScreen._boss_prize(UID, SoloRewards.BOSS_GOLD)
+	_assert.call(before == "倒すと 砂金 100 と 揺さぶりの一手", "the card is listed: " + before)
+	_win("hasty")
+	var after := GateScreen._boss_prize(UID, SoloRewards.BOSS_GOLD)
+	_assert.call(after == "倒すと 砂金 100", "a received card is not listed again: " + after)
+
+
+## 持っていないカードを押したときの案内文が、渡す条件と食い違わないこと。
+func _test_guides_match_the_milestones() -> void:
+	for one in SoloRewards.MILESTONES:
+		var need := "関門を%dつ越える" % one["gates"] if one.has("gates") else ""
+		if need.is_empty():
+			need = "主を%d体倒す" % one["bosses"]
+		var guide := CardSetLibrary.description(one["card_set"])
+		_assert.call(guide.contains(need), "the guide of %s: %s" % [one["card_set"], guide])
 
 
 func _test_tried_and_last_gate_are_remembered() -> void:

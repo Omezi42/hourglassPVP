@@ -11,14 +11,14 @@ extends RefCounted
 ## カードだけを書き、毎日のビルドで1枚ずつ末尾へ足す。出そろったセットには書かない。
 
 ## **ソロモードの3枚(GameDesign.md 27章)は、1つの3枚セットではなく1枚ずつの
-## セットに分ける。**ステージごとに別々のカードを解放する設計(27章の10ステージ案)
-## のため、まとめて1セットにすると1回のクリアで3枚とも渡ってしまう。
+## セットに分ける。**節目ごとに別々のカードを渡すため、まとめて1セットにすると
+## 1つの節目で3枚とも渡ってしまう。条件(`SoloRewards.MILESTONES`)を変えたら案内文も変える。
 const SETS: Dictionary = {
 	"solo_chime":
 	{
 		"id": "solo_chime",
 		"display_name": "チャイム(ソロモード)",
-		"description": "ソロモードのステージをクリアして手に入る。ショップでは売らない。",
+		"description": "関門を2つ越えると手に入る。ショップでは売らない。",
 		"card_ids": ["chime"],
 		"price": 0,
 	},
@@ -26,7 +26,7 @@ const SETS: Dictionary = {
 	{
 		"id": "solo_ward",
 		"display_name": "ウォード(ソロモード)",
-		"description": "ソロモードのステージをクリアして手に入る。ショップでは売らない。",
+		"description": "関門を4つ越えると手に入る。ショップでは売らない。",
 		"card_ids": ["ward"],
 		"price": 0,
 	},
@@ -34,7 +34,7 @@ const SETS: Dictionary = {
 	{
 		"id": "solo_goad",
 		"display_name": "揺さぶりの一手(ソロモード)",
-		"description": "ソロモードのステージをクリアして手に入る。ショップでは売らない。",
+		"description": "主を1体倒すと手に入る。ショップでは売らない。",
 		"card_ids": ["goad"],
 		"price": 0,
 	},

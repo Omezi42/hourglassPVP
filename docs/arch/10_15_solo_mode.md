@@ -88,8 +88,8 @@ GameDesign.md 27章の実装方針。**「誰に・どの強さで・どのデ�
 
 | クラス | 責務 |
 |---|---|
-| `ChallengeScreen` | 黒い板・使うデッキ・戻る・ヘッダーの右の1〜2行。`battle_requested(challenge)` / `deck_change_requested` を出す |
-| `GateScreen` | 関門の画面。選んでいる関門と強さを持ち、`GateField` と板をそろえる。越えて戻ったときの演出の順番もここ。`prepare()` は、開く前に器の絵を頼む(10.19節) |
+| `ChallengeScreen` | 黒い板・使うデッキ・戻る・ヘッダーの右の1〜2行・主を倒すと届くものの1行(`_boss_prize()`)。`battle_requested(challenge)` / `deck_change_requested` を出す |
+| `GateScreen` | 関門の画面。選んでいる関門と強さを持ち、`GateField` と板をそろえる。越えて戻ったときの演出の順番もここ。`prepare()` は、開く前に器の絵を頼む(10.19節)。ヘッダーの2行 `progress_lines()` は選ぶ画面も使う |
 | `WeeklyBossScreen` | 今週の主の画面。主の器と `BossStandings` |
 | `GateField` | 稜線に立つ15の器の並びと入力。押す・なぞる・乗る を1つの面で受け、選んだものを `chosen` で知らせる。並びの幅の計算(選んだものだけ広い)もここ |
 | `GateStand` | 器1つ。埋もれ具合・大きさ・粒を1つの値で動かす。埋もれているあいだは砂の面の後ろの層、足が砂から離れたら手前の層へ移す(砂に埋もれた分を、砂の面そのものに隠させるため) |
@@ -107,6 +107,9 @@ GameDesign.md 27章の実装方針。**「誰に・どの強さで・どのデ�
 **10.8.1節の所持数の仕組みをそのまま使う。**3枚は `set_id` = `solo_chime` / `solo_ward` / `solo_goad` の
 1枚セットで、どの `PackDefinition` にも含めない(ガチャに入らず、ショップに並ばない)。到達で `unlock_card_set()` を呼ぶと2枚を持つ扱いになる
 (通信できないときは `AccountStore.add_pending_unlock()` へ積み、次のサインインで流し直す)。CPUデッキにも入れない(`tools/tests/cpu_deck_tests.gd`)。
+
+条件は `SoloRewards.MILESTONES` だけが持つ。画面に出す「次に届くカード」は `SoloProgress.next_card(uid, need)` で引く(`need` は `"gates"` か `"bosses"`。受け取り済みを飛ばす)。
+未所有のときの案内文は `CardSetLibrary` の `description` に書き、条件と食い違わないことを `solo_mode_tests.gd` で確かめる。
 
 ## 検査と測定
 

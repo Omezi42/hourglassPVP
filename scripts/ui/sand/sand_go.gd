@@ -25,10 +25,13 @@ const WALL_DARKEN := 0.12
 ## くぼみの上の縁の線の太さと、板の色から砂色へ寄せる割合。
 const LIP := 1.5
 const LIP_WARMTH := 0.16
+## 右寄せの1行を折ったときの行送り(字の大きさに対する割合)と、題との間。
+const NOTE_STEP := 1.4
+const NOTE_GAP := 20.0
 
 var title := ""
 var title_px := 46
-## 添える1行。`note_x` が負なら題の下の中央、0以上なら右端からその幅だけ内側へ右寄せ。
+## 添える1行。`note_x` が負なら題の下の中央、0以上なら右端からその幅だけ内側へ右寄せ(題に届く長さなら空きで折る)。
 var note := ""
 var note_px := 15
 var note_x := -1.0
@@ -174,5 +177,10 @@ func _draw_words(palette: SandPalette) -> void:
 	if below:
 		SandText.line(self, note, center + Vector2(0.0, note_base), note_px, note_ink, middle)
 	elif not note.is_empty():
+		var title_right := center.x + SandText.width_of(title, title_px) * 0.5
 		var right := Vector2(size.x - note_x, at.y)
-		SandText.line(self, note, right, note_px, note_ink, HORIZONTAL_ALIGNMENT_RIGHT)
+		var rows := SandText.lines(note, note_px, right.x - title_right - NOTE_GAP)
+		right.y -= (rows.size() - 1) * note_px * NOTE_STEP
+		for row in rows:
+			SandText.line(self, row, right, note_px, note_ink, HORIZONTAL_ALIGNMENT_RIGHT)
+			right.y += note_px * NOTE_STEP

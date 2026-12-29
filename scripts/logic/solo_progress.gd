@@ -46,6 +46,15 @@ static func next_boss(uid: String) -> SoloGateData:
 	return null
 
 
+## まだ受け取っていない限定カードのうち、次に届くもの。無ければ空。`need` は `SoloRewards.GATES` か `BOSSES`。
+static func next_card(uid: String, need: String) -> Dictionary:
+	var received: Array = _entry(uid)[MILESTONES]
+	for one in SoloRewards.MILESTONES:
+		if one.has(need) and not received.has(one["id"]):
+			return one
+	return {}
+
+
 ## 関門・主・今週の主のどれかに挑んだことがあるか(GameDesign.md 18章「つぎはここ」)。
 static func has_tried(uid: String) -> bool:
 	return bool(_entry(uid).get(TRIED, false))

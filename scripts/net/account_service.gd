@@ -339,12 +339,12 @@ static func purchase(
 	return {"ok": false, "message": "購入できませんでした。接続を確認してください。"}
 
 
-## 無料でカードセットを解放する(ソロモードのステージ報酬など。GameDesign.md 27章)。
+## 無料でカードセットを解放する(ソロモードの節目など。GameDesign.md 27章)。
 static func unlock_card_set(client: FirestoreClient, uid: String, set_id: String) -> void:
 	await unlock_free(client, uid, ShopCatalog.Kind.CARD_SET, set_id)
 
 
-## 無料でアイコンを解放する(ソロモードの最終ステージの報酬。GameDesign.md 27章)。
+## 無料でアイコンを解放する(ソロモードの節目。GameDesign.md 27章)。
 static func unlock_icon(client: FirestoreClient, uid: String, icon_id_value: String) -> void:
 	await unlock_free(client, uid, ShopCatalog.Kind.ICON, icon_id_value)
 

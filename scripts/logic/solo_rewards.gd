@@ -6,6 +6,9 @@ extends RefCounted
 const GATE_GOLD: Array[int] = [0, 30, 40, 60]
 const BOSS_GOLD := 100
 const WEEKLY_GOLD := 100
+## 節目の条件の種類(越えた関門の数・倒した主の数)。
+const GATES := "gates"
+const BOSSES := "bosses"
 ## 節目の限定カードとアイコン。`id` は保存データに残るため変えない。
 const MILESTONES: Array[Dictionary] = [
 	{"id": "solo_wins_2", "gates": 2, "card_set": "solo_chime", "icon": ""},
@@ -30,6 +33,12 @@ static func gate_gold(from: int, to: int) -> int:
 	for level in range(from + 1, to + 1):
 		total += GATE_GOLD[level]
 	return total
+
+
+## 節目で届くカードの名前。
+static func card_name(milestone: Dictionary) -> String:
+	var ids := CardSetLibrary.card_ids(milestone["card_set"])
+	return CardLibrary.find_by_id(ids[0]).display_name
 
 
 ## まだ受け取っていない節目のうち、届いたもの。

@@ -4,7 +4,6 @@ extends ChallengeScreen
 
 const POSE := "weekly_boss"
 const AGAIN := "何度でも挑める。いちばん良い1局が順位に載る"
-const PRIZE := "倒すと 砂金 %d"
 const BEST := "自己最高 %s"
 const TALL := 300.0
 const PORTRAIT_TALL := 330.0
@@ -60,7 +59,7 @@ func _challenge() -> SoloChallenge:
 
 func _show_challenge() -> void:
 	var best := SoloProgress.weekly_best(_uid, _week)
-	var note := PRIZE % SoloRewards.WEEKLY_GOLD
+	var note := _boss_prize(_uid, SoloRewards.WEEKLY_GOLD)
 	if not best.is_empty():
 		note = BEST % WeeklyBoss.main_text(_boss, int(best["turns"]), int(best["hp"]))
 	var ready_to_go := _deck_ready()
