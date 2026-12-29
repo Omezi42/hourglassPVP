@@ -15,6 +15,18 @@ OUT="$ROOT/build/web"
 # エディタで書き出すとフィルタが空へ戻る。毎回ここで揃え直してから書き出す。
 python "$ROOT/tools/ensure_export_filters.py" "$ROOT/export_presets.cfg"
 
+# 控え(.godot/exported)が無い初回の書き出しは、書き終えた後の片付けでGodotが落ちることがある(Pitfalls.md)。
+# 落ちた回の出力は使わず、控えのできた状態で1度だけやり直す。2度目も落ちたら止める。
+export_preset() {
+	local preset="$1" out="$2" log="$3"
+	if "$GODOT" --headless --path "$ROOT" --export-release "$preset" "$out" > "$log" 2>&1; then
+		return 0
+	fi
+	echo "書き出し($preset)が途中で落ちたので、やり直す"
+	rm -f "${out%.html}.pck"
+	"$GODOT" --headless --path "$ROOT" --export-release "$preset" "$out" > "$log" 2>&1
+}
+
 BUILD_ID="$(date -u +%Y%m%d-%H%M%S)"
 python "$ROOT/tools/stamp_build_id.py" "$ROOT/project.godot" "$BUILD_ID"
 echo "build_id = $BUILD_ID"
@@ -27,12 +39,12 @@ echo "build_id = $BUILD_ID"
 # 本番(tools/ を外す)とは別に書き出して、こちらへテストを回す(Architecture.md 4.1.6節)。
 CHECK="$ROOT/build/web_check"
 mkdir -p "$CHECK" "$OUT"
-"$GODOT" --headless --path "$ROOT" --export-release "WebCheck" "$CHECK/index.html" > "$ROOT/logs/export_web_check.log" 2>&1
+export_preset "WebCheck" "$CHECK/index.html" "$ROOT/logs/export_web_check.log"
 "$GODOT" --headless --main-pack "$CHECK/index.pck" --script res://tools/tests/run_tests.gd 2>&1 | grep -E "tests passed|FAILED" || true
 # 検査用pckのまま本物のFirebaseで2人をマッチングさせ、デッキと種の交換まで通す
 "$GODOT" --headless --main-pack "$CHECK/index.pck" --script res://tools/tests/matchmaking_live_test.gd 2>&1 | grep -E "matchmaking live|NG:" || true
 
-"$GODOT" --headless --path "$ROOT" --export-release "Web" "$OUT/index.html" > "$ROOT/logs/export_web.log" 2>&1
+export_preset "Web" "$OUT/index.html" "$ROOT/logs/export_web.log"
 # 本番のpckには tools/ が無いため、検査のスクリプトはディスクから渡してpckの中身を調べる
 "$GODOT" --headless --main-pack "$OUT/index.pck" --script "$ROOT/tools/verify_web_pck.gd" 2>&1 | grep -E "pck check" || true
 # できた本番pckを単体で読み込んで起動できるか(スクリプトエラー・読み込み失敗が出ないか)を数秒で確かめる
