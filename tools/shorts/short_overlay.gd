@@ -65,7 +65,6 @@ var picked := -1
 var cross := 0.0
 ## 駒の数字に添える名前。[文字, 数字の脇の位置, 位置が文字の右端か]
 var tags: Array = []
-var tag_px := TAG_PX
 
 var _head_font := FontFile.new()
 var _head_alpha := 1.0
@@ -205,10 +204,10 @@ func _draw_pick_label(text: String, at: Vector2, palette: SandPalette) -> void:
 
 func _draw_tags(palette: SandPalette) -> void:
 	for tag: Array in tags:
-		var at: Vector2 = tag[1] + Vector2(0.0, tag_px * BASELINE)
+		var at: Vector2 = tag[1] + Vector2(0.0, TAG_PX * BASELINE)
 		if tag[2]:
-			at.x -= SandText.width_of(tag[0], tag_px)
-		_outlined(tag[0], at, tag_px, palette.text, palette.plate_low)
+			at.x -= SandText.width_of(tag[0], TAG_PX)
+		_outlined(tag[0], at, TAG_PX, palette.text, palette.plate_low)
 
 
 func _draw_cross() -> void:

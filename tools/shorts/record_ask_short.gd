@@ -1,14 +1,14 @@
 extends "res://tools/record_pv_vertical.gd"
-## ショートの見本3本(1080x1920・8〜15秒。Architecture.md 10.20節)。最初のコマで問いを出し、指で動かして証拠を見せ、
+## 問いから始めるショート(1080x1920・8〜15秒。Architecture.md 10.20節)。最初のコマで問いを出し、指で動かして証拠を見せ、
 ## 相手のHPが0になったら1秒以内に終わる。題字と読み上げの表記は、画面の下の端へ小さく出しておく。
-## 局面・見え方・台本は `sample_a.json` `sample_b.json` `sample_c.json`。
+## 局面・見え方・台本は `ask_lines.json`、カットごとの指の動きはここの `_cut_<カットのid>()`。
 ##
-##   python tools/make_pv.py sample_a
+##   python tools/shorts/make_short.py ask colossus
 
 const FirstMoves := preload("res://tools/shorts/first_moves.gd")
-## 1体で戦う見本(A・B)の、自分の駒の枠。
+## 1体で戦う問い(colossus・sand)の、自分の駒の枠。
 const LONE_SLOT := 3
-## 問題(C)の、自分のホイールとシールド、相手のガードの枠。
+## 問題集から出す問い(wheel)の、自分のホイールとシールド、相手のガードの枠。
 const WHEEL_SLOT := 1
 const OWN_SHIELD_SLOT := 5
 const FOE_GUARD_SLOT := 2
@@ -75,7 +75,7 @@ func _fill_board(state: MatchState) -> void:
 	var source: Dictionary = script_data
 	if script_data.has("puzzle"):
 		source = FirstMoves.book()[int(script_data["puzzle"]) - 1]
-	var stage := PuzzleStageData.from_dict(source["stage"], "sample")
+	var stage := PuzzleStageData.from_dict(source["stage"], "ask")
 	PuzzleSolver._place(state, MINE, stage.own_units)
 	PuzzleSolver._place(state, FOE, stage.foe_units)
 	state.hand[FOE] = []
@@ -124,10 +124,10 @@ func _expect(left: int) -> void:
 	await until_foe_hp(real)
 
 
-# --- A. 攻撃力1でHP8を倒せる? -------------------------------------------------------
+# --- colossus: 攻撃力1でHP8を倒せる? -------------------------------------------------------
 
 
-func _cut_a_ask(index: int, at: float) -> void:
+func _cut_colossus_ask(index: int, at: float) -> void:
 	_tagged = view_at(MINE, LONE_SLOT)
 	await _ask(index, at)
 	await until(at + 1.4)
@@ -138,7 +138,7 @@ func _cut_a_ask(index: int, at: float) -> void:
 
 
 ## 相手のHPの上で止める。残る数は、この攻撃を局面の写しで実際に進めて確かめる。
-func _cut_a_left(index: int, _at: float) -> void:
+func _cut_colossus_left(index: int, _at: float) -> void:
 	_open(index)
 	var after := PuzzleSolver.step(match_screen.state, MatchAction.attack(MINE, LONE_SLOT, -1))
 	if not "残り%d" % after.hp[FOE] in _cuts[index]["head"]:
@@ -147,7 +147,7 @@ func _cut_a_left(index: int, _at: float) -> void:
 
 
 ## 指を離さずに戻し、そのまま手前へ引いて返す。
-func _cut_a_turn(index: int, at: float) -> void:
+func _cut_colossus_turn(index: int, at: float) -> void:
 	_open(index)
 	await finger.glide(_body(false, LONE_SLOT) + Vector2(0.0, PULL), 1.15)
 	await until(at + 1.35)
@@ -155,7 +155,7 @@ func _cut_a_turn(index: int, at: float) -> void:
 	finger.leave()
 
 
-func _cut_a_hit(index: int, at: float) -> void:
+func _cut_colossus_hit(index: int, at: float) -> void:
 	_untag()
 	finger.appear(_body(false, LONE_SLOT))
 	_look("last", 0.9)
@@ -164,28 +164,28 @@ func _cut_a_hit(index: int, at: float) -> void:
 	_snap_head(_cuts[index])
 
 
-# --- B. 砕ける前にHP10を削れる? ------------------------------------------------------
+# --- sand: 砕ける前にHP10を削れる? ------------------------------------------------------
 
 
-func _cut_b_ask(index: int, at: float) -> void:
+func _cut_sand_ask(index: int, at: float) -> void:
 	_tagged = view_at(MINE, LONE_SLOT)
 	await _ask(index, at)
 
 
-func _cut_b_one(index: int, at: float) -> void:
+func _cut_sand_one(index: int, at: float) -> void:
 	await _round(index, at, 1.15, 9)
 
 
-func _cut_b_two(index: int, at: float) -> void:
+func _cut_sand_two(index: int, at: float) -> void:
 	await _round(index, at, 0.9, 7)
 
 
-func _cut_b_three(index: int, at: float) -> void:
+func _cut_sand_three(index: int, at: float) -> void:
 	await _round(index, at, 0.8, 4)
 
 
 ## 残り1粒。言い終わりまで狙ったまま止める。
-func _cut_b_wait(index: int, at: float) -> void:
+func _cut_sand_wait(index: int, at: float) -> void:
 	_open(index)
 	await _end_turn(at, 0.8)
 	_untag()
@@ -194,7 +194,7 @@ func _cut_b_wait(index: int, at: float) -> void:
 	await finger.glide(_foe_hp(), 0.7)
 
 
-func _cut_b_four(index: int, _at: float) -> void:
+func _cut_sand_four(index: int, _at: float) -> void:
 	_speak(index)
 	finger.release()
 	finger.leave()
@@ -224,17 +224,17 @@ func _end_turn(at: float, pace: float) -> void:
 	await wait(0.2 * pace)
 
 
-# --- C. 1000回に1回も勝てない盤面 -----------------------------------------------------
+# --- wheel: 1000回に1回も勝てない盤面 -----------------------------------------------------
 
 
-func _cut_c_ask(index: int, at: float) -> void:
+func _cut_wheel_ask(index: int, at: float) -> void:
 	await _ask(index, at)
-	await until(_end_of("c_ask") - 0.4)
+	await until(_end_of("wheel_ask") - 0.4)
 	finger.appear(_body(false, OWN_SHIELD_SLOT))
 
 
 ## 外れの1手目。残る数は `puzzle_choices.gd` の総当たりで確かめたもの。
-func _cut_c_miss(index: int, at: float) -> void:
+func _cut_wheel_miss(index: int, at: float) -> void:
 	_open(index)
 	var grab := _body(false, OWN_SHIELD_SLOT)
 	await until(at + 0.2)
@@ -242,7 +242,7 @@ func _cut_c_miss(index: int, at: float) -> void:
 
 
 ## 盤面を最初に戻して、正解の1手目。
-func _cut_c_first(index: int, at: float) -> void:
+func _cut_wheel_first(index: int, at: float) -> void:
 	_stand_match()
 	headline(ANSWER_HEAD)
 	_speak(index)
@@ -254,11 +254,11 @@ func _cut_c_first(index: int, at: float) -> void:
 	_snap_head(_cuts[index])
 
 
-func _cut_c_again(index: int, at: float) -> void:
+func _cut_wheel_again(index: int, at: float) -> void:
 	await _spend_right(index, at, 4)
 
 
-func _cut_c_more(index: int, at: float) -> void:
+func _cut_wheel_more(index: int, at: float) -> void:
 	await _spend_right(index, at, 2)
 
 
@@ -271,7 +271,7 @@ func _spend_right(index: int, at: float, left: int) -> void:
 	_snap_head(_cuts[index])
 
 
-func _cut_c_guard(index: int, at: float) -> void:
+func _cut_wheel_guard(index: int, at: float) -> void:
 	_open(index)
 	var grab := _body(false, WHEEL_SLOT)
 	finger.appear(grab)
@@ -279,7 +279,7 @@ func _cut_c_guard(index: int, at: float) -> void:
 	await _pull(_body(true, FOE_GUARD_SLOT), 0.4, at + 0.65)
 
 
-func _cut_c_last(index: int, at: float) -> void:
+func _cut_wheel_last(index: int, at: float) -> void:
 	_speak(index)
 	finger.appear(_body(false, OWN_SHIELD_SLOT))
 	_look("last", 0.9)

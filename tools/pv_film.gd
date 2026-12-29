@@ -164,7 +164,7 @@ func _notification(what: int) -> void:
 		abort("撮影中に別の窓へ移りました。何も触らずに撮り直してください")
 
 
-## 撮影をやめる。動画は書き出されない(`make_pv.py`)。
+## 撮影をやめる。動画は書き出されない。
 func abort(reason: String) -> void:
 	push_error(reason)
 	get_tree().quit(1)
@@ -616,8 +616,8 @@ func until_foe_hp(value: int) -> void:
 
 
 ## 駒の数字に「攻撃力」「体力」を添える。
-func _tag_stats(view: CardView, room := TAG_GAP) -> void:
-	var gap := Vector2(CardView.STAT_RADIUS * view.stat_scale + room, 0.0)
+func _tag_stats(view: CardView) -> void:
+	var gap := Vector2(CardView.STAT_RADIUS * view.stat_scale + TAG_GAP, 0.0)
 	var place := _world.transform * view.get_transform()
 	ink.tags = [
 		["攻撃力", place * (view.stats.at(false) - gap), true],

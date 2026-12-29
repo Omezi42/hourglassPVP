@@ -6,6 +6,7 @@
     python tools/shorts/make_short.py puzzle <番号>  # とどめ問題。番号は問題集 puzzles.json の1始まり
     python tools/shorts/make_short.py puzzle all     # 問題集の全問。書き出し済みは飛ばす
     python tools/shorts/make_short.py flip <名前>    # 「ひっくり返す」。台本は flip_lines.json
+    python tools/shorts/make_short.py ask <名前>     # 問いから始める。台本は ask_lines.json
     python tools/shorts/make_short.py forge <問数>   # 難しい問題を並列で探して問題集へ足す(数十分かかる)
     python tools/shorts/make_short.py forge-endless <問数>  # 同じ探し方でエンドレスの問題集 data/endless_puzzles.json へ足す
     python tools/shorts/make_short.py recheck-endless all  # カードやルールを変えた後、エンドレスの問題集を測り直して基準外を落とす
@@ -45,10 +46,12 @@ FPS = 60
 # 予約投稿で添付できるのは1本10MB未満(post-shorts Skill)。長い動画ほど1秒あたりを絞って収める。
 MAX_MEGABYTES = 9
 AUDIO_KBPS = 192
+PEAK = 0.84
 SCENES = {
     "card": "res://tools/shorts/record_card_short.tscn",
     "puzzle": "res://tools/shorts/record_puzzle_short.tscn",
     "flip": "res://tools/shorts/record_flip_short.tscn",
+    "ask": "res://tools/shorts/record_ask_short.tscn",
 }
 SPEAKER = {"speaker": "ずんだもん", "style": "ノーマル", "speed_scale": 1.3}
 
@@ -92,6 +95,13 @@ def flip_narration(name: str) -> dict:
     if entry is None:
         sys.exit(f"flip_lines.json に台本がありません: {name}")
     return {**SPEAKER, **entry, "lines": [beat["line"] for beat in entry["beats"]]}
+
+
+def ask_narration(name: str) -> dict:
+    entry = load_json("ask_lines.json")["asks"].get(name)
+    if entry is None:
+        sys.exit(f"ask_lines.json に台本がありません: {name}")
+    return {**SPEAKER, **entry}
 
 
 # 台本は問題によらず同じ。問題そのもの(局面と正解手順)を台本に同梱して撮影側へ渡す。
@@ -154,6 +164,8 @@ def targets(kind: str) -> list:
         return list(load_json("card_lines.json")["cards"])
     if kind == "flip":
         return list(load_json("flip_lines.json")["flips"])
+    if kind == "ask":
+        return list(load_json("ask_lines.json")["asks"])
     return [str(n) for n in range(1, len(load_json(PUZZLE_BOOK)) + 1)]
 
 
@@ -199,9 +211,14 @@ def signature(stage: dict) -> str:
     return json.dumps([int(stage["mana"]), stage["hand_ids"], stage["own_units"], stage["foe_units"]])
 
 
-NARRATIONS = {"card": card_narration, "puzzle": puzzle_narration, "flip": flip_narration}
+NARRATIONS = {"card": card_narration, "puzzle": puzzle_narration, "flip": flip_narration, "ask": ask_narration}
 PUZZLE_BOOK = "puzzles.json"
 FORGE_BOOKS = {"forge": ROOT / "tools/shorts" / PUZZLE_BOOK, "forge-endless": ROOT / "data/endless_puzzles.json"}
+
+
+# 音量を持ち上げ(dB)、はみ出す山は PEAK で頭打ちにする。
+def louder(gain_db: float) -> str:
+    return f"volume={gain_db}dB,alimiter=limit={PEAK}:level=disabled"
 
 
 def run(command: list) -> None:
@@ -308,8 +325,9 @@ def make(kind: str, target: str) -> None:
     shutil.rmtree(work, ignore_errors=True)
     frames = work / "f"
     frames.mkdir(parents=True)
+    narration = NARRATIONS[kind](target)
     narration_path = work / "narration.json"
-    narration_path.write_text(json.dumps(NARRATIONS[kind](target), ensure_ascii=False), encoding="utf-8")
+    narration_path.write_text(json.dumps(narration, ensure_ascii=False), encoding="utf-8")
 
     run([sys.executable, "tools/pv_voice.py", work / "voice", narration_path])
     audio = work / "audio.avi"
@@ -321,13 +339,14 @@ def make(kind: str, target: str) -> None:
     seconds = len(list(frames.glob("*.jpg"))) / FPS
     video_kbps = int(MAX_MEGABYTES * 8000 / seconds) - AUDIO_KBPS
     out = OUT_DIR / f"{kind}_{target}.mp4"
+    volume = ["-af", louder(narration["gain_db"])] if "gain_db" in narration else []
     run([
         FFMPEG, "-y", "-loglevel", "error",
         "-framerate", FPS, "-start_number", start, "-i", frames / "%05d.jpg",
         "-ss", f"{start / FPS:.4f}", "-i", audio,
         "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
         "-maxrate", f"{video_kbps}k", "-bufsize", f"{video_kbps}k",
-        "-c:a", "aac", "-b:a", f"{AUDIO_KBPS}k", "-shortest", out,
+        *volume, "-c:a", "aac", "-b:a", f"{AUDIO_KBPS}k", "-shortest", out,
     ])
     shutil.rmtree(work, ignore_errors=True)
     print(f"書き出し: {out}")
