@@ -44,7 +44,8 @@ def main() -> None:
     source = Path(sys.argv[2]) if len(sys.argv) > 2 else NARRATION
     narration = json.loads(source.read_text(encoding="utf-8"))
     speaker = speaker_id(narration["speaker"], narration["style"])
-    for index, line in enumerate(narration["lines"]):
+    lines = narration["lines"] if "lines" in narration else [cut["line"] for cut in narration["cuts"]]
+    for index, line in enumerate(lines):
         text = line.replace("[", "").replace("]", "").replace("|", "")
         query = json.loads(call("POST", "/audio_query", {"text": text, "speaker": speaker}))
         query["speedScale"] = narration["speed_scale"]
