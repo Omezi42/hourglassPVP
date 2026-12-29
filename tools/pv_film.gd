@@ -231,18 +231,21 @@ func _on_frame_drawn() -> void:
 		_stage.get_texture().get_image().save_png(file)
 
 
-## 見出しと読み上げを、カットの頭で出す。
+## 見出しはカットの頭で出す。読み上げは、言葉が動きに重なるよう `line_after` 秒あとから始める。
 func _open(index: int) -> void:
-	headline(_cuts[index]["head"])
+	var cut: Dictionary = _cuts[index]
+	headline(cut["head"])
 	ink.tags = []
 	if _voices[index] != null:
-		_speak(_voices[index])
+		_speak(_voices[index], float(cut["at"]) + float(cut["line_after"]))
 
 
-## 前の行を言い終えてから読む。
-func _speak(voice: AudioStream) -> void:
-	await wait(_voice_ends - _clock)
-	_voice_ends = _clock + voice.get_length() + LINE_GAP
+## 撮り始める前と、前の行を言い終える前には読まない。
+func _speak(voice: AudioStream, at: float) -> void:
+	while not _rolling:
+		await get_tree().process_frame
+	await until(maxf(at, _voice_ends))
+	_voice_ends = _now + voice.get_length() + LINE_GAP
 	_voice_player.stream = voice
 	_voice_player.play()
 
