@@ -571,8 +571,10 @@ func _on_flip_pressed() -> void:
 		return
 	if not _tutorial.gate_flip_confirm():
 		return
-	_perform(MatchAction.flip(my_side, _selection.slot))
-	refresh()
+	# 選択は先に解き、`refresh()` を重ねて呼ばない(`CardMatchTouch.attack()` と同じ理由)。
+	var slot := _selection.slot
+	_selection.clear()
+	_perform(MatchAction.flip(my_side, slot))
 
 
 func _on_coin_pressed() -> void:

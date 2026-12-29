@@ -165,8 +165,8 @@ func release() -> bool:
 			_view().held = false
 			if _tipped:
 				_screen.selection.clear()
+				# `refresh()` は重ねて呼ばない(`CardMatchTouch.attack()` と同じ理由)。
 				_screen._perform(MatchAction.flip(_screen.my_side, _slot))
-				_screen.refresh()
 			if not _decided:
 				_turn_back()
 		Phase.AIM:

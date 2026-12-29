@@ -44,6 +44,7 @@ func _run() -> void:
 			"flip_by_pull",
 			"flip_half_way",
 			"flip_by_button",
+			"flip_hits_after_flight",
 			"attack_by_pull",
 			"attack_face_by_tap",
 			"refuse_past_guard",
@@ -398,6 +399,28 @@ func _case_flip_by_button() -> void:
 	await _tap(button.get_global_rect().get_center())
 	await _settle()
 	_expect(_mine(1).attack == 4, "ボタンで反転できない")
+
+
+## 反転で相手へダメージを与える駒は、3つの返し方のどれでも、砂が届くまで相手のHPを減らして見せない。
+func _case_flip_hits_after_flight() -> void:
+	var full := MatchState.INITIAL_HP
+	for way: String in ["pull", "button", "right"]:
+		var state := await _set_up([], {1: ["wheel", 4, 2]})
+		match way:
+			"pull":
+				await _drag([_own(1), _own(1) + _pull_down(1.1)])
+				await _button(false)
+			"button":
+				await _tap(_own(1))
+				await _frames(20)
+				_s._on_flip_pressed()
+			"right":
+				_s._flip_right.use_at(_s.my_side, 1)
+		_expect(state.hp[MatchState.other_side(_s.my_side)] == full - 2, "反転でダメージが出ない: " + way)
+		_expect(_s.strike_busy(), "砂が飛んでいない: " + way)
+		_expect(_s.foe_bar._hp.hp == full, "砂が届く前に相手のHPが減って見える: " + way)
+		await _settle()
+		_expect(_s.foe_bar._hp.hp == full - 2, "砂が届いても相手のHPが減って見えない: " + way)
 
 
 func _case_attack_by_pull() -> void:
