@@ -150,9 +150,9 @@ func _start_board(stage: int) -> void:
 	s._match_kind = CurrencyRules.MatchKind.CPU
 	s.my_side = _my_side
 	s._cpu = TutorialCpuStrategy.new(self)
-	s._foe_bar.display_name = "CPU"
+	s._foe_bar.display_name = CardCpuDecks.FOE_NAME_PLAIN
 	s._foe_bar.icon_id = UserProfileLibrary.CPU_ICON_ID
-	s._foe_bar.title_id = UserProfileLibrary.CPU_TITLE_ID
+	s._foe_bar.title_id = CardCpuDecks.title_id_for(s._foe_bar.display_name)
 	s._set_playmats(AccountService.playmat_id(), PlaymatLibrary.CPU_ID)
 	var deck := _script.filler_deck(stage)
 	s._begin_state(deck, deck, 1, false)

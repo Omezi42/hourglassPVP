@@ -58,6 +58,9 @@ func _play(portrait: bool) -> String:
 		if not t._skip.is_visible_in_tree():
 			failure = "skip button missing"
 			break
+		if UserProfileLibrary.get_title_display(s._foe_bar.title_id) == s._foe_bar.display_name:
+			failure = "the foe's title repeats its name on board %d" % t._stage
+			break
 		if s.strike_busy():
 			continue
 		if t.telling():
