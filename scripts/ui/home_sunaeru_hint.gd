@@ -31,6 +31,8 @@ var _target: Control
 var _plan := Plan.new()
 var _figure := Sunaeru.new()
 var _board := Control.new()
+## 誘導対局で話題の所を囲む線と同じもの。「ここ」が本のことだと分かるように、本を囲む。
+var _mark := TutorialMarks.Mark.new()
 var _tracker := PressTracker.new()
 var _tween: Tween
 var _dismissed := false
@@ -44,6 +46,13 @@ func _init(target: Control) -> void:
 	_board.draw.connect(_draw_board)
 	add_child(_board)
 	add_child(_figure)
+	_mark.visible = false
+	add_child(_mark)
+	set_process(false)
+
+
+func _process(_delta: float) -> void:
+	_mark.beat(Time.get_ticks_msec() * 0.001)
 
 
 ## 出す。指す先(ルールブックのボタン)の位置が決まるまで1コマ待ち、遅れて飛んでくる。
@@ -88,7 +97,11 @@ func apply_orientation(portrait: bool) -> void:
 	size = area.size
 	_figure.stand(_plan.tall)
 	_figure.position = foot - position
-	_figure.look_at_spot(_target.get_global_rect().get_center() - position)
+	var book := _target.get_global_rect()
+	_figure.look_at_spot(book.get_center() - position)
+	_mark.aim(TutorialFocus.Spot.over(Rect2(book.position - position, book.size)), true)
+	_mark.visible = true
+	set_process(true)
 	_board.position = plank.position - position
 	_board.size = plank.size
 	_board.queue_redraw()
