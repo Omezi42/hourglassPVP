@@ -19,4 +19,14 @@ func _gui_input(event: InputEvent) -> void:
 	if ClickArea.is_primary_click(event):
 		_gesture.press()
 	elif ClickArea.is_primary_release(event):
-		_gesture.release()
+		# スマホで通知などに指を取られたときは、離したことにしない。
+		if event.is_canceled():
+			_gesture.abandon()
+		else:
+			_gesture.release()
+
+
+## 別の窓へ移ると、この後の「離した」は届かない。引いたままにしない。
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_gesture.abandon()
