@@ -6,6 +6,8 @@ const PuzzleSolver := preload("res://tools/shorts/puzzle_solver.gd")
 const BOOK_PATH := "res://tools/shorts/puzzles.json"
 const WRONG_COUNT := 2
 const NODE_BUDGET := 400000
+const FOE_PLAYER := "相手プレイヤー"
+const AIM_PAIR := "%sと%s"
 
 
 static func book() -> Array:
@@ -85,7 +87,7 @@ static func describe(state: MatchState, action: Dictionary, left: int) -> Dictio
 			move["name"] = state.hand[0][int(action["hand_index"])].display_name
 			var target: Dictionary = action["target"]
 			if not target.is_empty():
-				move["aim"] = _name_at(state, int(target["side"]), int(target["slot"]))
+				move["aim"] = _aim_words(state, target)
 		"attack":
 			move["name"] = _name_at(state, 0, int(action["slot"]))
 			if int(action["target_slot"]) >= 0:
@@ -95,6 +97,21 @@ static func describe(state: MatchState, action: Dictionary, left: int) -> Dictio
 			var side := int(action.get("target_side", 0))
 			move["name"] = _name_at(state, side, int(action["slot"]))
 	return move
+
+
+## 対象の名前。2体を選ぶ札は、選ぶ順に両方を並べる。
+static func _aim_words(state: MatchState, target: Dictionary) -> String:
+	var side := int(target["side"])
+	var slot := int(target["slot"])
+	if slot < 0:
+		return FOE_PLAYER
+	if target.has(CardTurncoatEffects.ATTACKER_KEY):
+		var sent := _name_at(state, side, int(target[CardTurncoatEffects.ATTACKER_KEY]))
+		return AIM_PAIR % [sent, _name_at(state, side, slot)]
+	if target.has(CardDuelEffects.OWN_SLOT_KEY):
+		var own := _name_at(state, 0, int(target[CardDuelEffects.OWN_SLOT_KEY]))
+		return AIM_PAIR % [_name_at(state, side, slot), own]
+	return _name_at(state, side, slot)
 
 
 static func _name_at(state: MatchState, side: int, slot: int) -> String:

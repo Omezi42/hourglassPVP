@@ -249,6 +249,7 @@ static func key_of(state: MatchState) -> String:
 		str(state.mana_debt.get(MINE, 0)),
 		str(state.flip_right_remaining.get(MINE, 0)),
 		str(int(CardSealEffects.flip_locked(state, MINE))),
+		str(state.flips_this_turn.get(MINE, 0)),
 	]
 	var hand_ids: PackedStringArray = []
 	for card in state.hand[MINE]:
@@ -265,7 +266,7 @@ static func key_of(state: MatchState) -> String:
 				parts
 				. append(
 					(
-						"%s:%d:%d:%d%d%d%d%d%d%d:%s:%d:%d"
+						"%s:%d:%d:%d%d%d%d%d%d%d%d%d%d%d%d:%s:%s:%d"
 						% [
 							u.data.id,
 							u.health,
@@ -277,8 +278,13 @@ static func key_of(state: MatchState) -> String:
 							int(u.silenced),
 							int(u.attack_locked),
 							int(u.flip_sealed),
+							int(u.rushed),
+							int(u.face_barred),
+							int(u.loaned),
+							int(u.doppel_made),
+							int(u.copy_of != null),
 							str(u.granted_keywords),
-							u.granted_effects.size(),
+							str(u.granted_effects),
 							u.caged_by,
 						]
 					)
@@ -300,11 +306,11 @@ static func actions(state: MatchState) -> Array:
 		seen[card.id] = true
 		if card.is_spell:
 			if state.can_cast(MINE, i):
-				for target in _targets(state, card):
+				for target in _targets(state, card, -1):
 					found.append(MatchAction.cast(MINE, i, target))
 		elif state.can_play(MINE, i):
 			var slot: int = state.empty_slots(MINE)[0]
-			for target in _targets(state, card):
+			for target in _targets(state, card, slot):
 				found.append(MatchAction.play(MINE, i, slot, target))
 	for slot in MatchState.BOARD_SIZE:
 		var unit: CardInstance = state.board[MINE][slot]
@@ -325,23 +331,20 @@ static func actions(state: MatchState) -> Array:
 	return found
 
 
-static func _targets(state: MatchState, card: CardData) -> Array:
-	for effect in card.effects:
-		if effect.trigger != CardEnums.Trigger.ON_PLAY:
+## 対象の指定の候補。選べるものは対局画面と同じ関数で決める(画面で押せない手を正解にしない・押せる手を見落とさないため)。
+static func _targets(state: MatchState, card: CardData, placing_slot: int) -> Array:
+	var side := CardMatchEffectTarget.side_for(card, MINE)
+	if side < 0 or not CardMatchEffectTarget.has_candidate(state, card, side):
+		return [{}]
+	var targets: Array = []
+	if CardMatchEffectTarget.can_target_face(card):
+		targets.append({"side": side, "slot": -1})
+	for slot in MatchState.BOARD_SIZE:
+		if not CardMatchEffectTarget.can_target(state, card, side, slot):
 			continue
-		if effect.effect_type == CardEnums.EffectType.FORCE_FOE_ATTACK:
-			return CardTurncoatEffects.candidate_pairs(state, MINE)
-		var side := -1
-		if effect.target == CardEnums.EffectTarget.ENEMY_UNIT:
-			side = FOE
-		elif effect.target == CardEnums.EffectTarget.ALLY_UNIT:
-			side = MINE
-		if side < 0:
-			continue
-		var targets: Array = []
-		for slot in MatchState.BOARD_SIZE:
-			if state.board[side][slot] != null:
-				targets.append({"side": side, "slot": slot})
-		if not targets.is_empty():
-			return targets
-	return [{}]
+		var others := CardMatchEffectTarget.second_candidates(state, card, MINE, placing_slot, slot)
+		if others.is_empty():
+			others = [-1]
+		for other in others:
+			targets.append(CardMatchEffectTarget.pair_target(card, side, slot, other))
+	return targets

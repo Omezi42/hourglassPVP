@@ -5,7 +5,10 @@ extends RefCounted
 ## `.tres` は `schedule.py` が書き出すため、写し間違い(駒の並び・マナ)があれば解けなくなる。
 
 const Forge := preload("res://tools/shorts/puzzle_solver.gd")
+const Maker := preload("res://tools/shorts/puzzle_forge.gd")
 const BOOK_PATH := "res://tools/shorts/puzzles.json"
+## この番号までは、使うカードの決まりを広げる前に選んだ問題。
+const OLD_RULE_LAST := 117
 const LEDGER_PATH := "res://tools/shorts/schedule.json"
 ## 2026-09-27 15:00 UTC = 2026-09-28 0:00 JST。
 const JST_MIDNIGHT := 1790521200
@@ -19,6 +22,7 @@ func run(assert_true: Callable) -> void:
 	_test_tomorrow_only_when_bundled()
 	_test_every_daily_is_solvable()
 	_test_every_book_puzzle_is_solvable()
+	_test_puzzles_use_settled_cards_only()
 
 
 func _test_date_switches_at_jst_midnight() -> void:
@@ -70,6 +74,21 @@ func _test_every_book_puzzle_is_solvable() -> void:
 		_assert.call(
 			_solves(stage, book[i]["solution"]), "book puzzle should be solvable: #%d" % (i + 1)
 		)
+
+
+## ランダム・山札・墓地などで結果が変わるカードを使っていないこと(Architecture.md 10.12.1節)。
+func _test_puzzles_use_settled_cards_only() -> void:
+	var book: Array = _read(BOOK_PATH)
+	for i in range(OLD_RULE_LAST, book.size()):
+		var stage := PuzzleStageData.from_dict(book[i]["stage"], "book")
+		var ids: Array = stage.hand_ids.duplicate()
+		for row in stage.own_units + stage.foe_units:
+			var parsed := PuzzleStageData.parse_unit(row)
+			if not parsed.is_empty():
+				ids.append((parsed["card"] as CardData).id)
+		for id: String in ids:
+			var fit := Maker.usable(CardLibrary.find_by_id(id))
+			_assert.call(fit, "puzzle #%d uses an unsettled card: %s" % [i + 1, id])
 
 
 func _solves(stage: PuzzleStageData, answer: Array) -> bool:

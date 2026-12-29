@@ -15,7 +15,9 @@ const BOOK_PATH := "res://tools/shorts/puzzles.json"
 const ENDLESS_BOOK_PATH := EndlessPuzzles.BOOK_PATH
 const MAX_TRIES := 4000
 ## 合格する問題は数千局面で解き切れる。これを超える盤面は打ち切りまで回しても大半が落ちるため、早めに見切る。
-const NODE_BUDGET := 20000
+const NODE_BUDGET := 8000
+## 測り直しでは、いまある問題を途中で見切って落とさない。
+const RECHECK_NODE_BUDGET := 20000
 
 ## 難しさの基準。でたらめに指して勝てる確率・勝ちに繋がる初手の割合が小さく、手数が多いこと。
 const MAX_P_RANDOM := 0.02
@@ -27,13 +29,63 @@ const MAX_LEGEND := 4
 ## 見て数えられる規模に収める(動画の5秒で盤面を読めること)。
 const MIN_DAMAGE := 5
 const MAX_DAMAGE := 20
-const OWN_UNITS := Vector2i(2, 4)
+const OWN_UNITS := Vector2i(2, 3)
 const FOE_UNITS := Vector2i(1, 3)
 const HAND_CARDS := Vector2i(1, 3)
+## 駒と手札を合わせた数の上限。これより多い盤面は解き切るのに時間がかかるうえ、基準をほとんど通らない。
+const MAX_PIECES := 6
 const MANA := Vector2i(1, 5)
 const GUARD_CHANCE := 0.5
 const MAX_WOUND := 2
 const HINT := "このターンで相手のHPをちょうど0にしよう"
+## 問題に使わない効果。総当たりは山札と墓地を持たず、相手のHPを仮の値にして測るため、下のどれかで結果が変わるものは正しく測れない。
+const UNFIT_EFFECTS := [
+	# 引く・山札を見る(並びで変わる)
+	CardEnums.EffectType.DRAW,
+	CardEnums.EffectType.TUTOR_SPELL,
+	CardEnums.EffectType.MILL_DECK,
+	CardEnums.EffectType.PEEK_KEEP_OR_MILL,
+	CardEnums.EffectType.PEEK_PICK_TO_HAND,
+	CardEnums.EffectType.REVEAL_RAISE_SAND,
+	CardEnums.EffectType.REVEAL_PLAY_OR_HAND,
+	CardEnums.EffectType.MILL_TAKE_BEST_UNIT,
+	CardEnums.EffectType.MILL_SPELL_DAMAGE,
+	CardEnums.EffectType.PLAY_DECK_TOP,
+	CardEnums.EffectType.WIN_IF_DECK_EMPTY,
+	# 墓地
+	CardEnums.EffectType.ADD_TOTAL_PER_GRAVE,
+	CardEnums.EffectType.RECOVER_FROM_GRAVE,
+	CardEnums.EffectType.REVIVE_FROM_GRAVE,
+	CardEnums.EffectType.RECOVER_SPELL_FROM_GRAVE,
+	CardEnums.EffectType.RECAST_SPELL,
+	CardEnums.EffectType.DAMAGE_PLAYER_PER_GRAVE_SPELL,
+	# ランダム
+	CardEnums.EffectType.DESTROY_RANDOM_BY_EXCESS,
+	CardEnums.EffectType.REVIVE_RANDOM_ALL,
+	CardEnums.EffectType.DAMAGE_RANDOM_UNITS_BY_HP_GAP,
+	CardEnums.EffectType.PLAY_RANDOM_FROM_HAND,
+	CardEnums.EffectType.SPEND_MANA_DAMAGE_RANDOM,
+	# 相手の手札と山札(問題では空)
+	CardEnums.EffectType.COPY_FOE_TOP_TO_HAND,
+	CardEnums.EffectType.COPY_FOE_HAND_RANDOM_TO_HAND,
+	CardEnums.EffectType.COPY_FOE_HAND_PICK_TO_HAND,
+	CardEnums.EffectType.PEEK_FOE_TOP_KEEP_OR_MILL,
+	CardEnums.EffectType.REVEAL_FOE_HAND,
+	CardEnums.EffectType.COPY_FOE_SPELL_TO_HAND,
+	CardEnums.EffectType.FOE_HAND_RANDOM_TO_DECK_BOTTOM,
+	# HPの回復と入れ替え(打点に関わらないか、相手のHPで変わる)
+	CardEnums.EffectType.HEAL_PLAYER,
+	CardEnums.EffectType.HEAL_PLAYER_PER_ENEMY_UNIT,
+	CardEnums.EffectType.HEAL_PLAYER_HALF_HP_GAP,
+	CardEnums.EffectType.INVERT_PLAYER_HP,
+	CardEnums.EffectType.SWAP_PLAYER_HP,
+	# 出す枠で変わる(総当たりは最初の空き枠へだけ出す)
+	CardEnums.EffectType.DISTRIBUTE_TOTAL_BY_OWN_ATTACK,
+]
+const UNFIT_CONDITIONS := [
+	CardEnums.ConditionScope.OWN_HP_BELOW_FOE,
+	CardEnums.ConditionScope.OWN_GRAVE_AT_LEAST,
+]
 
 var _rng := RandomNumberGenerator.new()
 var _units: Array[CardData] = []
@@ -71,7 +123,8 @@ func _init() -> void:
 	var known := {}
 	for entry in saved + _load(BOOK_PATH) + _load(ENDLESS_BOOK_PATH):
 		known[_signature(entry["stage"])] = true
-	var solver := _make_solver()
+	var solver := Solver.new()
+	solver.node_budget = NODE_BUDGET
 	var added := 0
 	for attempt in tries:
 		if added >= count:
@@ -110,7 +163,8 @@ func _init() -> void:
 ## カードの調整やルールの変更で最大打点・正解手順・難しさが変わるため、基準を外れた問題は落とし、
 ## 残った問題は相手HP・手順・数値を更新する。番号が動くため、とどめ問題の問題集には使わない。
 func _recheck(path: String) -> void:
-	var solver := _make_solver()
+	var solver := Solver.new()
+	solver.node_budget = RECHECK_NODE_BUDGET
 	var kept: Array = []
 	var entries := _load(path)
 	for entry in entries:
@@ -122,12 +176,6 @@ func _recheck(path: String) -> void:
 		kept.append(_entry(stage, report))
 	_save(path, kept)
 	print("再検査 %d 問中 %d 問を残した" % [entries.size(), kept.size()])
-
-
-func _make_solver() -> Solver:
-	var solver := Solver.new()
-	solver.node_budget = NODE_BUDGET
-	return solver
 
 
 ## 最大打点を測って相手HPをそれに合わせ、難しさを解析する。基準の手前で落ちたら空を返す。
@@ -170,11 +218,10 @@ func _metrics(report: Dictionary) -> Dictionary:
 	}
 
 
-## 撮影に向く(読める・結果が決まる)カードだけを使う。
-## 引く効果は山札の並びで、ランダムな1体への効果は運で結果が変わり、ターン終了時の効果はこの1手番では働かず、回復は打点に関わらない。
+## 撮影に向く(読める・結果が決まる)カードだけを使う(`usable()`)。
 func _build_pools() -> void:
 	for card in CardLibrary.all_cards():
-		if not _usable(card):
+		if not usable(card):
 			continue
 		if card.is_spell:
 			_hand_pool.append(card)
@@ -185,19 +232,14 @@ func _build_pools() -> void:
 		_hand_pool.append(card)
 
 
-func _usable(card: CardData) -> bool:
+## 結果が、見えている盤面と手札だけで決まるカードか。
+static func usable(card: CardData) -> bool:
+	if card.quick_while_foe_hp_at_most > 0:
+		return false
 	for effect in card.effects:
 		if effect.trigger == CardEnums.Trigger.ON_TURN_END or effect.random_target:
 			return false
-		if (
-			effect.effect_type
-			in [
-				CardEnums.EffectType.DRAW,
-				CardEnums.EffectType.HEAL_PLAYER,
-				CardEnums.EffectType.HEAL_PLAYER_PER_ENEMY_UNIT,
-				CardEnums.EffectType.INVERT_PLAYER_HP,
-			]
-		):
+		if effect.effect_type in UNFIT_EFFECTS or effect.condition_scope in UNFIT_CONDITIONS:
 			return false
 	return true
 
@@ -209,15 +251,17 @@ func _random_stage() -> PuzzleStageData:
 	stage.hint = HINT
 	stage.own_hp = MatchState.INITIAL_HP
 	stage.mana = _rng.randi_range(MANA.x, MANA.y)
-	stage.own_units = _random_rows(_rng.randi_range(OWN_UNITS.x, OWN_UNITS.y), false)
-	stage.foe_units = _random_rows(_rng.randi_range(FOE_UNITS.x, FOE_UNITS.y), true)
+	var own := _rng.randi_range(OWN_UNITS.x, OWN_UNITS.y)
+	var foe := _rng.randi_range(FOE_UNITS.x, mini(FOE_UNITS.y, MAX_PIECES - HAND_CARDS.x - own))
+	stage.own_units = _random_rows(own, false)
+	stage.foe_units = _random_rows(foe, true)
 	# 手札は払えるカードだけにする(出せないカードは迷わせる役にも立たない)。
 	var affordable: Array[CardData] = []
 	for card in _hand_pool:
 		if card.cost <= stage.mana:
 			affordable.append(card)
 	var hand: Array[String] = []
-	for i in _rng.randi_range(HAND_CARDS.x, HAND_CARDS.y):
+	for i in _rng.randi_range(HAND_CARDS.x, mini(HAND_CARDS.y, MAX_PIECES - own - foe)):
 		hand.append(_pick(affordable).id)
 	stage.hand_ids = hand
 	return stage
