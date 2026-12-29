@@ -28,6 +28,6 @@ keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_aeon_0")])
 brief_text = "ほかの全員を\n反転させる"
 full_text = "出したとき:敵味方の|ほかの砂時計を|すべて|反転させる"
-flavor_text = "始まりと終わりは、同じ一点でつながっている。"
+flavor_text = "始まりと終わりは同じ一点でつながっている。"
 cannot_attack = false
 is_token = false

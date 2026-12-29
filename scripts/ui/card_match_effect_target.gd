@@ -237,7 +237,7 @@ static func choose_from_peek(screen: Control, card: CardData, perform: Callable)
 	for i in seen.size():
 		indices.append(i)
 	var optional := effect.effect_type == CardEnums.EffectType.PEEK_KEEP_OR_MILL
-	var note := "墓地へ置くなら、そのカードを選んでください" if optional else "手札に加える1枚を選んでください"
+	var note := "墓地へ置くならそのカードを選んでください" if optional else "手札に加える1枚を選んでください"
 	var done := func() -> void:
 		screen.selection.clear()
 		screen._reader.hide_now()
@@ -276,7 +276,7 @@ static func choose_from_foe(screen: Control, card: CardData, perform: Callable) 
 	var indices: Array[int] = []
 	for i in seen.size():
 		indices.append(i)
-	var note := "相手の山札の一番上です。墓地へ置くなら、このカードを選んでください" if optional else "相手の手札から、写す1枚を選んでください"
+	var note := "相手の山札の一番上です。墓地へ置くならこのカードを選んでください" if optional else "相手の手札から、写す1枚を選んでください"
 	var done := func() -> void:
 		screen.selection.clear()
 		screen._reader.hide_now()

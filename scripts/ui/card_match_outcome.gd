@@ -6,7 +6,7 @@ extends RefCounted
 ## 画面の private メンバを読むのは、既存の切り出しクラスと同じ流儀(Architecture.md 4.0節)。
 
 ## 練習ルールのCPU戦(GameDesign.md 13章)の結果の画面の行。
-const PRACTICE_LINE := "練習ルールのため、報酬と戦績の対象外"
+const PRACTICE_LINE := "練習ルールのため報酬と戦績の対象外"
 ## 最後の手が送り終わるのを待つ上限。届かないまま待ち続けないための保険。
 const SEND_WAIT_FRAMES := 600
 

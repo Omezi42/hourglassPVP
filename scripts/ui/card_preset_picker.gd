@@ -7,7 +7,7 @@ signal picked(preset_id: String)
 
 const WIDE := 860.0
 const TITLE := "用意されたデッキ"
-const NOTE := "選ぶと、いまの並びと入れ替わります"
+const NOTE := "選ぶといまの並びと入れ替わります"
 
 
 func _init() -> void:

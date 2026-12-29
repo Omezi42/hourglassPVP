@@ -6,7 +6,7 @@
 script = ExtResource("script_puzzle")
 id = "stage_3"
 title = "第3問 貫いて届かせる"
-hint = "貫通なら、砂時計を攻撃して余ったダメージが、相手のHPに入る"
+hint = "貫通なら砂時計を攻撃して余ったダメージが相手のHPに入る"
 order = 3
 foe_hp = 4
 own_hp = 24

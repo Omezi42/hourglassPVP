@@ -35,7 +35,7 @@ const NAME_GAP := 8.0
 const BODY_ROOM := 0.92
 const GLIDE_SECONDS := 0.22
 
-const EMPTY := "上の札を押すと、ここに並びます"
+const EMPTY := "上の札を押すとここに並びます"
 const EMPTY_PX := Vector2i(19, 25)
 
 var _pieces: Array[DeckPiece] = []

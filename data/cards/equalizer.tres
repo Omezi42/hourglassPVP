@@ -28,6 +28,6 @@ keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_equalizer_0")])
 brief_text = "相手が多いぶん\nランダムに砕く"
 full_text = "出したとき:相手の砂時計が|自分より|多ければ、|その差の数だけ|ランダムに砕く"
-flavor_text = "出すぎた音から、順に絞っていく。"
+flavor_text = "出すぎた音から順に絞っていく。"
 cannot_attack = false
 is_token = false

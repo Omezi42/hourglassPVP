@@ -29,6 +29,6 @@ effects = Array[Resource]([SubResource("Effect_oracle_0")])
 brief_text = "砂術を使うたび\n相手全員の砂を戻す"
 board_text = "砂術を使うと 相手の砂を戻す"
 full_text = "自分が砂術を使うたび:相手の砂時計|すべての砂を|1粒上へ戻す|(体力+1、攻撃力-1)"
-flavor_text = "告げられた未来は、少しだけ遠のく。"
+flavor_text = "告げられた未来は少しだけ遠のく。"
 cannot_attack = false
 is_token = false

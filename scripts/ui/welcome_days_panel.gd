@@ -16,7 +16,7 @@ const LOOK := "カードを見る"
 const PICK_FIRST := "テーマを1つ選んでください"
 const THEME_NOTE := "%d枚"
 const NOTE := "来た日の数で進みます。続けて来なくても大丈夫です"
-const PICK_NOTE := "1つ選ぶと、そのカードをすぐデッキに入れられます"
+const PICK_NOTE := "1つ選ぶとそのカードをすぐデッキに入れられます"
 const FAILED := "通信に失敗しました。次にホームを開いたときに受け取れます"
 
 var _day := 0

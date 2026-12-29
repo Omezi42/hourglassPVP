@@ -21,7 +21,7 @@ const ROOM_NOTE := "合言葉で友達と"
 const CPU := "CPU戦"
 const CPU_NOTE := "好きなデッキで1局"
 const GATES := "関門"
-const GATES_NOTE := "特別なルールの相手に、自分のデッキで1局"
+const GATES_NOTE := "特別なルールの相手に自分のデッキで1局"
 ## 日の前に立つ器。
 const GATE_KEYS: Array[String] = ["gate"]
 const PUZZLE := "リーサルパズル"

@@ -25,10 +25,10 @@ const MULLIGAN := ["なし", "あり"]
 const HAND := ["見せない", "見せる"]
 const ANY_DECK := "ランダム"
 const OWN_DECK := "自分の「%s」"
-const ANY_NOTE := "対局のたびに、CPUのデッキから選びます"
-const OWN_NOTE := "あなたのデッキを、CPUが使います"
-const PRACTICE_NOTE := "HP・マリガン・コイン・手札を変えると練習になり、報酬と戦績には数えません"
-const IS_PRACTICE := "練習のため、報酬と戦績には数えません"
+const ANY_NOTE := "対局のたびにCPUのデッキから選びます"
+const OWN_NOTE := "あなたのデッキをCPUが使います"
+const PRACTICE_NOTE := "HP・マリガン・コイン・手札を変えた練習は報酬と戦績に数えません"
+const IS_PRACTICE := "練習のため報酬と戦績には数えません"
 const DEFAULT_SUMMARY := "標準のルールで対局します"
 const JOIN := "、"
 

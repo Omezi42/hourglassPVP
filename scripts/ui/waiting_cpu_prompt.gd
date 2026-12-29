@@ -7,7 +7,7 @@ signal continue_pressed
 
 const WIDE := 600.0
 const TITLE := "対戦相手が見つかりました"
-const NOTE := "対戦へ進むと、いまのCPU戦は記録に残さず終わります。"
+const NOTE := "対戦へ進むといまのCPU戦は記録に残さず終わります。"
 const NOTE_PX := 18
 const GO := "対戦へ進む"
 const STAY := "このままCPUと続ける"
