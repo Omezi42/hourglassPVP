@@ -2110,5 +2110,161 @@
 		"kind": "card",
 		"id": "grit_rain",
 		"label": "砂礫の雨"
+	},
+	{
+		"date": "2027-01-17",
+		"kind": "puzzle",
+		"id": "113",
+		"label": "とどめ問題 #113"
+	},
+	{
+		"date": "2027-01-17",
+		"kind": "card",
+		"id": "resonance",
+		"label": "レゾナンス"
+	},
+	{
+		"date": "2027-01-18",
+		"kind": "puzzle",
+		"id": "114",
+		"label": "とどめ問題 #114"
+	},
+	{
+		"date": "2027-01-18",
+		"kind": "card",
+		"id": "colossus",
+		"label": "コロッサス"
+	},
+	{
+		"date": "2027-01-19",
+		"kind": "puzzle",
+		"id": "115",
+		"label": "とどめ問題 #115"
+	},
+	{
+		"date": "2027-01-19",
+		"kind": "card",
+		"id": "cairn",
+		"label": "ケルン"
+	},
+	{
+		"date": "2027-01-20",
+		"kind": "puzzle",
+		"id": "116",
+		"label": "とどめ問題 #116"
+	},
+	{
+		"date": "2027-01-20",
+		"kind": "card",
+		"id": "relic",
+		"label": "レリック"
+	},
+	{
+		"date": "2027-01-21",
+		"kind": "puzzle",
+		"id": "117",
+		"label": "とどめ問題 #117"
+	},
+	{
+		"date": "2027-01-21",
+		"kind": "card",
+		"id": "recite",
+		"label": "写し詠み"
+	},
+	{
+		"date": "2027-01-22",
+		"kind": "puzzle",
+		"id": "118",
+		"label": "とどめ問題 #118"
+	},
+	{
+		"date": "2027-01-22",
+		"kind": "card",
+		"id": "collapse",
+		"label": "崩落"
+	},
+	{
+		"date": "2027-01-23",
+		"kind": "puzzle",
+		"id": "119",
+		"label": "とどめ問題 #119"
+	},
+	{
+		"date": "2027-01-23",
+		"kind": "card",
+		"id": "vigil",
+		"label": "ヴィジル"
+	},
+	{
+		"date": "2027-01-24",
+		"kind": "puzzle",
+		"id": "120",
+		"label": "とどめ問題 #120"
+	},
+	{
+		"date": "2027-01-24",
+		"kind": "card",
+		"id": "watcher",
+		"label": "ワッチャー"
+	},
+	{
+		"date": "2027-01-25",
+		"kind": "puzzle",
+		"id": "121",
+		"label": "とどめ問題 #121"
+	},
+	{
+		"date": "2027-01-25",
+		"kind": "card",
+		"id": "encore",
+		"label": "アンコール"
+	},
+	{
+		"date": "2027-01-26",
+		"kind": "puzzle",
+		"id": "122",
+		"label": "とどめ問題 #122"
+	},
+	{
+		"date": "2027-01-26",
+		"kind": "card",
+		"id": "page",
+		"label": "ページ"
+	},
+	{
+		"date": "2027-01-27",
+		"kind": "puzzle",
+		"id": "123",
+		"label": "とどめ問題 #123"
+	},
+	{
+		"date": "2027-01-27",
+		"kind": "card",
+		"id": "moss",
+		"label": "モス"
+	},
+	{
+		"date": "2027-01-28",
+		"kind": "puzzle",
+		"id": "124",
+		"label": "とどめ問題 #124"
+	},
+	{
+		"date": "2027-01-28",
+		"kind": "card",
+		"id": "champion",
+		"label": "チャンピオン"
+	},
+	{
+		"date": "2027-01-29",
+		"kind": "puzzle",
+		"id": "125",
+		"label": "とどめ問題 #125"
+	},
+	{
+		"date": "2027-01-29",
+		"kind": "card",
+		"id": "wand",
+		"label": "ワンド"
 	}
 ]

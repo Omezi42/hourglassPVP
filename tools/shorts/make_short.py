@@ -7,7 +7,7 @@
     python tools/shorts/make_short.py puzzle all     # 問題集の全問。書き出し済みは飛ばす
     python tools/shorts/make_short.py flip <名前>    # 「ひっくり返す」。台本は flip_lines.json
     python tools/shorts/make_short.py ask <名前>     # 問いから始める。台本は ask_lines.json
-    python tools/shorts/make_short.py forge <問数>   # 難しい問題を並列で探して問題集へ足す(数十分かかる)
+    python tools/shorts/make_short.py forge <問数>   # 難しい問題を並列で探して問題集へ足す(8問で15分ほど)
     python tools/shorts/make_short.py forge-endless <問数>  # 同じ探し方でエンドレスの問題集 data/endless_puzzles.json へ足す
     python tools/shorts/make_short.py recheck-endless all  # カードやルールを変えた後、エンドレスの問題集を測り直して基準外を落とす
 
@@ -53,6 +53,8 @@ SCENES = {
     "flip": "res://tools/shorts/record_flip_short.tscn",
     "ask": "res://tools/shorts/record_ask_short.tscn",
 }
+# 問題探しで1問あたりに許す試行。基準を満たす盤面は3000回に1つほどしか無い。
+TRIES_PER_PUZZLE = 6000
 SPEAKER = {"speaker": "ずんだもん", "style": "ノーマル", "speed_scale": 1.3}
 
 
@@ -184,6 +186,7 @@ def forge(count: int, book_path: Path) -> None:
         command = [
             GODOT, "--headless", "--path", ".", "--script", "res://tools/shorts/puzzle_forge.gd", "--",
             f"--count={per_worker}", f"--seed={base_seed + i}", f"--out={out}",
+            f"--tries={per_worker * TRIES_PER_PUZZLE}",
         ]
         procs.append(subprocess.Popen([str(p) for p in command], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
     print(f"{workers}並列で {per_worker}問ずつ探しています…", flush=True)
@@ -205,6 +208,8 @@ def forge(count: int, book_path: Path) -> None:
         out.unlink()
     book_path.write_text(json.dumps(book, ensure_ascii=False, indent="\t") + "\n", encoding="utf-8", newline="\n")
     print(f"問題集へ {added}問を足しました(計 {len(book)}問)")
+    if added < count:
+        print(f"頼まれた{count}問に {count - added}問足りません(試行の上限に届いた)。もう一度回すと別の盤面を探します")
 
 
 def signature(stage: dict) -> str:

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PuzzleStageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/puzzle_stage_data.gd" id="script_puzzle"]
+
+[resource]
+script = ExtResource("script_puzzle")
+id = "daily_2027-01-26"
+title = "1月26日の問題"
+hint = "このターンで相手のHPをちょうど0にしよう"
+order = 0
+foe_hp = 8
+own_hp = 24
+mana = 2
+hand_ids = Array[String](["drain"])
+own_units = Array[String](["-", "-", "cycle:1:4", "-", "sand:3:0", "-"])
+foe_units = Array[String](["-", "-", "-", "sunrise:3:1", "-", "timebomb:4:0"])
