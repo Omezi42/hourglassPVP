@@ -1,0 +1,86 @@
+{
+	"speaker": "ずんだもん",
+	"style": "ノーマル",
+	"speed_scale": 1.3,
+	"seconds": 14.35,
+	"fade": 0.3,
+	"puzzle": 9,
+	"view": {
+		"own_slots": [
+			1,
+			5
+		],
+		"foe_slots": [
+			2
+		],
+		"own_foot": [
+			222,
+			866
+		],
+		"foe_foot": [
+			360,
+			546
+		],
+		"pitch": 230,
+		"scale": 1.45,
+		"rail": true,
+		"hand_scale": 0.9
+	},
+	"cuts": [
+		{
+			"id": "c_ask",
+			"at": 0.0,
+			"head": "1000回に1回も\n勝てない盤面",
+			"line": "でたらめに打つと1000回に1回も勝てない盤面なのだ",
+			"line_after": 0.05
+		},
+		{
+			"id": "c_miss",
+			"at": 3.15,
+			"head": "何をしても\n残り1",
+			"line": "シールドをひっくり返すと何をしても1残るのだ",
+			"line_after": 0.0,
+			"head_after": 2.0
+		},
+		{
+			"id": "c_first",
+			"at": 6.05,
+			"head": "1手目\n残り6",
+			"line": "ホイールはひっくり返すと2ダメージなのだ",
+			"line_after": 0.0,
+			"head_px": 92
+		},
+		{
+			"id": "c_again",
+			"at": 8.3,
+			"head": "2手目\n残り4",
+			"line": "もう1回!",
+			"line_after": 0.2,
+			"head_px": 100
+		},
+		{
+			"id": "c_more",
+			"at": 9.75,
+			"head": "3手目\n残り2",
+			"line": "さらにもう1回!",
+			"line_after": 0.0,
+			"head_px": 108
+		},
+		{
+			"id": "c_guard",
+			"at": 11.1,
+			"head": "4手目\n守りを砕く",
+			"line": "守りを砕いて",
+			"line_after": 0.2,
+			"head_after": 0.95
+		},
+		{
+			"id": "c_last",
+			"at": 12.4,
+			"head": "5手目\n残り0",
+			"line": "シールドで決めるのだ!",
+			"line_after": 0.0,
+			"head_px": 126
+		}
+	]
+}

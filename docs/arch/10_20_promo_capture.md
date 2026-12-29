@@ -5,13 +5,15 @@ X・YouTube Shorts へ毎日1本出す縦長の動画を、ゲームの実物の
 
 | ファイル | 責務 |
 |---|---|
-| `tools/make_pv.py` | 紹介PV1本を「読み上げ → 撮影 → ffmpegで結合」まで通しで作る入口(`wide` / `tall`)。部品は `make_short.py` と共通 |
+| `tools/make_pv.py` | 指で対局画面を動かす動画1本を「読み上げ → 撮影 → ffmpegで結合」まで通しで作る入口。紹介PV(`wide` / `tall` / `tall_b`)とショートの見本(`sample_a` / `sample_b` / `sample_c`)。部品は `make_short.py` と共通 |
 | `tools/pv_film.gd` | 紹介PVの本体。横と縦で同じ台本を動かす。下記「紹介PV」 |
 | `tools/record_pv_wide.gd` / `record_pv_vertical.gd` | 紹介PVの横(1920x1080)と縦(1080x1920)。配置と見出しの大きさだけを持つ |
+| `tools/record_pv_tall_b.gd` / `pv_narration_b.json` | 紹介PVの縦の、盤面と問いから始める案。下記「問いから始める動画」 |
+| `tools/shorts/record_sample.gd` / `sample_a.json` `sample_b.json` `sample_c.json` | 問いから始めるショートの見本3本。局面・配置・台本はJSON。下記「問いから始める動画」 |
 | `tools/pv_finger.gd` | 紹介PVで画面を触る指の印。同じ場所へタッチの入力を送る |
 | `tools/pv_overlay.gd` | 紹介PVの字(見出し・攻撃力と体力の名前・最後の題字の下の行) |
 | `tools/pv_pose.tres` / `pv_pose_tall.tres` / `pv_pose_tall_match.tres` | 1体だけを見せる場面の砂丘の形(横・縦)と、縦の対局の場面の砂丘の形 |
-| `tools/pv_narration.json` | 紹介PVのカットの時刻・見出し・読み上げ |
+| `tools/pv_narration.json` | 紹介PVの長さと、カットの時刻・見出し・読み上げ |
 | `tools/record_pv.gd` | 対局・図鑑・タイトルの本物の画面を並べる土台。`capture_match_layout.gd` / `record_match_motion.gd` / `record_store_screens.gd` / `bench/match_bench.gd` が継ぐ |
 | `tools/pv_voice.py` | 台本の各行をVOICEVOXエンジンで読み上げてWAVにする。エンジンは `Documents/voicevox-engine/run.exe`(リポジトリの外)に置き、`make_short.py` / `make_pv.py` が応答しなければ起動する |
 | `tools/shorts/make_short.py` | ショート1本を「台本 → 読み上げ → 撮影 → ffmpegで結合」まで通しで作る入口。とどめ問題の問題探し(`forge`)の並列実行も持つ。撮影前に `check.sh` と同じ判定で class_name の登録が古ければ `--import` し、撮影のログに `SCRIPT ERROR` があれば結合せずに止まる(Godotはエラーでも終了コード0で終わり、演出の抜けた動画が書き出されるため) |
@@ -45,6 +47,25 @@ X・YouTube Shorts へ毎日1本出す縦長の動画を、ゲームの実物の
   「返す」「砕く」などの言葉が、その動きに重なるように決める
 - 1体だけの場面と対局の場面は、対局画面を2つ分けて持つ。砂丘・札・器の絵は出してから数コマかけて焼かれるため、
   撮り始める前に両方をひと通り出して焼き終えておく(1つを並べ替えると、切り替わりの数コマだけ地面が無地になる)
+
+## 問いから始める動画(案。採否は未定)
+
+最初のコマで問いを出し、答えを指の動きで見せ、答えが出たらすぐ終わる作り。紹介PVと同じ土台(`pv_film.gd`)で、対局の場面だけを使う。
+
+| 種類 | 問い | 長さ |
+|---|---|---|
+| `tall_b` | このターンで勝てる?(局面は紹介PVと同じ) | 約15秒 |
+| `sample_a` | 攻撃力1でHP8を倒せる? | 約8秒 |
+| `sample_b` | 砕ける前にHP10を削れる? | 約10秒 |
+| `sample_c` | 1000回に1回も勝てない盤面(問題集の9番) | 約14秒 |
+
+- **残りの数は対局の状態から確かめる。**台本の数と実際のHPが違えば撮影をやめる(`_expect()`)。
+  見本Aの「残り7」は、局面の写しに攻撃を1手進めた結果と突き合わせる
+- **撮影中は別の窓へ切り替えない。**指で引いている間に選択が外れると、エンジンがその場で指を離したことにして
+  狙いの途中の手が出る。`pv_film.gd` が気づいて撮影をやめ、`make_pv.py` は動画を書き出さない
+- 当たった後の見出しは時刻ではなく、画面のHPが替わったコマで出す
+- 見出しの最後の行は後ろの場面ほど大きくする(`head_px`)。決着では相手のHPを下げて、大きい見出しの場所を空ける
+- ショートの見本は題字の場面を持たない。代わりに「砂時計アリーナ」とVOICEVOXの表記を、下の2割に掛からない端へ出しておく
 
 ## ショートの画面
 

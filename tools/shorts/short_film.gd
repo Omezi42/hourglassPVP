@@ -42,6 +42,9 @@ const GRAVE_RIGHT := 1040.0
 
 const SETTLE_LIMIT := 8.0
 const LINE_GAP := 0.08
+## 見出しの行の大きさと、2行以上のときの最後の行の大きさ。
+const ROW_PX := 84
+const STRONG_PX := 104
 ## 音声が無いとき(試し撮り)の1行の長さ。
 const SILENT_LINE := 2.4
 ## カメラの寄り。
@@ -363,12 +366,12 @@ func said(gap := LINE_GAP) -> void:
 
 
 ## 見出し。改行で分け、最後の行を大きく強調する。
-func headline(text: String) -> void:
+func headline(text: String, strong_px := STRONG_PX) -> void:
 	var rows := text.split("\n")
 	var made := []
 	for i in rows.size():
 		var last := i == rows.size() - 1
-		made.append([rows[i], 104 if last and rows.size() > 1 else 84, last])
+		made.append([rows[i], strong_px if last and rows.size() > 1 else ROW_PX, last])
 	overlay.set_head(made)
 
 

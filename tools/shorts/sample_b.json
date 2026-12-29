@@ -1,0 +1,88 @@
+{
+	"speaker": "ずんだもん",
+	"style": "ノーマル",
+	"speed_scale": 1.3,
+	"seconds": 10.5,
+	"fade": 0.3,
+	"stage": {
+		"title": "",
+		"hint": "",
+		"foe_hp": 10,
+		"own_hp": 24,
+		"mana": 0,
+		"hand_ids": [],
+		"own_units": [
+			"-",
+			"-",
+			"-",
+			"sand:5:0"
+		],
+		"foe_units": []
+	},
+	"view": {
+		"own_slots": [
+			3
+		],
+		"foe_slots": [],
+		"own_foot": [
+			360,
+			918
+		],
+		"foe_foot": [
+			360,
+			540
+		],
+		"pitch": 240,
+		"scale": 2.2,
+		"rail": true
+	},
+	"cuts": [
+		{
+			"id": "b_ask",
+			"at": 0.0,
+			"head": "砕ける前に\nHP10を削れる?",
+			"line": "この砂時計は毎ターン砂が落ちて最後は砕けるのだ",
+			"line_after": 0.05
+		},
+		{
+			"id": "b_one",
+			"at": 1.25,
+			"head": "1ダメージ\n残り9",
+			"line": "1ダメージ",
+			"line_after": 1.95,
+			"head_px": 92
+		},
+		{
+			"id": "b_two",
+			"at": 3.75,
+			"head": "2ダメージ\n残り7",
+			"line": "2ダメージ",
+			"line_after": 1.55,
+			"head_px": 100
+		},
+		{
+			"id": "b_three",
+			"at": 5.65,
+			"head": "3ダメージ\n残り4",
+			"line": "3ダメージ",
+			"line_after": 1.35,
+			"head_px": 108
+		},
+		{
+			"id": "b_wait",
+			"at": 7.4,
+			"head": "あと1粒で\n砕ける",
+			"line": "あと1粒で砕けるのだ",
+			"line_after": 0.15,
+			"head_after": 0.3
+		},
+		{
+			"id": "b_four",
+			"at": 9.25,
+			"head": "4ダメージ\n残り0",
+			"line": "4ダメージ!",
+			"line_after": 0.25,
+			"head_px": 126
+		}
+	]
+}
