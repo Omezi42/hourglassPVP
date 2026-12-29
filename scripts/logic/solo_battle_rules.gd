@@ -1,72 +1,76 @@
 class_name SoloBattleRules
 extends RefCounted
-## 遠征の対局1つぶんに重ねる規則(GameDesign.md 27章、Architecture.md 10.15節)。
+## ソロモードの対局1つぶんに重ねる規則(GameDesign.md 27章、Architecture.md 10.15節)。
 ##
-## 山札の組み立て・HPの持ち越し・関門/主の特殊ルールと初期盤面・恩恵・特殊勝利条件の監視を、
-## 画面を持たない `MatchState` へ当てる。対局画面(`CardMatchSolo`)と通し測定
-## (`tools/balance/run_solo_expedition.gd`)が同じ規則で対局を作るため、ここへ1か所にまとめる。
+## 関門・主の特殊ルールと初期盤面・HP・特殊勝利条件の監視を、画面を持たない `MatchState` へ当てる。
+## 対局画面(`CardMatchSolo`)と自動対局の測定(`tools/balance/run_solo_gates.gd`)が同じ規則で
+## 対局を作るため、ここへ1か所にまとめる。
 
-## 特殊勝利条件の残りの数が変わりうる瞬間(遠征の札の更新用)。
+## 特殊勝利条件の残りの数が変わりうる瞬間(対局中の札の更新用)。
 signal progressed
+
+## 急ぎの主の砂時計が、場に出た瞬間に落とす砂(GameDesign.md 27章「主」)。
+const HASTY_DROP := 2
 
 ## 特殊勝利条件で決着を付けたか(その投了はプレイヤーの投了ではない。GameDesign.md 22章)。
 var decided := false
 var _state: MatchState
 var _mine := MatchState.Side.A
 var _gate: SoloGateData = null
-var _boon_effects: SoloBoonEffects = null
 
 
-## 自分の山札(恩恵で書き換えた写し)。
-static func own_deck(run: SoloRun) -> Array:
-	return SoloBoonEffects.modded_deck(CardLibrary.deck_from_ids(run.deck_ids), run)
+static func own_deck(challenge: SoloChallenge) -> Array:
+	return challenge.deck
 
 
-## 相手の山札。鏡写し・鏡の主は恩恵で書き換える前の自分の山札の写しを使い、
-## 急ぎの主は疾走と落ちた砂を足す(GameDesign.md 27章「関門」「主」)。
-static func foe_deck(run: SoloRun, dest: Dictionary, gate: SoloGateData) -> Array:
+## 相手の山札。自分のデッキの写しを使う相手と、疾走と落ちた砂を足す相手がある。
+static func foe_deck(challenge: SoloChallenge) -> Array:
+	var gate := challenge.gate
 	var cards: Array = (
-		CardLibrary.deck_from_ids(run.deck_ids)
-		if SoloRun.uses_player_deck(dest)
-		else CardCpuDecks.deck_of(str(dest.get("cpu_deck", "")))
+		challenge.deck if gate.foe_uses_player_deck else CardCpuDecks.deck_of(challenge.cpu_deck)
 	)
-	if gate != null and gate.foe_quick:
-		cards = SoloBoonEffects.quick_deck(cards)
-	return cards
+	return quick_deck(cards) if gate.foe_quick else cards
+
+
+## 砂時計に疾走と、出た瞬間に落ちる砂のぶんの攻撃力を足した写し。元から疾走を持つものは変えない。
+## **共有の `CardData` は書き換えない**(他のモードへ漏らさないため)。
+static func quick_deck(cards: Array) -> Array:
+	var result: Array = []
+	for card: CardData in cards:
+		if card.is_spell or card.keywords.has(CardEnums.Keyword.QUICK):
+			result.append(card)
+			continue
+		var copy: CardData = card.duplicate()
+		var keywords := copy.keywords.duplicate()
+		keywords.append(CardEnums.Keyword.QUICK)
+		copy.keywords = keywords
+		copy.initial_attack += HASTY_DROP
+		result.append(copy)
+	return result
 
 
 ## `start_match()`(マリガン待ち)の直後、マリガンより前に呼ぶ。
-## 恩恵「用意周到」の追加ドローはマリガンで見せる手札へ入れるためここで足す。
-## 効果音を鳴らさないため信号を出す`draw()`ではなく`_draw_one()`を使う。
 ## **`hp_changed` は出さない。**画面はHPを直接読み、音とログがこの信号を被弾と誤読するため。
-func apply(state: MatchState, mine: int, run: SoloRun, gate: SoloGateData) -> void:
+func apply(state: MatchState, mine: int, challenge: SoloChallenge) -> void:
 	_state = state
 	_mine = mine
-	_gate = gate
+	_gate = challenge.gate
+	var gate := _gate
 	var foe := MatchState.other_side(mine)
-	for _i in run.extra_opening_draw():
-		state._draw_one(mine)
-	state.hp_max[mine] = run.max_hp
-	state.hp[mine] = run.hp
-	var foe_delta := run.foe_hp_delta() + (gate.foe_hp_bonus if gate != null else 0)
+	var foe_delta := challenge.foe_hp_delta()
 	if foe_delta != 0:
 		state.hp[foe] = maxi(state.hp[foe] + foe_delta, 1)
 		state.hp_max[foe] = maxi(MatchState.INITIAL_HP, state.hp[foe])
-	if gate != null:
-		state.sand_drop_count = gate.sand_drop_count
-		state.flip_disabled = gate.flip_disabled
-		state.clash_damage_multiplier = gate.clash_damage_multiplier
-		if gate.flip_rights != 0:
-			state.flip_right_remaining[mine] = gate.flip_rights
-			state.flip_right_remaining[foe] = gate.flip_rights
-		_place(state, mine, gate.own_board_units)
-		_place(state, foe, gate.foe_board_units)
+	state.sand_drop_count = gate.sand_drop_count
+	state.flip_disabled = gate.flip_disabled
+	state.clash_damage_multiplier = gate.clash_damage_multiplier
+	if gate.flip_rights != 0:
+		state.flip_right_remaining[mine] = gate.flip_rights
+		state.flip_right_remaining[foe] = gate.flip_rights
+	_place(state, mine, gate.own_board_units)
+	_place(state, foe, gate.foe_board_units)
 	state.board_changed.emit(mine)
 	state.board_changed.emit(foe)
-	_boon_effects = SoloBoonEffects.new()
-	_boon_effects.attach(state, mine, run)
-	if gate == null:
-		return
 	match gate.win_condition:
 		SoloGateData.WinCondition.SURVIVE_TURNS:
 			state.turn_started.connect(_on_turn_started_for_survival)
@@ -76,7 +80,12 @@ func apply(state: MatchState, mine: int, run: SoloRun, gate: SoloGateData) -> vo
 			state.unit_destroyed.connect(_on_unit_destroyed_for_wipe)
 
 
-## 特殊勝利条件の関門が持つ残りの数(遠征の札・結果パネル)。持たない関門・関門でないときは-1。
+## 自分の手番の数。`turn_count` は両者の通し数で、先手は常にプレイヤー。
+static func own_turns(state: MatchState) -> int:
+	return ceili(state.turn_count / 2.0)
+
+
+## 特殊勝利条件の残りの数(対局中の札・結果)。持たない関門は-1。
 static func remaining_for(state: MatchState, mine: int, gate: SoloGateData) -> int:
 	if gate == null or state == null:
 		return -1

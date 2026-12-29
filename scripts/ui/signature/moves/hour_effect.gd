@@ -1,39 +1,39 @@
-extends SignatureMove
-## アワーの落砂(GameDesign.md 9章):駒の上に時計の文字盤が現れて長針が時計回りに1周し、12時を
-## 指した瞬間に文字盤から光の玉が相手のHPの器へ飛ぶ(打撃)。
-
-const APPEAR := 0.12
-const TURN := 0.4
-const FLIGHT := 0.24
-## 文字盤の置き場所(駒の中心から上へ)と半径、光の玉の大きさと尾の点の数。
-const LIFT := 68.0
-const RADIUS := 18.0
-const ORB := 5.0
-const TRAIL := 6
-const LIGHT := Color(1.0, 0.94, 0.7, 1.0)
+extends SandPlay
+## アワーの効果(GameDesign.md 9章): 落砂で、駒の頭上に砂の時計が現れて針が1周し、
+## 12時を指した瞬間に砂の玉が弾き出されて相手の体力の溝へ飛ぶ
 
 
-func impact_at() -> float:
-	return APPEAR + TURN + FLIGHT
+func _init() -> void:
+	hit = .76
+	total = .98
+	up = 170.0
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var appear := ease(phase(t, 0.0, APPEAR), 0.5)
-	var dial := from - Vector2(0.0, LIFT)
-	var hand := TAU * ease(phase(t, APPEAR, TURN), 1.4)
-	SignaturePaint.clock_dial(item, dial, RADIUS * appear, hand, alpha * appear)
-	var flight := phase(t, APPEAR + TURN, FLIGHT)
-	if flight <= 0.0 or t >= impact_at():
-		return
-	var start := dial - Vector2(0.0, RADIUS)
-	for i in range(TRAIL, 0, -1):
-		var q := maxf(ease(flight, 1.5) - 0.05 * float(i), 0.0)
-		var size := ORB * 0.6 * (1.0 - float(i) / float(TRAIL + 1))
-		ShapePaint.circle(ci, start.lerp(targets[0], q), size, Color(LIGHT, alpha * 0.5))
-	var at := start.lerp(targets[0], ease(flight, 1.5))
-	ShapePaint.circle(ci, at, ORB * 1.8, Color(LIGHT, alpha * 0.3))
-	ShapePaint.circle(ci, at, ORB, Color(LIGHT, alpha))
+func forms() -> Array:
+	return [
+		SandForms.trimmed(card, func(_at: Vector2) -> bool: return true),
+		SandForms.bar(0.14),
+		SandForms.disc()
+	]
+
+
+func open() -> void:
+	var hang := near(0, 96)
+	var dial := actor(108.0, hang, {"shape": forms()[0], "source": from})
+	dial.form(0.18).at(0.50).shake(Vector2(0, 5), 1.0, 0.10).at(0.64).crumble(
+		0.28, Vector2.ZERO, 70.0
+	)
+	var hand := actor(
+		42.0,
+		hang,
+		{
+			"shape": forms()[1],
+			"pivot": Vector2(0, 0.42),
+			"hue": [(colors[2] as Color).darkened(0.5)]
+		}
+	)
+	hand.at(0.10).form(0.10).at(0.16).turn(TAU, 0.34, SandActor.SOFT).at(0.62).crumble(0.16)
+	var ball := actor(26.0, near(0, 142), {"shape": forms()[2], "source": hang})
+	ball.at(0.46).form(0.06).at(0.52).fly(targets[0], 0.24, SandActor.IN, 24.0).crumble(0.08)
+	tail(ball, 0.52, 0.24, 90)
+	puff(near(0, 142), 0.52, 30, Vector2(0, -120))

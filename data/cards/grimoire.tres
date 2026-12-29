@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/grimoire.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_grimoire_0"]
 script = ExtResource("script_effect")
@@ -24,8 +23,8 @@ set_id = "chant_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_grimoire_0")])
-rules_text = "設置:自分の墓地の砂術1枚につき、相手プレイヤーに1ダメージ"
+brief_text = "墓地の砂術の数\n相手にダメージ"
+full_text = "出したとき:自分の墓地の|砂術1枚につき、|相手に1ダメージ"
 flavor_text = "綴じた呪文が多いほど表紙は重くなる。"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")

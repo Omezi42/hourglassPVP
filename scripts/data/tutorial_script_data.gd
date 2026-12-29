@@ -22,7 +22,7 @@ const FOE_REF := "foe%d"
 ##   target_kind: kind=="attack" のとき "unit"(相手の駒) / "face"(本体)
 ##   target_ref: 攻撃(駒)/反転権の対象の参照名
 ##   target_side: kind=="flip_right" のとき対象の陣営。"own" / "foe"
-##   text: 手を指すまで出す文("b" のときはCPUが指すのを待つ間の文)。`[ ]` で囲んだ語が琥珀になる
+##   text: 手を指すまで出す文("b" のときはCPUが指すのを待つ間の文)。`[ ]` で囲んだ語が砂色になる
 ##   done: 手を終えたときの説明。押すまで残る。無ければすぐ次の手へ進む
 ##   topic: 説明を読んでいる間に光らせる数字("stats"/"foe_hp"/"guard")
 ##   topic_ref: topic in ["stats","guard"] のとき、光らせる駒の参照名

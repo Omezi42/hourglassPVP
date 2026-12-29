@@ -1,6 +1,7 @@
 class_name CardMatchFastForward
 extends RefCounted
-## 向きが変わったとき、再生中の演出を打ち切って結果だけを残す(GameDesign.md 9章「縦画面」/ Architecture.md 4.7節)。
+## 再生中の演出を打ち切って結果だけを残す(Architecture.md 4.7節)。向きが変わったときと、
+## 自分の番に次の札・駒を持ったとき(GameDesign.md 9章「操作」)。
 ## 盤面の状態は先に確定しているため、演出の Tween を終わりまで一度に進め、終わった後の値(位置・色・消える演出の片付け)
 ## だけを残す。そのうえで `CardMatchArrange` が新しい向きの座標へ置き直す。
 ##
@@ -16,8 +17,9 @@ const MAX_PASSES := 12
 static func run(screen: Control) -> void:
 	if not screen.is_inside_tree() or not screen.is_visible_in_tree():
 		return
+	screen._pull.settle()
 	for i in MAX_PASSES:
-		var stepped := false
+		var stepped: bool = screen._hand.finish_trips()
 		for tween in screen.get_tree().get_processed_tweens():
 			if not tween.is_valid() or not tween.is_running() or tween.get_loops_left() < 0:
 				continue

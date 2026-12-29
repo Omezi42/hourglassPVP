@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/cairn.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_cairn_0"]
 script = ExtResource("script_effect")
@@ -24,8 +23,8 @@ set_id = "grave_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_cairn_0")])
-rules_text = "設置:自分の墓地の砂時計1体につき、この砂時計の総量+1"
+brief_text = "墓地の数だけ\n体力が増える"
+full_text = "出したとき:自分の墓地の|砂時計|1体につき、|体力+1"
 flavor_text = "通る者がひとつずつ石を積んでいった。"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")

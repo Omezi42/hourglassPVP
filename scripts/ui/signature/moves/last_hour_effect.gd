@@ -1,79 +1,46 @@
-extends SignatureMove
-## ラストアワーの打撃(GameDesign.md 9章):1点ごとに、駒の頭上で青銅の鐘が大きく振れて鳴り、
-## 鐘の口から赤い音の輪が1つ放たれて対象へ飛び、打ち当たる(打撃。盤面を揺らす)。
-## 差が開くほど鐘が何度も鳴る(2回目からは短縮版)。
-
-const SWING := 0.22
-const FLIGHT := 0.26
-## 鐘の支点(駒の中心から上へ)、振れの角度と回数、音の輪の大きさ(放つとき→届くとき)と弧の高さ。
-const LIFT := 92.0
-const SWAY := 0.5
-const SWINGS := 1.5
-const RING_FROM := 10.0
-const RING_TO := 22.0
-const ARC := 30.0
-const RING_WIDTH := 3.2
-const ECHOES := 2
-const ECHO_LAG := 0.05
+extends SandPlay
+## ラストアワーの効果(GameDesign.md 9章): 1点ごとに、駒の頭上で砂の鐘が大きく振れて鳴り、
+## 鐘の口から音の輪が1つ放たれて対象へ飛び、打ち当たる
 
 
-func impact_at() -> float:
-	return SWING + FLIGHT
+func _init() -> void:
+	hit = .48
+	total = .70
+	up = 150.0
 
 
-func top_extent() -> float:
-	return LIFT * zoom
+func forms() -> Array:
+	return [SandShape.of(card), SandForms.hoop(0.08)]
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var pivot := from - Vector2(0.0, LIFT * zoom)
-	var swing := phase(t, 0.0, SWING + FLIGHT)
-	var angle := SWAY * sin(swing * PI * SWINGS) * (1.0 - swing * 0.5)
-	var bell_alpha := alpha * minf(phase(t, 0.0, SWING) * 4.0, 1.0)
-	SignaturePaint.bell(item, pivot, angle, bell_alpha)
-	var mouth := pivot + Vector2(0.0, SignaturePaint.BELL_HEIGHT + 6.0)
-	var toll := phase(t, SWING * 0.6, SWING)
-	if toll > 0.0 and toll < 1.0:
-		SignaturePaint.ripple(
-			item, mouth, 20.0 + 30.0 * toll, alpha * (1.0 - toll), UiPalette.EMBER
-		)
-	for i in range(ECHOES, -1, -1):
-		var k := phase(t - ECHO_LAG * float(i), SWING, FLIGHT)
-		if k <= 0.0 or k >= 1.0:
-			continue
-		var s := ease(k, -1.4)
-		var at := mouth.lerp(targets[0], s) - Vector2(0.0, ARC * sin(s * PI))
-		var radius := lerpf(RING_FROM, RING_TO, s)
-		var a := alpha * (1.0 if i == 0 else 0.35 / float(i))
-		ShapePaint.arc(
-			ci, at, radius, 0.0, TAU, 28, Color(UiPalette.EMBER, a * 0.35), RING_WIDTH * 3.0, true
-		)
-		ShapePaint.arc(
-			ci,
-			at,
-			radius,
-			0.0,
-			TAU,
-			28,
-			Color(SignaturePaint.SPARK_HOT.lerp(UiPalette.EMBER, s), a),
-			RING_WIDTH,
-			true
-		)
-	var burst := phase(t, impact_at(), FADE)
-	if burst > 0.0 and burst < 1.0:
-		var r := RING_TO * (1.0 + 1.4 * ease(burst, 0.5))
-		ShapePaint.arc(
-			ci,
-			targets[0],
-			r,
-			0.0,
-			TAU,
-			32,
-			Color(UiPalette.EMBER, alpha * (1.0 - burst)),
-			RING_WIDTH,
-			true
-		)
+func open() -> void:
+	var way := side_of(0)
+	var bell := actor(98.0, near(0, 134), {"source": from, "pivot": Vector2(0, -0.46)})
+	(
+		bell
+		. form(0.12)
+		. at(0.08)
+		. turn(-0.55 * way, 0.10, SandActor.OUT)
+		. turn(0.6 * way, 0.10, SandActor.IN)
+		. turn(-0.3 * way, 0.14)
+		. turn(0.0, 0.10)
+		. at(0.48)
+		. crumble(0.22, Vector2.ZERO, 80.0)
+	)
+	var mouth := near(way * 30.0, 58)
+	puff(mouth, 0.27, 24, Vector2(way * 100.0, 20), {"wild": Vector2(160, 120), "life": 0.26})
+	var wave := actor(92.0, mouth, {"shape": forms()[1]})
+	(
+		wave
+		. grow(0.3, 0.0)
+		. at(0.26)
+		. form(0.04)
+		. meanwhile()
+		. fly(over(0, 0), 0.22, SandActor.IN)
+		. meanwhile()
+		. grow(1.0, 0.22)
+		. size(Vector2(0.5, 0.5), 0.05)
+		. meanwhile()
+		. crumble(0.06, Vector2.ZERO, 0.0)
+	)
+	tail(wave, 0.26, 0.22, 60, {"area": Vector2(24, 24)})

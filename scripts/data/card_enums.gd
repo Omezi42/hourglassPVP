@@ -281,7 +281,7 @@ enum EffectType {
 	## 対象の相手の砂時計をこのターンだけ奪い、攻撃・反転できるようにする(誘い砂)。手番の終わりに元の持ち主へ返る。value は使わない。
 	SEIZE_UNIT_FOR_TURN,
 	## 対象の相手の砂時計に、相手の別の砂時計を攻撃させる(同士討ち・マリオネット)。value は使わない。
-	## random_target なら攻撃させる駒もランダム(攻撃力1以上から)、そうでなければ攻撃力がいちばん高い別の駒。
+	## random_target なら攻撃する駒もランダム(攻撃力1以上から)、そうでなければ手の `CardTurncoatEffects.ATTACKER_KEY` が指す駒。
 	FORCE_FOE_ATTACK,
 	## 対象の相手の砂時計と、この砂時計の持ち場を入れ替える(トレイター)。value は使わない。
 	SWAP_SIDE_WITH_FOE,
@@ -445,22 +445,6 @@ static func is_named(keyword: int) -> bool:
 	return NAMED.has(keyword)
 
 
-## 語にしない能力を、カードの狭い1行へ収める短い言い換え。
-## **カードの面は左右の隅を数値バッジが占めるため、収まるのは4文字程度**しかない。
-## 何をする能力かは keyword_description() が返す一文で読ませる。
-static func keyword_short_text(keyword: int) -> String:
-	match keyword:
-		Keyword.POISON:
-			return "破壊"
-		Keyword.LIFESTEAL:
-			return "回復"
-		Keyword.DOUBLE_STRIKE:
-			return "2回攻撃"
-		Keyword.DAMAGE_BOOST:
-			return "倍撃"
-	return keyword_name(keyword)
-
-
 ## キーワードの表示名(GameDesign.md 6章の語)。
 static func keyword_name(keyword: int) -> String:
 	match keyword:
@@ -482,31 +466,6 @@ static func keyword_name(keyword: int) -> String:
 			return "倍撃"
 		Keyword.STILL:
 			return "静止"
-	return ""
-
-
-## 能力の説明文(GameDesign.md 6章の表)。語にするものは【語】に添えて、
-## 語にしないものはこれ単体で出す。デッキ編集の一覧にも収まる長さに保つ。
-static func keyword_description(keyword: int) -> String:
-	match keyword:
-		Keyword.GUARD:
-			return "相手はこの砂時計を無視して他を攻撃できない。"
-		Keyword.GLASS:
-			return "最初に受けるダメージを1度だけ無効にする。"
-		Keyword.PIERCE:
-			return "砂時計を攻撃したとき、超過分が相手プレイヤーへ抜ける。"
-		Keyword.POISON:
-			return "ダメージを与えた砂時計を破壊する"
-		Keyword.LIFESTEAL:
-			return "与えたダメージぶん自分のHPを回復する"
-		Keyword.DOUBLE_STRIKE:
-			return "1ターンに2回攻撃できる"
-		Keyword.QUICK:
-			return "出したターンから攻撃できる。"
-		Keyword.DAMAGE_BOOST:
-			return "戦闘で与えるダメージが2倍になる。"
-		Keyword.STILL:
-			return "ターン終了時に砂が落ちない(老いない代わりに攻撃力も伸びない)。"
 	return ""
 
 

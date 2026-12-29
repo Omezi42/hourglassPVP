@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/barb.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_barb_0"]
 script = ExtResource("script_effect")
@@ -12,6 +11,7 @@ effect_type = 1
 value = 1
 card_id = ""
 keyword = -1
+random_target = true
 
 [resource]
 script = ExtResource("script_card")
@@ -22,8 +22,9 @@ total_sand = 7
 pool_index = 28
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_barb_0")])
-rules_text = "被弾:相手の砂時計1体に1ダメージ"
+brief_text = "傷つくとランダムな\n1体に1ダメージ"
+board_text = "傷つくと 相手|1体に1ダメージ"
+full_text = "傷ついたとき:ランダムな|相手の1体に|1ダメージ"
 flavor_text = "棘のある器には誰も触りたがらない。"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")

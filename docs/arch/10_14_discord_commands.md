@@ -2,9 +2,10 @@
 
 | クラス/ファイル | 責務 |
 |---|---|
-| `tools/export_card_data_json.gd` | ヘッドレスで `CardLibrary` を読み、`functions/data/cards.json` へ書き出す |
-| `DiscordCardArt`(`scripts/ui/discord_card_art.gd`) | `/card` 用の詳細画像の描画。図鑑の右のページ(`AlmanacPage`)を元にするが、個人の戦績・裏返し操作・キーワードのボタンは持たない静的な1枚絵 |
-| `tools/export_discord_card_art.gd` | `DiscordCardArt` を全カードぶん順に表示し、レンダリングされたフレームをキャプチャして `functions/data/card_art/{id}.png` へ書き出す |
+| `tools/export_card_data_json.gd` | ヘッドレスで `CardLibrary` を読み、`functions/data/cards.json` へ書き出す。`/card` とショートの投稿文(10.20節)は `full_text`(札の全文。`CardWords.as_text()`)を読む |
+| `tools/build_card_art.py` | カードの詳細の絵を `functions/data/card_art/{id}.webp`(1200×630)へ書き出す。下の2つを順に呼び、描くほうは4つに分けて同時に回す。引数にidを並べればそのカードだけ、無ければ全カード(約1分半。いまは無いカードの絵は消える)。文が収まらないカードがあれば止まる。**名前・数字・札の文・器の形・砂の色を変えたカードは書き出し直す**(絵に焼き込まれているため) |
+| `tools/export_card_parts.gd` | 上が呼ぶ。器の絵(砂は攻撃力と体力の数字どおり)・砂術の紋章と、名前・数字・全文(`CardWords.paragraphs()`)・配色を書き出す。共有の画像の `export_share_art.gd`(10.21節)を継ぎ、違う所だけを替える |
+| `functions/card_canvas.js`(Node.js) | 詳細の絵1枚を描く(`tools/draw_card_art.js` が呼ぶ)。空・砂丘・器・書体は共有の画像と同じ部品(`sand_scene.js`・`share_canvas.js`)。文の折り方はゲームの札(`CardFaceType`)と同じ式を書き写している |
 | `tools/record_effect_video.gd` / `.tscn` | 図鑑と同じ実演(`CardEffectPreview`。本物の対局画面の切り抜き)を幅960pxで画面中央に置き、`cycle_finished` までの1周をPNG連番として書き出す。切り抜く矩形と録り始めのコマ番号(枠へ最初の絵が映った後)をファイルへ書く。**ゲーム内の実演をそのまま録り、動画専用の描画を持たない** |
 | `tools/discord/build_effect_video.sh` | 上記で録った連番を `ffmpeg`(H.264・30fps・CRF 23)でMP4へエンコードし `functions/data/effect_videos/{id}.mp4` へ書き出す(1本およそ100〜200KB)。引数にidを並べればそのカードだけ、無ければ全カード。**Discordの紹介投稿に添える動画も同じファイルを使い、出力先を1か所にする** |
 | `functions/discord_commands.js`(Node.js) | `/card` `/deck` `/link` `/profile` と `/link` のフォーム送信のハンドラ。`discordInteractions` から呼ばれる |
@@ -12,11 +13,12 @@
 | `functions/discord_deck_intro.js`(Node.js) | デッキ紹介(26章)のボタン・選択肢・コメントのフォームと、「ゲームに追加」のハンドラ。`discordInteractions` から `custom_id` で呼ばれる |
 | `tools/discord/setup_deck_intro.py` | #デッキを紹介する を #デッキ紹介 と同じカテゴリーに作り、入口のボタンの投稿を置く(既にあれば書き換える)。チャンネルと投稿のidは `~/.hourglass_discord.json` へ残す |
 | `functions/test/discord_deck_intro.test.js` | デッキ紹介の流れ(入口・選択肢・フォーム・2件の投稿・`deck_intros`・ゲームに追加)を偽のFirestoreと偽の `fetch` で確かめる。`node --test "functions/test/*.test.js"`(`functions/node_modules` が要る。worktreeでは `NODE_PATH` を本体の `functions/node_modules` へ向ける)。`firebase.json` の `functions.ignore` でデプロイから外す |
-| `functions/deck_sheet_canvas.js`(Node.js) | `/deck` 用の簡易デッキ表画像を `@napi-rs/canvas` で描画する。ゲーム内の `CardDeckSheet` とは別実装であり、見た目の一致は求めない |
-| `functions/fonts/ZenKakuGothicNew-Bold.ttf` | `assets/fonts/` からコピーした同梱フォント。`firebase.json` の `functions.source` が `functions` ディレクトリだけを見るため、`functions/` の外にあるファイルはデプロイされない |
-| `functions/.gdignore` | `functions/data/card_art/*.png` をGodotのインポート対象から外す。**置き忘れると `.png.import` が大量に生成される**(実際に70個生成された)。4.1.6節の「実行時に読まないディレクトリには`.gdignore`を置く」の実例 |
+| `functions/deck_sheet_canvas.js`(Node.js) | `/deck` と #デッキ紹介 のデッキの画像を `@napi-rs/canvas` で描画する(10.21節「共有リンク」)。ゲーム内の `CardDeckSheet` とは別実装 |
+| `functions/fonts/` | 同梱フォント。本文のゴシック(`assets/fonts/` のコピー)と、見出しの明朝(切り出す前の Zen Old Mincho Black)。`firebase.json` の `functions.source` が `functions` ディレクトリだけを見るため、`functions/` の外にあるファイルはデプロイされない |
+| `functions/.gdignore` | `functions/data/` の画像をGodotのインポート対象から外す。**置き忘れると `.png.import` が大量に生成される**(実際に70個生成された)。4.1.6節の「実行時に読まないディレクトリには`.gdignore`を置く」の実例 |
 | `announceCardSpotlight` | Cloud Scheduler(毎日正午12:00 JST)。カードスポットライトの自動投稿。候補は砂術を除いた砂時計で、選んだ1枚を `public_stats/card_spotlight`(`{card_id, date}`。`date` は投稿したJSTの日付 `YYYY-MM-DD`)へも書く |
 | `CardSpotlight`(`scripts/net/card_spotlight.gd`, static) | ゲーム側でその日の1枚を読む。`public_stats` はサインイン無しで読める規則だが、`FirestoreClient` に合わせてサインインしてから読む。読めない・砂術・絵が無いときは null |
+| `SpotlightMemory`(`scripts/logic/spotlight_memory.gd`, static) | 日の区切り(JSTの正午)と、読めた1枚の絵のキーの控え(`UiState`)。タイトルが通信の前に同じ色で出るために使う |
 | `tools/discord/register_commands.py` | 4つのスラッシュコマンドをDiscordへ登録する(既存の `tools/discord/apply_permissions.py` と同じ、`~/.hourglass_discord.json` からBotトークンを読む流儀)。コマンドの追加・変更のたびに実行し直す。ギルドコマンドとして登録するため反映は即時 |
 
 
@@ -75,6 +77,16 @@
 - 紹介の本体は `discord_deck_intro.js` の `postIntro(db, config, {discordUserId, uid, deckIndex, comment})`。Discordのフォームと
   攻略サイトの `wikiDeckIntro`(`wiki_deck_intro.js`)の両方がここを通す
 - ゲームは `DeckIntroService.fetch_recent()` で `created_at` の降順・50件を読む(`FirestoreClient.query_recent_or_null()`。
-  読めなかったときは null を返し、0件と分ける)。画面は `CardDeckIntroScreen` で、デッキ一覧(`CardDeckListScreen`)の
-  ヘッダーの「みんなのデッキ」から一覧の上へ重ねて開く(`main.tscn` の画面を増やさない)。「デッキに追加」は
-  `CardDeckSave.add_deck()`(受け取り箱の受け取りと同じ経路)。読めなかったときは `EmptyState.content_bottom()` の下へ「もう一度読み込む」を置き、押すと `open()` をやり直す
+  読めなかったときは null を返し、0件と分ける)
+- 画面は一覧と1件の2つ(`scripts/ui/intros/`)。どちらも `SandScreen` で、行き来は `DeckFlow` が持つ(地形がつながったまま動くように、重ねずに切り替える)
+
+| 部品 | 役割 |
+|---|---|
+| `IntroListScreen` | 一覧。読み込み・待ち・失敗・0件。1件から戻ったときは読み直さず、送った位置のまま出す |
+| `IntroDunes` | 縦に送る尾根の列。**見えている尾根だけを作る**(50件×5器を全部置くと、絵の控えが端末の記憶を使い切るため)。奥の色と、上へ送った尾根の薄れを、画面の上の高さから決める |
+| `IntroRidge` | 紹介1件(`SandTap`)。奥から 器 → 砂の絵 → 字。押せるのは尾根の線より下と器(次の尾根に隠れた所は、手前の尾根が先に受ける) |
+| `IntroSand` | 尾根の砂の絵。`SandScene.Layer` で形の違う数種と、最後の尾根のための背の高い1枚だけを1度描き、どの尾根もそれを貼る |
+| `IntroDeckScreen` | 1件。`DeckDune` を自分の姿(`intro_deck`)で使い、手前の砂に `DeckSlot` を並べる。「デッキに追加」は `CardDeckSave.add_deck()`(受け取り箱の受け取りと同じ経路)で足してから、`VesselFlight` で器を飛ばす |
+| `IntroLull` | 待ち・失敗・0件の場面。砂丘に `WaitingVessel` が1つ立つ |
+
+- `sand_poses/intros` の砂の面は、尾根の下に敷く冷えた砂と、画面の下に隠した面(デッキ一覧・1件の姿と面の数をそろえるため。尾根が薄れても下の砂が残り、そのまま次の画面の砂丘へ形を変える)

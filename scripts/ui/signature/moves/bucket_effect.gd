@@ -1,85 +1,60 @@
-extends SignatureMove
-## バケツの設置(GameDesign.md 9章):駒の頭上から縄に吊った木の桶が弧を描いて相手の駒の頭へ振り下ろされ、ひと汲みすると
-## 相手の駒に縮む渦が残り、他人の色の砂を縁まで満たした桶が縄を手繰られて戻ってくる(払拭)。
-
-const APPEAR := 0.08
-const SWING := 0.26
-const DIP := 0.1
-const BACK := 0.26
-## 縄の結び目(駒の中心から)、汲む位置(対象の中心から)、弧の高さ、桶の底と縁の半幅・高さ。
-const ANCHOR := Vector2(0.0, -96.0)
-const SCOOP := Vector2(0.0, -30.0)
-const ARC := 40.0
-const TUB := Vector3(10.0, 15.0, 20.0)
-const TOP := 120.0
+extends SandPlay
+## バケツの効果(GameDesign.md 9章): 設置で、駒の頭上から砂の桶が弧を描いて相手の駒へ振り下ろされ、
+## ひと汲みするとくすんだ波紋が縮み、砂を満たした桶が戻って駒の頭上で崩れる
 
 
-func top_extent() -> float:
-	return TOP * zoom
+func _init() -> void:
+	hit = .44
+	total = .92
+	up = 120.0
 
 
-func impact_at() -> float:
-	return APPEAR + SWING + DIP
-
-
-func duration() -> float:
-	return impact_at() + BACK + FADE
-
-
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t) * minf(phase(t, 0.0, APPEAR) * 1.5, 1.0)
-	var anchor := from + ANCHOR * zoom
-	var target := targets[0]
-	var scoop := target + SCOOP
-	var out := ease(phase(t, APPEAR, SWING), -1.6)
-	var back := ease(phase(t, impact_at(), BACK), -1.6)
-	var dip := sin(phase(t, APPEAR + SWING, DIP) * PI) * 6.0
-	var at := PourPaint.along(anchor, scoop, -ARC, out)
-	if back > 0.0:
-		at = PourPaint.along(scoop, anchor, ARC, back)
-	at.y += dip
-	var ci := item.get_canvas_item()
-	ShapePaint.circle(ci, anchor, 3.4, Color(UiPalette.KINTSUGI, alpha))
-	item.draw_line(anchor, at + Vector2(0.0, -TUB.z), Color(UiPalette.INK_950, alpha), 3.4, true)
-	item.draw_line(anchor, at + Vector2(0.0, -TUB.z), Color(UiPalette.HORN, alpha), 1.8, true)
-	DrawSandPaint.gulp(item, target, phase(t, APPEAR + SWING * 0.7, SWING * 0.3 + DIP), alpha)
-	SignaturePaint.drain_ring(item, target, phase(t, impact_at(), FADE), alpha)
-	_tub(item, at, 1.0 if t >= APPEAR + SWING + DIP * 0.5 else 0.0, alpha)
-
-
-## 鉄の箍を締めた木の桶と針金の弦。`full` が1なら縁まで他人の色の砂が満ちている。
-func _tub(item: CanvasItem, at: Vector2, full: float, alpha: float) -> void:
-	if alpha <= 0.0:
-		return
-	var ci := item.get_canvas_item()
-	var rim := at + Vector2(0.0, -TUB.z * 0.5)
-	ShapePaint.arc(ci, rim, TUB.y + 1.0, PI, TAU, 12, Color(UiPalette.INK_950, alpha), 3.0, true)
-	ShapePaint.arc(ci, rim, TUB.y + 1.0, PI, TAU, 12, Color(UiPalette.CAST_IRON, alpha), 1.6, true)
-	var body := PackedVector2Array(
-		[
-			rim + Vector2(-TUB.y, 0.0),
-			rim + Vector2(TUB.y, 0.0),
-			rim + Vector2(TUB.x, TUB.z),
-			rim + Vector2(-TUB.x, TUB.z),
-		]
+func open() -> void:
+	var way := side_of(0)
+	var hang := near(0, 88)
+	var pail := actor(92.0, hang, {"source": from, "flip": way < 0.0, "pivot": Vector2(0, -0.2)})
+	(
+		pail
+		. form(0.14)
+		. at(0.12)
+		. turn(-way * 0.5, 0.08)
+		. at(0.20)
+		. fly(over(0, 10), 0.22, SandActor.IN, -30.0)
+		. meanwhile()
+		. turn(way * 1.0, 0.24)
 	)
-	ShapePaint.convex_polygon(
-		ci, ForesightPaint.grown(body, at, 2.0), Color(UiPalette.INK_950, alpha)
+	(
+		pail
+		. at(0.44)
+		. turn(way * 0.1, 0.12, SandActor.OUT)
+		. at(0.48)
+		. fly(hang, 0.28, SandActor.SOFT, 70.0)
+		. at(0.76)
+		. size(Vector2(1.08, 0.92), 0.04)
+		. crumble(0.12, Vector2.ZERO, 90.0)
 	)
-	ShapePaint.convex_polygon(ci, body, Color(UiPalette.OAK, alpha))
-	for y: float in [0.3, 0.75]:
-		var w := lerpf(TUB.y, TUB.x, y)
-		item.draw_line(
-			rim + Vector2(-w, TUB.z * y),
-			rim + Vector2(w, TUB.z * y),
-			Color(UiPalette.CAST_IRON, alpha),
-			2.0
-		)
-	if full > 0.0:
-		var heap := PackedVector2Array()
-		for i in range(9):
-			var a := PI + PI * float(i) / 8.0
-			heap.append(rim + Vector2(cos(a) * (TUB.y - 1.0), sin(a) * 5.0))
-		ShapePaint.convex_polygon(ci, heap, Color(UiPalette.DRAW_FOREIGN, alpha * full))
+	puff(
+		over(0, 0),
+		0.42,
+		70,
+		Vector2(0, -180),
+		{"area": Vector2(40, 20), "wild": Vector2(180, 130), "size": 3.8}
+	)
+	flow(
+		over(0, 0),
+		hang,
+		0.46,
+		0.32,
+		160,
+		70.0,
+		{"area": Vector2(30, 30), "spread": Vector2(12, 6), "lag": 0.3, "size": 3.8}
+	)
+	tail(pail, 0.48, 0.28, 70, {"area": Vector2(20, 8), "fall": 0.8})
+	jet(
+		hang,
+		0.80,
+		0.08,
+		60,
+		Vector2(0, 200),
+		{"area": Vector2(18, 6), "wild": Vector2(50, 60), "floor": foot.y + 4.0}
+	)

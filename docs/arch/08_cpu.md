@@ -17,7 +17,8 @@
     (`docs/BalanceReport_v5.md` 17章)。効果の種類ごとの見積もりを書かないため、砂術を足しても変えずに済む
   - 盤面の評価(`evaluate()`)は、駒の生涯ダメージ+キーワード・繰り返し効果、HPの差×本体の重み(`_face_weight()`。
     上級は上級の重み)、自分の手札と反転権。**相手の手札は中身が分からないため数えない**
-  - ランダムな対象を取る砂術は、写しの乱数を引き直して `RANDOM_SAMPLES` 回の平均を見る(乱数の先を覗かないため)
+  - 写しの乱数は必ず引き直してから撃ち、ランダムな対象を取る砂術と、撃って乱数を使った砂術(砕けた駒のランダムな効果)は `RANDOM_SAMPLES` 回の平均を見る(乱数の先を覗かないため)
+  - ターンの終わりに選ぶ効果(`TurnEndPicks`)は選ばず、解決の既定(生涯ダメージのいちばん大きい1体)に任せる
   - **対象を取る砂術は、対象が1体もいなければ撃たない**(自動選択に任せると、対象のいない除去を無駄撃ちする)
   - **自分の砂時計を対象に取る砂術は、その駒がまだ攻撃できるなら攻撃の後(`_choose_play(…, true)` の段)へ回す**
     (`_defer_until_attacked()`。「攻撃してから反転する」と同じ理由)。この後段では、反転済みの駒を戻すカードに加えて
@@ -60,7 +61,7 @@
   `preset`(`CardPresetDecks` のid。中身を二重に持たないため)か `cards`(id → 枚数)のどちらかを持ち、
   組み立ては `CardPresetDecks.build()` を共用する。**`CardPresetDecks` と同じく表として持ち `.tres` にしない**
   (デッキはカードの参照の並びにすぎず、プリセットと流儀を揃えるため)。
-  相手の名前は `"CPU ・ " + name` として `start_cpu_match()` の `foe_name` へ渡す。「もう一度」(`CardMatchCpu.rematch()`)も引き直す
+  相手の名前は `name`(空なら「CPU」)を `start_cpu_match()` の `foe_name` へ渡す。称号の行の「CPU」は `CardCpuDecks.title_id_for(foe_name)` が決める(名前が「CPU」なら空の称号)。「もう一度」(`CardMatchCpu.rematch()`)も引き直す
 - 表の健全さは `tools/tests/cpu_deck_tests.gd` が見張る:全行が補充(`_fill`)なしでちょうど30枚になる・
   同名2枚まで・パックに含まれないカードセット(ソロモード限定。10.15節)のカードを含まない。
   カードを消したり枚数の制限を変えたりしたときに、黙って別の中身へすり替わるのを防ぐため
@@ -117,28 +118,27 @@
   検証は常に `NORMAL` で行う(GameDesign.md 7章の指標は `NORMAL` の値のまま)
 - 誘導対局(4.1.5節)ではCPUの思考を使わず、台本の手を返す指し手を `_cpu` に差す(GameDesign.md 18章)
 
-## 8.2 CPU戦の思考レベル選択画面と詳細設定(GameDesign.md 13章)
+## 8.2 CPU戦のCPUの強さを選ぶ窓と対局の設定(GameDesign.md 13章)
 
 | クラス | 責務 |
 |---|---|
-| `CardCpuDifficultyPicker`(`scripts/ui/card_cpu_difficulty_picker.gd`) | 初級/中級/上級を選ぶモーダル。押すと保存済みの詳細設定を添えて `picked(settings)` を出す。下に「詳細設定」と、変えた項目の1行(`CardCpuSettingsPanel.summary_of()`) |
-| `CardCpuSettingsPanel`(`scripts/ui/card_cpu_settings_panel.gd`) | 詳細設定の「◀ 値 ▶」の行を並べるモーダル。`CardCpuDifficultyPicker` の子として上に重ねる。「決める」で保存、「戻る」で捨て、どちらも `closed` |
+| `CardCpuDifficultyPicker`(`scripts/ui/card_cpu_difficulty_picker.gd`) | 初級/中級/上級を選ぶ窓(10.26節)。押すと保存済みの設定を添えて `picked(settings)` を出す。下に「対局の設定を変える」と、変えた項目の1文(`CardCpuSettingsPanel.summary_of()`) |
+| `CardCpuSettingsPanel`(`scripts/ui/card_cpu_settings_panel.gd`) | 対局の設定の窓。1行に選べる値をすべて並べる(`SandChoice`)。`CardCpuDifficultyPicker` の子として上に重ねる。「決める」で保存、「やめる」で捨て、どちらも `closed` |
 | `CpuMatchSettings`(`scripts/logic/cpu_match_settings.gd`、`RefCounted`) | 詳細設定の値(先手/後手・相手のデッキ・速さ・両者のHP・マリガン・コイン・手札を見せる)と `user://cpu_match_settings.json` への保存。`is_practice()`・`first_side(rng)`・`pick_foe_deck(rng)` を持つ |
 
-- 2つのモーダルは暗幕+`content_panel.tres`の中央パネルという既存パターン(`SettingsPanel`等)を踏襲する
 - **CPU戦のときだけ**、デッキ選択(`CardDeckListScreen.open_pick()`)の直後に `CardCpuDifficultyPicker` を開く。
   `Main._start_cpu_match()` の直前に一度だけ開く(デッキ選択とモーダルの2段を
-  `_pending_battle` の1つのCallableへ畳み込むと分岐が読みにくくなるため、
+  `DeckFlow.pick_then()` へ渡す1つのCallableへ畳み込むと分岐が読みにくくなるため、
   CPU戦の入口関数側で明示的に1段追加する)
 - 思考レベルは `CardCpuDifficultySave`(`user://cpu_difficulty.json`)が持つ(`CardCpuStrategy.resolve_difficulty()` と待っている間のCPU戦が読むため)。
   それ以外の値を `CpuMatchSettings` が持つ。どちらも `CardDeckSave` と同じ「Autoloadを使わずstaticで持つ」流儀
 - 相手のデッキは文字列のキーで持つ:空文字がランダム、CPUデッキのid、`own:N`(保存デッキの位置)。保存デッキが消えて位置が無くなったらランダムへ落とす
 - **設定は `CardMatchScreen.start_cpu_match()` の引数 `settings` で渡す。**省略(null)なら従来のCPU戦と同じ(待っている間のCPU戦が使う)。
-  `CardMatchCpu.start()` が先手・マリガン・コインを `_begin_state()` へ渡し、HPを `MatchState.hp_max` と `hp` へ直に当て(遠征と同じく `hp_changed` は出さない)、
+  `CardMatchCpu.start()` が先手・マリガン・コインを `_begin_state()` へ渡し、HPを `MatchState.hp_max` と `hp` へ直に当て(ソロモードと同じく `hp_changed` は出さない)、
   速さ・練習・手札の公開を画面の `_cpu_settings` に控える。「もう一度」(`rematch()`)も同じ `settings` を渡す
 - **最大HPは `MatchState.hp_max`(側ごと)が持つ。**`heal_player()` の上限と砂術「HPの反転」の基準はこれを読む。
-  遠征(`SoloBattleRules.apply()`)も最大HPをここへ入れ、情報帯の器の大きさも `hp_max` から取る
+  ソロモード(`SoloBattleRules.apply()`)も最大HPをここへ入れ、情報帯の器の大きさも `hp_max` から取る
 - 練習の対局は `CardMatchOutcome.finish()` が戦績・1局の時間・デイリー・砂金を飛ばし、結果パネルへ理由の1行だけを返す
-- 手札を見せる対局では、相手の情報帯の `gui_input` を `CardMatchBuild` で受け、手札の山(`PlayerInfoBar.hand_pile_rect()`)を押したら
-  `CardPileViewer.open_pile()` で一覧を開く(帯に分岐を足さない。`player_info_bar.gd` が行数の上限に近いため)
-- 誘導対局・リプレイ再生・遠征・待っている間のCPU戦はこの画面を通らない
+- 手札を見せる対局では、相手の情報帯の `gui_input` を `CardMatchBuild` で受け、手札の山(`MatchInfoBand.hand_pile_rect()`)を押したら
+  `CardPileViewer.open_pile()` で一覧を開く(帯に分岐を足さない)
+- 誘導対局・リプレイ再生・ソロモード・待っている間のCPU戦はこの画面を通らない

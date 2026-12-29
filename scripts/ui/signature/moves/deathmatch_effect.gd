@@ -1,67 +1,70 @@
-extends SignatureMove
-## デスマッチの砂術(GameDesign.md 9章):相手の駒の足元から鉄の杭が順に突き出して輪の柵になり、手前に紅い閂ががたんと渡ると、
-## 柵の中で2本の細剣が左右から振り下ろされて交わり、紅い光と火花が散る(打撃。柵の扉は外からしか開かない)。
-
-const RISE := 0.3
-const SHUT := 0.1
-const CROSS := 0.14
-## 柵の輪の半径と中心(駒の中心から)、杭の本数・高さ・太さ・穂先、閂の高さ(杭の根元から)と半分の長さ、剣の交わる位置。
-const RING := Vector2(48.0, 15.0)
-const RING_AT := Vector2(0.0, 30.0)
-const STAKES := 14
-const STAKE_H := 46.0
-const STAKE_W := 5.0
-const SPIKE := 4.0
-const BAR_Y := 18.0
-const BAR := 40.0
-const CLASH := Vector2(0.0, -10.0)
+extends SandPlay
+## デスマッチ(GameDesign.md 9章): 相手の駒の両脇と手前から砂の柵が次々に突き出して囲い、
+## 中で砂の刀が左右から打ち合って砂がはじける
 
 
-func impact_at() -> float:
-	return RISE + SHUT + CROSS
+func _init() -> void:
+	hit = .54
+	total = .76
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var center := targets[0] + RING_AT
-	_stakes(item, center, t, alpha, false)
-	DuelPaint.clash(item, targets[0] + CLASH, phase(t, RISE + SHUT, CROSS), alpha)
-	_stakes(item, center, t, alpha, true)
-	var shut := back_out(phase(t, RISE, SHUT))
-	if shut > 0.0:
-		var ci := item.get_canvas_item()
-		var y := center.y + RING.y - BAR_Y
-		var bar := PackedVector2Array(
-			[Vector2(center.x - BAR * shut, y), Vector2(center.x + BAR * shut, y)]
-		)
-		ShapePaint.polyline(ci, bar, Color(UiPalette.INK_950, alpha), 6.4, true)
-		ShapePaint.polyline(ci, bar, Color(UiPalette.DUEL_CRIMSON, alpha), 4.4, true)
-	var hit := phase(t, impact_at(), FADE)
-	DuelPaint.flash(item, targets[0] + CLASH, hit, alpha, UiPalette.DUEL_CRIMSON)
-	SignaturePaint.sparks(item, targets[0] + CLASH, hit, alpha)
+func forms() -> Array:
+	return [SandShape.of(card), motif("duelist")]
 
 
-## 輪の柵の杭。奥の半分(`front` が偽)は暗く細く、手前の半分は明るく描く。奥から順に根元から突き出す。
-func _stakes(item: CanvasItem, center: Vector2, t: float, alpha: float, front: bool) -> void:
-	var ci := item.get_canvas_item()
-	for i in range(STAKES):
-		var a := TAU * float(i) / float(STAKES) - PI * 0.5
-		if (sin(a) > 0.0) != front:
-			continue
-		var order := (sin(a) + 1.0) * 0.5
-		var rise := ease(phase(t, RISE * 0.6 * order, RISE * 0.4), 0.5)
-		if rise <= 0.0:
-			continue
-		var base := center + Vector2(cos(a) * RING.x, sin(a) * RING.y)
-		var top := base - Vector2(0.0, STAKE_H * rise)
-		var shade := UiPalette.STEEL.darkened(0.25) if front else UiPalette.CAST_IRON
-		var width := STAKE_W * (1.0 if front else 0.8)
-		var post := PackedVector2Array([base, top])
-		ShapePaint.polyline(ci, post, Color(UiPalette.INK_950, alpha), width + 2.0, true)
-		ShapePaint.polyline(ci, post, Color(shade, alpha), width, true)
-		var spike := PackedVector2Array(
-			[top + Vector2(-width, 0.0), top + Vector2(width, 0.0), top - Vector2(0.0, SPIKE)]
-		)
-		ShapePaint.convex_polygon(ci, spike, Color(shade.lightened(0.2), alpha))
+func open() -> void:
+	for i in targets.size():
+		for side in 3:
+			var aside := [-92.0, 92.0, 0.0][side] as float
+			var spot := base(i, aside) + Vector2(0, 26.0 if side == 2 else 4.0) * zoom
+			var fence := actor(
+				76.0 if side < 2 else 60.0, spot, {"source": spot, "pivot": Vector2(0, 0.46)}
+			)
+			(
+				fence
+				. size(Vector2(1.0, 0.1), 0.0)
+				. at(0.06 + 0.08 * side)
+				. form(0.08)
+				. meanwhile()
+				. size(Vector2.ONE, 0.12, SandActor.OVER)
+				. at(0.56 + 0.02 * side)
+				. crumble(0.16, Vector2.ZERO, 70.0)
+			)
+			puff(
+				spot,
+				0.08 + 0.08 * side,
+				20,
+				Vector2(0, -140),
+				{
+					"hue": dust(spot),
+					"area": Vector2(26, 4),
+					"wild": Vector2(120, 60),
+					"floor": spot.y + 5.0,
+					"size": 3.8
+				}
+			)
+		for way: float in [-1.0, 1.0]:
+			var blade := actor(
+				98.0,
+				over(i, -46, way * 50.0),
+				{
+					"shape": forms()[1],
+					"source": from,
+					"flip": way > 0.0,
+					"pivot": Vector2(-0.42, 0.44),
+					"hue": hues(UiPalette.STEEL),
+					"turn": way * 0.7
+				}
+			)
+			(
+				blade
+				. at(0.24)
+				. form(0.12)
+				. meanwhile()
+				. turn(way * 1.4, 0.16, SandActor.OUT)
+				. at(0.44)
+				. turn(-way * 0.35, 0.10, SandActor.IN)
+				. shake(Vector2(5, 0), 3.0, 0.08)
+				. at(0.62)
+				. crumble(0.12, Vector2(way * 40.0, 0), 60.0)
+			)

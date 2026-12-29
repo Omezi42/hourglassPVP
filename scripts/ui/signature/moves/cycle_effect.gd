@@ -1,89 +1,42 @@
-extends SignatureMove
-## サイクル(GameDesign.md 9章):返った駒の足元で矢印の輪(循環の印)が一回転し、そこから光の弧が
-## 味方の駒へ左から順に跳んで、届いた駒から金色の輪が広がる。
-
-const ROTATE := 0.28
-const HOP := 0.24
-const STAGGER := 0.06
-const RING := 0.3
-## 矢印の輪(駒の足元に寝かせた楕円)と、その上の矢じりの数・大きさ。
-const WHEEL := Vector2(44.0, 12.0)
-const ARROWS := 3
-const ARROW := 7.0
-const ARC_SEGMENTS := 12
-## 光の弧が山なりに持ち上がる高さ。
-const ARC_HEIGHT := 46.0
-const MOTE_RADIUS := 4.5
-
-var _order: Array[int] = []
+extends SandPlay
+## サイクルの効果(GameDesign.md 9章): 反転で、返った駒の足元に砂の矢印の輪が寝て現れて一回転し、
+## 輪から離れた砂の弧が味方の駒へ左から順に跳んで、明るい波紋が広がる
 
 
-func impact_at() -> float:
-	return _arrive(maxi(targets.size() - 1, 0))
+func _init() -> void:
+	hit = .52
+	total = .82
 
 
-func duration() -> float:
-	return impact_at() + RING
-
-
-func reaches(index: int, t: float) -> bool:
-	return t >= _arrive(_rank(index))
-
-
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var base := from + Vector2(0.0, CardView.BOARD_ART_SIDE * 0.5)
-	_wheel(item, base, ease(phase(t, 0.0, ROTATE), -1.6), alpha)
-	for i in range(targets.size()):
-		var rank := _rank(i)
-		var hop := phase(t, _arrive(rank) - HOP, HOP)
-		if hop > 0.0 and hop < 1.0:
-			var at := _arc(base, targets[i], ease(hop, -1.4))
-			UiPaint.fill_circle(
-				ci, at, MOTE_RADIUS * 2.2, Color(SignaturePaint.BOON, alpha * 0.3), 12
-			)
-			UiPaint.fill_circle(ci, at, MOTE_RADIUS, Color(SignaturePaint.BOON, alpha), 10)
-		SignaturePaint.boon_ring(item, targets[i], phase(t, _arrive(rank), RING), alpha)
-
-
-## 左から何番目に届くか。
-func _rank(index: int) -> int:
-	if _order.is_empty():
-		for i in range(targets.size()):
-			_order.append(i)
-		_order.sort_custom(func(a: int, b: int) -> bool: return targets[a].x < targets[b].x)
-	return _order.find(index)
-
-
-func _arrive(rank: int) -> float:
-	return ROTATE + HOP + STAGGER * float(rank)
-
-
-func _arc(a: Vector2, b: Vector2, s: float) -> Vector2:
-	return a.lerp(b, s) - Vector2(0.0, ARC_HEIGHT * sin(s * PI))
-
-
-## 寝かせた矢印の輪。`spin` は回った量(0→1で一回転)。
-func _wheel(item: CanvasItem, center: Vector2, spin: float, alpha: float) -> void:
-	var ci := item.get_canvas_item()
-	var color := Color(SignaturePaint.BOON, alpha)
-	UiPaint.draw_ellipse_ring(ci, center, WHEEL, Color(UiPalette.INK_950, alpha * 0.6), 3.6, 40)
-	UiPaint.draw_ellipse_ring(ci, center, WHEEL, color, 2.0, 40)
-	for i in range(ARROWS):
-		var angle := TAU * (spin + float(i) / float(ARROWS))
-		var at := center + Vector2(cos(angle) * WHEEL.x, sin(angle) * WHEEL.y)
-		var tangent := Vector2(-sin(angle) * WHEEL.x, cos(angle) * WHEEL.y).normalized()
-		var across := tangent.orthogonal() * ARROW * 0.6
-		var head := PackedVector2Array([at + tangent * ARROW, at + across, at - across])
-		ShapePaint.colored_polygon(item.get_canvas_item(), head, color)
-	if spin > 0.0 and spin < 1.0:
-		var segments := PackedVector2Array()
-		for k in range(ARC_SEGMENTS + 1):
-			var angle := TAU * spin * float(k) / float(ARC_SEGMENTS)
-			segments.append(center + Vector2(cos(angle) * WHEEL.x, sin(angle) * WHEEL.y))
-		ShapePaint.polyline(
-			item.get_canvas_item(), segments, Color(SignaturePaint.SPARK_HOT, alpha), 2.6, true
+func open() -> void:
+	arrive_in_turn(0.38)
+	var plate := actor(160.0, foot, {"source": from, "flat": 0.34})
+	(
+		plate
+		. form(0.14)
+		. at(0.06)
+		. spin(TAU, 0.44, SandActor.SOFT)
+		. meanwhile()
+		. grow(1.15, 0.44)
+		. at(0.54)
+		. crumble(0.26, Vector2.ZERO, 0.0)
+	)
+	trace(
+		round_path(foot, Vector2(80, 27), 0.0, 1.0),
+		0.08,
+		0.36,
+		120,
+		Vector2(0, -70),
+		{"wild": Vector2(40, 40), "life": 0.3, "fall": 0.3}
+	)
+	for i in targets.size():
+		var leave := 0.18
+		flow(
+			foot + Vector2(side_of(i) * 60.0, 0) * zoom,
+			over(i, 10),
+			leave,
+			arrival(i) - leave,
+			90,
+			86.0,
+			{"area": Vector2(8, 4), "size": 3.6, "lag": 0.3}
 		)

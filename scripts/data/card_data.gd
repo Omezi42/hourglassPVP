@@ -24,8 +24,12 @@ extends Resource
 @export var keywords: Array[CardEnums.Keyword] = []
 ## キーワードで表せない固有効果。0個でよい。
 @export var effects: Array[CardEffectData] = []
-## 効果欄に出す一文。キーワードだけのカードは空でよい(キーワード名から自動生成する)。
-@export var rules_text: String = ""
+## 手札の一言。改行で2段まで(GameDesign.md 6章「札での書き方」)。語だけのカードは空でよい(`CardWords` が語の一言を出す)。
+@export_multiline var brief_text: String = ""
+## 場の駒の名前の下に出す一言。これから起こることだけを書く。空白は縦で2段に折ってよい所。
+@export var board_text: String = ""
+## 全文。1行が1段落の「いつ:何が起こる」で、`|` は折り返してよい文節の切れ目。
+@export_multiline var full_text: String = ""
 ## フレーバーテキスト(GameDesign.md 1章)。対局の処理は読まない。出すのは図鑑だけ。
 @export_multiline var flavor_text: String = ""
 ## コンボ系カード(GameDesign.md 6章)。自分のいまの総量(体力+攻撃力)が
@@ -87,36 +91,22 @@ extends Resource
 ## true のとき total_sand / keywords / cannot_attack は使わない。
 @export var is_spell: bool = false
 
-@export_group("Icons")
-## どの絵を使うか(Architecture.md 4.1節)。空ならこのカードの id をそのまま使う。
-## 別のカードの絵を借りる砂術だけが書く(砂時計は1種ごとに固有の絵を持つ)。
-## **絵そのものへの参照は持たない**。実際の絵は HourglassArt が焼いた絵を配るため。
-@export var art_id: String = ""
-
 ## そのカードだけの紋章(モチーフのアイコン)。絵の飾りまで読めない小さな表示では、
 ## **どのカードかを見分けているのはこの紋章**になる(GameDesign.md 9章)。白のシルエットで持ち、色は描画側が決める。
-@export var emblem: Texture2D
+## 器の影(砂術は模様の影)から作る。
+var emblem: Texture2D:
+	get:
+		return HourglassForms.mark(art_key())
 
-## 3状態のイラスト。
-## 体力が満ちている(=場に出た直後に近い)状態のイラスト。
+## 体力が満ちた(=場に出た直後の)器の絵。砂術は null。
 var icon_upright: Texture2D:
 	get:
 		return HourglassArt.texture(art_key(), HourglassArt.State.UPRIGHT)
 
-## 砂が落ちている途中の状態のイラスト。
-var icon_falling: Texture2D:
-	get:
-		return HourglassArt.texture(art_key(), HourglassArt.State.FALLING)
 
-## 攻撃力に偏った(=砂が落ちきりに近い)状態のイラスト。
-var icon_fallen: Texture2D:
-	get:
-		return HourglassArt.texture(art_key(), HourglassArt.State.FALLEN)
-
-
-## 実際に使う絵の id。
+## 形・砂の色・模様を引く名前。絵は1枚ごとに固有で、他のカードと共有しない。
 func art_key() -> String:
-	return art_id if not art_id.is_empty() else id
+	return id
 
 
 ## 場に出た時点の体力。
@@ -150,6 +140,7 @@ func category_name() -> String:
 		or foe_cost_up > 0
 		or attack_recoil_cut > 0
 		or sees_foe_deck_top
+		or ally_flip_triggers_twice
 	):
 		return "常在"
 	return ""
@@ -160,44 +151,4 @@ func effects_for(trigger: int) -> Array[CardEffectData]:
 	for effect in effects:
 		if effect != null and effect.trigger == trigger:
 			found.append(effect)
-	return found
-
-
-## デッキ編集・墓地の一覧に出す1行。語にする能力は語で、語にしない能力は
-## 説明文で書く(GameDesign.md 6章)。カードの面はもっと狭いため、そちらは
-## CardEnums.keyword_short_text() の短い言い換えを使う。
-func describe() -> String:
-	var parts: PackedStringArray = []
-	if is_spell:
-		return rules_text if not rules_text.is_empty() else "効果なし"
-	if cannot_attack:
-		parts.append("攻撃できない")
-	if cannot_flip:
-		parts.append("反転できない")
-	for keyword in named_keywords():
-		parts.append(CardEnums.keyword_name(keyword))
-	for keyword in plain_keywords():
-		parts.append(CardEnums.keyword_description(keyword))
-	if not rules_text.is_empty():
-		parts.append(rules_text)
-	if parts.is_empty():
-		return "効果なし"
-	return " / ".join(parts)
-
-
-## 語として見せるキーワードだけ。カードの面に出す。
-func named_keywords() -> Array:
-	var found: Array = []
-	for keyword in keywords:
-		if CardEnums.is_named(keyword):
-			found.append(keyword)
-	return found
-
-
-## 語にしないキーワード。カードの面には短い言い換えで出す。
-func plain_keywords() -> Array:
-	var found: Array = []
-	for keyword in keywords:
-		if not CardEnums.is_named(keyword):
-			found.append(keyword)
 	return found

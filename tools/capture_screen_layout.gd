@@ -6,7 +6,7 @@ extends Control
 ## 実行(実際の描画結果を読むため --headless は付けない):
 ##   godot --path . res://tools/capture_screen_layout.tscn -- <出力先フォルダ> <portrait|landscape> <画面>...
 ## 画面は `class_name` か `.tscn` のパス。`|` で区切って開いた後に呼ぶ関数と引数を足せる
-## (例: `CardListScreen|_select_tab|false`)。引数は `str_to_var()` で読む。
+## (例: `CardListScreen|_on_order_picked|2`)。引数は `str_to_var()` で読む。
 
 const SETTLE_SECONDS := 0.8
 const SETTLE_FRAMES := 4
@@ -53,6 +53,9 @@ func _shoot(spec: String, portrait: bool, out_dir: String) -> void:
 	_stage.add_child(screen)
 	if screen.has_method("apply_orientation"):
 		screen.call("apply_orientation", portrait)
+	if screen is SandScreen:
+		screen.visible = true
+		(screen as SandScreen).settle()
 	for method in OPEN_METHODS:
 		if screen.has_method(method):
 			screen.call(method)
@@ -64,6 +67,8 @@ func _shoot(spec: String, portrait: bool, out_dir: String) -> void:
 		screen.callv(parts[1], call_args)
 	screen.visible = true
 	await get_tree().create_timer(SETTLE_SECONDS).timeout
+	# 絵は後から焼かれる。待たないと空の器が写り、焼き待ちを残して終わると落ちる。
+	await StillBaker.finish()
 	for i in SETTLE_FRAMES:
 		await RenderingServer.frame_post_draw
 	var name := spec.get_file().get_basename().replace("|", "_").replace(",", "_").replace('"', "")

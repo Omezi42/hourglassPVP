@@ -44,7 +44,7 @@
   `CardMatchTurnFeed.NARRATED` へ `"time_up"` を足して相手のぶんだけ実況する。
   出さないと、相手が何もせず手番が戻ってきたようにしか見えない
 - **残り時間が赤くなる境目は固定の秒数ではなく、その手番の持ち時間の半分**とする
-  (`PlayerInfoBar.clock_total`)。持ち時間はいま常に60秒だが、ルームマッチで持ち時間を
+  (`MatchClockMark.set_time()` の `turn_total`)。持ち時間はいま常に60秒だが、ルームマッチで持ち時間を
   切った対局など「1手番の枠」が変わりうる経路が残っているため、割合で持つ形は変えない
 - サーバー側での操作の正当性検証は行わず、クライアントの操作をそのまま信頼する(不正対策は将来検討)
 - Firebaseの接続情報(`apiKey`/`projectId`等)は `FirebaseConfig`(Resource)として `data/firebase_config.tres` に保持する。Web向けAPIキーは元々クライアント埋め込み前提の値であり、Firestoreセキュリティルール側でアクセス制御する運用とする
@@ -97,7 +97,7 @@
 - **マッチ成立は1回のcommitで原子的に行う**。キュー/ルームのclaimと
   `matches/{id}`の`player_a`/`player_b`の書き込みを別々にすると、掴まれた側が
   `match_id`を見て`matches/{id}`を読んだときにまだ空という窓ができる。この窓に入ると
-  `BattleTab._on_matched()`の判定(`player_a == 自分のuid`なら先手)が両者ともfalseになり、
+  対局を始める側の判定(`player_a == 自分のuid`なら先手)が両者ともfalseになり、
   **双方が後手(side B)として`deck_b`を書き、互いに`deck_a`を待ち続けて対局が始まらない**。
   `MatchmakingQueue`は「相手のキュー更新 + 自分のキュー更新 + `matches/{id}`の作成
   (`exists:false`)」の3write、`RoomMatch`は「ルーム更新 + `matches/{id}`の作成」の2writeを
@@ -273,14 +273,20 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
 
 | クラス | 責務 |
 |---|---|
-| `CardRoomScreen`(`scripts/ui/card_room_screen.gd`) | ルームマッチの状態(入口 / 部屋の中)と `RoomMatch` の操作・待機・失敗の文言。入口と部屋の中の2つの段を組み立て、表示を切り替える。入口の通信待ちは押したボタンの文字を巡回ドット付きの「作成中」「参加中」へ替える(`_begin_pending()`)。「参加する」は `_refresh_entrance_buttons()` が処理中・4桁未満で押せなくする。入口の下の1行(`_set_message()`)は、文言が無く処理中でもないとき `RankedWaitLine.room_entrance_line()` でランクマッチの待機人数を出す(`RankedMatchmakingQueue.count_waiting()` を画面を開いたときと `WAITING_POLL_SECONDS` ごとに、入口が見えている間だけ読む) |
-| `CodeTiles`(`scripts/ui/code_tiles.gd`) | 数字だけのコード(桁数は `digits`)を1桁ずつの升に描く。`editable` のときは透明な `LineEdit` を重ねて入力を受け、数字以外を落とす(モバイルの `MobileTextInput` もこの `LineEdit` へ掛ける)。入口では `CardRoomScreen` がこの `input` を対象に `NumberPad` を升の右へ置く。コードが変わるたびに `code_changed(code)` を出し、入口はこれで「参加する」の押せる・押せないを決める |
-| `RoomSeat`(`scripts/ui/room_seat.gd`) | 部屋の中の1席。アイコン・称号・表示名・(自分の席なら)使用デッキを描く。空席は点線の枠・砂時計の印・巡回ドット付きの文言で描き、印の砂は子の `FallingSand` が毎コマ描く |
-| `FallingSand`(`scripts/ui/falling_sand.gd`) | 与えられた印の矩形へ砂の粒だけを毎コマ描く子ノード(描き方は `EmptyState.draw_falling_sand()` と共有)。席の枠を毎コマ描き直さないために分ける |
+| `CardRoomScreen`(`scripts/ui/card_room_screen.gd`) | ルームマッチの段(`Step`)と `RoomMatch` の操作・待機・失敗の文言。段ごとの姿(`room` / 部屋を作った側 `room_seats` / 参加した側 `MeetingSpot.POSE`)へ地形を動かし、自分の器(`WaitingVessel`)を入口 → 席 → 対局の前の場所へ滑らせる(`_change_stage()`)。ランクマッチの待機人数は `RankedMatchmakingQueue.count_waiting()` を画面を開いたときと `WAITING_POLL_SECONDS` ごとに、入口が見えている間だけ読む |
+| `RoomPart`(`scripts/ui/room_part.gd`) | 段1つの土台。字は手前(`face`)、板は手前の砂の後ろ(`planks`)に分けて持ち、`appear()` / `leave()` で板を砂から上げ・沈める。板から払った砂(`sand`)も一緒に薄れさせる(地形だけが動き、粒が元の高さに残るため) |
+| `RoomEntrance`(`scripts/ui/room_entrance.gd`) | 入口。`CodeTiles` と `NumberPad`・持ち時間・使用デッキ。値を書いて `refresh()` で描き直す。板は `SinkSlab`(4.0.7節)。通信待ちは `pending`、失敗のわけは `create_trouble` / `join_trouble`。「参加する」は処理中・4桁未満で押せない |
+| `RoomLobby`(`scripts/ui/room_lobby.gd`) | 部屋の中。席の札・コード・「対局を開始」・待ちの1行。相手の器(`foe_vessel`)を `seat_foe()` で席へ降ろし、着いた重みで板を沈める(`SinkSlab.take_weight()`)。板は `SinkSlab` で、部屋を作った側は両者の器が「対局を開始」に乗る(`carry()`)。姿が入口と違うので、払った砂(`PlankSand`)も入口とは別に持つ |
+| `MeetingPlate`(`scripts/ui/meeting_plate.gd`) | 器の上に出す1人ぶんの札(アイコン・称号・表示名・段位・テーマ・使用デッキ)。部屋の中と `CardMatchOpening` が同じ位置に出すので、対局の前の場面へ移っても字が動かない |
+| `CodeTiles`(`scripts/ui/code_tiles.gd`) | 数字だけのコード(桁数は `digits`)を1桁ずつの升に描く。`editable` のときは透明な `LineEdit` を重ねて入力を受け、数字以外を落とす(モバイルの `MobileTextInput` もこの `LineEdit` へ掛ける)。コードが変わるたびに `code_changed(code)` を出し、入口はこれで「参加する」の押せる・押せないを決める |
 
-**`RoomMatch` を持つのはこの画面**であり、`BattleTab` は参加・部屋作成の
-コードを持たない(ランクマッチも6.6節の専用画面へ入るため、`BattleTab` は入口だけを持つ)。
-待機中の巡回ドット・キャンセル・失敗の文言は、6.6節の画面と同じ組み立てをこの画面が
+**参加した側が立つ場所は `MeetingSpot` そのもの**(部屋を作った側は板の上)。開始したら `_gather()` が板を沈めて両方の器を `meet()` で寄せ、
+着いてから `matched` を発行する。画面が見えていないときは待たない。`CardMatchOpening.wait()` は、ルームマッチで地形が `MeetingSpot.POSE` なら
+器2つが立ったまま始め、相手のプロフィールが届いたら `greet()` が名前だけを先に出す。
+
+**`RoomMatch` を持つのはこの画面**であり、選ぶ画面(`ChoiceScreen`)は入口だけを持つ
+(ランクマッチも6.6節の専用画面へ入る)。
+待機中の巡回ドット・キャンセル・失敗の文言は、6.6節の画面とは別にこの画面が
 自前で持つ。**共通化しない**のは、こちらは部屋の作成・相手待ち・参加と状態が
 3つあり、6.6節側(マッチング中の1状態しか持たない)に合わせると使わない分岐を抱えるため。
 
@@ -293,29 +299,28 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
 
 | クラス | 責務 |
 |---|---|
-| `CardRankedMatchScreen`(`scripts/ui/card_ranked_match_screen.gd`) | ランクマッチの待機。デッキ選択画面でデッキを確定した直後に開き、シーズンの確認・マッチングキューへの参加・巡回ドット・キャンセル・募集通知の印をここで完結させる |
+| `CardRankedMatchScreen`(`scripts/ui/card_ranked_match_screen.gd`) | ランクマッチの待機(`SandScreen`、姿は `wait`)。デッキを確定した直後に開き、シーズンの確認・マッチングキューへの参加・取りやめ・失敗・募集通知の印・相手が決まったところまでを持つ。段は `Step`(待っていない / 待機中 / 相手が決まった / 失敗で終わった)の1つだけで、押せるものと字は `_refresh()` がそこから出し直す |
+| `WaitingVessel`(`scripts/ui/waiting_vessel.gd`) | 砂が落ち続けて6秒ごとに返る砂時計。待機画面の日の前と、待機の帯の左端が使う。ルームマッチでは砂を止めて(`hold()`)席に立つ。`slide()` で別の場所へ、`meet(spot)` で対局の前の場面の場所へ滑る。`ride(板)` でルームマッチの板に乗り、板と一緒に沈んで跳ねる(滑っているあいだは板から離れる)。別の板を渡すと前の板から降りて乗り換える(入口の「部屋を作る」→ 部屋の中の「対局を開始」) |
+| `MeetingSpot`(`scripts/ui/meeting_spot.gd`) | 相手が決まったところで2つの器が立つ場所(姿 `wait_found`・足元・高さ・砂の具合・見出し)。待機画面・ルームマッチの部屋・`CardMatchOpening` が同じ値を見るので、画面が替わっても絵が動かない。対局の部品を起動時に読み込まないよう、`CardMatchOpening` とは別に持つ |
 
 見知らぬ人との対戦はランクマッチ1つ(GameDesign.md 11章)。**`RankedMatchmakingQueue` を持つのはこの画面**であり、
 バトルタブに残るのは「対戦する」の札が `ranked_match_deck_requested` を発行するところまで。
 `MatchmakingQueue` は待ち行列の仕組み(原子的な成立・古い待機者の掃除・募集通知)を持つ基底で、
 `RankedMatchmakingQueue` がコレクション(`ranked_queue`)を差し替えて使う。
 
-**待機の見せ方は「一覧に並べるものが無いとき」の形(`EmptyState`、GameDesign.md 9章)を
-そのまま使う。**専用の全画面を持てるようになったことで、以前バトルタブの狭い行へ
-詰め込んでいた文言・巡回ドットを、砂時計の印付きの標準形へ置き換えられる。
-`EmptyState` 自身は「押せるものを置かない」設計のため、キャンセルボタンと
-募集通知の印(`StatusBadge`)は `EmptyState` の外側に、コンテンツ領域の寸法から
-求めた固定位置として重ねる——**`EmptyState` の内部状態(ヒントの有無による
-中央寄せの結果)を、`EMBLEM_SIZE` 等の公開定数から再計算して合わせる**ことで、
-「待機中の文言の右へ丸い印を添える」(GameDesign.md 11章)という配置をここでも守る。
-
-**待機中の1行(`EmptyState` のヒント)は経過時間と待機人数**で、経過時間は `RankedWaitBanner` と同じ待機開始の時刻から、
-人数は `RankedMatchmakingQueue.count_waiting()`(自分を除く)を待機画面が見えている間だけ一定間隔で読む。
+**時計の下の1行は `RankedWaitLine.company()`**(待機人数 / 人が多い時間帯 / 空)。版の違う相手しかいないときは、そのわけに替わる。
+経過時間は `RankedWaitBanner` と同じ待機開始の時刻から、人数は `RankedMatchmakingQueue.count_waiting()`(自分を除く)を待機画面が見えている間だけ一定間隔で読む。
 ほかに待っている人がいないときは、`RankedBusyHours`(`scripts/net/ranked_busy_hours.gd`, static)が起動中に1度だけ読んだ
 `public_stats/ranked_hours`(10.21節)の時間帯を添える。読めない・`start_hour` が負なら何も添えない。
-砂が落ちる動きは `EmptyState` が巡回ドットと同じ条件で持ち、印が返る動きは待機画面だけが `EmptyState` へ指示する
-(返すのはこの画面だけの例外のため、`EmptyState` の既定にしない)。CPUボタンはヒントの直下、キャンセルはその下に置く。
-成立したら見出しを替えて1秒(帯の `FOUND_NOTICE_SECONDS` と同じ値)待ってから `matched` を発行する。
+時計の字は1秒ごとにだけ描き直す(毎コマの `queue_redraw()` はWebでGL番号を使い捨てるため)。
+
+**相手が決まったら、板を砂へ沈め、器を `MeetingSpot` へ寄せ、地形をその場で `wait_found` へ動かす**(`_show_found()`)。
+1秒(帯の `FOUND_NOTICE_SECONDS` と同じ値)待ってから `matched` を発行し、対局の画面では `CardMatchOpening` が同じ絵から始まる。
+`Main` はこのつなぎだけ、画面を横へずらさずに重ねる(`_cross_fade()`)。
+
+**失敗の板「再度マッチング」は `_enter_queue()` から始める**(`begin_match()` のうち、デッキを控え直さない後半)。待っている間にほかの画面で
+デッキを替えていても、画面に名前の出ているデッキで待ち直すため。サインインとシーズンの確認の返事は、何度目の待機か(`_round`)を確かめてから使う
+(やめた待機が後から失敗に変わったり、始め直したときにキューへ2重に入ったりしないように)。
 
 マッチが成立したら `matched(match_id, my_side, opponent_uid)` を発行し、`Main` は
 これを `_on_ranked_match_found()` へそのままつなぐ(`CardRoomScreen.matched` が
@@ -358,8 +363,8 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
 - 定型文の定義は `EmoteLibrary`(`scripts/data/emote_library.gd`、staticのみ)で管理する。
 - エモートは `{"type": "emote", "side": side, "emote_id": emote_id}` として `MatchAction.emote()` で生成され、他の手と同様に `OnlineMatch.send()` 経由で Firestore の `matches/{id}.actions` に追記される。
 - `MatchAction.apply()` では盤面状態の変更を行わず、`return true` で安全に通過する。
-- UI演出は `EmoteBubble`(`scripts/ui/emote_bubble.gd`)が担当し、発言側の `PlayerInfoBar.show_emote()` を通じて名札付近に約3.8秒間(完全不透明で3.0秒)フェードイン・自動フェードアウト表示する。**`Tween.set_parallel(true)` は「直前のtweenerと並行に走らせる」指定であり、段を区切る手段ではない**(待機のあとに置くとフェードアウトが待機と同時に始まり、実際には0.3秒しか見えていなかった)。段の区切りは `chain()`、並行は `parallel()` で1つずつ明示する。
-- **エモートのボタンは `CardMatchScreen.ACTION_BUTTON_SIZE` を使い、「ログ」「投了」と同じ `CodedButton.make()` で作る。**寸法を別に持つと、同じ列に並んだときに1つだけ別のボタンに見える。
+- UI演出は `EmoteBubble`(`scripts/ui/emote_bubble.gd`)が担当し、発言側の `MatchInfoBand.show_emote()` を通じて名札付近に約3.8秒間(完全不透明で3.0秒)フェードイン・自動フェードアウト表示する。**`Tween.set_parallel(true)` は「直前のtweenerと並行に走らせる」指定であり、段を区切る手段ではない**(待機のあとに置くとフェードアウトが待機と同時に始まり、実際には0.3秒しか見えていなかった)。段の区切りは `chain()`、並行は `parallel()` で1つずつ明示する。
+- エモートは「メニュー」の中の項目(`CardMatchMenu` の `SandSlab`)から開く。選択肢の位置と下端の限りはメニューが渡す
 - **選択肢のポップアップ(`EmotePopupPanel`)は `PanelContainer` を継承し、余白だけを持つ空のスタイルを当てて面は `_draw()` で描く**(多段グラデーション + グレイン + 落ち込み影 + 真鍮の枠)。テーマ既定の平坦なパネルのままだと、盤面の上でここだけ別のUIから来たように見える。行の区切りも `HSeparator`(テーマ既定の白い線)ではなく真鍮の細線にする。**面を描くのに `Control` を直に使わない**。子より背面に描かれる性質は望ましいが、コンテナでないと中身の大きさに合わせて自分の大きさが決まらず、パネルが0サイズのまま何も描かれない。
 - 画面側(`CardMatchEmote`)では送信後9秒間のクールダウンを持ち、吹き出しが完全に消えて余韻を待ってから再利用できるようにする。**残り時間は `CardMatchScreen._process()` から渡される `delta` だけで減らす**(専用の `Timer` を併せて持たせると二重に減り、クールダウンが半分の速さで明けてしまう)。
 - **エモートは棋譜へ記録しない**(`CardMatchScreen._record()` が弾く)。盤面を動かさないため、残すとリプレイの手数だけが増え、コマ送りで何も起きない手を挟むことになる。オンラインでは通信の経路として `actions` に載せるが、これは受信のための搬送であって記録ではない。
@@ -374,7 +379,6 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
 |---|---|
 | `MatchmakingQueue` | 待機中のCPU戦の印(キューの `cpu` フィールド)を持つ。`set_cpu_playing()` で書き換え、CPU戦中は掴まず `others_waiting(uids)` だけを出す |
 | `RankedMatchmakingQueue` | `MatchmakingQueue` の派生。コレクション(`ranked_queue`)とDiscordへの募集通知の有無だけを変える |
-| `WaitingCpuOffer`(`scripts/ui/waiting_cpu_offer.gd`) | 「待っている間CPUと対戦する」ボタン(`arm(delay)`。ランクマッチの待機画面は待機を始めたときも、CPU戦から戻ったときもすぐ出す。押すと `requested`)。自動では始めない。`hide()` で取り消す(相手が見つかった・キャンセルした)。ランクマッチの待機画面が持つ |
 | `WaitingCpuDeck`(`scripts/net/waiting_cpu_deck.gd`) | CPUに渡すデッキを `match_records` の直近の記録から1つ選ぶ。戻り値は `CardCpuDecks.pick()` と同じ `{"name", "cards"}` で、記録から選んだときは `name` を空にする(画面は「CPU」だけを出す)。使える記録が無ければ `CardCpuDecks.pick()` |
 | `WaitingCpuMatch`(`scripts/ui/waiting_cpu_match.gd`) | `Main` の子。いま待機中のCPU戦をしている画面、知らせ(`WaitingCpuPrompt`)と「続ける」を選んだ相手の記録を持つ |
 
@@ -383,6 +387,8 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
 「マッチングする」は `cpu` を偽へ戻して通常の待機へ戻すだけで、掴むのは次のポーリングの
 通常経路に任せる(掴む処理を2本持たない)。相手もCPU戦中なら、こちらが偽へ戻った時点で
 相手の `others_waiting` に現れ、相手の側に知らせが出る。
+
+**「CPUと対戦する」の板は待機画面が直に持つ**(`cpu_requested`)。キューへ入り終えるまでは押せず、押したら戻ってくるまで押せない(二度押しでCPU戦が2つ始まらないため)。
 
 **待機画面はCPU戦の間も生きたまま隠れている**(`Main._show_only()` は画面を解放しない)ため、
 キューのポーリング・生存確認はCPU戦の裏で続く。ただしCPU戦の最中は掴みに行かず知らせるだけなので、

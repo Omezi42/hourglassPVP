@@ -1,42 +1,67 @@
-extends SignatureMove
-## タイムロックの砂術(GameDesign.md 9章):相手の駒たちの頭上に文字盤を嵌めた大きな真鍮の錠前が現れ、文字盤の針が
-## くるりと一周して弦ががちゃんと閉まると、錠前から鉄の鎖が相手の駒それぞれへ伸びて巻きつく(払拭。錠の掛かった刻は誰にも回せない)。
-
-const APPEAR := 0.14
-const DIAL := 0.22
-const BIND := 0.24
-## 錠前の位置(相手の駒たちの中心から撃った位置への寄り)と大きさ、文字盤の半径、鎖の弧の高さ。
-const LOCK_LEAN := 0.4
-const LOCK_SIZE := 2.4
-const FACE := 9.0
-const ARC := -10.0
+extends SandPlay
+## タイムロック(GameDesign.md 9章): 相手の列のまん中に大きな砂の錠前が現れ、掛け金が下りて閉まると、
+## 砂の鎖が左右へ走って相手の駒それぞれに巻きつき、くすんだ波紋が縮む
 
 
-func impact_at() -> float:
-	return APPEAR + DIAL + BIND
+func _init() -> void:
+	hit = .60
+	total = .82
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t) * minf(phase(t, 0.0, APPEAR) * 1.6, 1.0)
-	var hub := Vector2.ZERO
-	for target in targets:
-		hub += target
-	var lock := (hub / float(targets.size())).lerp(from, LOCK_LEAN)
-	var bind := ease(phase(t, APPEAR + DIAL, BIND), 0.6)
-	for target in targets:
-		SealPaint.chain(item, lock, target, ARC, bind, alpha * 0.95)
-		SealPaint.wrap(item, target, phase(t, APPEAR + DIAL + BIND * 0.6, BIND * 0.4), alpha)
-	var shut := phase(t, APPEAR + DIAL * 0.8, BIND * 0.3)
-	SealPaint.padlock(item, lock, shut, alpha, LOCK_SIZE)
-	var ci := item.get_canvas_item()
-	var face := lock + Vector2(0.0, 1.5) * LOCK_SIZE
-	ShapePaint.circle(ci, face, FACE + 1.6, Color(UiPalette.INK_950, alpha))
-	ShapePaint.circle(ci, face, FACE, Color(UiPalette.IVORY, alpha))
-	var hand := -PI * 0.5 + TAU * ease(phase(t, APPEAR, DIAL), 0.6)
-	item.draw_line(
-		face, face + Vector2.from_angle(hand) * FACE * 0.8, Color(UiPalette.INK_950, alpha), 2.0
+func forms() -> Array:
+	return [
+		SandForms.part(card, "body", func(at: Vector2) -> bool: return at.y >= -0.13),
+		SandForms.part(card, "bow", func(at: Vector2) -> bool: return at.y < -0.13)
+	]
+
+
+func open() -> void:
+	var middle := Vector2.ZERO
+	for i in targets.size():
+		middle += over(i, -14) / targets.size()
+	var steel := hues(UiPalette.STEEL)
+	var body := actor(150.0, middle, {"shape": forms()[0], "source": from})
+	(
+		body
+		. form(0.16)
+		. at(0.30)
+		. size(Vector2(1.06, 0.92), 0.04)
+		. size(Vector2.ONE, 0.08)
+		. at(0.60)
+		. crumble(0.22, Vector2.ZERO, 70.0)
 	)
-	for target in targets:
-		SignaturePaint.drain_ring(item, target, phase(t, impact_at(), FADE), alpha)
+	var bow := actor(150.0, middle, {"shape": forms()[1], "source": from, "hue": steel})
+	(
+		bow
+		. by(Vector2(0, -26), 0.0)
+		. form(0.16)
+		. at(0.20)
+		. by(Vector2(0, 26), 0.10, SandActor.IN)
+		. at(0.60)
+		. crumble(0.22, Vector2.ZERO, 70.0)
+	)
+	flow(from, middle, 0.0, 0.18, 110, 20.0, {"spread": Vector2(50, 50)})
+	puff(
+		middle + Vector2(0, -30) * zoom,
+		0.30,
+		40,
+		Vector2.ZERO,
+		{"hue": [Color.WHITE, UiPalette.STEEL], "wild": Vector2(320, 200), "life": 0.26}
+	)
+	for i in targets.size():
+		line(
+			span(middle, over(i, -14), 10.0),
+			0.32,
+			0.12,
+			0.26,
+			130,
+			{"hue": steel, "area": Vector2(3, 3), "size": 3.8}
+		)
+		line(
+			round_path(over(i, -14), Vector2(60, 18), 0.0, 1.5),
+			0.42,
+			0.16,
+			0.20,
+			150,
+			{"hue": steel, "area": Vector2(3, 3), "size": 3.8}
+		)

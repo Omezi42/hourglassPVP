@@ -1,6 +1,6 @@
 class_name RankMedal
 extends RefCounted
-## 帯の金属のメダルと★(GameDesign.md 9章・28章)。ホームの「対戦する」の札(`RankedEntryInfo`)と
+## 帯の金属のメダルと★(GameDesign.md 9章・28章)。ホームの板「対戦する」・選ぶ画面と
 ## ランク画面が同じ絵を使うため、描き方をここへ1つにまとめる。光は左上から当たるものとして陰影を付ける。
 
 ## 帯ごとの金属の色 [明 / 中 / 暗]。

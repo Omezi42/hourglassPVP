@@ -8,6 +8,14 @@ extends RefCounted
 ## 切り出した他の進行役と同じく、画面の私設メンバを直に触る。
 
 
+## 始まりの体力を24から書き換えた対局(誘導対局・ソロモード・CPU戦の設定・パズル)が、書き換えた直後に呼ぶ。
+## 情報帯とログは一度24を見ている。覚え直させ、差を被弾や回復として出さない。
+static func adopt_hp(screen: Control) -> void:
+	screen._own_bar.reset()
+	screen._foe_bar.reset()
+	screen._log.adopt_hp()
+
+
 static func run(screen: Control) -> void:
 	# **リプレイは既定のマット**(棋譜はマットを記録しない。GameDesign.md 9章)。
 	# 対局へ入る側がこの後で敷き替える。
@@ -18,10 +26,13 @@ static func run(screen: Control) -> void:
 	screen._log.clear()
 	if screen._history != null:
 		screen._history.clear()
-	if screen._hand_layout != null:
-		screen._hand_layout.reset()
+	screen._gesture.let_go()
+	screen._hand.reset()
+	screen._forecast.clear()
+	screen._reader.hide_now()
 	screen._pile.visible = false
 	screen._selection.clear()
+	screen._turn_pick.forget()
 	if screen._effect_strike != null:
 		screen._effect_strike.reset_reveal()
 	if screen.effects != null:
@@ -62,7 +73,16 @@ static func run(screen: Control) -> void:
 	if screen._solo != null:
 		screen._solo.close()
 	screen._status.set_waiting("")
+	screen._status.set_prompt([])
+	screen._status.set_jailed(false)
+	# 前の対局から日が替わっていれば、砂の色ごと置き直す。
+	if screen._stage.stale():
+		CardMatchArrange.apply(screen)
+	screen._stage.show_turn(true, true)
+	screen._stage.sweep()
 	screen._match_start_pending = true
+	if screen._opening != null:
+		screen._opening.stop()
 	if screen._mulligan != null:
 		screen._mulligan.close(true)
 	if screen._tutorial != null:
@@ -83,19 +103,17 @@ static func run(screen: Control) -> void:
 		view.ready_mark = false
 		view.preview_health = -1
 		view.preview_dead = false
-	for view in screen._hand_views:
-		view.clear()
-		view.visible = false
-	# 行動の列も、次の `refresh()`(`_begin_state()` の中)までは実体の無い
+	# 板の上のボタンも、次の `refresh()`(`_begin_state()` の中)までは実体の無い
 	# 状態を操作させないよう一旦隠す。**「戻る」だけは例外**——設定を待つ間に
 	# 中断できる導線が無いと、通信が詰まったときに画面へ閉じ込められる
 	# (GameDesign.md 11章「対局が始まる前はいつでも中断してホームへ戻れる」)。
 	# ここでは表示させず、オンライン対戦の開始処理(`CardMatchOnline`)が
 	# 待機に入る直前に明示的に出す。
 	screen._end_turn_button.visible = false
+	screen._clock_dial.visible = false
+	screen._flip_right.refresh()
 	screen._coin_button.visible = false
-	screen._log_button.visible = false
-	screen._surrender_button.visible = false
+	screen._menu.hide_all()
 	screen._flip_button.visible = false
 	screen._back_button.visible = false
 	# エモートボタン・打点アシストはいずれも既定で可視のまま作られ、通常は毎回の

@@ -1,39 +1,40 @@
-extends SignatureMove
-## オラクルの常在(GameDesign.md 9章):砂術を使うたび、駒の上の水晶玉が光り、相手の列へ光が降りて
-## 各駒から砂粒が1つずつ昇る(砂粒の昇りは進行役が着弾で出す)。
-
-const GLOW := 0.28
-const REACH := 0.3
-## 水晶玉の高さ(駒の中心から上へ)と半径、光の筋の太さ。
-const LIFT := 74.0
-const ORB := 13.0
-const RAY_WIDTH := 3.0
-const COLOR := Color(0.70, 0.78, 1.0, 1.0)
+extends SandPlay
+## オラクルの効果(GameDesign.md 9章): 砂術を使うたび、駒の頭上に砂の占い師の顔が浮かび、
+## 目を伏せるように傾いて砂を放ち、相手の駒それぞれへ降りた砂が足元から1粒ずつ昇っていく
 
 
-func impact_at() -> float:
-	return GLOW + REACH
+func _init() -> void:
+	hit = .58
+	total = .80
+	up = 150.0
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	var alpha := fade_alpha(t)
-	var ci := item.get_canvas_item()
-	var orb := from - Vector2(0.0, LIFT * zoom)
-	var glow := ease(phase(t, 0.0, GLOW), 0.5)
-	var r := ORB * zoom
-	ShapePaint.circle(ci, orb, r * (1.4 + glow * 0.8), Color(COLOR, alpha * 0.25 * glow))
-	ShapePaint.circle(ci, orb, r + 1.0, Color(UiPalette.INK_950, alpha * 0.7))
-	ShapePaint.circle(ci, orb, r, Color(COLOR.darkened(0.45), alpha))
-	ShapePaint.circle(ci, orb, r * 0.75 * glow, Color(COLOR, alpha))
-	ShapePaint.circle(ci, orb - Vector2(r * 0.35, r * 0.35), r * 0.22, Color(Color.WHITE, alpha))
-	var reach := phase(t, GLOW, REACH)
-	if reach <= 0.0:
-		return
-	for target in targets:
-		var tip := orb.lerp(target, ease(reach, 0.6))
-		item.draw_line(orb, tip, Color(COLOR, alpha * 0.3), RAY_WIDTH * zoom * 3.0, true)
-		item.draw_line(orb, tip, Color(COLOR, alpha), RAY_WIDTH * zoom, true)
-	var landed := phase(t, impact_at(), FADE)
-	if landed > 0.0:
-		for target in targets:
-			SignaturePaint.rising_grains(item, target, landed, alpha)
+func open() -> void:
+	var hang := near(0, 90)
+	var face := actor(100.0, hang, {"source": from})
+	(
+		face
+		. form(0.16)
+		. at(0.16)
+		. size(Vector2(1.04, 0.94), 0.12)
+		. size(Vector2.ONE, 0.14)
+		. at(0.48)
+		. crumble(0.32, Vector2.ZERO, 70.0)
+	)
+	for i in targets.size():
+		flow(
+			hang,
+			over(i, -40),
+			0.18,
+			0.28,
+			90,
+			50.0,
+			{"area": Vector2(30, 20), "spread": Vector2(24, 10), "lag": 0.35, "size": 3.4}
+		)
+		var bead := actor(
+			18.0, base(i), {"shape": SandForms.disc(), "hue": [Color.WHITE, colors[0], colors[1]]}
+		)
+		bead.at(0.42).form(0.05).at(0.44).fly(over(i, 56), 0.22, SandActor.OUT).crumble(
+			0.10, Vector2.ZERO, -30.0
+		)
+		tail(bead, 0.44, 0.22, 40, {"area": Vector2(4, 4)})

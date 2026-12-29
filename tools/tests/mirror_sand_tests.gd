@@ -22,6 +22,7 @@ func run(assert_true: Callable) -> void:
 	_test_doll_copies_foe()
 	_test_doll_without_foe()
 	_test_mask_copies_traits()
+	_test_mask_shows_card_words()
 	_test_mask_silence_removes()
 	_test_mimic_becomes_foe_card()
 	_test_mimic_grave_is_mimic()
@@ -216,6 +217,17 @@ func _non_play_effect_count(unit: CardInstance) -> int:
 		if trigger != CardEnums.Trigger.ON_PLAY:
 			count += unit.effects_for(trigger).size()
 	return count
+
+
+## 写した効果は、相手の札の全文と同じ言い方で出る。働かない「出したとき」は出さない。
+func _test_mask_shows_card_words() -> void:
+	var state := _new_match(["mask"])
+	_place(state, B, "glow", 1)
+	state.play_card(A, 0, 0, {"side": B, "slot": 1})
+	var last: Array = CardWords.unit_paragraphs(state.board[A][0])[-1]
+	_assert.call(last == ["写した効果 反転したとき", "体力+1"], "写した効果を札の言い方で出す")
+	var promise := CardWords.copied(CardLibrary.find_by_id("promise"))
+	_assert.call(not "出したとき" in promise and "砕けたとき" in promise, "働かない効果は写した文に出さない")
 
 
 func _test_mask_silence_removes() -> void:

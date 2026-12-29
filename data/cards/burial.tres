@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/burial.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_burial_0"]
 script = ExtResource("script_effect")
@@ -33,10 +32,9 @@ set_id = "grave_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_burial_0"), SubResource("Effect_burial_1")])
-rules_text = "自分の砂時計1体を破壊し、カードを2枚引く"
+brief_text = "味方1体を砕いて\n2枚引く"
+full_text = "自分の1体を砕き、|カードを|2枚引く"
 flavor_text = "眠れ。おまえの砂は無駄にしない。"
 cannot_attack = false
 is_token = false
 is_spell = true
-art_id = "gust"
-emblem = ExtResource("emblem")

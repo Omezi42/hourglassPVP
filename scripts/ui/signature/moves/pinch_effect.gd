@@ -1,63 +1,53 @@
-extends SignatureMove
-## ひとつまみ(GameDesign.md 9章):対象の真上に指先が2本現れて砂をひとつまみし、開いた指先から
-## こぼれた砂が対象へ降りたところで金色の輪が広がる(砂を落とす+攻撃力+1を1回で見せる)。
-
-const APPEAR := 0.16
-const PINCH := 0.2
-const SPRINKLE := 0.26
-const RING := 0.32
-## 指先の置き場所(対象の中心から上へ)と、開いたとき・閉じたときの間隔、指の長さと太さ。
-const LIFT := 74.0
-const OPEN := 16.0
-const CLOSED := 4.0
-const FINGER := 26.0
-const THICK := 9.0
-const GRAINS := 8
-const FINGER_COLOR := Color(0.93, 0.80, 0.66, 1.0)
+extends SandPlay
+## ひとつまみ(GameDesign.md 9章): 対象の真上に砂の指先が2本現れて砂をひとつまみし、
+## 指が開くとこぼれた砂が対象へさらさら降りて、明るい波紋が広がる
 
 
-func impact_at() -> float:
-	return APPEAR + PINCH + SPRINKLE
+func _init() -> void:
+	hit = .62
+	total = .94
 
 
-func duration() -> float:
-	return impact_at() + RING
+func forms() -> Array:
+	return [
+		SandForms.part(card, "left", func(at: Vector2) -> bool: return at.y < -0.12 and at.x < 0.0),
+		SandForms.part(
+			card, "right", func(at: Vector2) -> bool: return at.y < -0.12 and at.x >= 0.0
+		)
+	]
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var appear := ease(phase(t, 0.0, APPEAR), 0.5)
-	var tips := targets[0] - Vector2(0.0, LIFT)
-	var close := back_out(phase(t, APPEAR, PINCH * 0.6))
-	var release := ease(phase(t, APPEAR + PINCH, SPRINKLE * 0.4), 0.6)
-	var gap := lerpf(OPEN, CLOSED, close * (1.0 - release)) if close > 0.0 else OPEN
-	for side: float in [-1.0, 1.0]:
-		var tip := tips + Vector2(side * gap * 0.5, 0.0)
-		var root := tip + Vector2(side * FINGER * 0.35, -FINGER)
-		_finger(item, root, tip, alpha * appear)
-	var fall := phase(t, APPEAR + PINCH, SPRINKLE)
-	if fall > 0.0 and fall < 1.0:
-		for i in range(GRAINS):
-			var s := fall - float(i) / float(GRAINS) * 0.4
-			if s <= 0.0:
-				continue
-			var drift := (SignaturePaint.jitter(i, 29) - 0.5) * 10.0
-			var at := tips.lerp(targets[0], minf(s * s, 1.0)) + Vector2(drift, 0.0)
-			ShapePaint.circle(item.get_canvas_item(), at, 2.0, Color(SignaturePaint.SAND, alpha))
-	SignaturePaint.boon_ring(item, targets[0], phase(t, impact_at(), RING), alpha)
-
-
-func _finger(item: CanvasItem, root: Vector2, tip: Vector2, alpha: float) -> void:
-	if alpha <= 0.0:
-		return
-	var dark := Color(UiPalette.INK_950, alpha * 0.7)
-	item.draw_line(root, tip, dark, THICK + 2.0, true)
-	ShapePaint.circle(item.get_canvas_item(), tip, (THICK + 2.0) * 0.5, dark)
-	item.draw_line(root, tip, Color(FINGER_COLOR, alpha), THICK, true)
-	ShapePaint.circle(item.get_canvas_item(), tip, THICK * 0.5, Color(FINGER_COLOR, alpha))
-	var nail := tip.lerp(root, 0.22)
-	ShapePaint.circle(
-		item.get_canvas_item(), nail, THICK * 0.22, Color(FINGER_COLOR.lightened(0.4), alpha)
+func open() -> void:
+	var hold := Vector2(over(0, 0).x, crest(0, 86).y)
+	for i in 2:
+		var way := -1.0 if i == 0 else 1.0
+		var finger := actor(
+			180.0,
+			hold + Vector2(way * 26.0, -6) * zoom,
+			{"shape": forms()[i], "source": from, "pivot": Vector2(0, -0.12)}
+		)
+		finger.form(0.20).at(0.18).fly(hold + Vector2(way * 1.0, 0) * zoom, 0.12, SandActor.OUT)
+		(
+			finger
+			. at(0.32)
+			. by(Vector2(way * 6.0, 0), 0.05)
+			. by(Vector2(way * -6.0, 0), 0.05)
+			. at(0.42)
+			. by(Vector2(way * 20.0, -6), 0.12, SandActor.OUT)
+		)
+		finger.at(0.60).crumble(0.24, Vector2.ZERO, 60.0)
+	puff(hold, 0.30, 16, Vector2(0, -20), {"wild": Vector2(60, 50), "fall": 0.2})
+	jet(
+		hold,
+		0.42,
+		0.22,
+		130,
+		Vector2(0, 90),
+		{
+			"area": Vector2(8, 3),
+			"wild": Vector2(50, 40),
+			"floor": base(0).y + 4.0,
+			"size": 3.4,
+			"life": 0.6
+		}
 	)

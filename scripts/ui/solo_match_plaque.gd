@@ -1,57 +1,45 @@
 class_name SoloMatchPlaque
 extends Control
-## 遠征の対局中に出す「遠征の札」(GameDesign.md 27章「画面」節「遠征の札」)。
-## 直前の手の列(`CardMatchActionHistory`)の下に、1件と同じ幅・同じ語彙
-## (硝子の面に真鍮の縁)で常に置く。生成・更新・後始末は `CardMatchSolo` が持つ
-## (Architecture.md 10.15節)。遠征以外の対局では作らない。
+## ソロモードの対局中の札(GameDesign.md 27章「対局中の札」)。
+## 直前の手の列(`CardMatchActionHistory`)と同じく、砂の上へ字を直に置く。横は手番の板の下、
+## 縦は直前の手の3件目の場所。生成・更新・後始末は `CardMatchSolo` が持つ
+## (Architecture.md 10.15節)。
 ##
-## 「段目」の行き先の説明はホバーで出す(対局・最終戦は説明を持たないため出さない)。
-## `CardDetailPanel` はカードの絵・紋章・総量を前提に組まれており、関門のような
-## カードでないものの説明だけを出す用途には合わないため、同じ額縁の見た目
-## (`content_panel.tres`)で文字だけを出す小さいパネルをここに持つ。
+## 特殊ルールの全文は、触れている(乗せている)間だけ、手札の一言(`HandCard`)と同じ濃い面に出す。
 
-const HEIGHT := 74.0
-const MARGIN_X := 12.0
-const FLOOR_BASELINE := 18.0
-const KIND_BASELINE := 40.0
-const GOAL_BASELINE := 62.0
-const FLOOR_FONT_SIZE := UiPalette.T_MICRO
-const KIND_FONT_SIZE := UiPalette.T_BODY
-const GOAL_FONT_SIZE := UiPalette.T_MICRO
-## 縦: 直前の手の1件と同じ大きさ・同じ縮尺へ詰め、種別と目標(目標の無い対局は段目)の2行にする。
-## 縮尺を掛けて本文20px以上になる大きさ(GameDesign.md 9章「縦画面」)。
-const COMPACT_TOP_BASELINE := 21.0
-const COMPACT_BOTTOM_BASELINE := 42.0
-const COMPACT_KIND_FONT_SIZE := UiPalette.T_BODY
-const COMPACT_SUB_FONT_SIZE := UiPalette.T_SMALL
+## 行の下端(札の高さに対する比)。横は3行、縦は名前と目標(目標の無い対局は強さ)の2行。
+const ROWS: Array[float] = [0.22, 0.56, 0.90]
+const COMPACT_ROWS: Array[float] = [0.42, 0.86]
 
-## 残りの数が変わった瞬間の跳ね(`WorkshopStockItem`の「2/2」バッジと同じ流儀)。
+## 残りの数が変わった瞬間の跳ね。
 const PUNCH_DURATION := 0.25
 const PUNCH_SCALE := 0.3
 
-## 関門の説明パネル(額縁だけ`CardDetailPanel`と共通の`content_panel.tres`)。
-const HOVER_STYLE := "res://resources/theme/content_panel.tres"
-const HOVER_WIDTH := 300.0
-const HOVER_MARGIN := 14.0
-## 札の右へ余白ぶんずらして出す(札は左端に固定されており、右側は卓の余白のため)。
-const HOVER_OFFSET := Vector2(10.0, 0.0)
+## 特殊ルールの全文を出す面。字の折り返しの幅と、字の大きさに対する余白・行の高さ・角の丸み。
+const RULE_ROOM := 300.0
+const RULE_PADDING := 0.9
+const RULE_ROW := 1.6
+const RULE_CORNER := 0.35
+const RULE_ALPHA := 0.94
+## 札と面の間。
+const RULE_GAP := 10.0
 
 var _screen: Control
 var _solo: CardMatchSolo
 var _font: Font
-var _run: SoloRun
 var _gate: SoloGateData
-var _floor_text := ""
-var _kind_text := ""
+var _belong_text := ""
+var _level_text := ""
 var _goal_lead := ""
 var _goal_value := -1
 var _goal_tail := ""
 var _prev_goal_value := -1
 var _goal_punch := 0.0
 var _punch_tween: Tween
-var _hover_panel: PanelContainer
-var _hover_label: Label
+var _rule: PaintedShape
 var _compact := false
+var _kind_px := 17
+var _sub_px := 13
 
 
 func _init(screen: Control, solo: CardMatchSolo) -> void:
@@ -65,45 +53,29 @@ func _init(screen: Control, solo: CardMatchSolo) -> void:
 func _ready() -> void:
 	_font = TextGlyphs.ui_font()
 	visible = false
-	_build_hover_panel()
+	_rule = PaintedShape.new(_paint_rule)
+	_rule.visible = false
+	add_child(_rule)
 	apply_layout(_screen.layout)
 
 
-## 横は直前の手の列(4件)の下端+間隔、縦は横1列の最後の1件の場所(`CardMatchArrange.place_history()`)。
 func apply_layout(layout: CardMatchLayout) -> void:
 	_compact = layout.portrait
-	var tile := CardMatchActionHistory.TILE_SIZE
-	var history := layout.history_position
-	scale = Vector2.ONE * layout.history_scale
-	if _compact:
-		var step := tile.x + CardMatchActionHistory.TILE_GAP
-		position = history + Vector2(step * (layout.history_tiles - 1) * layout.history_scale, 0.0)
-		size = tile
-	else:
-		var pitch := tile.y + CardMatchActionHistory.TILE_GAP
-		position = Vector2(
-			history.x,
-			history.y + pitch * CardMatchActionHistory.MAX_TILES + CardMatchActionHistory.TILE_GAP
-		)
-		size = Vector2(tile.x, HEIGHT)
+	position = layout.plaque_rect.position
+	size = layout.plaque_rect.size
+	_kind_px = layout.history_font
+	_sub_px = layout.history_small_font
 	queue_redraw()
 
 
-## 遠征の対局を始めたときに呼ぶ(GameDesign.md 27章)。
-func start(run: SoloRun, gate: SoloGateData) -> void:
-	_run = run
-	_gate = gate
-	var lead := "遠征" if run.weekly_id.is_empty() else SoloRun.WEEKLY_NAME
-	if run.depth > 0:
-		_floor_text = "%s ・ 深さ%d ・ %d段目" % [lead, run.depth, run.floor + 1]
-	else:
-		_floor_text = "%s ・ %d段目" % [lead, run.floor + 1]
-	if run.floor == SoloRun.FLOOR_COUNT - 1:
-		_kind_text = "主『%s』" % gate.display_name if gate != null else "最終戦"
-	elif gate != null:
-		_kind_text = "関門『%s』" % gate.display_name
-	else:
-		_kind_text = "対局"
+func start(challenge: SoloChallenge) -> void:
+	_gate = challenge.gate
+	_belong_text = "関門"
+	_level_text = challenge.level_name()
+	if challenge.is_weekly():
+		_belong_text = WeeklyBoss.NAME
+	elif _gate.is_boss():
+		_belong_text = "主"
 	_prev_goal_value = -1
 	_goal_punch = 0.0
 	visible = true
@@ -112,15 +84,14 @@ func start(run: SoloRun, gate: SoloGateData) -> void:
 
 
 func close() -> void:
-	_run = null
 	_gate = null
 	visible = false
-	_hover_panel.visible = false
+	_rule.visible = false
 
 
 ## 手番開始・破壊のたびに呼ぶ(特殊勝利条件の関門だけ持つ残りの数の更新元)。
 func refresh() -> void:
-	if _run == null:
+	if _gate == null:
 		return
 	_sync_goal()
 	queue_redraw()
@@ -129,7 +100,7 @@ func refresh() -> void:
 func _sync_goal() -> void:
 	_goal_lead = ""
 	_goal_tail = ""
-	_goal_value = _solo.remaining_for(_gate)
+	_goal_value = _solo.remaining()
 	if _goal_value < 0:
 		return
 	match _gate.win_condition:
@@ -158,44 +129,43 @@ func _set_goal_punch(value: float) -> void:
 	queue_redraw()
 
 
+## 横は手前の砂丘の明るい砂、縦は奥の砂丘の空の上に載るため、字の色を下地に合わせる。
 func _draw() -> void:
-	if _run == null:
+	if _gate == null:
 		return
-	var rect := Rect2(Vector2.ZERO, size)
-	var ci := get_canvas_item()
-	UiKit.glass(ci, rect)
-	var max_width := size.x - MARGIN_X * 2.0
+	var palette := SandPalette.today()
+	var strong := palette.text if _compact else palette.ink
+	var soft := palette.soft if _compact else palette.ink_soft
+	var room := size.x
 	if _compact:
-		_draw_compact(max_width)
+		_text(_row(COMPACT_ROWS[0]), _gate.display_name, _kind_px, strong, room)
+		if _goal_value >= 0:
+			_draw_goal(_row(COMPACT_ROWS[1]), room, soft)
+		else:
+			_draw_belong(_row(COMPACT_ROWS[1]), room, soft, strong)
 		return
-	_text(
-		Vector2(MARGIN_X, FLOOR_BASELINE), _floor_text, FLOOR_FONT_SIZE, UiPalette.MUTED, max_width
-	)
-	_text(Vector2(MARGIN_X, KIND_BASELINE), _kind_text, KIND_FONT_SIZE, UiPalette.IVORY, max_width)
+	_draw_belong(_row(ROWS[0]), room, soft, strong)
+	_text(_row(ROWS[1]), _gate.display_name, _kind_px, strong, room)
 	if _goal_value >= 0:
-		_draw_goal(Vector2(MARGIN_X, GOAL_BASELINE), max_width)
+		_draw_goal(_row(ROWS[2]), room, strong)
 
 
-func _draw_compact(max_width: float) -> void:
-	_text(
-		Vector2(MARGIN_X, COMPACT_TOP_BASELINE),
-		_kind_text,
-		COMPACT_KIND_FONT_SIZE,
-		UiPalette.IVORY,
-		max_width
-	)
-	var bottom := Vector2(MARGIN_X, COMPACT_BOTTOM_BASELINE)
-	if _goal_value >= 0:
-		_draw_goal(bottom, max_width, COMPACT_SUB_FONT_SIZE)
-	else:
-		_text(bottom, _floor_text, COMPACT_SUB_FONT_SIZE, UiPalette.MUTED, max_width)
+func _row(ratio: float) -> Vector2:
+	return Vector2(0.0, size.y * ratio)
 
 
-func _draw_goal(pos: Vector2, max_width: float, font_size: int = GOAL_FONT_SIZE) -> void:
+## 所属と、字1つぶん空けて濃い字で強さ。
+func _draw_belong(pos: Vector2, room: float, soft: Color, strong: Color) -> void:
+	_text(pos, _belong_text, _sub_px, soft, room)
+	var used := SandText.width_of(_belong_text, _sub_px) + _sub_px
+	_text(pos + Vector2(used, 0.0), _level_text, _sub_px, strong, room - used)
+
+
+func _draw_goal(pos: Vector2, max_width: float, color: Color) -> void:
 	var text := "%s %d %s" % [_goal_lead, _goal_value, _goal_tail]
 	var boost := 1.0 + _goal_punch * PUNCH_SCALE
 	draw_set_transform(pos, 0.0, Vector2.ONE * boost)
-	_text(Vector2.ZERO, text, font_size, UiPalette.SAND_HI, max_width / boost)
+	_text(Vector2.ZERO, text, _sub_px, color, max_width / boost)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -207,55 +177,35 @@ func _text(pos: Vector2, value: String, font_size: int, color: Color, max_width:
 		and _font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_width
 	):
 		shown = shown.left(shown.length() - 2) + "…"
-	draw_string(
-		_font,
-		pos + Vector2.ONE,
-		shown,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		font_size,
-		PlayerInfoBar.TEXT_SHADOW
-	)
 	draw_string(_font, pos, shown, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
-## 関門の説明(GameDesign.md 27章「関門(特殊ルール)」)。対局・最終戦は説明を持たないため出さない。
 func _on_mouse_entered() -> void:
 	if _gate == null:
 		return
-	_hover_label.text = _gate.description
-	# 縦の札は列の右端にあるため、右ではなく下へ、札の右端に揃えて出す。
-	_hover_panel.position = (
-		Vector2(size.x - HOVER_WIDTH, size.y + HOVER_OFFSET.x)
-		if _compact
-		else Vector2(size.x, 0.0) + HOVER_OFFSET
-	)
-	_hover_panel.visible = true
-	_hover_panel.move_to_front()
+	_rule.visible = true
+	_rule.repaint()
 
 
 func _on_mouse_exited() -> void:
-	_hover_panel.visible = false
+	_rule.visible = false
 
 
-func _build_hover_panel() -> void:
-	_hover_panel = PanelContainer.new()
-	_hover_panel.custom_minimum_size = Vector2(HOVER_WIDTH, 0)
-	var style: StyleBox = load(HOVER_STYLE)
-	if style != null:
-		_hover_panel.add_theme_stylebox_override("panel", style)
-	_hover_panel.visible = false
-	# パネルは押す操作を持たない(GameDesign.md 27章)。ホバーを奪うと札自体から
-	# 外れた扱いになり、消えたり点滅したりするため触らせない。
-	_hover_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, HOVER_MARGIN)
-	_hover_panel.add_child(margin)
-	_hover_label = Label.new()
-	_hover_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hover_label.custom_minimum_size = Vector2(HOVER_WIDTH - HOVER_MARGIN * 2.0, 0)
-	_hover_label.add_theme_font_size_override("font_size", UiPalette.T_SMALL)
-	_hover_label.add_theme_color_override("font_color", UiPalette.IVORY)
-	margin.add_child(_hover_label)
-	add_child(_hover_panel)
+## 特殊ルールの全文。横は札の右、縦は札が画面の右端にあるため下へ、右端をそろえて出す。
+func _paint_rule(shape: PaintedShape) -> void:
+	var rows := SandText.paragraph(_gate.description, _kind_px, RULE_ROOM)
+	var pad := _kind_px * RULE_PADDING
+	var step := _kind_px * RULE_ROW
+	var wide := 0.0
+	for row in rows:
+		wide = maxf(wide, SandText.width_of(row, _kind_px))
+	var box := Rect2(size.x + RULE_GAP, 0.0, wide + pad * 2.0, step * rows.size() + pad)
+	if _compact:
+		box.position = Vector2(size.x - box.size.x, size.y + RULE_GAP)
+	var palette := SandPalette.today()
+	var plate := Color(palette.plate_low, RULE_ALPHA)
+	UiKit.fill(shape.get_canvas_item(), UiKit.rr(box, _kind_px * RULE_CORNER), plate)
+	for i in rows.size():
+		var middle := box.position.y + pad * 0.5 + step * (i + 0.5)
+		var at := Vector2(box.position.x + pad, middle + _kind_px * SandMarks.BASELINE)
+		SandText.line(shape, rows[i], at, _kind_px, palette.text)

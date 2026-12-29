@@ -2,147 +2,92 @@ class_name CardDeckSheet
 extends Control
 ## 共有用のデッキ表(GameDesign.md 9章)。デッキの中身を1枚の絵として書き出すための組み立て。
 ##
-## **画面へ直接置かず、`SubViewport` の中だけで生きる。**書き出す画像と、共有パネルへ
-## 映しているものが同じ実体になるため、見本と書き出しが食い違う経路そのものが無い。
-##
-## **中身は工房と同じ棚(`CardDeckShelf`)を横長にしたもの。**画面で見た形と貼られた画像が
-## 一致していることを優先する(GameDesign.md 9章)ため、共有のためだけの並べ方は作らない。
-## 横10×縦3にしているのは、貼られる先(X・Discord)で横長のほうが大きく表示されるため。
-##
-## マナカーブの棒グラフは持たない。並びがコスト順に固定されている以上、
-## どのあたりまでが軽いカードかは棚の上での位置がそのまま示す。
+## 画面へ直接置かず、`SubViewport` の中だけで生きる。書き出す画像と、共有の窓へ映しているものが同じ実体になり、
+## 見本と書き出しが食い違う経路が無い。中身は「30枚を見る」と同じ札の並び(`CardSpread`)で、画面で見た形と
+## 貼られた画像をそろえる。
 
-## 貼られることを前提とした横長。**行数が固定になったため高さも固定**。
-## 1280x720(16:9)に収めているのは、SNSのタイムラインで切り取られずに出る比のため。
+## SNSの一覧で切り取られずに出る比(16:9)。
 const SHEET_SIZE := Vector2(1280.0, 720.0)
-const MARGIN := 36.0
-## 共有の表は横長にする。工房(6列×5段)と枠の総数は同じ。
-const COLUMNS := 10
-const RACK_TOP := 138.0
-## 3段ぶん。**駒の高さは幅で決まる**(1208 / 10 列)ため、そこから逆算した値。
-const RACK_HEIGHT := 510.0
-const TITLE_FONT_SIZE := UiPalette.T_TITLE
-const SUB_FONT_SIZE := UiPalette.T_LEAD
-const FOOTER_FONT_SIZE := UiPalette.T_BODY
-## 書き出す絵の外枠(真鍮の細い縁)。
-const FRAME_INSET := 10.0
-const FRAME_RADIUS := 14.0
-const FRAME_WIDTH := 3.0
-const TITLE_NAME := "砂時計アリーナ"
 const THEME_PATH := "res://resources/theme/main_theme.tres"
+const POSE := preload("res://resources/sand_poses/sheet.tres")
+const GAME_NAME := "砂時計アリーナ"
+const SUMMARY := "%d枚    平均コスト %.1f"
+const CODE_CAPTION := "デッキコード"
+const CODE_HINT := "デッキ編集の「共有」で、このコードを読み込めます"
+const MARGIN := 36.0
+const NAME_BASE := 66.0
+const NAME_PX := 40
+const NAME_ROOM := 620.0
+const NOTE_PX := 22
+const NOTE_GAP := 24.0
+const CODE_PX := 38
+const CODE_GAP := 18.0
+const SPREAD := Rect2(36.0, 96.0, 1208.0, 480.0)
+const COLUMNS := 10
+const GAP := Vector2(8.0, 10.0)
+const FOOT_BASE := 684.0
+const FOOT_PX := 26
+const FOOT_NOTE_PX := 18
+## 画面の細かさに関わらず、書き出す絵で札がにじまない細かさ。
+const SHARPNESS := 1.0
 
-var _rack: CardDeckShelf
-var _font: Font
+var _land := SandScene.new()
+var _spread := CardSpread.new()
+var _face := Control.new()
 var _deck_name := ""
-var _count := 0
+var _summary := ""
 var _code := ""
 
 
-func _ready() -> void:
-	if theme == null and ResourceLoader.exists(THEME_PATH):
-		theme = load(THEME_PATH)
-	_font = get_theme_default_font()
-	if _font == null or _font == ThemeDB.fallback_font:
-		if theme != null and theme.default_font != null:
-			_font = theme.default_font
-		else:
-			_font = TextGlyphs.ui_font()
+func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = SHEET_SIZE
 	custom_minimum_size = SHEET_SIZE
-	_rack = CardDeckShelf.new()
-	_rack.columns = COLUMNS
-	_rack.readonly = true
-	_rack.position = Vector2(MARGIN, RACK_TOP)
-	_rack.size = Vector2(SHEET_SIZE.x - MARGIN * 2.0, RACK_HEIGHT)
-	add_child(_rack)
+	_land.unseen = true
+	_face.size = SHEET_SIZE
+	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_face.draw.connect(_draw_words)
+	_spread.sharpness = SHARPNESS
+	for part: Control in [_land, _face, _spread]:
+		add_child(part)
+	_spread.arrange(SPREAD, COLUMNS, GAP)
 
 
-## 書き出す絵の大きさ。映す側・書き出す側はここを見る。
-func sheet_size() -> Vector2:
-	return SHEET_SIZE
+## `SubViewport` の中には画面のテーマが届かない。
+func _ready() -> void:
+	if theme == null:
+		theme = load(THEME_PATH)
 
 
-## 表の中身を差し替える。`code` は発行済みのときだけ渡す(GameDesign.md 9章)。
+## 表の中身を差し替える。`code` は発行済みのときだけ渡す。
 func show_deck(deck: Array, deck_name: String, code: String) -> void:
 	_deck_name = deck_name
-	_count = deck.size()
+	_summary = SUMMARY % [deck.size(), DeckSlot.average(deck)]
 	_code = code
-	_rack.deck = deck.duplicate()
-	queue_redraw()
+	_land.show_pose(POSE, SandPalette.today(), SHEET_SIZE)
+	_spread.show_cards(deck)
+	_face.queue_redraw()
 
 
-func _draw() -> void:
-	var ci := get_canvas_item()
-	var rect := Rect2(Vector2.ZERO, size)
-	UiKit.vgrad(ci, UiKit.rr(rect, 0.0), [[0.0, UiPalette.INK_700], [1.0, UiPalette.INK_900]])
-	var frame := rect.grow(-FRAME_INSET)
-	UiKit.stroke_grad(ci, UiKit.rr(frame, FRAME_RADIUS), UiKit.rim_brass(), FRAME_WIDTH)
-	_draw_header()
-	_draw_footer()
-
-
-func _draw_header() -> void:
-	draw_string(
-		_font,
-		Vector2(MARGIN, 78.0),
-		_deck_name,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		(SHEET_SIZE.x - MARGIN * 2.0) * 0.62,
-		TITLE_FONT_SIZE,
-		UiPalette.IVORY
-	)
-	draw_string(
-		_font,
-		Vector2(MARGIN, 116.0),
-		"%d枚" % _count,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		240.0,
-		SUB_FONT_SIZE,
-		UiPalette.SAND
-	)
-	if _code == "":
-		return
-	# 発行済みのコードだけを載せる。画像1枚で「見せる」と「渡す」を完結させるため。
-	draw_string(
-		_font,
-		Vector2(SHEET_SIZE.x - MARGIN - 360.0, 78.0),
-		"デッキコード %s" % _code,
-		HORIZONTAL_ALIGNMENT_RIGHT,
-		360.0,
-		SUB_FONT_SIZE + 6,
-		UiPalette.IVORY
-	)
-	draw_string(
-		_font,
-		Vector2(SHEET_SIZE.x - MARGIN - 360.0, 110.0),
-		"デッキ編集の「共有」→「受け取る」で読み込めます",
-		HORIZONTAL_ALIGNMENT_RIGHT,
-		360.0,
-		FOOTER_FONT_SIZE,
-		UiPalette.MUTED
-	)
-
-
-## 隅の作品名とバージョン。貼られた画像だけを見た人が、何のゲームのいつの構築か
-## 追えるようにするため(GameDesign.md 9章)。
-func _draw_footer() -> void:
-	var y := RACK_TOP + RACK_HEIGHT + 34.0
-	draw_string(
-		_font,
-		Vector2(MARGIN, y),
-		TITLE_NAME,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		400.0,
-		FOOTER_FONT_SIZE,
-		UiPalette.MUTED
-	)
-	draw_string(
-		_font,
-		Vector2(SHEET_SIZE.x - MARGIN - 320.0, y),
-		GameVersion.display(),
-		HORIZONTAL_ALIGNMENT_RIGHT,
-		320.0,
-		FOOTER_FONT_SIZE,
-		UiPalette.MUTED
-	)
+func _draw_words() -> void:
+	var palette := SandPalette.today()
+	var end := HORIZONTAL_ALIGNMENT_RIGHT
+	var at := Vector2(MARGIN, NAME_BASE)
+	var name_px := NAME_PX
+	while SandText.title_width(_deck_name, name_px) > NAME_ROOM and name_px > NOTE_PX:
+		name_px -= 1
+	var wide := SandText.title(_face, _deck_name, at, name_px, palette.text)
+	at.x += wide + NOTE_GAP
+	SandText.line(_face, _summary, at, NOTE_PX, palette.soft)
+	var right := SHEET_SIZE.x - MARGIN
+	if not _code.is_empty():
+		SandText.line(_face, _code, Vector2(right, NAME_BASE), CODE_PX, palette.accent, end)
+		var left := right - SandText.width_of(_code, CODE_PX) - CODE_GAP
+		var caption := Vector2(left, NAME_BASE)
+		SandText.line(_face, CODE_CAPTION, caption, NOTE_PX, palette.soft, end)
+		var hint := Vector2(SHEET_SIZE.x * 0.5, FOOT_BASE)
+		var middle := HORIZONTAL_ALIGNMENT_CENTER
+		SandText.line(_face, CODE_HINT, hint, FOOT_NOTE_PX, palette.ink, middle)
+	SandText.title(_face, GAME_NAME, Vector2(MARGIN, FOOT_BASE), FOOT_PX, palette.ink, 1.0)
+	var version := Vector2(right, FOOT_BASE)
+	SandText.line(_face, GameVersion.display(), version, FOOT_NOTE_PX, palette.ink_soft, end)

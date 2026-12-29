@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/sunrise.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_sunrise_0"]
 script = ExtResource("script_effect")
@@ -22,8 +21,8 @@ set_id = "early_bell"
 rarity = 2
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_sunrise_0")])
-rules_text = "設置:相手の次の手番、相手のマナは1少なく始まる"
+brief_text = "次のターン\n相手のマナ-1"
+full_text = "出したとき:次の相手の|ターンは、|相手のマナが|1少ない"
 flavor_text = "相手の朝はまだ来ない"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")

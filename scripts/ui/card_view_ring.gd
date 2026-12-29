@@ -1,7 +1,7 @@
 class_name CardViewRing
 extends RefCounted
-## 台座の輪の出入り(GameDesign.md 9章「対局画面の手触り」)。選ぶと一回り大きく薄い輪が締まって出て、
-## 取り消すと縮んで消え、狙えない守護の輪は2回明滅する。値は `CardView` が持ち、`CardViewPaint.pedestal_ring()` が読む。
+## 足元の輪の出入り(GameDesign.md 9章「対局画面の手触り」)。選ぶと一回り大きく薄い輪が締まって出て、
+## 取り消すと縮んで消え、狙えない守護の輪は2回明滅する。値は `CardView` が持ち、`CardViewPaint.ground()` が読む。
 
 ## 選んだ輪の出: 半径の倍率と不透明度の始まり、尺。
 const SELECT_START_SCALE := 1.15
@@ -66,17 +66,25 @@ func blink_guard() -> void:
 
 func _set_select(value: float) -> void:
 	_view.select_amount = value
-	_view.queue_redraw()
+	_repaint()
 
 
 func _set_unselect(value: float) -> void:
 	_view.unselect_amount = value
-	_view.queue_redraw()
+	_repaint()
 
 
 func _set_blink(value: float) -> void:
 	_view.guard_blink = value
-	_view.queue_redraw()
+	_repaint()
+
+
+## 輪は場の駒では足元の層、手札では札そのものが描く。
+func _repaint() -> void:
+	if _view.mode == CardView.Mode.BOARD:
+		_view.feet.layer.queue_redraw()
+	else:
+		_view.queue_redraw()
 
 
 static func _kill(tween: Tween) -> void:

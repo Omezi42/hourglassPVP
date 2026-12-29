@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SandPose" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/sand/sand_pose.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/sand/sand_front.gd" id="2"]
+
+[sub_resource type="Resource" id="f0"]
+script = ExtResource("2")
+tone = 1
+top = 980.0
+bottom = 1280.0
+drifts = Array[Vector3]([])
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("2")
+tone = 0
+top = 898.0
+bottom = 1280.0
+drifts = Array[Vector3]([Vector3(-40.0, 20.0, 200.0), Vector3(750.0, 24.0, 240.0)])
+
+[resource]
+script = ExtResource("1")
+disc_at = Vector2(150.0, 262.0)
+disc_radius = 112.0
+horizon = 786.0
+glow = 0.0
+dunes = Array[Vector4]([Vector4(145.0, 756.0, 0.14, 0.2), Vector4(620.0, 746.0, 0.12, 0.16), Vector4(420.0, 768.0, 0.08, 0.2)])
+fronts = Array[ExtResource("2")]([SubResource("f0"), SubResource("f1")])
+pattern_scale = 1.25

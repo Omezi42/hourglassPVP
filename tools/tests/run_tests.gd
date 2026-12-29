@@ -8,6 +8,10 @@ const AccountTests = preload("res://tools/tests/account_tests.gd")
 const AccountServiceTests = preload("res://tools/tests/account_service_tests.gd")
 const ReadFailureTests = preload("res://tools/tests/read_failure_tests.gd")
 const V5RulesTests = preload("res://tools/tests/v5_rules_tests.gd")
+const V5EffectTests = preload("res://tools/tests/v5_effect_tests.gd")
+const V5PlaythroughTests = preload("res://tools/tests/v5_playthrough_tests.gd")
+const CardDeckTests = preload("res://tools/tests/card_deck_tests.gd")
+const DeviceRecordTests = preload("res://tools/tests/device_record_tests.gd")
 const MulliganTests = preload("res://tools/tests/mulligan_tests.gd")
 const V5VocabularyTests = preload("res://tools/tests/v5_vocabulary_tests.gd")
 const StillTimeTests = preload("res://tools/tests/still_time_tests.gd")
@@ -15,6 +19,7 @@ const GraveSandTests = preload("res://tools/tests/grave_sand_tests.gd")
 const EchoTimeTests = preload("res://tools/tests/echo_time_tests.gd")
 const LegendEffectTests = preload("res://tools/tests/legend_effect_tests.gd")
 const CardEffectPlanTests = preload("res://tools/tests/card_effect_plan_tests.gd")
+const CombatPreviewTests = preload("res://tools/tests/combat_preview_tests.gd")
 const ChaseSandTests = preload("res://tools/tests/chase_sand_tests.gd")
 const SweepSandTests = preload("res://tools/tests/sweep_sand_tests.gd")
 const ChantSandTests = preload("res://tools/tests/chant_sand_tests.gd")
@@ -26,6 +31,7 @@ const ForesightSandTests = preload("res://tools/tests/foresight_sand_tests.gd")
 const PourSandTests = preload("res://tools/tests/pour_sand_tests.gd")
 const DrawSandTests = preload("res://tools/tests/draw_sand_tests.gd")
 const TurncoatTests = preload("res://tools/tests/turncoat_tests.gd")
+const TargetChoiceTests = preload("res://tools/tests/target_choice_tests.gd")
 const MirrorSandTests = preload("res://tools/tests/mirror_sand_tests.gd")
 const SealSandTests = preload("res://tools/tests/seal_sand_tests.gd")
 const DuelSandTests = preload("res://tools/tests/duel_sand_tests.gd")
@@ -37,7 +43,7 @@ const V5OnlineTests = preload("res://tools/tests/v5_online_tests.gd")
 const VersionMatchTests = preload("res://tools/tests/version_match_tests.gd")
 const WaitingCpuTests = preload("res://tools/tests/waiting_cpu_tests.gd")
 const MatchmakingFlowTests = preload("res://tools/tests/matchmaking_flow_tests.gd")
-const HourglassArtTests = preload("res://tools/tests/hourglass_art_tests.gd")
+const HourglassFormTests = preload("res://tools/tests/hourglass_form_tests.gd")
 const ReadabilitySettingsTests = preload("res://tools/tests/readability_settings_tests.gd")
 const MatchRecordTests = preload("res://tools/tests/match_record_tests.gd")
 const PuzzleMissionTests = preload("res://tools/tests/puzzle_mission_tests.gd")
@@ -45,12 +51,14 @@ const EndlessPuzzleTests = preload("res://tools/tests/endless_puzzle_tests.gd")
 const CollectionDisplayTests = preload("res://tools/tests/collection_display_tests.gd")
 const DailyPuzzleTests = preload("res://tools/tests/daily_puzzle_tests.gd")
 const MatchFxTests = preload("res://tools/tests/match_fx_tests.gd")
+const MatchLogTests = preload("res://tools/tests/match_log_tests.gd")
 const UiPaintTests = preload("res://tools/tests/ui_paint_tests.gd")
 const CpuDifficultyTests = preload("res://tools/tests/cpu_difficulty_tests.gd")
 const CpuSpellSearchTests = preload("res://tools/tests/cpu_spell_search_tests.gd")
 const SoloModeTests = preload("res://tools/tests/solo_mode_tests.gd")
-const SoloStrategyTests = preload("res://tools/tests/solo_strategy_tests.gd")
+const WeeklyBossTests = preload("res://tools/tests/weekly_boss_tests.gd")
 const RankTests = preload("res://tools/tests/rank_tests.gd")
+const RankMonthTurnTests = preload("res://tools/tests/rank_month_turn_tests.gd")
 const PvpDisplayTests = preload("res://tools/tests/pvp_display_tests.gd")
 const MatchStatsSyncTests = preload("res://tools/tests/match_stats_sync_tests.gd")
 const AccountSyncTests = preload("res://tools/tests/account_sync_tests.gd")
@@ -68,6 +76,16 @@ const FirstDayNotesTests = preload("res://tools/tests/first_day_notes_tests.gd")
 const NoticeGiftTests = preload("res://tools/tests/notice_gift_tests.gd")
 const TurnForecastTests = preload("res://tools/tests/turn_forecast_tests.gd")
 const TouchScrollTests = preload("res://tools/tests/touch_scroll_tests.gd")
+const SandGrainsTests = preload("res://tools/tests/sand_grains_tests.gd")
+const GlassSwingTests = preload("res://tools/tests/glass_swing_tests.gd")
+const PagePullTests = preload("res://tools/tests/page_pull_tests.gd")
+const PlankPressTests = preload("res://tools/tests/plank_press_tests.gd")
+const HeadingGlyphTests = preload("res://tools/tests/heading_glyph_tests.gd")
+const WaitAgainTests = preload("res://tools/tests/wait_again_tests.gd")
+
+const PART_ARG := "--part="
+const PARTS := ["rules", "chain", "screens", "online"]
+const SHARD_ARG := "--shard="
 
 var _failures := 0
 
@@ -82,9 +100,55 @@ func _run() -> void:
 	SoloProgress.reset_for_test()
 	PuzzleProgress.reset_for_test()
 	DailyMissionService.reset_for_test()
+	var part := _part()
+	if part in ["", "rules"]:
+		_run_rules()
+	if part in ["", "chain"]:
+		var shard := _shard()
+		EffectChainSweepTests.new().run(_assert_true, shard.x, shard.y)
+	if part in ["", "screens"]:
+		_run_screens()
+	if part in ["", "online"]:
+		await _run_online()
+
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_DECK_SAVE))
+	if _failures == 0:
+		print("tests passed")
+		quit(0)
+	else:
+		printerr("tests failed: ", _failures)
+		quit(1)
+
+
+## `-- --part=rules|chain|screens|online` で1組だけ回す(同時に回して待ち時間を縮めるため)。無ければ全部。
+func _part() -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with(PART_ARG):
+			var part := arg.trim_prefix(PART_ARG)
+			_assert_true(part in PARTS, "知らない組: %s" % part)
+			return part
+	return ""
+
+
+## `-- --part=chain --shard=0/4` で、時間のかかる総当たりを分けた1組だけ回す。x が番号、y が組の数。
+func _shard() -> Vector2i:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with(SHARD_ARG):
+			var pair := arg.trim_prefix(SHARD_ARG).split("/")
+			var shard := Vector2i(int(pair[0]), int(pair[1]))
+			_assert_true(shard.y > 0 and shard.x < shard.y, "知らない分け方: %s" % arg)
+			return shard
+	return Vector2i(0, 1)
+
+
+func _run_rules() -> void:
 	_test_match_clock_ticks_down_and_times_out()
 	_test_match_clock_resets_only_when_the_turn_changes_sides()
 	V5RulesTests.new().run(_assert_true)
+	V5EffectTests.new().run(_assert_true)
+	V5PlaythroughTests.new().run(_assert_true)
+	CardDeckTests.new().run(_assert_true)
+	DeviceRecordTests.new().run(_assert_true)
 	MulliganTests.new().run(_assert_true)
 	V5VocabularyTests.new().run(_assert_true)
 	StillTimeTests.new().run(_assert_true)
@@ -92,6 +156,7 @@ func _run() -> void:
 	EchoTimeTests.new().run(_assert_true)
 	LegendEffectTests.new().run(_assert_true)
 	CardEffectPlanTests.new().run(_assert_true)
+	CombatPreviewTests.new().run(_assert_true)
 	ChaseSandTests.new().run(_assert_true)
 	SweepSandTests.new().run(_assert_true)
 	ChantSandTests.new().run(_assert_true)
@@ -103,30 +168,39 @@ func _run() -> void:
 	PourSandTests.new().run(_assert_true)
 	DrawSandTests.new().run(_assert_true)
 	TurncoatTests.new().run(_assert_true)
+	TargetChoiceTests.new().run(_assert_true)
 	MirrorSandTests.new().run(_assert_true)
 	SealSandTests.new().run(_assert_true)
 	DuelSandTests.new().run(_assert_true)
 	PeekSandTests.new().run(_assert_true)
 	SecondEpicTests.new().run(_assert_true)
 	SpellForecastTests.new().run(_assert_true)
-	EffectChainSweepTests.new().run(_assert_true)
 	TurnForecastTests.new().run(_assert_true)
 	V5SpellTests.new().run(_assert_true)
+
+
+func _run_screens() -> void:
 	EmblemFxTests.new().run(_assert_true)
-	HourglassArtTests.new().run(_assert_true)
+	HourglassFormTests.new().run(_assert_true)
 	ReadabilitySettingsTests.new().run(_assert_true)
 	PuzzleMissionTests.new().run(_assert_true)
 	EndlessPuzzleTests.new().run(_assert_true)
 	DailyPuzzleTests.new().run(_assert_true)
 	CollectionDisplayTests.new().run(_assert_true)
 	MatchFxTests.new().run(_assert_true)
+	MatchLogTests.new().run(_assert_true)
 	UiPaintTests.new().run(_assert_true)
 	CpuDifficultyTests.new().run(_assert_true)
 	CpuSpellSearchTests.new().run(_assert_true)
 	SoloModeTests.new().run(_assert_true)
-	SoloStrategyTests.new().run(_assert_true)
+	WeeklyBossTests.new().run(_assert_true)
+
+
+func _run_online() -> void:
 	var rank_tests := RankTests.new()
 	await rank_tests.run(_assert_true)
+	var rank_month_turn := RankMonthTurnTests.new()
+	await rank_month_turn.run(_assert_true)
 	PvpDisplayTests.new().run(_assert_true)
 	SoundSettingsTests.new().run(_assert_true)
 	OnlineTests.new().run(_assert_true)
@@ -148,6 +222,8 @@ func _run() -> void:
 	await PlayTimeTests.new().run(_assert_true)
 	var waiting_cpu := WaitingCpuTests.new()
 	await waiting_cpu.run(_assert_true)
+	var wait_again := WaitAgainTests.new()
+	await wait_again.run(_assert_true)
 	TutorialScriptTests.new().run(_assert_true)
 	CpuDeckTests.new().run(_assert_true)
 	CpuMatchSettingsTests.new().run(_assert_true)
@@ -164,14 +240,12 @@ func _run() -> void:
 	await read_failure.run(_assert_true)
 	var touch_scroll := TouchScrollTests.new()
 	await touch_scroll.run(_assert_true, root)
-
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_DECK_SAVE))
-	if _failures == 0:
-		print("tests passed")
-		quit(0)
-	else:
-		printerr("tests failed: ", _failures)
-		quit(1)
+	var sand_grains := SandGrainsTests.new()
+	await sand_grains.run(_assert_true, root)
+	GlassSwingTests.new().run(_assert_true)
+	PagePullTests.new().run(_assert_true)
+	PlankPressTests.new().run(_assert_true)
+	HeadingGlyphTests.new().run(_assert_true)
 
 
 func _test_match_clock_ticks_down_and_times_out() -> void:

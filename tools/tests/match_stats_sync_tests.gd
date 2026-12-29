@@ -39,7 +39,7 @@ func _test_unknown_decks_merge_into_one_row(assert_true: Callable) -> void:
 		{"code": "b", "games": 3, "wins": 1},
 		{"code": "z", "games": 1, "wins": 0},
 	]
-	var merged := CardStatsScreen.merge_unknown_decks(rows, {"a": {}, "b": {}})
+	var merged := StatsRecord.merge_unknown_decks(rows, {"a": {}, "b": {}})
 	assert_true.call(merged.size() == 3, "unknown decks should become a single row")
 	assert_true.call(
 		merged[0]["code"] == "" and int(merged[0]["games"]) == 10 and int(merged[0]["wins"]) == 6,

@@ -2,14 +2,14 @@ extends "res://tools/record_pv.gd"
 ## 対局の動き(攻撃・決着・反転権)を、決まった盤面から自動操作して連番PNGに書き出す。
 ## 画面を SubViewport の中で組み、毎フレームそのPNGを保存するため、縦(720x1280)も
 ## ウィンドウの大きさに左右されずに撮れる。実際の押下(駒・反転権のボタン・HPの帯)は
-## シグナルを直接出して通す。結果パネルを出す決着は本物の経路(CardMatchFinale)を通すが、
+## シグナルを直接出して通す。結果の画面を出す決着は本物の経路(CardMatchFinale)を通すが、
 ## 戦績・砂金・リプレイの書き込み(CardMatchOutcome)だけは何もしない版に差し替える。
 ##
 ## 実行(固定デルタで書き出すため --write-movie と --fixed-fps を付ける。--headless は付けない):
 ##   godot --path . --write-movie scratchpad/motion/_movie.avi --fixed-fps 30
 ##     res://tools/record_match_motion.tscn -- <出力先> <場面> <portrait|landscape>
 ## 場面: attack / finale / flip_right は押下のシグナルを直接出す。mulligan(札を押して印が付く → 確定 → 手札へ)と
-## result_win / result_loss(結果パネルが出る → ボタンのホバー・押下)は、マリガンと結果パネルを直接開いて合成のマウスで操作する。
+## result_win / result_loss(結果の画面が出る → ボタンのホバー・押下)は、マリガンと結果の画面を直接開いて合成のマウスで操作する。
 ## select_hover / drag_attack / cancel / hand_hover は合成のマウスイベントを SubViewport へ流し
 ## (ホバー・ドラッグ・右クリック・Esc が本物の経路を通る)、
 ## カーソルの位置を白い矢印で焼き込む(押している間は金の輪を足す)。
@@ -27,11 +27,18 @@ const SCENES := [
 	"cancel",
 	"hand_hover",
 	"mulligan",
+	"opening",
 	"result_win",
 	"result_loss",
 	"guard_refuse",
-	"aim_face"
+	"aim_face",
+	"signature",
+	"tour"
 ]
+## tour で1手ごとに置く間(演出が終わりきるまで)のコマ数。
+const TOUR_STEP_FRAMES := 45
+## 連番の画像を同時に書き出す枚数の上限。
+const SAVES_AT_ONCE := 4
 ## 盤面が落ち着くまで撮らずに待つコマ数と、撮り始めの静止のコマ数。
 const SETTLE_FRAMES := 40
 const PRE_ROLL_FRAMES := 12
@@ -82,15 +89,23 @@ const FLIP_RIGHT_FOE := 2
 const FLIP_TARGET_ID := "drill"
 const FLIP_TARGET_HEALTH := 5
 const FLIP_TARGET_ATTACK := 2
-## マリガンの場面: 後手(コイン1枚)の初期手札の枚数、配り終わりの待ち、結果パネルの場面の決着手数。
+## マリガンの場面: 後手(コイン1枚)の初期手札の枚数、配り終わりの待ち、結果の画面の場面の決着手数。
 ## 動きの途中を撮るため、取り消し・選択・拒否の直後はこの倍率へ落とし、このコマ数だけ続ける。
 const SLOW_SCALE := 0.2
 const SLOW_FRAMES := 24
 const MULLIGAN_HAND_SIZE := 4
 const MULLIGAN_DEAL_FRAMES := 30
+const OPENING_THEME := "echo_time"
+const OPENING_THEME_CARDS := 20
+const OPENING_FOE_NAME := "砂の旅人"
+const OPENING_FOE_TIER := "gold2"
+const SIGNATURE_IDS := "hammer,bell,swarm,gust,meteor"
+const SIGNATURE_FOE_SLOTS: Array[int] = [1, 3, 4]
 const RESULT_MOVES := 23
-const RESULT_REWARD := "+30 砂金" + "\n" + "明日来ると 60砂金 ・ はじめの7日 3/7"
+const RESULT_GOLD := 30
 
+## 書き出し中の [仕事の番号, 画像]。
+var _saves: Array[Array] = []
 var _stage: SubViewport
 var _out_dir := ""
 var _scene_name := "attack"
@@ -130,8 +145,8 @@ class CursorMarker:
 class QuietOutcome:
 	extends CardMatchOutcome
 
-	func finish(_kind: int, _deck: Array) -> String:
-		return ""
+	func finish(_kind: int, _deck: Array) -> MatchReward:
+		return MatchReward.new()
 
 
 func _ready() -> void:
@@ -177,7 +192,10 @@ func _setup_match() -> void:
 	match_screen.start_cpu_match(_deck(), _deck())
 	match_screen._cpu = null
 	match_screen._outcome = QuietOutcome.new(match_screen)
+	match_screen._opening.stop()
 	_quietly(match_screen._on_mulligan_confirmed.bind([]))
+	# マリガンの場面を通らないので、隠れたままの手札をここで見せる。
+	match_screen._hand.fade(true, 0.0)
 	_dress_hand(HAND_IDS)
 	var my := match_screen.my_side
 	var foe := MatchState.other_side(my)
@@ -215,6 +233,8 @@ func _run() -> void:
 			await _scene_hand_hover()
 		"mulligan":
 			await _scene_mulligan()
+		"opening":
+			await _scene_opening()
 		"result_win":
 			await _scene_result(true)
 		"result_loss":
@@ -223,9 +243,14 @@ func _run() -> void:
 			await _scene_guard_refuse()
 		"aim_face":
 			await _scene_aim_face()
+		"tour":
+			await _scene_tour()
+		"signature":
+			await _scene_signature()
 	await _frames(POST_HOLD_FRAMES)
 	_recording = false
 	await _frames(2)
+	_drain_saves(0)
 	_write_events()
 	get_tree().quit()
 
@@ -269,7 +294,7 @@ func _scene_attack() -> void:
 	_mark("strike_settled")
 
 
-## 自分の駒を選び、相手のHPの帯を押す。器が砕けて結果パネルが出るまで撮る。
+## 自分の駒を選び、相手のHPの帯を押す。器が砕けて結果の画面が出るまで撮る。
 func _scene_finale() -> void:
 	var attacker := match_screen.own_slot_view(1)
 	attacker.strike_impact.connect(_mark.bind("impact"), CONNECT_ONE_SHOT)
@@ -290,11 +315,65 @@ func _scene_finale() -> void:
 	_mark("result_settled")
 
 
+## 1手ずつの演出を続けて撮る: 出す → 反転 → 砂術 → 砕ける攻撃 → ターン終了 → 相手が出す → 自分の番。
+func _scene_tour() -> void:
+	var my := match_screen.my_side
+	var foe := MatchState.other_side(my)
+	var state := match_screen.state
+	state.hand[foe] = [_card("glass"), _card("sand"), _card("sand")]
+	state.board[my][1].attack = DEFENDER_HEALTH + 1
+	match_screen.refresh()
+	var steps := [
+		["play", MatchAction.play(my, 0, 2)],
+		["flip", MatchAction.flip(my, 3)],
+		["cast", MatchAction.cast(my, 0)],
+		["break", MatchAction.attack(my, 1, 1)],
+		["end_turn", MatchAction.end_turn(my)],
+		["foe_play", MatchAction.play(foe, 0, 4)],
+		["foe_end_turn", MatchAction.end_turn(foe)],
+	]
+	for step in steps:
+		_mark(step[0])
+		if step[0] == "cast":
+			state.mana[my] = state.max_mana[my]
+		match_screen._perform(step[1])
+		await _until(func(): return not match_screen.strike_busy())
+		await _frames(TOUR_STEP_FRAMES)
+
+
+## カードの演出を1枚ずつ、本物の手で起こす。撮るカードは4つ目の引数(カンマ区切り)。
+func _scene_signature() -> void:
+	var my := match_screen.my_side
+	var foe := MatchState.other_side(my)
+	var state := match_screen.state
+	var args := OS.get_cmdline_user_args()
+	var ids: String = args[3] if args.size() > 3 and args[3] != "-" else SIGNATURE_IDS
+	for id: String in ids.split(","):
+		_clear_board()
+		_unit(my, 1, ATTACKER_ID, ATTACKER_HEALTH, ATTACKER_ATTACK)
+		for slot: int in SIGNATURE_FOE_SLOTS:
+			_unit(foe, slot, DEFENDER_ID, DEFENDER_HEALTH, DEFENDER_ATTACK)
+		var card := _card(id)
+		state.hand[my] = [card]
+		state.mana[my] = state.max_mana[my]
+		match_screen.refresh()
+		await _frames(STEP_PAUSE_FRAMES)
+		_mark(id)
+		var target := {"side": foe, "slot": SIGNATURE_FOE_SLOTS[0]}
+		if card.is_spell:
+			match_screen.effect_strike.note_spell_origin(my, match_screen.hand_card_center(0))
+			match_screen._perform(MatchAction.cast(my, 0, target))
+		else:
+			match_screen._perform(MatchAction.play(my, 0, 3, target))
+		await _until(func(): return not match_screen.strike_busy())
+		await _frames(TOUR_STEP_FRAMES)
+
+
 ## 反転権のボタンを押し、相手の駒を押す。残りの粒が減るまで撮る。
 func _scene_flip_right() -> void:
 	var my := match_screen.my_side
 	var target := match_screen.foe_slot_view(1)
-	var button: RoundActionButton = match_screen._flip_right._button
+	var button: MatchFlipMark = match_screen._flip_right._mark
 	var before: int = match_screen.state.flip_right_remaining[my]
 	button.pressed.emit()
 	_mark("press_flip_right")
@@ -451,9 +530,6 @@ func _scene_drag_attack() -> void:
 	var start := _view_center(attacker)
 	var goal := _view_center(match_screen.foe_slot_view(1))
 	attacker.strike_impact.connect(_mark.bind("impact"), CONNECT_ONE_SHOT)
-	attacker.drag_started.connect(
-		func(_v: CardView) -> void: _mark("drag_started"), CONNECT_ONE_SHOT
-	)
 	await _glide(start)
 	await _frames(HOVER_HOLD_FRAMES / 2)
 	_button(MOUSE_BUTTON_LEFT, true)
@@ -537,16 +613,33 @@ func _scene_aim_face() -> void:
 
 ## 比べる基準: 手札の札に順にカーソルを乗せる(磨き込み済みのホバー)。
 func _scene_hand_hover() -> void:
-	var views: Array = match_screen._hand_views.filter(func(v: CardView) -> bool: return v.visible)
 	for i in [0, 2, 4]:
-		if i >= views.size():
+		if i >= match_screen._hand.cards.size():
 			continue
-		await _glide(_view_center(views[i]))
+		await _glide(match_screen.hand_card_center(i))
 		_mark("hover_hand_%d" % i)
 		await _frames(HOVER_HOLD_FRAMES)
 	await _glide(_rest_point)
 	_mark("leave")
 	await _frames(HOVER_HOLD_FRAMES / 2)
+
+
+## 対局の始まり: 器が立つ → 名前 → 沈んで盤面になる → マリガン。
+func _scene_opening() -> void:
+	var foe_bar := match_screen.foe_bar
+	var foe_deck := []
+	for id: String in CardSetLibrary.card_ids(OPENING_THEME).slice(0, OPENING_THEME_CARDS):
+		foe_deck.append(_card(id))
+	match_screen.start_cpu_match(_deck(), foe_deck)
+	match_screen._opening.stop()
+	foe_bar.display_name = OPENING_FOE_NAME
+	match_screen._match_kind = CurrencyRules.MatchKind.RANKED
+	match_screen._foe_note = {"tier": RankRules.display_name(OPENING_FOE_TIER)}
+	match_screen.open_match()
+	_mark("opening_started")
+	await _until(func(): return not match_screen._opening.playing())
+	_mark("opening_ended")
+	await _frames(MULLIGAN_DEAL_FRAMES * 2)
 
 
 ## マリガン: 先手後手の一文 → 配る → 札を2枚押して印を付ける → 1枚を押して外す → 確定 → 相手待ち → 手札へ入る。
@@ -597,7 +690,7 @@ func _scene_mulligan() -> void:
 	await _frames(STEP_PAUSE_FRAMES)
 
 
-## 結果パネルが出て、「もう一度」へカーソルを乗せて押す(放す前に外へ出して確定させない)。
+## 結果の画面が出て、「もう一度」へカーソルを乗せて押す(放す前に外へ出して確定させない)。
 func _scene_result(won: bool) -> void:
 	var my := match_screen.my_side
 	var foe := MatchState.other_side(my)
@@ -606,11 +699,21 @@ func _scene_result(won: bool) -> void:
 	state.end_reason = MatchState.EndReason.HP_DEPLETED
 	state.hp[my] = 12 if won else 0
 	state.hp[foe] = 0 if won else 9
-	match_screen._result.show_for(state, my, RESULT_MOVES, RESULT_REWARD, true)
+	state.turn_count = RESULT_MOVES
+	var outcome := CardMatchResult.Outcome.new()
+	outcome.state = state
+	outcome.my_side = my
+	outcome.next = CardMatchResult.Next.REMATCH
+	outcome.decider = MatchDecider.new()
+	outcome.decider.card = _card("hammer")
+	outcome.decider.how = MatchDecider.How.ATTACK
+	outcome.reward = MatchReward.new()
+	outcome.reward.gold = RESULT_GOLD
+	match_screen._result.show_for(outcome)
 	_mark("result_shown")
 	await _frames(MAX_WAIT_FRAMES / 4)
 	_mark("result_settled")
-	var rematch: Control = match_screen._result._buttons[0]
+	var rematch: Control = match_screen._result.main
 	await _glide(_view_center(rematch))
 	_mark("hover_rematch")
 	await _frames(HOVER_HOLD_FRAMES / 2)
@@ -629,8 +732,18 @@ func _capture_loop() -> void:
 		if not _recording:
 			return
 		var path := _out_dir.path_join(FRAME_DIR).path_join("%05d.png" % _frame)
-		_stage.get_texture().get_image().save_png(path)
+		var shot := _stage.get_texture().get_image()
+		# Callable は画像の参照を持たないため、書き終わるまで画像も一緒に控える。
+		var task := WorkerThreadPool.add_task(shot.save_png.bind(path))
+		_saves.append([task, shot])
+		_drain_saves(SAVES_AT_ONCE)
 		_frame += 1
+
+
+## 書き出し中の画像が `keep` 枚になるまで、古いものから終わりを待つ(メモリに溜めない)。
+func _drain_saves(keep: int) -> void:
+	while _saves.size() > keep:
+		WorkerThreadPool.wait_for_task_completion(_saves.pop_front()[0])
 
 
 ## 動きの途中を撮るため、時間を落として数コマ進める。
@@ -655,6 +768,7 @@ func _until(condition: Callable) -> void:
 
 func _mark(event_name: String) -> void:
 	_events.append("%s %d" % [event_name, _frame])
+	print("mark %s %d" % [event_name, _frame])
 
 
 func _write_events() -> void:

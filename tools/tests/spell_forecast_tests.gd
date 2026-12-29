@@ -10,6 +10,7 @@ func run(assert_true: Callable) -> void:
 	_test_area_damage_lists_every_hit()
 	_test_forecast_leaves_match_untouched()
 	_test_random_spell_has_no_forecast()
+	_test_forecast_leaves_nothing_in_memory()
 
 
 func _new_match(hand_ids: Array) -> MatchState:
@@ -45,6 +46,21 @@ func _test_single_target_kills() -> void:
 	_assert.call(
 		changes.size() == 1 and changes[0]["slot"] == 2 and changes[0]["dead"], "砕砂の予測は狙った駒の破壊を出す"
 	)
+
+
+## 予測とCPUの読みは対局の写しを何度も作るため、片付けた写しがメモリに残らないこと。
+func _test_forecast_leaves_nothing_in_memory() -> void:
+	var state := _new_match(["shatter"])
+	_place(state, MatchState.Side.B, 2, 3)
+	var target := {"side": MatchState.Side.B, "slot": 2}
+	var cpu := CardCpuStrategy.new()
+	SpellForecast.compute(state, MatchState.Side.A, 0, target)
+	cpu.choose_action(state, MatchState.Side.A)
+	var before := Performance.get_monitor(Performance.OBJECT_COUNT)
+	for i in 20:
+		SpellForecast.compute(state, MatchState.Side.A, 0, target)
+		cpu.choose_action(state, MatchState.Side.A)
+	_assert.call(Performance.get_monitor(Performance.OBJECT_COUNT) <= before, "使い終えた対局の写しは残らない")
 
 
 func _test_area_damage_lists_every_hit() -> void:

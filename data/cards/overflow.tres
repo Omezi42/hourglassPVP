@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/overflow.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_overflow_0"]
 script = ExtResource("script_effect")
@@ -23,9 +22,9 @@ set_id = "pour_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_overflow_0")])
-rules_text = "残りのマナをすべて使い、1につきランダムな相手の砂時計に1ダメージ"
+brief_text = "残りのマナの数だけ\nランダムに1ダメージ"
+full_text = "残りのマナを|すべて使い、|ランダムな|相手の1体に|1ダメージ。|これを、使った|マナの数だけ行う"
 flavor_text = "縁を越えた砂は戻らない"
 cannot_attack = false
 is_token = false
 is_spell = true
-emblem = ExtResource("emblem")

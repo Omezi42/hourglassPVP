@@ -19,7 +19,7 @@ foe_hp = 3
 own_hp = 24
 mana = 2
 hand_ids = Array[String](["sand"])
-foe_units = Array[String](["-", "-", "bell:2:1"])
+foe_units = Array[String](["-", "bell:2:1"])
 
 [sub_resource type="Resource" id="Board_guard"]
 script = ExtResource("2_stage")
@@ -28,7 +28,7 @@ title = "守護を、反転権で崩す"
 foe_hp = 4
 own_hp = 24
 own_units = Array[String](["-", "-", "sand:1:4"])
-foe_units = Array[String](["-", "-", "shield:4:0"])
+foe_units = Array[String](["-", "shield:4:0"])
 
 [resource]
 script = ExtResource("1_5cgen")
@@ -38,7 +38,7 @@ steps = Array[Dictionary]([{
 "kind": "flip",
 "side": "a",
 "stage": 0,
-"text": "ぼく、すなえる！\n[ひっくり返して]みてね"
+"text": "ぼく、すなえる！ この砂時計を、\n手前へ引いて[ひっくり返して]みてね"
 }, {
 "actor_ref": "own2",
 "done": "相手のHPを[0]にしたら、\nきみの勝ちだよ",
@@ -54,7 +54,7 @@ steps = Array[Dictionary]([{
 "ref": "sand",
 "side": "a",
 "stage": 1,
-"text": "つぎは[手札]から。\n台座へ出してみてね"
+"text": "つぎは[手札]の砂時計を、\nくぼみへ置いてみてね"
 }, {
 "done": "ターンごとに砂が[1粒]落ちて、\n体力が攻撃力に変わるんだ",
 "kind": "end_turn",
@@ -64,7 +64,7 @@ steps = Array[Dictionary]([{
 "topic": "stats",
 "topic_ref": "sand"
 }, {
-"actor_ref": "foe2",
+"actor_ref": "foe1",
 "done": "殴り合うと、\n[おたがい]に砂が減るんだ",
 "kind": "attack",
 "side": "b",
@@ -97,18 +97,18 @@ steps = Array[Dictionary]([{
 "stage": 2,
 "text": "この子は[守護]だよ。\nいる間は、相手を殴れないんだ",
 "topic": "guard",
-"topic_ref": "foe2"
+"topic_ref": "foe1"
 }, {
 "done": "攻撃力0だったから、\n体力が[0]になった！",
 "kind": "flip_right",
 "side": "a",
 "stage": 2,
-"target_ref": "foe2",
+"target_ref": "foe1",
 "target_side": "foe",
 "text": "[反転権]なら、相手の子も\nひっくり返せるよ"
 }, {
 "actor_ref": "own2",
-"done": "これで、ひととおり覚えたよ。\nつぎは[遠征]に出発だね",
+"done": "これで、ひととおり覚えたよ。\nつぎは[関門]に挑んでみてね",
 "kind": "attack",
 "side": "a",
 "stage": 2,

@@ -40,7 +40,7 @@ const EMBLEM_CENTER_SIZE_RATIO := 0.40
 const EMBLEM_RIGHT_INSET_MARGIN := 26.0
 const EMBLEM_RIGHT_INSET_SIZE_RATIO := 0.28
 
-## 古い呼び出し(`HomeTile`)が読む、押し込みの沈み。
+## 押し込みの沈み。
 const PANEL_PRESSED_SINK := 2.0
 
 @export var filled: bool = false

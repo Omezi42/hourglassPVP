@@ -1,59 +1,51 @@
-extends SignatureMove
-## 爆心(GameDesign.md 9章):味方の駒に照準のような三重の朱の輪が絞られ、真上から垂れた導火線を火の点が駆け下りて、
-## 届いた所で大きく爆ぜ、ひと呼吸おいてもう一度爆ぜる(二度鳴る爆弾。打撃で盤面を揺らす)。
-
-const AIM := 0.26
-const DROP := 0.2
-const ECHO := 0.18
-## 輪の数と最初の大きさ、垂れた導火線の長さと波、1度目と2度目の爆ぜの大きさ。
-const RINGS := 3
-const AIM_REACH := 60.0
-const HANG := 70.0
-const SWAY := 4.0
-const BURST := 44.0
-const ECHO_BURST := 58.0
+extends SandPlay
+## 爆心(GameDesign.md 9章): 味方の駒の足元へ砂の輪が三重に狭まり、駒の中から砂の爆発の像が弾け、
+## ひと呼吸おいてもう一度大きく爆ぜる
 
 
-func impact_at() -> float:
-	return AIM + DROP
+func _init() -> void:
+	hit = .46
+	total = .95
 
 
-func duration() -> float:
-	return impact_at() + ECHO + FADE * 1.4
-
-
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var aim := phase(t, 0.0, AIM)
-	var shown := alpha * minf(aim * 4.0, 1.0)
-	var ring_alpha := shown * (1.0 - phase(t, impact_at(), 0.08))
-	var burnt := phase(t, AIM, DROP)
-	var cord_alpha := shown * (1.0 - phase(t, impact_at(), FADE * 0.5))
-	var land := phase(t, impact_at(), FADE)
-	var echo := phase(t, impact_at() + ECHO, FADE * 1.3)
-	for target in targets:
-		if ring_alpha > 0.0:
-			for i in range(RINGS):
-				var r := AIM_REACH * (1.0 - 0.3 * float(i)) * lerpf(1.0, 0.45, ease(aim, 0.4))
-				ShapePaint.arc(
-					ci,
-					target,
-					r,
-					0.0,
-					TAU,
-					40,
-					Color(UiPalette.INK_950, ring_alpha * 0.5),
-					4.4,
-					true
-				)
-				ShapePaint.arc(
-					ci, target, r, 0.0, TAU, 40, Color(UiPalette.DYNAMITE, ring_alpha), 2.2, true
-				)
-		var top := target - Vector2(0.0, HANG)
-		SignaturePaint.fuse_cord(item, top, target, 1.0, burnt, cord_alpha, SWAY)
-		SignaturePaint.powder_burst(item, target, land, BURST, alpha)
-		SignaturePaint.sparks(item, target, land, alpha)
-		SignaturePaint.powder_burst(item, target, echo, ECHO_BURST, alpha)
+func open() -> void:
+	for i in 3:
+		line(
+			round_path(base(0), Vector2(150 - 40 * i, 48 - 13 * i), PI * 0.5 * i, 1.0),
+			0.02 + 0.10 * i,
+			0.12,
+			0.14,
+			150,
+			{"hue": fire(), "area": Vector2(3, 2), "size": 3.6}
+		)
+	for i in 2:
+		var beat := 0.46 + 0.22 * i
+		var blast := actor(
+			120.0 + 40.0 * i,
+			over(0, -40),
+			{"source": over(0, -20), "hue": fire(), "pivot": Vector2(0, 0.35)}
+		)
+		(
+			blast
+			. grow(0.3, 0.0)
+			. at(beat - 0.03)
+			. form(0.03)
+			. at(beat)
+			. grow(1.15, 0.07, SandActor.OUT)
+			. at(beat + 0.08)
+			. crumble(0.16, Vector2.ZERO, -30.0)
+		)
+		puff(
+			over(0, -20),
+			beat,
+			110 + 60 * i,
+			Vector2(0, -180),
+			{
+				"hue": fire() + [UiPalette.POWDER_SOOT],
+				"wild": Vector2(760 + 160 * i, 520),
+				"floor": base(0).y + 6.0,
+				"size": 4.4,
+				"life": 0.5
+			}
+		)
+		ripple(base(0), 130.0 + 70.0 * i, beat)

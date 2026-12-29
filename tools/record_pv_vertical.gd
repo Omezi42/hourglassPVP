@@ -356,6 +356,9 @@ func _swap_screen(show: Control) -> void:
 	_flash.color.a = 1.0
 	for screen in [match_screen, list_screen, title_screen]:
 		screen.visible = screen == show
+	# 地形は全画面で1つ。ゲームで `Main` がするように、出す画面の形にする。
+	if show is SandScreen:
+		(show as SandScreen).settle()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	create_tween().tween_property(_flash, "color:a", 0.0, FLASH_DURATION * 1.5)
@@ -367,7 +370,13 @@ func _swap_screen(show: Control) -> void:
 func _run() -> void:
 	_setup_match()
 	match_screen.visible = true
+	# 撮り始める前に待つ。待った分のコマは start.txt の番号で結合から外れる。
+	# 音声も同じ所から切り出すため、BGMは待つ間は止めて撮り始めに頭から鳴らす。
+	MusicPlayer.stop()
+	_prepare_almanac()
+	await StillBaker.finish()
 	await get_tree().process_frame
+	MusicPlayer.play(MusicPlayer.Track.MATCH)
 	_begin_capture()
 	await _v1_hook()
 	await _v2_sand()
@@ -520,15 +529,13 @@ func _v6_clash() -> void:
 
 ## 7. 図鑑を次々にめくり、種類の多さを数え上げる。
 func _v7_almanac() -> void:
-	for view in list_screen._views:
-		view.locked = false
-		view.queue_redraw()
-	list_screen._order_button.visible = false
-	for node in get_tree().get_nodes_in_group(CardListScreen.BACK_GROUP):
-		node.visible = false
+	_open_almanac()
+	list_screen._choice.visible = false
+	list_screen._back.visible = false
 	await _swap_screen(list_screen)
 	var length := _say(6)
-	var scroll := list_screen._stack.get_parent() as ScrollContainer
+	var scroll := list_screen._dune._scroll
+	var cards := CardLibrary.sorted_by_cost()
 	_cam_cut(_center_of(scroll), ZOOM_UNIT * 0.6)
 	_cam_to(_center_of(scroll), ZOOM_PAIR * 0.75, length)
 	var max_scroll := scroll.get_v_scroll_bar().max_value - scroll.size.y
@@ -537,7 +544,7 @@ func _v7_almanac() -> void:
 	var spent := 0.0
 	var index := 0
 	while spent < length:
-		list_screen._select(list_screen._views[index % list_screen._views.size()].card)
+		list_screen._pick(cards[index % cards.size()])
 		index += 7
 		await _wait(ALMANAC_FLIP_GAP)
 		spent += ALMANAC_FLIP_GAP
@@ -574,9 +581,11 @@ func _v8_finish() -> void:
 	_shake()
 	_flash_now()
 	match_screen.refresh()
-	match_screen._result.show_for(
-		match_screen.state, my, match_screen.state.turn_count, "", false, false
-	)
+	var outcome := CardMatchResult.Outcome.new()
+	outcome.state = match_screen.state
+	outcome.my_side = my
+	outcome.decider = match_screen.decider
+	match_screen._result.show_for(outcome)
 	_cam_to(_center_of(match_screen._result), ZOOM_PAIR * 0.8, 0.3)
 	await _until(length, 0.6)
 

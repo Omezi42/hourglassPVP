@@ -40,10 +40,10 @@
 - **表は `SubViewport` の中で組み、その `ViewportTexture` をそのままパネルへ映す**。
   書き出す画像と画面に見えているものが同じ実体になるため、**見本と書き出しが食い違う
   経路そのものが無い**。`HourglassArt` が焼き付けに使っているのと同じ流儀
-- **棚は `CardDeckShelf` を使い回す**(`columns = 10` / `readonly = true`)。
-  共有のためだけに似た並べ方をもう1つ書くと、片方だけが古くなる。
-  **大きさは 1280x720 の固定**(枠の数が固定になったため高さも決まる)
-- **コードの表示と入力は `CodeTiles`(`digits = CODE_LENGTH`)**。ルーム画面と同じ升を使い回す。受け取る面の `NumberPad` は常に出し、「決定」は持たない(確定は「読み込む」)
+- **札の並びは「30枚を見る」と同じ `CardSpread` を使い回す**(共有のためだけに似た並べ方をもう1つ書くと、片方だけが古くなる)。
+  背景は `SandScene`(姿は `resources/sand_poses/sheet.tres`)。**大きさは 1280x720 の固定**
+- **札の面が焼き上がるまで描き続けてから止める**(`StillBaker.finish()`)。先に止めると、後ろのほうの札が白いまま画像に残る
+- **コードの表示と入力は `CodeTiles`(`digits = CODE_LENGTH`)**。ルーム画面と同じ升を使い回す。受け取る面の `NumberPad` は常に出す(確定は「読み込む」)
 - **読み込みの確認は `ConfirmModal` をパネルの最後の子に置いて出す。**引いたデッキは `_pending_deck` に持ち、「入れ替える」で初めて `loaded` を流す
 - **並びは `CardLibrary.compare_by_cost` を通す。**画面ごとに並べ方を決めない
   (GameDesign.md 9章)
@@ -61,6 +61,5 @@
 - **`SubViewport` 内のフォント解決と文字化け対策。** `SubViewport` は親 Control の `theme` を
   自動継承しないため、`project.godot` の `[gui] theme/custom` に `main_theme.tres` を設定し、
   さらに `CardDeckSheet` 自体も `THEME_PATH` を `_ready()` で読み込む。
-  `CardDeckShelf` のフォールバック先もエンジン組み込みフォントではなく
-  同梱の日本語フォント(`ZenKakuGothicNew-Bold.ttf`)を参照させ、Web書き出し環境等で
+  札と見出しの字は同梱の日本語フォントを直に参照し、Web書き出し環境等で
   画像内の日本語文字が豆腐(□)に化けるのを防ぐ

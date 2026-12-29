@@ -68,19 +68,25 @@ static func best_cast(
 	if targets.is_empty():
 		return best
 	var mana_bonus := CardEarlyBellEffects.spell_bonus(state, side, card)
-	var samples := RANDOM_SAMPLES if SpellForecast.is_random(card) else 1
 	var first := true
 	for target: Dictionary in targets:
 		target.merge(grave_hint)
+		var samples := RANDOM_SAMPLES if SpellForecast.is_random(card) else 1
 		var total := 0.0
-		for i in samples:
-			var after := SpellForecast.fork(state)
-			if samples > 1:
-				after._rng.seed = i + 1
+		var i := 0
+		while i < samples:
+			var after := _blind_fork(state, i)
+			var before_cast := after._rng.state
 			if not after.cast_spell(side, hand_index, target):
+				after.free()
 				return best
+			# 砕けた駒のランダムな効果で乱数が動いた。
+			if after._rng.state != before_cast:
+				samples = RANDOM_SAMPLES
 			_attack_out(after, side, attack)
 			total += evaluate(after, side, face_weight)
+			after.free()
+			i += 1
 		# 撃った砂術が手札から減るぶんは、出す駒と同じくカード1枚の代価として数えない。
 		var gain := total / samples - before + HAND_CARD_VALUE + mana_bonus
 		if first or gain > best["value"]:
@@ -91,9 +97,18 @@ static func best_cast(
 
 ## 砂術を撃たずに、その手番の攻撃だけを続けた盤面の評価。
 static func baseline(state: MatchState, side: int, face_weight: float, attack: Callable) -> float:
-	var unchanged := SpellForecast.fork(state)
+	var unchanged := _blind_fork(state, 0)
 	_attack_out(unchanged, side, attack)
-	return evaluate(unchanged, side, face_weight)
+	var value := evaluate(unchanged, side, face_weight)
+	unchanged.free()
+	return value
+
+
+## 本物の乱数の先を覗かない写し。
+static func _blind_fork(state: MatchState, sample: int) -> MatchState:
+	var twin := SpellForecast.fork(state)
+	twin._rng.seed = sample + 1
+	return twin
 
 
 ## 写しの上で、その手番の攻撃を思考どおりに続ける。
@@ -115,6 +130,8 @@ static func candidate_targets(state: MatchState, side: int, card: CardData) -> A
 			continue
 		if CardDuelEffects.is_fight(effect.effect_type):
 			return CardDuelEffects.candidate_pairs(state, side)
+		if effect.effect_type == CardEnums.EffectType.FORCE_FOE_ATTACK:
+			return CardTurncoatEffects.candidate_pairs(state, side)
 		match effect.target:
 			CardEnums.EffectTarget.ENEMY_UNIT:
 				return _unit_targets(state, foe_side, effect)

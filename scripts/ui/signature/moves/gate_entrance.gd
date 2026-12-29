@@ -1,57 +1,47 @@
-extends SignatureMove
-## ゲートの登場(GameDesign.md 9章):駒の左右から石の門柱がせり上がって上に横木が渡り、門の形になってから
-## 沈む(攻撃できない守護=通さない守りの印)。
-
-const RISE := 0.22
-const LINTEL := 0.12
-const HOLD := 0.16
-const SINK := 0.22
-## 門柱の位置(台座の中心から左右へ)と太さ・高さ、横木の張り出しと厚み、横木が落ちてくる高さ。
-const SPAN := 54.0
-const PILLAR := Vector2(12.0, 100.0)
-const OVERHANG := 10.0
-const BEAM := 10.0
-const BEAM_DROP := 30.0
-const STONE := Color(0.66, 0.62, 0.56, 1.0)
-const STONE_DARK := Color(0.4, 0.37, 0.33, 1.0)
+extends SandPlay
+## ゲートの登場(GameDesign.md 9章): 登場で、駒の左右から砂の門柱がせり上がり、上から横木が落ちて渡っ
+## て門の形になり、ひと呼吸おいて砂へ沈む(攻撃できない守護の印)
 
 
-func impact_at() -> float:
-	return CardUnitFx.LAND_DURATION
-
-
-func duration() -> float:
-	return impact_at() + RISE + LINTEL + HOLD + SINK
+func _init() -> void:
+	hit = .30
+	total = 1.02
 
 
 func sound() -> int:
 	return SoundBank.Sfx.SIG_GATE
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if t < impact_at():
-		return
-	var rise := back_out(phase(t, impact_at(), RISE))
-	var sink := ease(phase(t, impact_at() + RISE + LINTEL + HOLD, SINK), 2.0)
-	var height := PILLAR.y * clampf(rise, 0.0, 1.05) * (1.0 - sink)
-	var alpha := 1.0 - sink * 0.6
-	if height <= 1.0:
-		return
-	for side: float in [-1.0, 1.0]:
-		var x := from.x + side * SPAN
-		_block(item, Rect2(x - PILLAR.x * 0.5, from.y - height, PILLAR.x, height), alpha)
-	var lintel := ease(phase(t, impact_at() + RISE, LINTEL), 2.0)
-	if lintel > 0.0:
-		var y := from.y - height - BEAM - BEAM_DROP * (1.0 - lintel)
-		var width := SPAN * 2.0 + PILLAR.x + OVERHANG * 2.0
-		_block(item, Rect2(from.x - width * 0.5, y, width, BEAM), alpha * minf(lintel * 3.0, 1.0))
+func forms() -> Array:
+	return [
+		SandForms.part(card, "posts", func(at: Vector2) -> bool: return at.y > -0.2),
+		SandForms.part(card, "beam", func(at: Vector2) -> bool: return at.y <= -0.2)
+	]
 
 
-## 縁取りと陰を付けた石の角材。
-func _block(item: CanvasItem, rect: Rect2, alpha: float) -> void:
-	item.draw_rect(rect.grow(1.2), Color(UiPalette.INK_950, alpha * 0.8))
-	item.draw_rect(rect, Color(STONE, alpha))
-	var shade := Rect2(
-		rect.position + Vector2(rect.size.x * 0.65, 0.0), Vector2(rect.size.x * 0.35, rect.size.y)
+func open() -> void:
+	var foot_at := near(0, -8)
+	var posts := actor(196.0, foot_at, {"shape": forms()[0], "pivot": Vector2(0, 0.5)})
+	posts.size(Vector2(1.0, 0.05), 0.0).at(0.04).form(0.12).meanwhile().size(
+		Vector2.ONE, 0.24, SandActor.OUT
 	)
-	item.draw_rect(shade, Color(STONE_DARK, alpha * 0.6))
+	var beam := actor(
+		196.0, near(0, 4), {"shape": forms()[1], "pivot": Vector2(0, 0.5), "source": near(0, 190)}
+	)
+	beam.at(0.16).form(0.16).at(0.30).fly(foot_at, 0.12, SandActor.IN)
+	for each: SandActor in [posts, beam]:
+		each.at(0.42).shake(Vector2(0, 5), 1.5, 0.14).at(0.72).by(
+			Vector2(0, 40), 0.28, SandActor.IN
+		)
+		each.meanwhile().crumble(0.28, Vector2.ZERO, 30.0)
+	for way: float in [-1.0, 1.0]:
+		jet(
+			near(way * 58.0, -8),
+			0.06,
+			0.2,
+			50,
+			Vector2(way * 60.0, -150),
+			{"hue": dust(from), "floor": from.y + 10.0, "area": Vector2(18, 4)}
+		)
+		puff(near(way * 70.0, 150), 0.42, 24, Vector2(way * 80.0, 40), {"size": 3.6})
+	ripple(from, 140.0, 0.42)

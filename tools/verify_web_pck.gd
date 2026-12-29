@@ -8,7 +8,12 @@ extends SceneTree
 ## 中身を見ずにサイズだけ眺めても気づけないため、名指しで確かめる。
 
 const FORBIDDEN := ["res://assets/bgm/", "res://tools/"]
-const REQUIRED := ["res://data/discord_webhook.txt", "res://data/unityroom_hmac_key.txt"]
+const REQUIRED := [
+	"res://data/discord_webhook.txt",
+	"res://data/unityroom_hmac_key.txt",
+	"res://assets/fonts/LICENSE_ZenKakuGothicNew.txt",
+	"res://assets/fonts/LICENSE_ZenOldMincho.txt",
+]
 
 
 func _walk(path: String, out: Array) -> void:

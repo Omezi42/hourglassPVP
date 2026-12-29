@@ -14,10 +14,9 @@ static func compute(state: MatchState, side: int, hand_index: int, target := {})
 	)
 	if is_random(card):
 		return []
-	var after := fork(state)
-	if not after.cast_spell(side, hand_index, target):
-		return []
-	return _changes(state, after)
+	var after := _certain_fork(state)
+	var cast := after.cast_spell(side, hand_index, target)
+	return _take_changes(state, after, cast)
 
 
 ## 砂時計を枠 slot へ出した後の予測。出す駒自身は数えず、もともと場にいた駒の変化だけを返す。
@@ -27,10 +26,23 @@ static func compute_play(
 	var card := MatchDeckTop.card_at(state, side, hand_index)
 	if card == null or is_random(card):
 		return []
-	var after := fork(state)
-	if not after.play_card(side, hand_index, slot, target):
-		return []
-	return _changes(state, after)
+	var after := _certain_fork(state)
+	var played := after.play_card(side, hand_index, slot, target)
+	return _take_changes(state, after, played)
+
+
+## 決まっているぶんだけを起こす写し。巻き込まれた駒のランダムな効果は、だれに当たるかを見せない。
+static func _certain_fork(state: MatchState) -> MatchState:
+	var twin := fork(state)
+	twin.random_withheld = true
+	return twin
+
+
+## 写しとの差を取り出し、写しを片付ける(ノードなので、自分で消さないとメモリに残る)。
+static func _take_changes(state: MatchState, after: MatchState, acted: bool) -> Array:
+	var changes: Array = _changes(state, after) if acted else []
+	after.free()
+	return changes
 
 
 static func _changes(state: MatchState, after: MatchState) -> Array:
@@ -57,14 +69,15 @@ static func _changes(state: MatchState, after: MatchState) -> Array:
 	return changes
 
 
+## 使ったときの効果そのものがランダムか。
 static func is_random(card: CardData) -> bool:
-	for effect in card.effects:
+	for effect in card.effects_for(CardEnums.Trigger.ON_PLAY):
 		if effect.random_target or effect.effect_type == CardEnums.EffectType.PLAY_DECK_TOP:
 			return true
 	return false
 
 
-## 対局の写し。写しへの変更は元へ届かない。シグナルの接続は写さない。
+## 対局の写し。写しへの変更は元へ届かない。シグナルの接続は写さない。使い終わったら呼び出し側が `free()` する。
 ## 乱数の状態も写すため、ランダムな効果の結果は本物と一致する(`is_random()` で弾く)。
 ## `MatchState` は公開メソッドの上限に達しているため、ここに置く。
 static func fork(state: MatchState) -> MatchState:

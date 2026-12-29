@@ -165,8 +165,8 @@ func query_field_equals(collection: String, field: String, value: Variant, limit
 ## (ランキング画面用。GameDesign.md 28章「進行度でもランクに残る」)。
 ## 等価フィルタと別フィールドの orderBy の組み合わせは複合インデックスを要求するため、
 ## `firestore.indexes.json` の (rank_season, rank_progress_score 降順) を使う。
-func query_ranked_leaderboard(collection: String, season: String, limit: int) -> Array:
-	return await _run_structured_query(
+func query_ranked_leaderboard(collection: String, season: String, limit: int) -> Variant:
+	return await _run_structured_query_or_null(
 		{
 			"from": [{"collectionId": collection}],
 			"where":
@@ -184,35 +184,16 @@ func query_ranked_leaderboard(collection: String, season: String, limit: int) ->
 	)
 
 
-## 週替わりの遠征の順位表(`weekly_expedition/{week}/entries`)を、勝った数の降順 →
-## 残りHPの降順 → 記録した時刻の昇順にlimit件クエリする(GameDesign.md 27章「週替わりの遠征」)。
-## 並べ替えが3つあるため、`firestore.indexes.json` の複合インデックスを使う。読めなければ null。
-func query_weekly_board(collection: String, week: String, limit: int) -> Variant:
-	return await _run_structured_query_or_null(
-		{
-			"from": [{"collectionId": "entries"}],
-			"orderBy":
-			[
-				{"field": {"fieldPath": "wins"}, "direction": "DESCENDING"},
-				{"field": {"fieldPath": "hp"}, "direction": "DESCENDING"},
-				{"field": {"fieldPath": "updated_at"}, "direction": "ASCENDING"}
-			],
-			"limit": limit
-		},
-		"%s/%s" % [collection, week]
-	)
-
-
-## 今週のランク勝利数の順位表(`weekly_ranked/{week}/entries`)を、勝った数の降順 →
-## 記録した時刻の昇順にlimit件クエリする(GameDesign.md 28章「今週の勝利数」)。
+## 週ごとの順位表(`{collection}/{week}/entries`)を、`by` の降順 → 記録した時刻の昇順に limit 件クエリする
+## (今週の主・27章 / 今週のランク勝利数・28章)。
 ## 並べ替えが2つあるため、`firestore.indexes.json` の複合インデックスを使う。読めなければ null。
-func query_weekly_wins_board(collection: String, week: String, limit: int) -> Variant:
+func query_weekly_entries(collection: String, week: String, by: String, limit: int) -> Variant:
 	return await _run_structured_query_or_null(
 		{
 			"from": [{"collectionId": "entries"}],
 			"orderBy":
 			[
-				{"field": {"fieldPath": "wins"}, "direction": "DESCENDING"},
+				{"field": {"fieldPath": by}, "direction": "DESCENDING"},
 				{"field": {"fieldPath": "updated_at"}, "direction": "ASCENDING"}
 			],
 			"limit": limit

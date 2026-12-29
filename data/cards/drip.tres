@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/drip.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_drip_0"]
 script = ExtResource("script_effect")
@@ -22,8 +21,9 @@ total_sand = 8
 pool_index = 31
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_drip_0")])
-rules_text = "落砂:自分の砂時計すべての砂が1粒落ちる"
+brief_text = "毎ターン\n味方の砂を落とす"
+board_text = "毎ターン 味方の砂を落とす"
+full_text = "自分のターンの終わりに:自分の砂時計|すべての砂を、|もう1粒落とす|(体力-1、攻撃力+1)"
 flavor_text = "ぽたりと落ちる音が一晩中続いた。"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")

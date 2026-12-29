@@ -1,72 +1,49 @@
-extends SignatureMove
-## オアシスの落砂(GameDesign.md 9章):駒の上に水が湧き、1滴が山なりに自分のHPの器へ落ちて、
-## 届いたところで恵与の金色の水の輪が広がる。
-
-const WELL := 0.2
-const FLIGHT := 0.46
-const RIPPLE := 0.34
-## 水が湧く高さ(駒の中心から)と水面の大きさ。
-const LIFT := 62.0
-const POOL := Vector2(17.0, 4.5)
-const ARC := 90.0
-const DROP_RADIUS := 6.0
-## 水滴の後ろに続く小さな粒。
-const TRAIL := 4
-const TRAIL_GAP := 0.05
-const RING := Vector2(46.0, 14.0)
+extends SandPlay
+## オアシスの効果(GameDesign.md 9章): 落砂で、駒の頭上に砂のヤシが伸びて葉を揺らし、
+## 根もとに湧いた水の1滴が自分の体力の溝へ山なりに落ちて、明るい波紋が広がる
 
 
-func impact_at() -> float:
-	return WELL + FLIGHT
+func _init() -> void:
+	hit = .66
+	total = 1.0
+	up = 156.0
 
 
-func duration() -> float:
-	return impact_at() + RIPPLE
+func forms() -> Array:
+	return [SandShape.of(card), motif("drip", SandShape.COARSE)]
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var well := from - Vector2(0.0, LIFT)
-	var rise := ease(phase(t, 0.0, WELL), 0.5)
-	var drain := phase(t, WELL, FLIGHT)
-	var pool := POOL * rise * (1.0 - drain)
-	if pool.x > 0.5:
-		UiPaint.fill_ellipse(ci, well, pool, Color(SignaturePaint.WATER, 0.7 * alpha), 24)
-		UiPaint.draw_ellipse_ring(ci, well, pool, Color(1, 1, 1, 0.6 * alpha), 1.2, 24)
-	if t < WELL:
-		SignaturePaint.water_drop(
-			item, well - Vector2(0.0, 10.0 * rise), DROP_RADIUS * rise, Vector2.UP, alpha
-		)
-	elif t < impact_at():
-		var p := drain
-		for i in range(TRAIL, 0, -1):
-			var q := p - TRAIL_GAP * float(i)
-			if q > 0.0:
-				var size := DROP_RADIUS * 0.4 * (1.0 - float(i) / float(TRAIL + 1))
-				UiPaint.fill_circle(
-					ci, _path(well, q), size, Color(SignaturePaint.WATER, 0.6 * alpha), 8
-				)
-		var at := _path(well, p)
-		SignaturePaint.water_drop(item, at, DROP_RADIUS, at - _path(well, p - 0.02), alpha)
-	var ripple := phase(t, impact_at(), RIPPLE)
-	if ripple > 0.0:
-		for k in range(2):
-			var r := ripple - 0.3 * float(k)
-			if r > 0.0:
-				UiPaint.draw_ellipse_ring(
-					ci,
-					targets[0],
-					RING * ease(r, 0.4),
-					Color(SignaturePaint.BOON, alpha * (1.0 - r)),
-					2.4 - float(k) * 0.8,
-					40
-				)
-
-
-## 水面から器までの山なりの道の上で、進み `p` の位置。
-func _path(well: Vector2, p: float) -> Vector2:
-	var x := clampf(p, 0.0, 1.0)
-	return well.lerp(targets[0], x) - Vector2(0.0, ARC * 4.0 * x * (1.0 - x))
+func open() -> void:
+	var root := near(0, 58)
+	var palm := actor(104.0, root, {"source": from, "pivot": Vector2(0, 0.42)})
+	(
+		palm
+		. size(Vector2(0.5, 0.1), 0.0)
+		. form(0.14)
+		. meanwhile()
+		. size(Vector2.ONE, 0.20, SandActor.OVER)
+		. at(0.22)
+		. sway(0.10, 1.5, 0.36)
+		. at(0.64)
+		. crumble(0.30, Vector2.ZERO, 70.0)
+	)
+	jet(
+		root,
+		0.14,
+		0.22,
+		60,
+		Vector2(0, -80),
+		{"hue": water(), "area": Vector2(34, 3), "wild": Vector2(80, 40)}
+	)
+	var drop := actor(30.0, root, {"shape": forms()[1], "hue": water()})
+	(
+		drop
+		. at(0.18)
+		. form(0.10)
+		. grow(1.3, 0.06)
+		. at(0.36)
+		. fly(targets[0], 0.30, SandActor.SOFT, 76.0)
+		. crumble(0.06)
+	)
+	tail(drop, 0.36, 0.30, 70, {"hue": water(), "area": Vector2(5, 5)})
+	puff(targets[0], 0.66, 40, Vector2(0, -120), {"hue": water(), "wild": Vector2(280, 120)})

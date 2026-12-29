@@ -16,7 +16,6 @@ func run(assert_true: Callable) -> void:
 	_test_dominant_set()
 	_test_foe_note()
 	_test_weekly_rank_board_cache_and_rank()
-	_test_weekly_row_hides_hp_when_negative()
 
 
 func _deck_of(set_id: String, count: int) -> Array:
@@ -98,19 +97,7 @@ func _test_weekly_rank_board_cache_and_rank() -> void:
 	]
 	WeeklyRankBoard.set_cache_for_test(WEEK, rows, 3)
 	_assert.call(
-		WeeklyBoard.rank_in(rows, "b") == 2 and WeeklyBoard.rank_in(rows, "z") == 0,
-		"rank lookup is shared with the expedition board"
+		WeeklyBossBoard.rank_in(rows, "b") == 2 and WeeklyBossBoard.rank_in(rows, "z") == 0,
+		"rank lookup is shared with the weekly boss board"
 	)
 	WeeklyRankBoard.clear_cache()
-
-
-func _test_weekly_row_hides_hp_when_negative() -> void:
-	var row := RankBoardRow.new()
-	row.weekly = true
-	row.hp_left = -1
-	var without := row._weekly_standing_width()
-	row.hp_left = 5
-	_assert.call(
-		without < row._weekly_standing_width(), "the wins-only row is narrower than the HP row"
-	)
-	row.free()

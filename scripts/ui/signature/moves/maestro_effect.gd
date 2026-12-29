@@ -1,44 +1,44 @@
-extends SignatureMove
-## マエストロの合図(GameDesign.md 9章):反転トリガーが2回目に発動する直前、頭上の指揮棒が
-## 返った駒へ向けてもう一度振られ、先から音符が2つ跳んで届く(「もう一度」)。
-
-const RAISE := 0.12
-const SWING := 0.18
-const HOP := 0.3
-## 指揮棒の握りの高さ(駒の中心から上へ)と、振りかぶる量(ラジアン)。
-const LIFT := 70.0
-const WIND_UP := 1.2
-## 跳ぶ音符の数・大きさ・山なりの高さと、2つ目が跳びはじめる遅れ(HOP に対する割合)。
-const NOTES := 2
-const NOTE_SIZE := 4.5
-const ARC_HEIGHT := 36.0
-const NOTE_LAG := 0.3
+extends SandPlay
+## マエストロの効果(GameDesign.md 9章): 反転トリガーが2回目に発動する直前に、頭上の砂の指揮棒が返っ
+## た駒へ向けてもう一度振られ、棒の先から砂が走る
 
 
-func impact_at() -> float:
-	return RAISE + SWING + HOP
+func _init() -> void:
+	hit = .60
+	total = .82
+	up = 170.0
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var grip := from - Vector2(0.0, LIFT * zoom)
-	var aim := (targets[0] - grip).angle()
-	var raise := ease(phase(t, 0.0, RAISE), 0.5)
-	var swing := back_out(phase(t, RAISE, SWING))
-	var angle := lerpf(aim - WIND_UP, aim, swing)
-	SignaturePaint.baton(item, grip, angle, zoom, alpha * raise)
-	var hop := phase(t, RAISE + SWING, HOP)
-	if hop <= 0.0:
-		return
-	var tip := grip + Vector2.RIGHT.rotated(aim) * SignaturePaint.BATON_LENGTH * zoom
-	for i in range(NOTES):
-		var k := clampf((hop - NOTE_LAG * float(i)) / (1.0 - NOTE_LAG), 0.0, 1.0)
-		if k <= 0.0 or k >= 1.0:
-			continue
-		var at := tip.lerp(targets[0], k) - Vector2(0.0, ARC_HEIGHT * zoom * sin(k * PI))
-		SignaturePaint.note(item, at, NOTE_SIZE * zoom, SignaturePaint.MAESTRO, alpha)
-	var landed := phase(t, impact_at(), FADE)
-	if landed > 0.0:
-		SignaturePaint.pulse_ring(item, targets[0], landed, alpha)
+func forms() -> Array:
+	return [SandForms.bar(0.07), SandShape.of(card)]
+
+
+func open() -> void:
+	var hold := near(0, 74)
+	var aim := wrapf((over(0, 0) - hold).angle() + PI * 0.5, -PI, PI)
+	var way := side_of(0)
+	var baton := actor(92.0, hold, {"shape": forms()[0], "source": from, "pivot": Vector2(0, 0.46)})
+	(
+		baton
+		. form(0.14)
+		. at(0.10)
+		. turn(-0.7 * way, 0.14, SandActor.OUT)
+		. at(0.26)
+		. turn(0.5 * way, 0.12, SandActor.SOFT)
+		. turn(-0.4 * way, 0.10)
+		. turn(aim, 0.10, SandActor.IN)
+	)
+	baton.at(0.62).crumble(0.20, Vector2.ZERO, 60.0)
+	var sign_at := over(0, 10)
+	var mark := actor(96.0, sign_at, {"shape": forms()[1], "source": hold})
+	mark.at(0.46).form(0.14).at(0.60).grow(1.15, 0.04).grow(1.0, 0.06).at(0.66).crumble(
+		0.16, Vector2.ZERO, 40.0
+	)
+	trace(
+		span(hold, sign_at, -24.0),
+		0.48,
+		0.12,
+		110,
+		Vector2.ZERO,
+		{"area": Vector2(4, 4), "wild": Vector2(30, 30), "fall": 0.1, "life": 0.24}
+	)

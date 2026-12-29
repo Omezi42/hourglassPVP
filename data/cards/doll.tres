@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/doll.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_doll_0"]
 script = ExtResource("script_effect")
@@ -23,8 +22,9 @@ set_id = "mirror_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_doll_0")])
-rules_text = "余砂:相手の砂時計1体の写し(総量1)を自分の場に出す"
+brief_text = "砕けたら\n相手の写しが出る"
+board_text = "砕けたら 相手の写しが出る"
+full_text = "砕けたとき:ランダムな|相手の1体の、|体力1の写しを|自分の場に出す"
 flavor_text = "抱いていた人形は持ち主に似てくる"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")

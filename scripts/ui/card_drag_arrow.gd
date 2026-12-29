@@ -1,19 +1,16 @@
 class_name CardDragArrow
 extends Control
-## 攻撃をドラッグしている間、駒の中心から指先へ引く矢印(GameDesign.md 9章
-## 「対局画面の手触り」)。手札のドラッグは札そのものが動くので分かるが、攻撃の
-## ドラッグには出どころと行き先の線が無かった。手札のドラッグ(設置)では出さない
-## (自分の場の駒をドラッグしたときだけ呼ばれる)。
+## 狙っている間、出どころから指先へ引く矢印(GameDesign.md 9章「操作」)。
+## 攻撃は引いている駒から、対象を取る札は構えた札・くぼみに立った器から伸びる。
 ##
 ## `CardFlipBeam` と同じく盤面より手前の独立したオーバーレイとして持つ
 ## (`Control._draw()` は自分の子より背面に描かれるため、画面側で描くと駒に隠れる)。
 
 const SCREEN_SIZE := Vector2(1280, 720)
-const COLOR := Color(UiPalette.GOLD, 0.6)
-const LOCKED_COLOR := Color(UiPalette.GOLD, 1.0)
-## 紺の卓と金の台座の上で金の線が沈まないよう、線と矢尻の下へ敷く影。
-const UNDERLAY_COLOR := Color(0.0, 0.0, 0.0, 0.4)
-const UNDERLAY_GROW := 3.0
+## 明るい砂の上でも暗い砂の上でも読めるよう、砂色の線を板の黒で縁取る。
+const LOOSE_ALPHA := 0.78
+const RIM_ALPHA := 0.85
+const RIM_GROW := 4.0
 const LINE_WIDTH := 3.0
 const HEAD_LENGTH := 16.0
 const HEAD_WIDTH := 9.0
@@ -29,7 +26,9 @@ const ARC_BULGE_MAX := 48.0
 const ARC_VERTICAL_EPS := 0.2
 const ARC_SEGMENTS := 16
 
-var _from := Vector2.ZERO
+## 出どころ(画面の位置)。
+var from := Vector2.ZERO
+
 var _active := false
 var _locked := false
 var _snap := Vector2.INF
@@ -50,11 +49,10 @@ func is_active() -> bool:
 	return _active
 
 
-## ドラッグを開始した駒の中心から矢印を引き始める。`from` は `CardFlipBeam` と同じ
-## 座標系(このノードの親と同じ `Control` の local 座標)で渡す。
-func begin(from: Vector2) -> void:
+## 矢印を引き始める。出どころは `from` を書けば引いている間も動かせる。
+func begin(at: Vector2) -> void:
 	_kill_fade()
-	_from = from
+	from = at
 	_active = true
 	_locked = false
 	_snap = Vector2.INF
@@ -120,37 +118,44 @@ func _draw() -> void:
 	var head_length := LOCKED_HEAD_LENGTH if _locked else HEAD_LENGTH
 	var head_width := LOCKED_HEAD_WIDTH if _locked else HEAD_WIDTH
 	var line_width := LOCKED_LINE_WIDTH if _locked else LINE_WIDTH
-	var color := LOCKED_COLOR if _locked else COLOR
-	var dir := to - _from
+	var dir := to - from
 	if dir.length() < head_length:
 		return
-	var arc := arc_path(_from, to, head_length, get_viewport_rect().size.x * 0.5)
-	_draw_arrow(to, arc, line_width + UNDERLAY_GROW, head_width + UNDERLAY_GROW, UNDERLAY_COLOR)
-	_draw_arrow(to, arc, line_width, head_width, color)
+	var arc := arc_path(from, to, head_length, get_viewport_rect().size.x * 0.5)
+	var palette := SandPalette.today()
+	var color := palette.text if _locked else Color(palette.sand_hi, LOOSE_ALPHA)
+	draw_arrow(get_canvas_item(), arc, Vector2(line_width, head_width), color)
 
 
-func _draw_arrow(
-	to: Vector2, arc: Dictionary, line_width: float, head_width: float, color: Color
-) -> void:
+## 縁取りごと1本描く(砂術の狙いも同じ線を使う)。`widths` は線と矢尻の幅。
+static func draw_arrow(ci: RID, arc: Dictionary, widths: Vector2, color: Color) -> void:
+	var rim := Color(SandPalette.today().plate_low, RIM_ALPHA * color.a)
+	_stroke(ci, arc, widths + Vector2.ONE * RIM_GROW, RIM_GROW * 0.5, rim)
+	_stroke(ci, arc, widths, 0.0, color)
+
+
+## `reach` は矢尻の先と付け根を、線の向きへ余分に伸ばす量。
+static func _stroke(ci: RID, arc: Dictionary, widths: Vector2, reach: float, color: Color) -> void:
 	var shaft: PackedVector2Array = arc.shaft
 	var tangent: Vector2 = arc.tangent
-	ShapePaint.polyline(get_canvas_item(), shaft, color, line_width)
-	var base := shaft[shaft.size() - 1]
-	var side := Vector2(-tangent.y, tangent.x) * head_width * 0.5
-	ShapePaint.colored_polygon(
-		get_canvas_item(), PackedVector2Array([to, base + side, base - side]), color
-	)
+	ShapePaint.polyline(ci, shaft, color, widths.x)
+	var base := shaft[shaft.size() - 1] - tangent * reach
+	var side := Vector2(-tangent.y, tangent.x) * widths.y * 0.5
+	var tip: Vector2 = arc.tip + tangent * reach
+	ShapePaint.colored_polygon(ci, PackedVector2Array([tip, base + side, base - side]), color)
 
 
 ## 攻撃の矢印と呪文の狙いが同じ弧になる。`shaft` は始点から矢尻の付け根までの点列、
-## `tangent` は終点での進む向き(矢尻の向き)。`center_x` は画面の横の中央(縦持ちと横持ちで違う)。
-static func arc_path(from: Vector2, to: Vector2, head_length: float, center_x: float) -> Dictionary:
-	var dir := to - from
+## `tangent` は終点での進む向き(矢尻の向き)、`tip` は矢尻の先。`center_x` は画面の横の中央(縦持ちと横持ちで違う)。
+static func arc_path(
+	start: Vector2, to: Vector2, head_length: float, center_x: float
+) -> Dictionary:
+	var dir := to - start
 	var length := dir.length()
 	var forward := dir / length if length > 0.0 else Vector2.RIGHT
 	var normal := Vector2(-forward.y, forward.x)
 	if absf(normal.y) < ARC_VERTICAL_EPS:
-		var middle := (from + to) * 0.5
+		var middle := (start + to) * 0.5
 		var toward_center := center_x - middle.x
 		if (toward_center > 0.0) != (normal.x > 0.0) or is_zero_approx(toward_center):
 			normal = -normal
@@ -159,14 +164,14 @@ static func arc_path(from: Vector2, to: Vector2, head_length: float, center_x: f
 	elif normal.y > 0.0:
 		normal = -normal
 	var bulge := minf(length * ARC_BULGE_RATIO, ARC_BULGE_MAX)
-	var control := (from + to) * 0.5 + normal * bulge
+	var control := (start + to) * 0.5 + normal * bulge
 	var tangent := (to - control).normalized()
 	var base := to - tangent * head_length
 	var shaft := PackedVector2Array()
 	for i in ARC_SEGMENTS:
 		var t := float(i) / ARC_SEGMENTS
-		var point := from.lerp(control, t).lerp(control.lerp(to, t), t)
+		var point := start.lerp(control, t).lerp(control.lerp(to, t), t)
 		if point.distance_to(to) > head_length:
 			shaft.append(point)
 	shaft.append(base)
-	return {"shaft": shaft, "tangent": tangent}
+	return {"shaft": shaft, "tangent": tangent, "tip": to}

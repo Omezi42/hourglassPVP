@@ -1,63 +1,76 @@
-extends SignatureMove
-## フロストの砂術(GameDesign.md 9章):撃った位置から白い息がふうっと流れて相手の駒へ届き、駒の周りに細い霜の棘が
-## 輪になって伸び、白く凍りつく(砂を戻す効果は払拭・静止を与える効果は恵与の輪。吐いた息まで白く固まる)。
-
-const BLOW := 0.32
-const RIME := 0.2
-## 息の塊の数・大きさと弧の高さ、霜の棘の本数・長さ、棘の輪の半径。
-const PUFFS := 6
-const PUFF := 9.0
-const ARC := 30.0
-const SPIKES := 12
-const SPIKE := 13.0
-const RING := Vector2(26.0, 14.0)
+extends SandPlay
+## フロスト(GameDesign.md 9章): 離した位置から冷たい砂の息が流れて相手の駒へ届き、
+## くすんだ波紋が縮む。続いて砂の手袋が駒へ触れると、足元から霜の棘が輪になって伸びて凍りつく
 
 
-func impact_at() -> float:
-	return BLOW + RIME
+func _init() -> void:
+	hit = .52
+	total = .74
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var target := targets[0]
-	var blow := phase(t, 0.0, BLOW)
-	for i in range(PUFFS):
-		var s := clampf(blow * 1.4 - float(i) * 0.07, 0.0, 1.0)
-		if s <= 0.0 or s >= 1.0:
-			continue
-		var at := PourPaint.along(from, target, ARC, ease(s, 0.7))
-		at += Vector2(0.0, (SignaturePaint.jitter(i, 31) - 0.5) * 12.0)
-		var r := PUFF * (0.6 + s * 0.7)
-		ShapePaint.circle(ci, at, r, Color(UiPalette.FROST_BREATH, alpha * 0.55 * (1.0 - s * 0.5)))
-	var rime := ease(phase(t, BLOW, RIME), 0.5)
-	if rime > 0.0:
-		for i in range(SPIKES):
-			var a := TAU * float(i) / float(SPIKES)
-			var base := target + Vector2(cos(a) * RING.x, sin(a) * RING.y)
-			var dir := Vector2(cos(a), sin(a) * 0.6).normalized()
-			var tip := base + dir * SPIKE * rime * (0.7 + 0.5 * SignaturePaint.jitter(i, 32))
-			var side := dir.orthogonal() * 2.6
-			ShapePaint.convex_polygon(
-				ci,
-				PackedVector2Array([base + side, base - side, tip]),
-				Color(SignaturePaint.ICE, alpha)
-			)
-		ShapePaint.arc(
-			ci,
-			target,
-			RING.x,
-			0.0,
-			TAU,
-			28,
-			Color(UiPalette.FROST_BREATH, alpha * 0.6 * rime),
-			2.0,
-			true
-		)
-	var ring := phase(t, impact_at(), FADE)
+func forms() -> Array:
+	return [SandShape.of(card), SandForms.thorn(0.22)]
+
+
+func open() -> void:
+	var ice := hues(UiPalette.CRYSTAL)
 	if style == CardEnums.EffectVisualStyle.DRAIN:
-		SignaturePaint.drain_ring(item, target, ring, alpha)
-	else:
-		SignaturePaint.boon_ring(item, target, ring, alpha)
+		flow(
+			from,
+			over(0, 0),
+			0.02,
+			0.48,
+			330,
+			10.0,
+			{
+				"hue": ice,
+				"area": Vector2(20, 14),
+				"spread": Vector2(46, 50),
+				"lag": 0.5,
+				"size": 3.4
+			}
+		)
+		trace(
+			round_path(over(0, 0), Vector2(64, 40), 0.0, 1.5),
+			0.24,
+			0.28,
+			120,
+			Vector2(0, 20),
+			{"hue": ice, "fall": 0.05, "life": 0.4, "wild": Vector2(50, 40)}
+		)
+		return
+	var way := side_of(0)
+	var mitt := actor(84.0, over(0, 40, 70.0), {"source": from, "hue": ice})
+	(
+		mitt
+		. form(0.14)
+		. at(0.12)
+		. fly(over(0, 4, 26.0), 0.16, SandActor.IN)
+		. at(0.44)
+		. by(Vector2(30, -20), 0.12, SandActor.OUT)
+		. crumble(0.14, Vector2.ZERO, 40.0)
+	)
+	for i in 7:
+		var lean := lerpf(-0.8, 0.8, i / 6.0)
+		var spot := base(0, lean * 70.0) + Vector2(0, 8.0 * cos(lean * 1.6)) * zoom
+		var spike := actor(
+			62.0 - 20.0 * absf(lean),
+			spot,
+			{
+				"shape": forms()[1],
+				"source": spot,
+				"hue": ice,
+				"pivot": Vector2(0, 0.48),
+				"turn": lean * 0.7
+			}
+		)
+		(
+			spike
+			. size(Vector2(0.7, 0.1), 0.0)
+			. at(0.30 + 0.03 * i)
+			. form(0.06)
+			. meanwhile()
+			. size(Vector2.ONE, 0.10, SandActor.OVER)
+			. at(0.58)
+			. crumble(0.16, Vector2.ZERO, 60.0)
+		)

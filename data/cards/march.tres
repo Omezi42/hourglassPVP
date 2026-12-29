@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/march.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_march_0"]
 script = ExtResource("script_effect")
@@ -33,8 +32,8 @@ set_id = "chase_sand"
 rarity = 2
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_march_0"), SubResource("Effect_march_1")])
-rules_text = "設置:相手の砂時計が自分の他の砂時計より多ければ、モートを2体出す"
+brief_text = "相手が多ければ\nモートを2体出す"
+full_text = "出したとき:相手の砂時計が|自分のほかの|砂時計より|多ければ、|モートを2体出す"
 flavor_text = "数で負けているときほど太鼓は大きく鳴らす。"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")

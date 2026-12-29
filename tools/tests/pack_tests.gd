@@ -367,8 +367,8 @@ func _test_shop_catalog() -> void:
 	_assert.call(ShopCatalog.pack_of_set("still_time") == PACK_ID, "a theme leads to its pack")
 	_assert.call(ShopCatalog.pack_of_set("") == "", "the base set has no pack")
 	_assert.call(not AccountService.owns(ShopCatalog.Kind.PACK, PACK_ID), "a pack is never owned")
-	_assert.call(ShopPackInfo.percent_text(0.035) == "3.5%", "rates keep one decimal")
-	_assert.call(ShopPackInfo.percent_text(0.2) == "20%", "whole rates drop the decimal")
+	_assert.call(ShopPackFacts.percent_text(0.035) == "3.5%", "rates keep one decimal")
+	_assert.call(ShopPackFacts.percent_text(0.2) == "20%", "whole rates drop the decimal")
 	var base := CardLibrary.find_by_id(CardLibrary.sorted_by_cost()[0].id)
 	_assert.call(
 		base.set_id != "" or not CraftModal.craftable(base), "base cards cannot be crafted"

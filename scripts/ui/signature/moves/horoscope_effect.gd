@@ -1,104 +1,60 @@
-extends SignatureMove
-## ホロスコープの落砂(GameDesign.md 9章):駒の頭上に金の渾天儀が現れて黄道の輪が回り、輪から星が1つこぼれて
-## 駒の脇へ落ち、光の輪が広がる(山札の一番上を墓地へ。静止)。それが砂術だったときの1ダメージでは、
-## こぼれた星が流れ星になって対象の駒へ弧を描いて落ち、当たって火花が散る(打撃。盤面を揺らす)。
-
-const APPEAR := 0.1
-const TURN := 0.3
-const SPILL := 0.24
-const SHOOT := 0.26
-## 渾天儀の位置(駒の中心から)と半径、こぼれた星の落ちる先(駒の中心から)、流れ星の弧の高さ・尾の長さ(弧の上の進みの差)と刻み。
-const SPHERE := Vector2(0.0, -70.0)
-const RADIUS := 17.0
-const SPILL_TO := Vector2(40.0, 30.0)
-const ARC := 60.0
-const TAIL := 0.2
-const TAIL_STEPS := 8
+extends SandPlay
+## ホロスコープの効果(GameDesign.md 9章): 落砂で、駒の頭上に砂の星が一つずつ灯って線でつながり星座に
+## なり、山札の札が1枚落ちて砂に還る。続く1ダメージでは、星座の星が一つ流れて対象の駒へ落ちる
 
 
-func top_extent() -> float:
-	return (-SPHERE.y + RADIUS + 6.0) * zoom
+func _init() -> void:
+	hit = .66
+	total = .88
+	up = 93.0
 
 
-func impact_at() -> float:
-	return APPEAR + TURN + (SHOOT if _striking() else SPILL)
+func forms() -> Array:
+	return [SandShape.of(card), SandForms.slip(), motif("twin", SandShape.COARSE)]
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
+func open() -> void:
+	var hang := near(0, 92)
+	var stars := actor(112.0, hang, {"source": from})
+	if style == CardEnums.EffectVisualStyle.STRIKE:
+		stars.form(0.12).at(0.30).crumble(0.30, Vector2.ZERO, 50.0)
+		var star := actor(
+			40.0,
+			hang + Vector2(28, -44) * zoom,
+			{"shape": forms()[2], "hue": [Color.WHITE, colors[0], colors[1]]}
+		)
+		(
+			star
+			. at(0.14)
+			. form(0.06)
+			. at(0.18)
+			. grow(1.5, 0.10, SandActor.OUT)
+			. at(0.30)
+			. fly(over(0, 0), 0.36, SandActor.IN, 60.0)
+			. meanwhile()
+			. spin(TAU, 0.36)
+			. crumble(0.06)
+		)
+		tail(star, 0.30, 0.36, 170, {"size": 3.6})
 		return
-	var alpha := fade_alpha(t)
-	var shown := minf(phase(t, 0.0, APPEAR) * 1.5, 1.0)
-	var center := from + SPHERE * zoom
-	var spin := ease(phase(t, APPEAR, TURN), 0.7) * PI + t * 1.5
-	_armillary(item, center, spin, alpha * shown)
-	var ring_star := (
-		center + Vector2(RADIUS * zoom, 0.0).rotated(-0.42 + spin * 0.5) * Vector2(1.0, 0.4)
+	for i in 5:
+		var at := hang + Vector2.from_angle(TAU * i * 0.4 - PI * 0.5) * 46.0 * zoom
+		puff(
+			at,
+			0.04 + 0.06 * i,
+			12,
+			Vector2.ZERO,
+			{"wild": Vector2(110, 110), "life": 0.24, "fall": 0.0, "hue": [Color.WHITE, colors[0]]}
+		)
+	stars.at(0.10).form(0.30).at(0.42).turn(0.2, 0.24).at(0.66).crumble(0.22, Vector2.ZERO, 60.0)
+	var slip := actor(62.0, deck(), {"shape": forms()[1]})
+	(
+		slip
+		. at(0.36)
+		. form(0.10)
+		. at(0.44)
+		. by(Vector2(0, -26), 0.12, SandActor.OUT)
+		. turn(0.5, 0.12)
+		. at(0.60)
+		. crumble(0.24, Vector2(30, 0), 90.0)
 	)
-	var go := phase(t, APPEAR + TURN, impact_at() - APPEAR - TURN)
-	if go <= 0.0:
-		ForesightPaint.next_star(item, ring_star, 0.45 * zoom, alpha * shown, spin)
-		return
-	if _striking():
-		_shoot(item, ring_star, targets[0], go, alpha)
-		SignaturePaint.sparks(item, targets[0], phase(t, impact_at(), FADE), alpha)
-		return
-	var drop := from + SPILL_TO * zoom
-	if go < 1.0:
-		var at := ring_star.lerp(drop, ease(go, 1.8))
-		ForesightPaint.next_star(item, at, 0.55 * zoom, alpha, spin)
-	else:
-		SignaturePaint.pulse_ring(item, drop, phase(t, impact_at(), FADE), alpha)
-
-
-func _striking() -> bool:
-	return style == CardEnums.EffectVisualStyle.STRIKE
-
-
-func _shoot(item: CanvasItem, start: Vector2, end: Vector2, go: float, alpha: float) -> void:
-	if go >= 1.0:
-		return
-	var head := _arc_at(start, end, ease(go, 1.3))
-	var trail := PackedVector2Array()
-	var colors := PackedColorArray()
-	for i in range(TAIL_STEPS + 1):
-		var k := float(i) / float(TAIL_STEPS)
-		trail.append(_arc_at(start, end, maxf(ease(go, 1.3) - TAIL * (1.0 - k), 0.0)))
-		colors.append(Color(UiPalette.NEXT_STAR, alpha * k * 0.8))
-	ShapePaint.polyline_colors(item.get_canvas_item(), trail, colors, 3.0 * zoom, true)
-	ForesightPaint.next_star(item, head, 0.7 * zoom, alpha, go * 6.0)
-
-
-func _arc_at(start: Vector2, end: Vector2, s: float) -> Vector2:
-	return start.lerp(end, s) - Vector2(0.0, ARC * zoom * sin(s * PI))
-
-
-func _armillary(item: CanvasItem, center: Vector2, spin: float, alpha: float) -> void:
-	if alpha <= 0.0:
-		return
-	var ci := item.get_canvas_item()
-	var r := RADIUS * zoom
-	item.draw_line(
-		center + Vector2(0.0, r),
-		center + Vector2(0.0, r + 10.0 * zoom),
-		Color(UiPalette.GOLD, alpha),
-		2.4,
-		true
-	)
-	ShapePaint.circle(
-		ci, center + Vector2(0.0, r + 11.0 * zoom), 4.0 * zoom, Color(UiPalette.GOLD, alpha)
-	)
-	ShapePaint.circle(ci, center, r * 0.32, Color(UiPalette.CHART_LAPIS, alpha))
-	_ellipse(ci, center, Vector2(r, r), 0.0, alpha)
-	_ellipse(ci, center, Vector2(r, r * 0.3), 0.0, alpha)
-	_ellipse(ci, center, Vector2(r * absf(cos(spin)), r), 0.0, alpha)
-	_ellipse(ci, center, Vector2(r * 1.05, r * 0.42), -0.42, alpha)
-
-
-static func _ellipse(ci: RID, center: Vector2, radii: Vector2, tilt: float, alpha: float) -> void:
-	var points := PackedVector2Array()
-	for i in range(25):
-		var a := TAU * float(i) / 24.0
-		points.append(center + Vector2(cos(a) * radii.x, sin(a) * radii.y).rotated(tilt))
-	ShapePaint.polyline(ci, points, Color(UiPalette.BRASS_INK, alpha * 0.8), 3.4, true)
-	ShapePaint.polyline(ci, points, Color(UiPalette.GOLD, alpha), 1.8, true)

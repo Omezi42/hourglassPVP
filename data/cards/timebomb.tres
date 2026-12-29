@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/timebomb.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_timebomb_0"]
 script = ExtResource("script_effect")
@@ -29,8 +28,9 @@ set_id = "fuse_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_timebomb_0"), SubResource("Effect_timebomb_1")])
-rules_text = "攻撃できない。余砂:相手の砂時計すべてと相手プレイヤーに3ダメージ"
+brief_text = "砕けたら\n相手全体に3ダメージ"
+board_text = "砕けたら 相手|全体に3ダメージ"
+full_text = "砕けたとき:相手の砂時計|すべてと、|相手に3ダメージ"
 flavor_text = "「数えなくていい。聞こえるから」"
 cannot_attack = true
 is_token = false
-emblem = ExtResource("emblem")

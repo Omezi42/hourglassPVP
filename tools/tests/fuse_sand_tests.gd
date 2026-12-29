@@ -172,7 +172,10 @@ func _test_fuseline_text_and_silence() -> void:
 	var state := _new_match(["fuseline"])
 	var unit := _place(state, A, "sand", 0)
 	state.cast_spell(A, 0, {"side": A, "slot": 0})
-	_assert.call(unit.granted_effects[0].shown_text == "余砂:相手の砂時計すべてに1ダメージ", "与えた効果は札の文の末尾へ足す一文を持つ")
+	var last: Array = CardWords.unit_paragraphs(unit)[-1]
+	_assert.call(
+		last[0] == "砕けたとき" and CardWords.plain(last[1]) == "相手の砂時計すべてに1ダメージ", "与えた効果は札の全文の末尾へ足される"
+	)
 	unit.silence()
 	_assert.call(unit.granted_effects.is_empty(), "沈黙で与えた効果も消える")
 	_assert.call(unit.effects_for(CardEnums.Trigger.ON_DEATH).is_empty(), "消された駒は余砂が働かない")

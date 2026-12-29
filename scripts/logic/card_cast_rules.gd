@@ -2,9 +2,6 @@ class_name CardCastRules
 extends RefCounted
 ## 墓地を読む効果と「撃てる砂術か」の判定(すべて static)。盤面を書き換えない読み取りだけを持つ。
 
-## 対局中の写し詠みの札の文に添える、いま撃ち直す砂術(GameDesign.md 6章)。
-const RECAST_NOTE := "(いま撃ち直すのは%s)"
-
 
 ## 墓地から選べる位置(GameDesign.md 6章「墓地を読む効果」)。`spells` が偽なら砂時計
 ## (トークンは選べない)、真なら砂術だけを選べる。
@@ -85,35 +82,18 @@ static func flip_damage(state: MatchState, side: int, effect: CardEffectData) ->
 	return effect.value + int(state.flips_this_turn.get(side, 0))
 
 
-## 対局中に見せる札の文。反転の回数で伸びるダメージは、札の「%dダメージ」をいまの値へ置き換える
-## (数えながら遊ばせないため。GameDesign.md 6章)。写し詠みには、いま撃ち直す砂術を添える。
-static func live_rules_text(state: MatchState, side: int, card: CardData) -> String:
-	var text := card.rules_text
-	if _recasts(card):
-		var source := recast_source(state, side)
-		if source != null:
-			text += RECAST_NOTE % source.display_name
-	text += CardPourSandEffects.live_note(state, side, card)
-	for effect in card.effects_for(CardEnums.Trigger.ON_PLAY):
-		if effect.effect_type == CardEnums.EffectType.DAMAGE_PLAYER_PLUS_FLIPS:
-			text = text.replace(
-				"%dダメージ" % effect.value, "%dダメージ" % flip_damage(state, side, effect)
-			)
-	return text
-
-
 ## 撃ち直す砂術(GameDesign.md 6章「墓地の砂術を撃ち直す効果」)。墓地でいちばん新しい砂術のうち、
 ## 撃ち直す効果を持たないもの。無ければ null。
 static func recast_source(state: MatchState, side: int) -> CardData:
 	var pile: Array = state.graveyard[side]
 	for index in range(pile.size() - 1, -1, -1):
 		var card: CardData = pile[index]
-		if card.is_spell and not _recasts(card):
+		if card.is_spell and not recasts(card):
 			return card
 	return null
 
 
-static func _recasts(card: CardData) -> bool:
+static func recasts(card: CardData) -> bool:
 	return card.effects_for(CardEnums.Trigger.ON_PLAY).any(
 		func(effect: CardEffectData) -> bool:
 			return effect.effect_type == CardEnums.EffectType.RECAST_SPELL
@@ -123,7 +103,7 @@ static func _recasts(card: CardData) -> bool:
 ## 撃ったときに実際に効果を起こす札。写し詠みなら撃ち直す砂術、それ以外はその札自身。
 ## 対象の選び方・墓地からの選び方は、この札の効果で決める。
 static func acting_card(state: MatchState, side: int, card: CardData) -> CardData:
-	if card == null or not _recasts(card):
+	if card == null or not recasts(card):
 		return card
 	var source := recast_source(state, side)
 	return source if source != null else card

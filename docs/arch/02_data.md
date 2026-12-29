@@ -22,16 +22,8 @@ UI側に散らさないため、語と enum の対応はここだけが持つ。
 **能力の「語にする/しない」は enum ではなく `NAMED` で分ける。**2枚以上のカードに
 載っている能力だけを語として見せ、1枚しか無いものは効果の文で書く(GameDesign.md 6章)。
 戦闘処理はどちらも同じフラグで動くため、**enum を分けずに表示だけを切り替える**。
-文字列は用途ごとに3つ持つ。
-
-| 関数 | 長さ | 使う場所 |
-|---|---|---|
-| `keyword_name()` | 語(2〜3字) | 語にする能力。カードの面・詳細パネルの【】 |
-| `keyword_short_text()` | 4字程度 | 語にしない能力の**カードの面**。左右の隅を数値バッジが占めるためここしか入らない |
-| `keyword_description()` | 一文 | 詳細パネル・デッキ編集の一覧 |
-
-`CardData.named_keywords()` / `plain_keywords()` が振り分け、`CardView` は面用の短い方、
-`CardDetailPanel` は一文の方を使う。
+語の名前は `keyword_name()` が返す。辞書の見出しと説明は `KeywordEntries` が持つ(4.3節)。
+札と駒に出す文は `CardWords` が返す(10.25節)。
 
 ## 2.2 `CardData`(Resource, `.tres`)
 
@@ -44,27 +36,27 @@ UI側に散らさないため、語と enum の対応はここだけが持つ。
 | `display_name` | String | 表示名 |
 | `cost` | int | 場に出すために支払うマナ |
 | `total_sand` | int | 総量(体力+攻撃力)。場に出た時点で 体力=総量-`initial_attack` |
-| `initial_attack` | int | 場に出た時点の攻撃力(既定0)。総量未満に限る(GameDesign.md 7章。`v5_rules_tests` が見張る。コスト5以上は目安で縛らない) |
+| `initial_attack` | int | 場に出た時点の攻撃力(既定0)。総量未満に限る(GameDesign.md 7章。`card_deck_tests` が見張る。コスト5以上は目安で縛らない) |
 | `pool_index` | int | プールへ加えられた順の通し番号。砂時計一覧の「追加順」がこれを読む |
 | `set_id` | String | 所属する弾のテーマ(カードセット)のid。空文字は基本セット(常に2枚持つ扱い)。GameDesign.md 8章・21章 |
 | `rarity` | enum | レアリティ(コモン/レア/エピック/レジェンド)。弾のカードだけが持ち、基本セットは未使用。確率・レートは `PackDefinition` / `RarityTable`(10.8.1節)が持ち、カードには書かない。GameDesign.md 8章 |
 | `keywords` | Array[Keyword] | 常在キーワード。0個でよい(バニラ) |
 | `effects` | Array[CardEffectData] | キーワードで表せない固有効果。0個でよい |
-| `rules_text` | String | 効果欄に出す一文。キーワードだけのカードは空 |
-| `flavor_text` | String | フレーバーテキスト(GameDesign.md 1章)。対局の処理は読まない。出すのは図鑑(`AlmanacPage`)だけ。空でよい。`Hourglasses.md` へは写さない(書く場所を1つにするため) |
+| `brief_text` / `board_text` / `full_text` | String | 手札の一言・場の一言・全文(10.25節) |
+| `flavor_text` | String | フレーバーテキスト(GameDesign.md 1章)。対局の処理は読まない。出すのは図鑑(`AlmanacCard`)だけ。空でよい。`Hourglasses.md` へは写さない(書く場所を1つにするため) |
 | `cannot_attack` | bool | 攻撃できない代わりに総量が大きい駒(GameDesign.md 6章)。守護と違い**語にしない**ため `keywords` ではなくフラグで持つ |
 | `ally_flip_triggers_twice` | bool | 場にいる間、自分の砂時計の `ON_FLIP` を2回解決させる(マエストロ。GameDesign.md 6章)。語にしないためフラグで持つ。`CardInstance.doubles_flip_triggers()`(効果を消されると偽)で読む |
 | `is_token` | bool | 効果で場に出る砂時計。**`CardLibrary.all_cards()` が返さない**ため、デッキ編集にも一覧にも現れない |
 | `is_spell` | bool | 砂術(GameDesign.md 6章)。**盤面へ出ず、効果だけを起こして墓地へ行く**。true のとき `total_sand` / `keywords` / `cannot_attack` は使わない |
-| `icon_upright` / `icon_falling` / `icon_fallen` | Texture2D | 体力が多い/半々/攻撃力に偏った状態のイラスト |
-| `emblem` | Texture2D | そのカードだけの紋章(モチーフのアイコン)。白のシルエットで持ち、色は描画側が決める |
+| `icon_upright` | Texture2D(計算) | 体力が満ちた器の絵(`HourglassArt`)。砂術は null |
+| `emblem` | Texture2D(計算) | そのカードだけの紋章。器の影(砂術は模様の影)から作った白のシルエットで(`HourglassForms.mark()`)、色は描画側が決める |
 
 **棚・リスト・直前の手のような小さな表示では絵の飾りまで読めないため、そこでカードを見分けるのは
 `emblem` である**(GameDesign.md 9章)。紋章は能力の分類ではなくカードのモチーフを表すので、
-`keywords` や `effects` から導出せず、`.tres` が1枚ずつ持つ。
+`keywords` や `effects` から導出しない。
 
-`describe()` が「キーワード名 / 固有効果の文」を組み立てるため、UI側は表示文字列を
-自分で作らない。
+文を組み立てるのは `CardWords` だけで(10.25節)、UI側は表示文字列を自分で作らない。
+大きさを分けて書けない所(ログ・調査ツール・ゲームの外)へは `CardWords.as_text()` を出す。
 
 **`pool_index` はファイル名や一覧の並びから導出しない**(GameDesign.md 9章)。`CardLibrary` は
 `data/cards/` を名前順に走査するため、既定の並びは id のアルファベット順であり追加順ではない。
@@ -99,18 +91,18 @@ UI側に散らさないため、語と enum の対応はここだけが持つ。
 - **`CardData.conditional_keyword` / `conditional_keyword_total`**:常在のためだけの仕組み。
   `keywords` 配列には入れず、`CardInstance.has_keyword()` が「いまの総量が
   `conditional_keyword_total` と一致する間だけ `conditional_keyword` を持つ」と判定する。
-  既存の毒砂・貫通などの戦闘処理(`_resolve_unit_combat()` 等)はすべて `has_keyword()` を
-  経由して判定しているため、**条件付きで毒砂を持たせる場合、戦闘側のコードは一切変更しない**
-  で済む(このために `has_keyword()` を必ず通す設計にしてある。2.4節)
+  戦闘処理(`_resolve_unit_combat()` 等)はすべて `has_keyword()` を経由して判定しているため、
+  条件付きの語のための分岐を戦闘側に持たない(2.4節)。**総量を見る語は、ダメージを受ける前に控えておく**
+  (受けた後に問い合わせると、反撃で変わった総量で判定してしまう)
   表示用の `CardInstance.keywords()` も条件を満たしている間だけこのキーワードを含める。
   札の名前の下の行の分類名は `CardData.category_name()` が返す(砂術=「砂術」/ トリガー付きの
   効果=そのトリガー名 / `conditional_keyword` を持つ=「常在」/ どれでもない=空文字)
 
 **`Keyword.DAMAGE_BOOST`**(「この砂時計が戦闘で与えるダメージが2倍になる」)は、上記の
 `conditional_keyword` でしか使わない新設のキーワードで、`NAMED` には入れない。
-`attack()`(プレイヤーへの直接攻撃)・`combat_preview()`・`_resolve_unit_combat()` の3箇所で
-`attacker_power` / `defender_power` を計算した直後に `has_keyword(DAMAGE_BOOST)` を見て
-2倍にする。**`clash_damage_multiplier`(27章のソロモード特殊ルール)と違い、持っている側
+**1回の攻撃で与えるダメージは `CardDuelEffects.strike_power()` が返し**、`attack()`(プレイヤーへの直接攻撃)・
+`_resolve_unit_combat()`・`MatchCombatPreview`・打点アシスト・CPUの詰めの読みがどれもこれを使う
+(2倍を数え忘れる場所を作らないため)。**`clash_damage_multiplier`(27章のソロモード特殊ルール)と違い、持っている側
 にしか掛からない非対称な倍率**であるため、相打ちの対称性を崩す(意図した挙動)。
 
 新しいカードは既存 enum の組み合わせで `.tres` を1個作るだけで追加でき、コード変更を要さない。

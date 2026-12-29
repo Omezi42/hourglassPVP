@@ -10,11 +10,11 @@ const EXPECTED_UNITS := {
 	0: {"own2": [1, 4]},
 	2: {"sand": [5, 0]},
 	3: {"sand": [4, 1]},
-	4: {"sand": [3, 1], "foe2": [1, 1]},
+	4: {"sand": [3, 1], "foe1": [1, 1]},
 	6: {"sand": [1, 3]},
 }
 ## 手の番号 → その手で砕ける駒。
-const EXPECTED_BROKEN := {5: "foe2", 9: "foe2"}
+const EXPECTED_BROKEN := {5: "foe1", 9: "foe1"}
 
 var _assert: Callable
 var _script: TutorialScriptData

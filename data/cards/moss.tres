@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/moss.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_moss_0"]
 script = ExtResource("script_effect")
@@ -24,8 +23,9 @@ set_id = "grave_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_moss_0")])
-rules_text = "自分の他の砂時計が破壊されるたび、この砂時計の総量+1"
+brief_text = "味方が砕けるたび\n体力+1"
+board_text = "味方が砕けると 体力+1"
+full_text = "自分のほかの砂時計が砕けるたび:体力+1"
 flavor_text = "崩れた器のそばほど苔はよく育つ。"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")

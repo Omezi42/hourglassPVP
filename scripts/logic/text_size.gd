@@ -3,7 +3,7 @@ extends RefCounted
 ## 文字の大きさ「標準 / 大」(GameDesign.md 9章)。メニューで切り替え、`user://` へ残す
 ## (Autoloadを使わずstaticで持つ流儀。CardCpuDifficultySave / UiState と同じ)。
 ##
-## 「大」で大きくするのは詳細パネル・手札の札の名前とキーワード・誘導対局の帯だけ。
+## 「大」で大きくするのは詳細パネル・手札の札の名前とキーワード・誘導対局のすなえるの言葉だけ。
 ## 部品は描くとき・出すときに `factor()` を読む。
 
 const SAVE_PATH := "user://text_size.json"

@@ -1,7 +1,7 @@
 class_name HourglassSandTable
 extends Resource
 ## 砂時計の絵ごとの砂の色と砂の質感(GameDesign.md 9章 / Architecture.md 4.1節)。
-## 絵そのものは `resources/shaders/hourglasses/{id}.gdshader` が描き、ここは描き手へ渡す値だけを持つ。
+## 器の形は `data/hourglass_forms/{id}.tres` が持ち、ここは色と質感だけを持つ。
 
 ## 絵のid → { sand: [r, g, b], [texture] }
 @export var entries: Dictionary = {}

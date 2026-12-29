@@ -1,218 +1,313 @@
 class_name CardMatchLogBlock
-extends RefCounted
-## 対局ログの1ターンぶんの区画を組む(GameDesign.md 9章「結果とログ」)。
-## 見出し(ターン番号・誰の番・減ったHP)、種類の札つきの行、原因の下へ字下げした結果の行。
-## 行のカード名のホバー・タップは `CardMatchLog` が `wire` で受け持つ。
+extends Control
+## 対局ログの1ターンぶんの地層(GameDesign.md 9章「結果とログ」)。左にターンと誰の番、中央に「器 → 器」で並べた手、
+## 右(縦は左の字の下)に動いたHPの前と後。器の絵は `CardMatchLogCell` が持ち、字と矢印と丸は絵の上へまとめて書く。
 
-## 手番の色: 自分 = 砂 / 相手 = 朱(青はコスト・マナの色。9章)。
-const FIRST_COLOR := UiPalette.SAND
-const SECOND_COLOR := UiPalette.FOE
-const DAMAGE_COLOR := UiPalette.HEALTH
-const CARD_NAME_COLOR := UiPalette.GOLD
-const NAME_OPEN := "「"
-const NAME_CLOSE := "」"
+const START := "対局開始"
+const IDLE := "まだ行動していない"
+const ATTACK := "攻撃"
+const FLIP_RIGHT := "反転権"
+const BASELINE := 0.36
+## 1つぶんの幅の下限(器の高さに対する比)。反転した器は両脇の丸のぶん広い。
+const VESSEL_ROOM := 0.9
+const FLIPPED_ROOM := 1.16
+const MARK_ROOM := 0.8
+## 丸と印の中心の高さ・HPの丸の半径・反転権の印の半径(器の高さに対する比)。
+const MARK_LIFT := 0.42
+const DISC_RADIUS := 0.29
+const DISC_FONT := 1.2
+const TURN_RADIUS := 0.25
+const HEAL_DARKEN := 0.45
+## 決着の字の大きさと、その下の1行までの高さ(器の高さに対する比)。
+const HEADING_PX := 30
+const HEADING_LIFT := 0.26
+const REASON_DROP := 0.14
+## 矢印。高さは器の高さに対する比、ほかは横の長さ。
+const ARROW_AT := 0.58
+const ARROW_INSET := 9.0
+const ARROW_HEAD := 7.0
+const ARROW_NECK := 1.5
+const ARROW_TAIL := 2.2
+const ARROW_NOTCH := 3.0
+const ARROW_LIFT := 12.0
+const ARROW_ALPHA := 0.85
+## 反転権の、向かい合って回る2本の矢印。
+const TURN_LINE := 3.0
+const TURN_FROM := 0.35
+const TURN_SWEEP := 2.39
+const TURN_AHEAD := 0.18
+const TURN_HEAD := 5.6
+const TURN_STEPS := 20
+## 前と後の字のあき。
+const HP_GAP := 7.0
+const HP_DROP := 28.0
+const HP_BELOW_GAP := 6.0
 
-## 原因の行の下へ字下げして続ける種別。
-const CONSEQUENCES := ["death", "damage", "heal"]
-## 種別 → [札の字, 石の明, 石の暗]。ダメージと回復は数値を札にする。色の意味は全画面でそろえる
-## (出=真鍮 / 術・反=コストの青 / 攻=敵の赤 / 時=砂 / 決=明るい真鍮 / 砕・注記=藍の灰)。
-const BADGES := {
-	"play": ["出", UiPalette.GOLD, UiPalette.BRASS_DEEP],
-	"cast": ["術", UiPalette.COST, UiPalette.COST_DEEP],
-	"flip": ["反", UiPalette.SELECT, UiPalette.COST_DEEP],
-	"flip_right": ["反", UiPalette.SELECT, UiPalette.COST_DEEP],
-	"attack": ["攻", UiPalette.FOE, UiPalette.HEALTH_DEEP],
-	"death": ["砕", UiPalette.INK_500, UiPalette.INK_900],
-	"time_up": ["時", UiPalette.SAND, UiPalette.SAND_DEEP],
-	"end": ["決", UiPalette.GOLD_HI, UiPalette.BRASS],
-	"note": ["・", UiPalette.INK_500, UiPalette.INK_900],
-}
-
-const HEADER_FONT := UiPalette.T_SMALL
-const WHO_FONT := UiPalette.T_BODY
-const ACTION_FONT := UiPalette.T_BODY
-const RESULT_FONT := UiPalette.T_SMALL
-const BADGE_SIZE := Vector2(30, 26)
-const INDENT := 36.0
-const ACCENT_WIDTH := 4.0
-const ROW_GAP := 4
-## 区画の内側の余白(左, 右, 上, 下)。
-const PAD_LEFT := 14.0
-const PAD_RIGHT := 12.0
-const PAD_TOP := 8.0
-const PAD_BOTTOM := 10.0
-## 数値の宝石の色の明るい側へ寄せる量。
-const BADGE_LIGHTEN := 0.25
+var cells: Array[CardMatchLogCell] = []
+var _turn: CardMatchLogMoves.Turn
+var _names: Dictionary
+var _order: Array
+var _look: CardMatchLogLook
+var _strata: SandStrata
+var _warm := false
+var _flipped := false
+var _latest := false
+## 並べた結果。{at: Rect2, cell} か {at: Rect2, attack} (矢印)。
+var _items: Array[Dictionary] = []
+var _x := 0.0
+var _line := 0
 
 
-## `turn` は {number, side, rows}。`names` は手番 → 「あなた」等、`accents` は手番 → 色。
-## `wire(label, cards)` は行の `RichTextLabel` にカード名の操作をつなぐ。
-static func build(
-	turn: Dictionary,
+## `order` は明るい砂の側を先頭にした両側。`latest` はいまのターンか。`room` は少なくとも埋める高さ。
+func _init(
+	turn: CardMatchLogMoves.Turn,
 	names: Dictionary,
-	accents: Dictionary,
+	order: Array,
+	look: CardMatchLogLook,
+	strata: SandStrata,
 	latest: bool,
-	scale: float,
-	wire: Callable
-) -> Control:
-	var side: int = turn["side"]
-	var accent: Color = accents.get(side, UiPalette.MUTED)
-	var box := MarginContainer.new()
-	box.add_theme_constant_override("margin_left", int(PAD_LEFT * scale))
-	box.add_theme_constant_override("margin_right", int(PAD_RIGHT * scale))
-	box.add_theme_constant_override("margin_top", int(PAD_TOP * scale))
-	box.add_theme_constant_override("margin_bottom", int(PAD_BOTTOM * scale))
-	box.draw.connect(func() -> void: _draw_block(box, accent, latest, scale))
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", int(ROW_GAP * scale))
-	box.add_child(column)
-	column.add_child(_header(turn, names, accent, scale))
-	var rows: Array = turn["rows"]
-	if rows.is_empty() and latest:
-		column.add_child(_label("まだ行動していない", RESULT_FONT * scale, UiPalette.MUTED))
-	for entry in rows:
-		column.add_child(_row(entry, scale, wire))
-	return box
+	room: float
+) -> void:
+	_turn = turn
+	_names = names
+	_order = order
+	_look = look
+	_strata = strata
+	_latest = latest
+	_warm = turn.side == order[0]
+	# 同じ側の番は1つおきに来るので、2つに1つを左右に返して尾根をずらす。
+	_flipped = turn.number / 2 % 2 == 1
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for move in turn.moves:
+		_place(move)
+	size = Vector2(look.screen.x, maxf(_height(), room))
+	for item in _items:
+		if item.has("cell") and item["cell"].kind == CardMatchLogMoves.Kind.VESSEL:
+			_stand(item)
+	add_child(PaintedShape.new(_write))
 
 
-## 区画の背面。いまのターンは彫り込みに沈め、過去のターンは下の罫線だけで区切る。
-## 左の縦の帯は手番の色(自分 = 砂 / 相手 = 朱)。
-static func _draw_block(box: Control, accent: Color, latest: bool, scale: float) -> void:
-	var ci := box.get_canvas_item()
-	var rect := Rect2(Vector2.ZERO, box.size)
-	if latest:
-		UiKit.well(ci, rect, UiKit.radius(rect) * 0.5)
-	else:
-		UiKit.rule(ci, Vector2(0.0, rect.size.y), rect.size)
-	var bar := Rect2(
-		rect.position + Vector2(0.0, PAD_TOP * scale * 0.5),
-		Vector2(ACCENT_WIDTH * scale, rect.size.y - PAD_TOP * scale)
+func _draw() -> void:
+	_strata.lay(self, size.y, _warm, _flipped)
+
+
+func _height() -> float:
+	var rows := _look.idle
+	if not _items.is_empty():
+		rows = (_line + 1) * (_look.row() + _look.row_gap) - _look.row_gap
+	return _look.pad_top + rows + _look.pad_bottom
+
+
+func _stand(item: Dictionary) -> void:
+	var made := CardMatchLogCell.new(
+		item["cell"], _look, item["at"], _strata, size.y, _warm, _flipped
 	)
-	UiKit.fill(ci, UiKit.rr(bar, bar.size.x * 0.5), accent)
+	cells.append(made)
+	add_child(made)
 
 
-static func _header(turn: Dictionary, names: Dictionary, accent: Color, scale: float) -> Control:
-	var head := HBoxContainer.new()
-	var number: int = turn["number"]
-	if number > 0:
-		head.add_child(_label("ターン%d  " % number, HEADER_FONT * scale, UiPalette.MUTED))
-		var who := _label("%sの番" % names.get(turn["side"], "?"), WHO_FONT * scale, accent)
-		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		head.add_child(who)
-	else:
-		var start := _label("対局開始", WHO_FONT * scale, UiPalette.MUTED)
-		start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		head.add_child(start)
-	var losses := {}
-	for entry in turn["rows"]:
-		if entry["kind"] == "damage":
-			losses[entry["side"]] = losses.get(entry["side"], 0) + int(entry["amount"])
-	for loser in losses:
-		head.add_child(
-			_label(
-				"  %s −%d" % [names.get(loser, "?"), losses[loser]],
-				HEADER_FONT * scale,
-				DAMAGE_COLOR
+# --- 並べる ---------------------------------------------------------------
+
+
+## 起きた順に左から。1手は分けずに次の段へ送り、1段に収まらない1手だけ矢印から先を次の段の頭へ送る。
+func _place(move: CardMatchLogMoves.Move) -> void:
+	var room := _look.flow_to - _look.flow_from
+	var whole := _room_of(move)
+	if _x > 0.0 and _x + whole > room:
+		_wrap(0.0)
+	_place_cells(move.near)
+	if not move.far.is_empty():
+		if whole > room and not move.near.is_empty():
+			_wrap(0.0)
+		_add({"attack": move.attack}, _look.arrow)
+		_place_cells(move.far)
+	_x += _look.move_gap
+
+
+func _place_cells(side: Array[CardMatchLogMoves.Cell]) -> void:
+	var from := _x
+	for i in side.size():
+		var wide := _wide(side[i])
+		if i > 0:
+			_x += _look.cell_gap
+			if _x + wide > _look.flow_to - _look.flow_from:
+				_wrap(from)
+		_add({"cell": side[i]}, wide)
+
+
+func _wrap(x: float) -> void:
+	_x = x
+	_line += 1
+
+
+func _add(item: Dictionary, wide: float) -> void:
+	var top := _look.pad_top + _line * (_look.row() + _look.row_gap)
+	item["at"] = Rect2(_look.flow_from + _x, top, wide, _look.row())
+	_items.append(item)
+	_x += wide
+
+
+func _room_of(move: CardMatchLogMoves.Move) -> float:
+	var total := 0.0 if move.far.is_empty() else _look.arrow
+	for side in [move.near, move.far]:
+		for i in side.size():
+			total += _wide(side[i]) + (_look.cell_gap if i > 0 else 0.0)
+	return total
+
+
+func _wide(cell: CardMatchLogMoves.Cell) -> float:
+	match cell.kind:
+		CardMatchLogMoves.Kind.WORDS:
+			var heading := SandText.title_width(cell.heading, _heading_px())
+			return maxf(heading, SandText.width_of(cell.reason, _look.name_px))
+		CardMatchLogMoves.Kind.PLAYER, CardMatchLogMoves.Kind.FLIP_RIGHT:
+			var name_room := SandText.width_of(_name_of(cell), _look.name_px)
+			return maxf(name_room, _look.vessel * MARK_ROOM)
+	var words := SandText.width_of(_name_of(cell), _look.name_px)
+	words = maxf(words, SandText.width_of(cell.note, _look.note_px))
+	return maxf(words, _look.vessel * (FLIPPED_ROOM if cell.flipped else VESSEL_ROOM))
+
+
+func _name_of(cell: CardMatchLogMoves.Cell) -> String:
+	match cell.kind:
+		CardMatchLogMoves.Kind.PLAYER:
+			return _names.get(cell.side, "")
+		CardMatchLogMoves.Kind.FLIP_RIGHT:
+			return FLIP_RIGHT
+	return cell.card.display_name
+
+
+func _heading_px() -> int:
+	return int(HEADING_PX * _look.grow)
+
+
+# --- 描く -----------------------------------------------------------------
+
+
+func _strong() -> Color:
+	var palette := SandPalette.today()
+	return palette.ink if _warm else palette.text
+
+
+func _soft() -> Color:
+	var palette := SandPalette.today()
+	return palette.ink_soft if _warm else palette.soft
+
+
+func _write(shape: PaintedShape) -> void:
+	var whose := START
+	if _turn.number > 0:
+		whose = "%sの番" % _names.get(_turn.side, "")
+		var at := Vector2(_look.left, _look.number_base)
+		SandText.line(shape, "ターン%d" % _turn.number, at, _look.number_px, _soft())
+	var whose_at := Vector2(_look.left, _look.whose_base)
+	SandText.line(shape, whose, whose_at, _look.whose_px, _strong())
+	_write_hp(shape)
+	if _items.is_empty() and _latest:
+		var middle := _look.pad_top + _look.idle * 0.5 + _look.name_px * BASELINE
+		var at := Vector2(_look.flow_from, middle)
+		SandText.line(shape, IDLE, at, _look.name_px, _soft())
+	for item in _items:
+		if item.has("cell"):
+			_write_cell(shape, item["cell"], item["at"])
+		else:
+			_write_arrow(shape, item["at"], item["attack"])
+
+
+## 動いた側だけ、前と後を並べる。
+func _write_hp(shape: PaintedShape) -> void:
+	var y := _look.before_base
+	for side: int in _order:
+		var moved: Vector2i = _turn.hp.get(side, Vector2i.ZERO)
+		if moved.x == moved.y:
+			continue
+		var after := str(moved.y)
+		if _look.hp_below:
+			var words := "%s %d →" % [_names[side], moved.x]
+			var next := _look.left + SandText.width_of(words, _look.before_px) + HP_BELOW_GAP
+			SandText.line(shape, words, Vector2(_look.left, y), _look.before_px, _soft())
+			SandText.line(shape, after, Vector2(next, y), _look.after_px, _strong())
+		else:
+			var end := HORIZONTAL_ALIGNMENT_RIGHT
+			var low := y + HP_DROP
+			var x := _look.right - SandText.width_of(after, _look.after_px) - HP_GAP
+			SandText.line(
+				shape, _names[side], Vector2(_look.right, y), _look.before_px, _soft(), end
 			)
-		)
-	return head
+			SandText.line(shape, "%d →" % moved.x, Vector2(x, low), _look.before_px, _soft(), end)
+			SandText.line(shape, after, Vector2(_look.right, low), _look.after_px, _strong(), end)
+		y += _look.hp_step
 
 
-static func _row(entry: Dictionary, scale: float, wire: Callable) -> Control:
-	var kind: String = entry["kind"]
-	var result := CONSEQUENCES.has(kind)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", int(8 * scale))
-	if result:
-		var spacer := Control.new()
-		spacer.custom_minimum_size = Vector2(INDENT * scale, 0)
-		row.add_child(spacer)
-		row.add_child(_label("└", RESULT_FONT * scale, UiPalette.MUTED))
-	row.add_child(_badge(entry, scale))
-	var text := RichTextLabel.new()
-	text.bbcode_enabled = true
-	text.fit_content = true
-	text.meta_underlined = false
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	text.add_theme_font_size_override(
-		"normal_font_size", int((RESULT_FONT if result else ACTION_FONT) * scale)
+func _write_cell(shape: PaintedShape, cell: CardMatchLogMoves.Cell, at: Rect2) -> void:
+	var foot := Vector2(at.get_center().x, at.position.y + _look.vessel)
+	if cell.kind == CardMatchLogMoves.Kind.WORDS:
+		var up := Vector2(at.position.x, foot.y - _look.vessel * HEADING_LIFT)
+		SandText.title(shape, cell.heading, up, _heading_px(), _strong())
+		var down := Vector2(at.position.x, foot.y + _look.vessel * REASON_DROP)
+		SandText.line(shape, cell.reason, down, _look.name_px, _soft())
+		return
+	var mark := foot - Vector2(0.0, _look.vessel * MARK_LIFT)
+	match cell.kind:
+		CardMatchLogMoves.Kind.PLAYER:
+			_draw_amount(shape, mark, cell.amount)
+		CardMatchLogMoves.Kind.FLIP_RIGHT:
+			_draw_turn(shape, mark)
+	var middle := HORIZONTAL_ALIGNMENT_CENTER
+	foot.y += _look.name_px * CardMatchLogCell.LEADING
+	SandText.line(shape, _name_of(cell), foot, _look.name_px, _strong(), middle)
+	foot.y += _look.note_px * CardMatchLogCell.LEADING
+	SandText.line(shape, cell.note, foot, _look.note_px, _soft(), middle)
+
+
+func _draw_amount(shape: PaintedShape, at: Vector2, amount: int) -> void:
+	var radius := _look.vessel * DISC_RADIUS
+	var color := SandPalette.health if amount <= 0 else SandPalette.good.darkened(HEAL_DARKEN)
+	SandMarks.disc(shape, at, radius, color, SandPalette.today().plate_low)
+	var mark := "" if amount == 0 else ("−" if amount < 0 else "+")
+	var px := int(radius * DISC_FONT)
+	var foot := at + Vector2(0.0, px * BASELINE)
+	SandText.line(
+		shape, mark + str(absi(amount)), foot, px, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER
 	)
-	var color := UiPalette.MUTED if result else UiPalette.IVORY
-	text.text = (
-		"[color=#%s]%s[/color]" % [color.to_html(false), markup(entry["line"], entry["cards"])]
-	)
-	wire.call(text, entry["cards"])
-	row.add_child(text)
-	return row
 
 
-static func _badge(entry: Dictionary, scale: float) -> Control:
-	var kind: String = entry["kind"]
-	var glyph: String
-	var light: Color
-	var deep: Color
-	match kind:
-		"damage":
-			glyph = "−%d" % int(entry["amount"])
-			deep = UiPalette.HEALTH_DEEP
-			light = deep.lightened(BADGE_LIGHTEN)
-		"heal":
-			glyph = "+%d" % int(entry["amount"])
-			deep = UiPalette.GOOD.darkened(0.45)
-			light = deep.lightened(BADGE_LIGHTEN)
-		_:
-			var badge: Array = BADGES.get(kind, BADGES["note"])
-			glyph = badge[0]
-			light = badge[1]
-			deep = badge[2]
-	var plate := Control.new()
-	plate.custom_minimum_size = BADGE_SIZE * scale
-	plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.draw.connect(func() -> void: _draw_badge(plate, glyph, light, deep))
-	return plate
+func _write_arrow(shape: PaintedShape, at: Rect2, attack: bool) -> void:
+	var ci := shape.get_canvas_item()
+	var palette := SandPalette.today()
+	var color := Color(palette.ink if _warm else palette.accent, ARROW_ALPHA)
+	var grow := _look.grow
+	var y := at.position.y + _look.vessel * ARROW_AT
+	var tail := Vector2(at.position.x + ARROW_INSET, y)
+	var tip := Vector2(at.end.x - ARROW_INSET, y)
+	var head := ARROW_HEAD * grow
+	var neck := tip - Vector2(head * ARROW_NECK, 0.0)
+	var thick := Vector2(0.0, ARROW_TAIL * grow)
+	UiKit.fill(ci, PackedVector2Array([tail, neck - thick, neck + thick]), color)
+	var wing := Vector2(-ARROW_NOTCH, head)
+	UiKit.fill(ci, PackedVector2Array([neck + Vector2(wing.x, -wing.y), tip, neck]), color)
+	UiKit.fill(ci, PackedVector2Array([neck, tip, neck + wing]), color)
+	if not attack:
+		return
+	var foot := Vector2((tail.x + tip.x) * 0.5, y - ARROW_LIFT * grow)
+	SandText.line(shape, ATTACK, foot, _look.note_px, _soft(), HORIZONTAL_ALIGNMENT_CENTER)
 
 
-## 種類の札: 数値の宝石の面に字を載せる(行の先頭の目印)。
-static func _draw_badge(plate: Control, glyph: String, light: Color, deep: Color) -> void:
-	var ci := plate.get_canvas_item()
-	var rad := minf(plate.size.x, plate.size.y) * 0.5
-	var center := plate.size * 0.5
-	UiKit.gem(ci, center, rad, light, deep)
-	UiKit.gem_text(ci, plate.get_theme_default_font(), center, rad, glyph, UiPalette.IVORY)
-
-
-static func _label(text: String, font_size: float, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", int(font_size))
-	label.add_theme_color_override("font_color", color)
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	return label
-
-
-## 「」で囲んだカード名を、出現順に `cards` と対応させて色付きのリンクにする。
-## 控えより多い「」(カード以外の引用)は色を付けずにそのまま出す。
-static func markup(line: String, cards: Array) -> String:
-	var out := ""
-	var rest := line
-	var index := 0
-	while index < cards.size():
-		var open := rest.find(NAME_OPEN)
-		var close := rest.find(NAME_CLOSE, open + 1)
-		if open < 0 or close < 0:
-			break
-		var card_name := rest.substr(open, close - open + 1)
-		out += _escape(rest.left(open))
-		out += (
-			"[url=%d][color=#%s]%s[/color][/url]"
-			% [index, CARD_NAME_COLOR.to_html(false), _escape(card_name)]
+func _draw_turn(shape: PaintedShape, at: Vector2) -> void:
+	var ci := shape.get_canvas_item()
+	var radius := _look.vessel * TURN_RADIUS
+	var half := TURN_HEAD * _look.grow
+	for i in 2:
+		var from := PI * i + TURN_FROM
+		var to := from + TURN_SWEEP
+		ShapePaint.arc(
+			ci, at, radius, from, to, TURN_STEPS, _strong(), TURN_LINE * _look.grow, true
 		)
-		rest = rest.substr(close + 1)
-		index += 1
-	return out + _escape(rest)
-
-
-static func _escape(text: String) -> String:
-	return text.replace("[", "[lb]")
+		var out := Vector2.from_angle(to)
+		var ahead := out.orthogonal()
+		var tip := at + Vector2.from_angle(to + TURN_AHEAD) * radius
+		if ahead.dot(tip - at - out * radius) < 0.0:
+			ahead = -ahead
+		var back := tip - ahead * half * 0.5
+		var points := PackedVector2Array([tip + ahead * half, back + out * half, back - out * half])
+		UiKit.fill(ci, points, _strong())

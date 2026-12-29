@@ -1,0 +1,8 @@
+{
+ "resources/shaders/hourglass/glass.gdshader": "13c8be261cbf600fa7833f6e0ad26b4996ace73d98da6e8f7fca80d11b30aa76",
+ "resources/shaders/hourglass/skin.gdshader": "1444455b2fbce8cd6a338638014bc890058f6adcc296173c42002bfafc990a07",
+ "resources/shaders/sand/front.gdshader": "5d1d553d94f517137defee04c56e8549afd80d75ad317c804d014cc033c88dbe",
+ "resources/shaders/sand/front_lib.gdshaderinc": "f3f9e9b1fa97b4e83cf1e1bad21af04e2e72764d2e635b69ac94d80f72ee0438",
+ "resources/shaders/sand/sky.gdshader": "b8c119b94430bb3fb9054648d8cfcf0c334518f22efcd16e3b14209c08694eae",
+ "scripts/logic/hourglass_sand_levels.gd": "f1401b6c58ef8b25ba32e509db6b0e5c8a65e6d42957433ea0685cc73ecc33fb"
+}

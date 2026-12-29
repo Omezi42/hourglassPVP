@@ -3,8 +3,10 @@
 | クラス | 責務 |
 |---|---|
 | `MatchStats`(`scripts/logic/match_stats.gd`, static) | `user://match_stats.json` へ積み上げる。アカウント(uid)ごとに「種別別の通算 / デッキ別」を持つ |
-| `CardStatsScreen`(`scripts/ui/card_stats_screen.gd`) | 横は左に通算(勝率の輪+数字の札)と種類別、右にデッキ別。縦は1本のスクロールに積む(スクロールバーは `SCROLL_MODE_RESERVE` で場所を常に確保して欄の外へ張り出させ、登場の動きは `open()` のときだけ付ける)。共通の `ScreenHeader` を使う。デッキ別は名前を引けない構築を画面側で1行に合算する(保存の形は指紋ごとのまま)。アカウント画面のヘッダーの「戦績」から開き、戻るとアカウント画面へ帰る |
-| `StatsGraphics`(`scripts/ui/stats_graphics.gd`, static) | 戦績の絵の部品(勝率の輪・彫り込みの数字の札・横棒(勝ちは琥珀の砂)・デッキの代表の砂時計。名前を引けない構築は浅い升)。輪の太さ・札の角・棒の高さは大きさに連動する。描くのは開いたときの1回だけ(Web版で描き直すたびにGLの番号を消費するため。Pitfalls.md) |
+| `CardStatsScreen`(`scripts/ui/card_stats_screen.gd`) | 戦績の画面。`SandScreen`(10.24節)。開くたびに `StatsRecord.of()` で数え直し、部品へ渡す。通算と種類別の数字は自分で描く。アカウント画面のヘッダーの「戦績」から開き、戻るとアカウント画面へ帰る |
+| `StatsRecord`(`scripts/ui/stats/stats_record.gd`) | 画面に出す数字。`MatchStats` の記録へ、デッキの名前と頂に立つ砂時計(`lead_of()`)を引く。名前を引けない構築はここで1行に合算する(保存の形は指紋ごとのまま) |
+| `StatsSun`(`scripts/ui/stats/stats_sun.gd`) | 勝率の日。砂の面は昇格の場面と同じ `disc_fill.gdshader`、数字の色は `disc_ink.gdshader` が同じ面の高さ(`disc_level.gdshaderinc`)から決める |
+| `StatsDunes`(`scripts/ui/stats/stats_dunes.gd`) | デッキ別の砂丘。**地形の手前の砂の尾根そのものを勝率から作る**(`SandLand.set_crest()` / 盛り上がるあいだは `mold()`。10.24節)。1度に並べる数 `PER_PAGE` は尾根の点の上限(`SandScene.CRESTS`)から決まる。横へ送るときは、同じ姿への `SandLand.travel()` で画面の移り変わりと同じ動きになる |
 | `CardMatchOutcome`(`scripts/ui/card_match_outcome.gd`) | 終局後の後始末(リプレイの保存・砂金の付与・戦績の記録。初めてのCPU戦の敗北かどうかを、戦績へ入れる前に `MatchStats.totals()` で見て `rules_hint` に残し、結果パネルの「ルール」への導線に使う)。`card_match_screen.gd` が1000行の上限に達したため切り出した |
 
 **リプレイから集計しない。**リプレイは直近30件しか残らないため(GameDesign.md 12章)、
@@ -49,23 +51,21 @@ Firestoreを一切知らないまま(ローカルの計算と保存だけを持�
 
 ## 10.7.1 プレイマット(GameDesign.md 9章・21章)
 
-対局の卓へ敷く見た目の品。**画像ではなくコード描画**で作り、1件が持つのは
-地の色・模様の種類・縁の色・箔の色だけにする(種類を足しても配布物が増えない)。
+両者の砂丘へ敷く見た目の品。**画像ではなくコード描画**(`SandMat`)で作り、1件(`PlaymatLibrary.MATS`)が持つのは
+布の地・帯・糸の色と模様の種類(`Weave`)だけにする(種類を足しても配布物が増えない)。
 
-**既定は「なし」(`PlaymatLibrary.NONE_ID`)であり、卓に何も敷かない。**
+**既定は「なし」(`PlaymatLibrary.NONE_ID`)であり、何も敷かない。**
 `DEFAULT_ID` はこの `NONE_ID` を指す。`MATS` には `"none"` を通常のマットと同じ形の
-エントリとして持たせ(`display_name()` 等の既存メソッドがそのまま動くように)、
-`PlaymatPaint.draw_mat()` の先頭で `mat_id == PlaymatLibrary.NONE_ID` を弾いて何も描かない
-ことで表現する。**新しい模様(`Weave`)は増やさない**——「無地の布」ではなく「布そのものが
-無い」状態であり、木の額とレールの内側がそのまま見える。
+エントリとして持たせ(`display_name()` 等がそのまま動くように)、`SandMat` がこの id を弾いて何も描かない。
 「砂の海」は `price` が `PRICE_STANDARD` で、他の品と同じくショップで買う。
 
-- **マットは切り抜きの効く層(`BoardTable.MatLayer`)として敷く。**模様(砂紋の弧・
-  唐草の蔓)は矩形の外まで伸びるため、`_draw()` で直に描くと**卓の外——情報帯や手札の
-  上——へ漏れる**(実際に漏れた)。`clip_contents` を立てた `Control` を1枚ずつ置く。
-  **ショップとアカウント画面の見本も同じ理由で切り抜く**
-- **層は子ノードにする。**`Control._draw()` は自分の子より背面に描かれるため、
-  木の額をクラス側が描き、その上へマット、さらにその上へレールの層を重ねる
+- **布は平らに広げた面へ描き、置く台形へ写す**(`SandMat._onto()`)。台形は `CardMatchLayout.own_mat` / `foe_mat` が向きごとに持ち、
+  広げた面の奥行きは台形から出す(`_flat()`。帯と織り柄の太さが縦と横で変わらないように)。縦では手前の角を画面の外へ出し、
+  端の駒の名前と一言が左右の帯に掛からないようにする
+- **`CardMatchStage` が両者の `SandMat` を持つ。**自分の布はくぼみの層(`floor_layer`)の直前、相手の布は手前の砂丘の後ろへ挟む
+  (`SandScene.slip_behind_front()`)。手番の明るさは `tone()` で砂丘と同じ色を掛け、相手の布にはさらに `FOE_CLOTH` を掛けて暗くする
+- **布の地の明るさは、上に載る字とのコントラストで決める。**名前(濃い字)と 7:1、一言と 4.4:1 を下回らせない。糸の模様は字の後ろを通るので薄くする(`THREAD_ALPHA`)
+- ショップとアカウントの見本も同じ `SandMat.paint()` を通す
 - **敷き替えは `CardMatchScreen._set_playmats()`**(私設)。このクラスは gdlint の
   公開メソッドの上限へ張り付いており、切り出した進行役は他の私設メンバも直に触っている
   - CPU戦 = 自分の設定 + `PlaymatLibrary.CPU_ID`

@@ -3,12 +3,12 @@
  * `deckcodes` はサインイン必須のため、攻略サイトの Pages Functions はここ経由で読む。
  */
 
-const {loadImage} = require("@napi-rs/canvas");
 const {renderDeckSheet} = require("./deck_sheet_canvas");
 const {parseDeckText} = require("./discord_commands");
 
-const WIKI_ART_BASE = "https://sunadokei-arena-wiki.pages.dev/art/";
 const CODE_PATTERN = /^\d{8}$/;
+// png は、先に貼られたリンクのプレビューが指している名前。中身は同じ JPEG を返す(replay_share.js も使う)。
+const IMAGE_FORMATS = ["jpg", "png"];
 const DEFAULT_NAME = "デッキ";
 // 中身が変わらないため、Cloudflare 側でも長く残す(Architecture.md 10.21節)。
 const CACHE_SECONDS = 365 * 24 * 60 * 60;
@@ -24,17 +24,11 @@ async function readDeckCode(db, code) {
   return {code, name: data.name || DEFAULT_NAME, cards};
 }
 
-async function loadWikiArt(id) {
-  const response = await fetch(`${WIKI_ART_BASE}${encodeURIComponent(id)}_thumb.webp`);
-  if (!response.ok) return null;
-  return loadImage(Buffer.from(await response.arrayBuffer()));
-}
-
 async function renderDeckCodeImage(deck) {
-  return renderDeckSheet(parseDeckText(deck.cards), {name: deck.name, code: deck.code, loadArt: loadWikiArt});
+  return renderDeckSheet(parseDeckText(deck.cards), {name: deck.name, code: deck.code});
 }
 
-/** `?code=12345678&format=json|png` */
+/** `?code=12345678&format=json|jpg` */
 async function handleDeckShare(req, res, db) {
   const code = String(req.query.code || "");
   const deck = await readDeckCode(db, code);
@@ -44,11 +38,11 @@ async function handleDeckShare(req, res, db) {
     return;
   }
   res.set("Cache-Control", `public, max-age=${CACHE_SECONDS}, immutable`);
-  if (req.query.format === "png") {
-    res.type("png").send(await renderDeckCodeImage(deck));
+  if (IMAGE_FORMATS.includes(req.query.format)) {
+    res.type("jpeg").send(await renderDeckCodeImage(deck));
     return;
   }
   res.json(deck);
 }
 
-module.exports = {handleDeckShare, readDeckCode, renderDeckCodeImage, loadWikiArt};
+module.exports = {handleDeckShare, readDeckCode, renderDeckCodeImage, IMAGE_FORMATS};

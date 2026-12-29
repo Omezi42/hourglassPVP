@@ -1,48 +1,38 @@
-extends SignatureMove
-## バーストの余砂(GameDesign.md 9章):銘板が赤く膨らんで弾け、火の破片が相手の駒それぞれへ放射状に
-## 飛び散って当たる(打撃)。
-
-const SWELL := 0.24
-const FLIGHT := 0.26
-## 膨らむ玉の置き場所(銘板から上へ)と大きさ、脈打つ回数、弾けた輪の広がり、破片の尾の長さ。
-const LIFT := 22.0
-const CORE := 14.0
-const THROBS := 2.0
-const POP := 40.0
-const SHARD := 18.0
-const HOT := Color(1.0, 0.42, 0.16, 1.0)
-const CORE_COLOR := Color(1.0, 0.9, 0.6, 1.0)
+extends SandPlay
+## バーストの効果(GameDesign.md 9章): 余砂で、小山が赤く灼けながらふくらんで弾け、
+## 砂の破片が相手の駒それぞれへ放射状に飛び散って当たる
 
 
-func impact_at() -> float:
-	return SWELL + FLIGHT
+func _init() -> void:
+	hit = .50
+	total = .72
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var core := from - Vector2(0.0, LIFT)
-	var swell := phase(t, 0.0, SWELL)
-	if swell < 1.0:
-		var size := CORE * ease(swell, 0.5) * (1.0 + 0.15 * sin(swell * TAU * THROBS))
-		if size > 1.0:
-			ShapePaint.circle(ci, core, size * 1.6, Color(HOT, alpha * 0.3))
-			ShapePaint.circle(ci, core, size, Color(HOT, alpha))
-			ShapePaint.circle(ci, core, size * 0.5, Color(CORE_COLOR, alpha))
-		return
-	var flight := phase(t, SWELL, FLIGHT)
-	var pop := ease(minf(flight * 2.0, 1.0), 0.4)
-	if pop < 1.0:
-		ShapePaint.arc(
-			ci, core, CORE + POP * pop, 0.0, TAU, 36, Color(HOT, alpha * (1.0 - pop)), 3.0, true
+func open() -> void:
+	var core := near(0, 0)
+	var ball := actor(104.0, core, {"source": foot, "hue": fire()})
+	ball.grow(0.3, 0.0).form(0.12).meanwhile().grow(0.8, 0.18, SandActor.OUT).grow(0.7, 0.05).grow(
+		1.7, 0.06, SandActor.OUT
+	)
+	ball.at(0.24).crumble(0.18, Vector2.ZERO, 0.0)
+	puff(
+		core,
+		0.27,
+		170,
+		Vector2(0, -60),
+		{"hue": fire(), "wild": Vector2(900, 700), "size": 4.2, "life": 0.5}
+	)
+	ripple(foot, 170.0, 0.26)
+	for i in targets.size():
+		var bit := actor(30.0, core, {"shape": SandShape.of(card, SandShape.COARSE), "hue": fire()})
+		(
+			bit
+			. at(0.26)
+			. form(0.03)
+			. meanwhile()
+			. fly(targets[i], 0.24, SandActor.EVEN, 24.0)
+			. meanwhile()
+			. spin(9.0, 0.24)
+			. crumble(0.06)
 		)
-	if t >= impact_at():
-		return
-	for target: Vector2 in targets:
-		var dir := (target - core).normalized()
-		var head := core.lerp(target, ease(flight, 1.4))
-		var tail := head - dir * SHARD * minf(flight * 4.0, 1.0)
-		item.draw_line(tail, head, Color(HOT, alpha * 0.5), 5.0, true)
-		item.draw_line(tail, head, Color(CORE_COLOR, alpha), 2.0, true)
+		tail(bit, 0.26, 0.24, 60, {"hue": fire(), "size": 3.4})

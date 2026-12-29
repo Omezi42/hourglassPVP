@@ -1,66 +1,40 @@
-extends SignatureMove
-## ツインの登場(GameDesign.md 9章):駒の左右に同じ形の光の残像が2つ現れ、駒へ重なるように寄って
-## 消える(1ターンに2回攻撃できる印)。
-
-const SPLIT := 0.16
-const MERGE := 0.36
-## 残像が出る左右のずれと、砂時計の輪郭の半幅・半高さ・くびれの半幅。
-const OFFSET := 54.0
-const HALF := Vector2(24.0, 40.0)
-const WAIST := 4.0
-const GHOST := Color(0.82, 0.92, 1.0, 1.0)
+extends SandPlay
+## ツインの登場(GameDesign.md 9章): 登場で、駒の左右に同じ器の形の砂が立ち、順に駒へ重なって溶けこみ
+## 、重なるたびに波紋が走る(2回攻撃の印)
 
 
-func impact_at() -> float:
-	return CardUnitFx.LAND_DURATION
-
-
-func duration() -> float:
-	return impact_at() + SPLIT + MERGE + FADE * 0.5
+func _init() -> void:
+	hit = .30
+	total = .93
 
 
 func sound() -> int:
 	return SoundBank.Sfx.SIG_TWIN
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if t < impact_at():
-		return
-	var core := from - Vector2(0.0, CardView.BOARD_ART_SIDE * 0.5)
-	var split := ease(phase(t, impact_at(), SPLIT), 0.5)
-	var merge := ease(phase(t, impact_at() + SPLIT, MERGE), 1.8)
-	var offset := OFFSET * split * (1.0 - merge)
-	var alpha := fade_alpha(t) * split * (1.0 - merge * 0.6)
-	for side: float in [-1.0, 1.0]:
-		_outline(item, core + Vector2(side * offset, 0.0), alpha)
-	if merge > 0.9:
-		var flash := (merge - 0.9) / 0.1
-		_outline(item, core, fade_alpha(t) * (1.0 - flash * 0.5))
-
-
-## 砂時計の輪郭(上下の枠と、くびれで交わる2つの三角)。
-func _outline(item: CanvasItem, at: Vector2, alpha: float) -> void:
-	if alpha <= 0.0:
-		return
-	var ci := item.get_canvas_item()
-	var shape := PackedVector2Array(
-		[
-			at + Vector2(-HALF.x, -HALF.y),
-			at + Vector2(HALF.x, -HALF.y),
-			at + Vector2(WAIST, 0.0),
-			at + Vector2(HALF.x, HALF.y),
-			at + Vector2(-HALF.x, HALF.y),
-			at + Vector2(-WAIST, 0.0),
-			at + Vector2(-HALF.x, -HALF.y),
-		]
-	)
-	ShapePaint.polyline(ci, shape, Color(GHOST, alpha * 0.35), 6.0, true)
-	ShapePaint.polyline(ci, shape, Color(GHOST, alpha), 2.0, true)
-	for y: float in [-HALF.y, HALF.y]:
-		item.draw_line(
-			at + Vector2(-HALF.x - 5.0, y),
-			at + Vector2(HALF.x + 5.0, y),
-			Color(GHOST, alpha),
-			3.0,
-			true
+func open() -> void:
+	var shape := SandForms.vessel(card)
+	for i in 2:
+		var way := -1.0 if i == 0 else 1.0
+		var spot := near(way * 104.0, 80)
+		var meet := 0.42 + 0.16 * i
+		var other := actor(
+			160.0, spot, {"shape": shape, "source": near(way * 104.0, 4), "alpha": 0.75}
 		)
+		other.at(0.06).form(0.24).at(meet - 0.14).fly(near(0, 80), 0.14, SandActor.IN)
+		other.crumble(0.2, Vector2(way * -36.0, 0), 20.0)
+		tail(other, meet - 0.14, 0.14, 60, {"area": Vector2(20, 60)})
+		ripple(from, 104.0 + 34.0 * i, meet)
+		puff(
+			near(0, 40),
+			meet,
+			34,
+			Vector2(way * -180.0, -80),
+			{"area": Vector2(20, 40), "wild": Vector2(200, 160)}
+		)
+
+
+## 器の絵は頼んでから出来上がるため、粒を拾うのはその後へ回す。
+func prepare() -> void:
+	SandForms.vessel_picture(card)
+	StillBaker.later(SandForms.vessel.bind(card))

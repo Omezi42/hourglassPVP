@@ -67,7 +67,7 @@ func _run() -> void:
 			values.append(int(value))
 
 	print("=== %s の値付け検証(各%d戦)===" % [focus.display_name, games])
-	print("効果: %s" % focus.describe())
+	print("効果: %s" % CardWords.as_text(focus))
 	for cost in costs:
 		for total in totals:
 			for value in values:

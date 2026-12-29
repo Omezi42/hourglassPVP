@@ -98,7 +98,7 @@ def main() -> None:
         print("\n  ※ プレイヤーに関係する変更が見つかりません。")
         print("     この回はお知らせを出さない、という判断も正しいです。")
     print(f"\n仕上げたら:\n"
-          f"  python tools/discord/build_update_banner.py {version} --subtitle \"...\"\n"
+          f"  python tools/discord/build_update_banner.py {version} --subtitle \"...|...\" --card (目玉のカードのid)\n"
           f"  python tools/discord/discord_post.py {path} "
           f"--attach tools/discord/out/update_banner.png\n"
           f"  tools/discord/since_last_announce.sh --mark")

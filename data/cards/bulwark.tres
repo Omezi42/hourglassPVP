@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/bulwark.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_bulwark_0"]
 script = ExtResource("script_effect")
@@ -28,9 +27,9 @@ total_sand = 0
 pool_index = 64
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_bulwark_0"), SubResource("Effect_bulwark_1")])
-rules_text = "自分の砂時計1体に守護を与え、総量+2"
+brief_text = "味方1体に守護\nさらに体力+2"
+full_text = "自分の1体に|守護をつけ、|体力+2"
 flavor_text = "盛り上げた砂は案外硬い。"
 cannot_attack = false
 is_token = false
 is_spell = true
-emblem = ExtResource("emblem")

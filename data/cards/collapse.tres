@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/collapse.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_collapse_0"]
 script = ExtResource("script_effect")
@@ -24,9 +23,9 @@ set_id = "chase_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_collapse_0")])
-rules_text = "総量が7以上の相手の砂時計1体を破壊する"
+brief_text = "砂が7粒以上の\n1体を砕く"
+full_text = "体力と攻撃力を|足して7以上の|相手の1体を砕く"
 flavor_text = "大きな器ほど足元から崩れる。"
 cannot_attack = false
 is_token = false
 is_spell = true
-emblem = ExtResource("emblem")

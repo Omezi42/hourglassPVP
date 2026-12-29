@@ -1,13 +1,13 @@
 class_name AccountSyncService
 extends RefCounted
-## デッキ・遠征・とどめ問題・デイリーミッションを `players/{uid}` へ同期し、
+## デッキ・ソロモードの記録・とどめ問題・デイリーミッションを `players/{uid}` へ同期し、
 ## ログインしたどの端末でも同じ続きを遊べるようにする
 ## (GameDesign.md 14章「アカウントに紐づけるもの」/ Architecture.md 10.23節)。
 ##
 ## **引く**: サインインのたびに(`AccountService.load_profile()` から)読んだフィールドで手元を合わせる。
 ## **押す**: 手元を変えるたびに送る。await しない呼び出しを前提にする(画面を通信で止めないため)。
-## 失敗しても退避はしない。デッキ・遠征は手元の「送れていない」印、とどめ問題・ミッションは
-## 和集合で合わせるため、次のサインインで送り直される。
+## 失敗しても退避はしない。デッキは手元の「送れていない」印、ほかの3つは
+## 両方を合わせるため、次のサインインで送り直される。
 
 const FIELD_DECKS := "decks"
 const FIELD_DECK_SELECTED := "deck_selected"
@@ -38,7 +38,9 @@ static func sync_after_sign_in(client: FirestoreClient, uid: String, fields: Dic
 		return
 	_synced_uid = ""
 	await _sync_decks(client, uid, fields)
-	await _sync_solo(client, uid, fields)
+	var solo: Variant = fields.get(FIELD_SOLO, {})
+	if SoloProgress.merge_remote(uid, solo if solo is Dictionary else {}):
+		await _push_solo(client, uid)
 	if PuzzleProgress.merge_remote(uid, fields.get(FIELD_PUZZLES, [])):
 		await _push_puzzles(client, uid)
 	if (
@@ -51,8 +53,6 @@ static func sync_after_sign_in(client: FirestoreClient, uid: String, fields: Dic
 	# 引いている間に変えた分(この間は押さずに印だけ残している)を送る。
 	if bool(CardDeckSave.sync_snapshot()["dirty"]):
 		await push_decks()
-	if bool(SoloProgress.sync_snapshot(uid)["dirty"]):
-		await push_solo(uid)
 
 
 static func push_decks() -> void:
@@ -103,15 +103,6 @@ static func _sync_decks(client: FirestoreClient, uid: String, fields: Dictionary
 		CardDeckSave.replace_from_account(uid, [], 0)
 
 
-## 遠征: デッキと同じ決め方。アカウントにまだ無ければ手元(紐づける前から遊んでいた分)を上げる。
-static func _sync_solo(client: FirestoreClient, uid: String, fields: Dictionary) -> void:
-	var snap := SoloProgress.sync_snapshot(uid)
-	if bool(snap["dirty"]) or not fields.has(FIELD_SOLO):
-		await _push_solo(client, uid)
-	else:
-		SoloProgress.replace_from_account(uid, fields[FIELD_SOLO])
-
-
 static func _push_decks(client: FirestoreClient, uid: String) -> void:
 	var snap := CardDeckSave.sync_snapshot()
 	var data := {
@@ -123,15 +114,19 @@ static func _push_decks(client: FirestoreClient, uid: String) -> void:
 		CardDeckSave.mark_synced(uid, int(snap["revision"]))
 
 
-static func _push_solo(client: FirestoreClient, uid: String) -> void:
-	var snap := SoloProgress.sync_snapshot(uid)
-	var data := {FIELD_SOLO: snap["entry"], "updated_at": Time.get_unix_time_from_system()}
-	if await client.set_document(AccountService.path(uid), data):
-		SoloProgress.mark_synced(uid, int(snap["revision"]))
-
-
-## とどめ問題・ミッションは両方を合わせた値を書く。別の端末の書き込みを消さないよう、
+## ソロモードの記録・とどめ問題・ミッションは両方を合わせた値を書く。別の端末の書き込みを消さないよう、
 ## `updateTime` を前提条件にして読み直しながら書く(`MatchStatsService` と同じ流儀)。
+static func _push_solo(client: FirestoreClient, uid: String) -> void:
+	await _push_merged(
+		client,
+		uid,
+		FIELD_SOLO,
+		func(remote: Variant) -> Variant:
+			SoloProgress.merge_remote(uid, remote if remote is Dictionary else {})
+			return SoloProgress.sync_snapshot(uid)
+	)
+
+
 static func _push_puzzles(client: FirestoreClient, uid: String) -> void:
 	await _push_merged(
 		client,

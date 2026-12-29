@@ -1,8 +1,8 @@
 extends RefCounted
 ## 初日〜2日目の導線(GameDesign.md 11章・18章・23章・27章)を確かめる。
 ##
-## **確かめたいのは4点。**遠征の1段目が初級になること、はじめの7日が1日1回だけ・7日で止まること、
-## 遠征を始めたかどうかを覚えること(つぎはここ)、待機のCPU戦が自動では始まらず、ボタンが時間で出ること。
+## **確かめたいのは3点。**最初の関門が初級で、1つ越えるまで相手のHPが少ないこと、はじめの7日が1日1回だけ・
+## 7日で止まること、待機のCPU戦が自動では始まらず、ボタンが時間で出ること。
 
 const FakeClient = preload("res://tools/tests/fake_firestore_client.gd")
 const UID := "uid-welcome"
@@ -14,45 +14,32 @@ var _assert: Callable
 
 func run(assert_true: Callable) -> void:
 	_assert = assert_true
-	_test_solo_first_floor_is_beginner()
-	_test_solo_progress_remembers_start()
+	_test_first_gate_is_gentle()
 	await _test_welcome_days()
 	await _test_waiting_cpu_never_auto_starts()
 
 
-func _test_solo_first_floor_is_beginner() -> void:
-	var expert_from := SoloRun.EXPERT_FROM_FLOOR
-	_assert.call(
-		SoloRun.difficulty_at(0, expert_from) == CardCpuStrategy.Difficulty.BEGINNER,
-		"floor 1 should be beginner at depth 0"
-	)
-	_assert.call(
-		SoloRun.difficulty_at(1, expert_from) == CardCpuStrategy.Difficulty.NORMAL,
-		"floor 2 should be normal"
-	)
-	_assert.call(
-		SoloRun.difficulty_at(expert_from, expert_from) == CardCpuStrategy.Difficulty.EXPERT,
-		"floor 3 should be expert"
-	)
-	_assert.call(
-		SoloRun.difficulty_at(0, 0) == CardCpuStrategy.Difficulty.EXPERT,
-		"depth 1 should make floor 1 expert, not beginner"
-	)
-	_assert.call(SoloRun.difficulty_name_at(0, expert_from) == "初級", "beginner name")
-	var run := SoloRun.create(CardCpuDecks.deck_ids()[0], 0, RandomNumberGenerator.new())
-	_assert.call(
-		run.difficulty() == CardCpuStrategy.Difficulty.BEGINNER,
-		"a new run at depth 0 should start against a beginner CPU"
-	)
-
-
-func _test_solo_progress_remembers_start() -> void:
+func _test_first_gate_is_gentle() -> void:
 	SoloProgress.reset_for_test()
-	_assert.call(not SoloProgress.has_started(UID), "no run started yet")
-	var run := SoloRun.create(CardCpuDecks.deck_ids()[0], 0, RandomNumberGenerator.new())
-	SoloProgress.save_run(UID, run)
-	SoloProgress.clear_run(UID)
-	_assert.call(SoloProgress.has_started(UID), "a cleared run still counts as started")
+	var screen := GateScreen.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	screen.open()
+	var first := screen._challenge()
+	_assert.call(first.gate == SoloGateLibrary.all_gates()[0], "it starts at the first gate")
+	_assert.call(
+		first.difficulty() == CardCpuStrategy.Difficulty.BEGINNER, "it starts against a beginner"
+	)
+	_assert.call(first.foe_hp_delta() == -SoloChallenge.GENTLE_HP_CUT, "the foe has less hp")
+	SoloProgress.record_win(StageReward.current_uid(), first, 7, 12)
+	screen.open()
+	var second := screen._challenge()
+	_assert.call(second.foe_hp_delta() == 0, "crossing one gate ends the gentle cut")
+	for pair: Array in [[-11, -11], [-8, -10], [0, -10], [8, -2]]:
+		var other := SoloChallenge.at_gate(first.gate.duplicate(), first.level, [])
+		other.gate.foe_hp_bonus = pair[0]
+		other.gentle = true
+		_assert.call(other.foe_hp_delta() == pair[1], "the gentle cut adds up to ten: %s" % [pair])
+	screen.free()
 	SoloProgress.reset_for_test()
 
 
@@ -74,8 +61,8 @@ func _test_welcome_days() -> void:
 	_assert.call(int(fields["currency"]) == 150, "day 1 should add 100 to the balance")
 	_assert.call(not WelcomeDays.can_claim_today(), "day 1 cannot be claimed twice")
 	_assert.call(
-		WelcomeDays.tomorrow_line() == "明日来ると テーマを1つ選べる ・ はじめの7日 2/7",
-		"tomorrow line after day 1: " + WelcomeDays.tomorrow_line()
+		" ".join(WelcomeDays.tomorrow_line()) == "明日来ると テーマを1つ選べる はじめの7日 2/7",
+		"tomorrow line after day 1: " + " ".join(WelcomeDays.tomorrow_line())
 	)
 	_assert.call(await WelcomeDays.claim(client, UID) == 0, "a second claim on the same day")
 	_assert.call(int(fields["currency"]) == 150, "a same-day claim must not add gold")
@@ -126,22 +113,21 @@ func _test_welcome_days() -> void:
 
 func _test_waiting_cpu_never_auto_starts() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
-	var host := Control.new()
-	tree.root.add_child(host)
-	var offer := WaitingCpuOffer.new(host)
+	var screen := CardRankedMatchScreen.new()
+	tree.root.add_child(screen)
 	var requested := [0]
-	offer.requested.connect(func() -> void: requested[0] += 1)
+	screen.cpu_requested.connect(func() -> void: requested[0] += 1)
 
-	offer.arm(AUTO_DELAY)
-	_assert.call(not offer.button.visible, "the button waits for the delay")
-	await tree.create_timer(AUTO_DELAY * 3.0).timeout
+	screen._step = CardRankedMatchScreen.Step.WAITING
+	screen._refresh()
+	await tree.create_timer(AUTO_DELAY).timeout
 	_assert.call(requested[0] == 0, "the CPU match must never start by itself")
-	_assert.call(offer.button.visible, "the button shows after the delay")
-	offer.button.pressed.emit()
-	_assert.call(requested[0] == 1, "pressing the button starts the CPU match")
+	_assert.call(screen._planks.visible, "the CPU slab shows while waiting")
+	screen._cpu.pressed.emit()
+	_assert.call(requested[0] == 1, "pressing the slab starts the CPU match")
+	_assert.call(screen._cpu.disabled, "the slab cannot be pressed twice")
 
-	offer.arm(AUTO_DELAY)
-	offer.hide()
-	await tree.create_timer(AUTO_DELAY * 3.0).timeout
-	_assert.call(not offer.button.visible, "a found opponent (hide) must cancel the button")
-	host.queue_free()
+	screen._step = CardRankedMatchScreen.Step.FOUND
+	screen._refresh()
+	_assert.call(not screen._planks.visible, "a found opponent must take the slab away")
+	screen.queue_free()

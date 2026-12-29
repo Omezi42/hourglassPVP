@@ -92,6 +92,7 @@ func _cover() -> void:
 	logo.scale = Vector2.ONE * COVER_LOGO_SCALE
 	logo.position.y = COVER_LOGO_TOP
 	vp.add_child(logo)
+	await StillBaker.finish()
 	await _save_viewport(vp, "cover.png")
 	vp.queue_free()
 

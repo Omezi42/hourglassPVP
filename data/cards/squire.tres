@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/squire.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_squire_0"]
 script = ExtResource("script_effect")
@@ -22,8 +21,8 @@ set_id = "duel_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_squire_0")])
-rules_text = "設置:自分の他の砂時計1体は、このターン相手の砂時計にだけ攻撃できる(出したターンでも)"
+brief_text = "味方1体が\nすぐ攻撃できる"
+full_text = "出したとき:自分の|ほかの1体は、|このターン|すぐ攻撃できる|(相手の砂時計にだけ)"
 flavor_text = "主の剣を持って先に走る"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")

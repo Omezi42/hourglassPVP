@@ -13,7 +13,7 @@ const FOE_RANDOM := ""
 const OWN_PREFIX := "own:"
 const HP_CHOICES: Array[int] = [12, 24, 36]
 const SPEED_SCALES := {Speed.SLOW: 1.5, Speed.NORMAL: 1.0, Speed.FAST: 0.5}
-const OWN_FOE_NAME := "CPU ・ あなたの『%s』"
+const OWN_FOE_NAME := "あなたの『%s』"
 
 var first := First.PLAYER
 var foe_deck := FOE_RANDOM

@@ -26,7 +26,7 @@ func run(assert_true: Callable) -> void:
 	_test_recite_uses_target()
 	_test_recite_needs_castable_source()
 	_test_recite_counts_as_one_spell()
-	_test_recite_rules_text_names_source()
+	_test_recite_text_names_source()
 	_test_cpu_aims_recite_like_source()
 	_test_sage_lowers_spell_cost()
 	_test_sage_stacks_and_floors_at_min()
@@ -251,13 +251,13 @@ func _test_recite_counts_as_one_spell() -> void:
 	_assert.call(state.hp[MatchState.Side.B] == foe_before - 1, "撃ち直しは「砂術を使う」に数えない")
 
 
-func _test_recite_rules_text_names_source() -> void:
+func _test_recite_text_names_source() -> void:
 	var state := _new_match(["recite"])
 	state.graveyard[MatchState.Side.A] = [CardLibrary.find_by_id("shot")]
-	var text := CardCastRules.live_rules_text(
+	var blocks := CardWords.live_paragraphs(
 		state, MatchState.Side.A, CardLibrary.find_by_id("recite")
 	)
-	_assert.call(text.ends_with("(いま撃ち直すのはサンドショット)"), "写し詠みの文はいま撃ち直す砂術を添える")
+	_assert.call(CardWords.plain(blocks[-1][1]) == "いま使うとサンドショット", "写し詠みの全文は、いま使うと撃つ砂術を添える")
 
 
 func _test_cpu_aims_recite_like_source() -> void:

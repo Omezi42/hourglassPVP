@@ -1,44 +1,53 @@
-extends SignatureMove
-## タイムボムの余砂(GameDesign.md 9章):砕けた台座に時計の文字盤が現れて長針が十二時へ駆け、零時に黒色火薬が
-## 大きく爆ぜて、導火線が一息に燃えながら相手の駒それぞれと相手のHPの器へ走り、届いた所で爆ぜて火花が散る(打撃。盤面を揺らす)。
-
-const TICK := 0.3
-const BOOM := 0.1
-const RUN := 0.2
-## 文字盤の半径と長針の出だしの角度、零時の爆ぜの大きさ、走る導火線の波、届いた所の爆ぜの大きさ。
-const DIAL := 18.0
-const HAND_FROM := -PI * 0.75
-const BIG_BURST := 54.0
-const SWAY := 5.0
-const BURST := 30.0
+extends SandPlay
+## タイムボムの効果(GameDesign.md 9章): 余砂で、小山の上に砂の時限爆弾が据わって震えを強め、
+## 零時に大きく爆ぜて、火の砂が相手の駒それぞれと相手の体力の溝へ飛び散って当たる
 
 
-func impact_at() -> float:
-	return TICK + BOOM + RUN
+func _init() -> void:
+	hit = .60
+	total = .82
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var tick := phase(t, 0.0, TICK)
-	var dial_alpha := alpha * minf(tick * 5.0, 1.0) * (1.0 - phase(t, TICK, BOOM))
-	if dial_alpha > 0.0:
-		ShapePaint.circle(
-			ci, from, (DIAL + 5.0) * zoom, Color(UiPalette.DYNAMITE, dial_alpha * 0.35)
-		)
-		SignaturePaint.clock_dial(
-			item, from, DIAL * zoom, HAND_FROM * (1.0 - ease(tick, 0.5)), dial_alpha
-		)
-	SignaturePaint.powder_burst(
-		item, from, phase(t, TICK, BOOM + RUN + FADE), BIG_BURST * zoom, alpha
+func open() -> void:
+	var core := near(0, -14)
+	var bomb := actor(112.0, core, {"source": foot})
+	(
+		bomb
+		. form(0.16)
+		. at(0.14)
+		. shake(Vector2(2, 1), 4.0, 0.10)
+		. shake(Vector2(5, 3), 6.0, 0.12)
+		. at(0.32)
+		. grow(0.86, 0.05)
+		. grow(1.5, 0.04, SandActor.OUT)
+		. meanwhile()
+		. crumble(0.12, Vector2.ZERO, 0.0)
 	)
-	var run := phase(t, TICK + BOOM * 0.5, RUN)
-	var cord_alpha := alpha * (1.0 - phase(t, impact_at(), FADE * 0.5))
-	var land := phase(t, impact_at(), FADE)
-	for target in targets:
-		if run > 0.0:
-			SignaturePaint.fuse_cord(item, from, target, 1.0, run, cord_alpha, SWAY)
-		SignaturePaint.powder_burst(item, target, land, BURST, alpha)
-		SignaturePaint.sparks(item, target, land, alpha)
+	puff(
+		core,
+		0.38,
+		210,
+		Vector2(0, -90),
+		{
+			"hue": fire() + [UiPalette.POWDER_SOOT],
+			"wild": Vector2(980, 760),
+			"size": 4.6,
+			"life": 0.55
+		}
+	)
+	ripple(foot, 210.0, 0.38)
+	for i in targets.size():
+		trace(
+			span(core, targets[i], -40.0),
+			0.38,
+			0.22,
+			170,
+			Vector2.ZERO,
+			{
+				"hue": fire(),
+				"area": Vector2(8, 8),
+				"wild": Vector2(60, 60),
+				"size": 4.0,
+				"life": 0.3
+			}
+		)

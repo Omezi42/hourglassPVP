@@ -1,68 +1,47 @@
-extends SignatureMove
-## シードの余砂(GameDesign.md 9章):銘板から種が1粒こぼれて空いた台座へ山なりに落ち、芽が出て
-## 双葉が開いたところでモートが現れる(恵与)。
-
-const FLIGHT := 0.34
-const SPROUT := 0.26
-const RING := 0.32
-## 種の大きさと飛ぶ弧の高さ、芽の茎の高さと葉の大きさ・開く角度。
-const SEED := Vector2(4.0, 5.5)
-const ARC := 70.0
-const STEM := 20.0
-const LEAF := Vector2(11.0, 4.5)
-const LEAF_OPEN := 0.5
-const SEED_COLOR := Color(0.55, 0.38, 0.2, 1.0)
-const LEAF_COLOR := Color(0.55, 0.82, 0.38, 1.0)
-const STEM_COLOR := Color(0.4, 0.66, 0.28, 1.0)
+extends SandPlay
+## シードの効果(GameDesign.md 9章): 余砂で、小山の上に砂の手が現れて種をひとつまみまき、
+## 1粒が空いたくぼみへ山なりに落ちて双葉が開き、モートが現れる
 
 
-func impact_at() -> float:
-	return FLIGHT + SPROUT
+func _init() -> void:
+	hit = .60
+	total = .92
 
 
-func duration() -> float:
-	return impact_at() + RING
+func forms() -> Array:
+	return [
+		SandForms.part(card, "hand", func(at: Vector2) -> bool: return at.y < -0.12),
+		motif("sprout", SandShape.COARSE),
+		SandForms.disc()
+	]
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var floor_at := targets[0] + Vector2(0.0, CardView.BOARD_ART_SIDE * 0.5)
-	var flight := phase(t, 0.0, FLIGHT)
-	if flight < 1.0:
-		var s := ease(flight, 0.9)
-		var at := from.lerp(floor_at, s) - Vector2(0.0, ARC * sin(s * PI))
-		UiPaint.fill_ellipse(ci, at, SEED + Vector2.ONE, Color(UiPalette.INK_950, alpha), 14)
-		UiPaint.fill_ellipse(ci, at, SEED, Color(SEED_COLOR, alpha), 14)
-		return
-	var sprout := phase(t, FLIGHT, SPROUT)
-	var grow := ease(phase(sprout, 0.0, 0.5), 0.5)
-	var open := back_out(phase(sprout, 0.4, 0.6))
-	UiPaint.fill_ellipse(ci, floor_at, SEED, Color(SEED_COLOR, alpha), 14)
-	var top := floor_at - Vector2(0.0, STEM * grow)
-	if grow > 0.05:
-		item.draw_line(floor_at, top, Color(STEM_COLOR, alpha), 2.4, true)
-	if open > 0.0:
-		for side: float in [-1.0, 1.0]:
-			_leaf(item, top, side, LEAF * minf(open, 1.0), LEAF_OPEN * open, alpha)
-	SignaturePaint.boon_ring(item, floor_at, phase(t, impact_at(), RING), alpha)
-
-
-## 茎の先から横へ開く葉1枚。`lift` だけ斜め上へ持ち上げる。
-func _leaf(
-	item: CanvasItem, root: Vector2, side: float, size: Vector2, lift: float, alpha: float
-) -> void:
-	if size.x <= 1.0:
-		return
-	var dir := Vector2(side, 0.0).rotated(-lift * side)
-	var across := dir.orthogonal()
-	var shape := PackedVector2Array()
-	for i in range(13):
-		var s := float(i) / 12.0
-		shape.append(root + dir * size.x * s + across * size.y * sin(s * PI))
-	for i in range(11, 0, -1):
-		var s := float(i) / 12.0
-		shape.append(root + dir * size.x * s - across * size.y * sin(s * PI) * 0.6)
-	ShapePaint.colored_polygon(item.get_canvas_item(), shape, Color(LEAF_COLOR, alpha))
+func open() -> void:
+	var way := side_of(0)
+	var hand := actor(124.0, near(0, -10), {"shape": forms()[0], "source": foot, "flip": way < 0.0})
+	hand.form(0.18).at(0.14).sway(0.16, 2.0, 0.22).at(0.42).crumble(0.30, Vector2.ZERO, 50.0)
+	jet(
+		near(way * 26.0, 10),
+		0.16,
+		0.18,
+		40,
+		Vector2(0, 30),
+		{"hue": colors, "area": Vector2(16, 3), "floor": foot.y + 5.0}
+	)
+	var one := actor(15.0, near(way * 34.0, 10), {"shape": forms()[2]})
+	one.at(0.16).form(0.05).at(0.20).fly(base(0), 0.24, SandActor.EVEN, 74.0).crumble(
+		0.06, Vector2.ZERO, 0.0
+	)
+	tail(one, 0.20, 0.24, 40, {"area": Vector2(3, 3), "size": 2.4})
+	puff(base(0), 0.44, 24, Vector2(0, -110), {"hue": dust(foot), "floor": base(0).y + 4.0})
+	var bud := actor(52.0, base(0), {"shape": forms()[1], "pivot": Vector2(0, 0.45)})
+	(
+		bud
+		. size(Vector2(0.4, 0.05), 0.0)
+		. at(0.46)
+		. form(0.05)
+		. meanwhile()
+		. size(Vector2.ONE, 0.14, SandActor.OVER)
+		. at(0.66)
+		. crumble(0.18, Vector2.ZERO, 20.0)
+	)

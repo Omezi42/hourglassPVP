@@ -51,6 +51,7 @@ func _ready() -> void:
 	logo.position = LOGO_POSITION
 	add_child(logo)
 	queue_redraw()
+	await StillBaker.finish()
 	for i in SETTLE_FRAMES:
 		await RenderingServer.frame_post_draw
 	var args := OS.get_cmdline_user_args()

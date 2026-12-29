@@ -1,236 +1,320 @@
 class_name AccountScreen
-extends Control
-## アカウント画面(GameDesign.md 14章、Architecture.md 10.5)。
-## 左 = 自分とアカウント(見本・表示名・状態・登録/ログイン)、右 = 見た目を選ぶ4つのタブ。
-## 選んだものはその場で保存する(保存ボタンを置かない)。
-## ヘッダーの主アクションに「戦績」(GameDesign.md 19章)。ホームには置かない入口のため、ここから開く。
+extends SandScreen
+## アカウント画面(GameDesign.md 14章 / Architecture.md 10.5節)。空に自分(`AccountFace`)と見た目の一覧(`AccountLooks`)、
+## 板にIDの登録とログイン、砂に対局での見え方(`AccountSample`)。選んだものはその場で保存する。
 
 signal back_pressed
 signal stats_requested
-## 表示名・残高・アイコン・称号が変わったことを通知する。ホーム画面のヘッダーが購読する。
+## 表示名・残高・アイコン・称号が変わった。ホーム画面が購読する。
 signal profile_changed
 
-const PANEL_STYLE := "res://resources/theme/content_panel.tres"
-const OK_COLOR := UiPalette.GOOD
-const STATS_BUTTON_SIZE := Vector2(160, 56)
-const ERROR_COLOR := UiPalette.FOE
-const WARNING_COLOR := UiPalette.SAND_HI
-## パネルの横位置は画面中央からの距離で持つ(左520px・右696px、間16px)。
-const LEFT_PANEL_X := Vector2(-616, -96)
-const RIGHT_PANEL_X := Vector2(-80, 616)
-const PANEL_TOP := 128.0
-const PANEL_BOTTOM_MARGIN := 24.0
-const PREVIEW_HEIGHT := 150
-const NAME_CAPTION_WIDTH := 70
-const STATUS_FONT_SIZE := UiPalette.T_LEAD
-const SMALL_FONT_SIZE := UiPalette.T_SMALL
-const ACCOUNT_BUTTON_SIZE := Vector2(220, 50)
-## 縦画面(GameDesign.md 9章「縦画面」)。2つのパネルを上下に積み、`PortraitModal` と同じ論理幅で組んで
-## パネルごと拡大する。上の見本と登録は中身の高さで、下の見た目は残りの高さで出す。
-const PORTRAIT_GAP := 16.0
-const PORTRAIT_SMALL_FONT_SIZE := 16
-const PORTRAIT_BUTTON_SIZE := Vector2(208, 52)
-## 縦の見本の高さ。名札の帯とマットの縁が見える分だけにして、下の見た目の一覧へ高さを回す
-## (見た目は見本を見ながら選ぶため、一覧が1段も収まらないと選べない)。
-const PORTRAIT_PREVIEW_HEIGHT := 100
+const TITLE := "アカウント"
+const STATS := "戦績を見る"
+const REGISTER := "IDを登録する"
+const REGISTER_NOTE := "ほかの端末でも続きから遊べます"
+const LOGIN := "登録済みのIDで入る"
+const LOGOUT := "ログアウト"
+const MEMBER := "ID: %s でログイン中"
+const GUEST_WARNING := "このブラウザのデータを消すと、\nいまの記録とデッキと砂金は失われます"
+const MEMBER_NOTE := "ほかの端末でも、同じIDとパスワードで続きから遊べます"
+const OFFLINE := "接続できないため、登録もログインもできません"
+const NOT_SAVED := "保存できませんでした。接続を確認してください"
 ## 選んでから保存するまでの待ち。続けて選び直したときに書き込みを重ねない。
 const SAVE_DELAY := 0.5
 
+var _plan := Plan.new()
+var _icon := UserProfileLibrary.DEFAULT_ICON_ID
+var _title := UserProfileLibrary.DEFAULT_TITLE_ID
+var _mat := PlaymatLibrary.DEFAULT_ID
 var _busy := false
-var _selected_icon_id := UserProfileLibrary.DEFAULT_ICON_ID
-var _selected_title_id := UserProfileLibrary.DEFAULT_TITLE_ID
-## いま敷くプレイマット(GameDesign.md 9章・14章)。ショップは買う場所であって
-## 設定する場所を兼ねないため、選ぶのはここ。
-var _selected_playmat_id := PlaymatLibrary.DEFAULT_ID
+var _online := true
 var _saving := false
 var _save_again := false
-
-var _preview: AccountTablePreview
-var _name_input: LineEdit
-var _status_label: Label
-var _currency_label: Label
-var _note_label: Label
-var _message_label: Label
-var _guest_row: HBoxContainer
-var _member_row: HBoxContainer
-var _account_buttons: Array[Button] = []
-var _looks: AccountLooksTabs
-var _save_label: Label
-var _dialog: AccountCredentialDialog
-var _save_timer: Timer
-var _left_panel: PanelContainer
-var _right_panel: PanelContainer
-## 縦で文字を大きくする小さな文字(横の大きさは `SMALL_FONT_SIZE`)。
-var _small_labels: Array[Label] = []
-var _portrait := false
-
-@onready var screen_header: ScreenHeader = $ScreenHeader
+var _save_failed := false
+var _back := SandWord.make_back(TITLE)
+var _stats := SandWord.make(STATS, SandWord.On.NIGHT)
+var _money := SandMoney.new()
+var _me := AccountFace.new()
+var _looks := AccountLooks.new()
+var _sample := AccountSample.new()
+var _main := SandSlab.make(REGISTER, Vector2.ZERO, UiPalette.T_BODY, SandSlab.Kind.MAIN)
+var _side := SandSlab.make(LOGIN, Vector2.ZERO, UiPalette.T_BODY, SandSlab.Kind.SIDE)
+## 縦では板を1枚にして、ログインは砂の上の字にする。
+var _login := SandWord.make(LOGIN, SandWord.On.SAND)
+var _logout := SandWord.make(LOGOUT, SandWord.On.SAND)
+var _notes := PaintedShape.new(_paint_notes)
+var _dialog := AccountCredentialDialog.new()
+var _save_timer := Timer.new()
 
 
-func _ready() -> void:
-	screen_header.set_title("アカウント")
-	screen_header.back_pressed.connect(_on_back_pressed)
-	var stats_button := CodedButton.make("戦績", STATS_BUTTON_SIZE)
-	stats_button.pressed.connect(func() -> void: stats_requested.emit())
-	screen_header.add_action(stats_button)
-	_save_timer = Timer.new()
+## 横と縦の座標の組。字の位置は足元の線。
+class Plan:
+	extends RefCounted
+	var back_at := Vector2(56.0, 60.0)
+	var back_px := 34
+	var money_at := Vector2(1224.0, 48.0)
+	var money_px := Vector2i(24, 15)
+	var stats_gap := 44.0
+	var stats_foot := 54.0
+	var stats_px := 18
+	var main := Rect2(44.0, 456.0, 790.0, 96.0)
+	var side := Rect2(848.0, 456.0, 392.0, 96.0)
+	var main_px := 46
+	var note_px := 17
+	var side_px := 21
+	var member_at := Vector2(56.0, 512.0)
+	var member_px := 28
+	var warn_at := Vector2(790.0, 612.0)
+	var warn_px := 16
+	var warn_room := 440.0
+	var warn_leading := 25.0
+	var foot_at := Vector2(1224.0, 694.0)
+	var foot_px := 18
+	var reach := SandWord.REACH
+
+
+static func _portrait_plan() -> Plan:
+	var plan := Plan.new()
+	plan.back_at = Vector2(30.0, 80.0)
+	plan.back_px = 44
+	plan.money_at = Vector2(688.0, 64.0)
+	plan.money_px = Vector2i(32, 21)
+	plan.stats_gap = 34.0
+	plan.stats_foot = 74.0
+	plan.stats_px = 24
+	plan.main = Rect2(24.0, 772.0, 672.0, 124.0)
+	plan.main_px = 54
+	plan.note_px = 22
+	plan.member_at = Vector2(40.0, 846.0)
+	plan.member_px = 34
+	plan.warn_at = Vector2(40.0, 938.0)
+	plan.warn_px = 21
+	plan.warn_room = 640.0
+	plan.warn_leading = 30.0
+	plan.foot_at = Vector2(684.0, 1248.0)
+	plan.foot_px = 25
+	plan.reach = Vector2(12.0, 26.0)
+	return plan
+
+
+func _init() -> void:
+	super(AccountFace.POSE)
+	visible = false
+	_logout.danger = true
 	_save_timer.one_shot = true
 	_save_timer.wait_time = SAVE_DELAY
-	_save_timer.timeout.connect(_save_profile)
+	var ledge := _view.ledge(0)
+	for part: Control in [_main, _side]:
+		ledge.add_child(part)
+	for part: CanvasItem in [_me, _looks, _sample, _notes, _login, _logout, _money, _stats, _back]:
+		face.add_child(part)
 	add_child(_save_timer)
-	var left := _panel(LEFT_PANEL_X)
-	_left_panel = left.get_parent()
-	_build_left(left)
-	var right := _panel(RIGHT_PANEL_X)
-	_right_panel = right.get_parent()
-	_build_right(right)
-	_dialog = AccountCredentialDialog.new()
-	_dialog.submitted.connect(_on_credentials_submitted)
-	# モーダルは最後の子へ置く(後から足した子ほど手前に描かれる)。
+	# 窓は最後の子へ置く(後から足した子ほど手前に描かれる)。
 	add_child(_dialog)
 
 
-## 画面を開くたびにMainが呼ぶ。サインインが済んでいなければここで済ませる。
-func refresh() -> void:
+func _ready() -> void:
+	EscClose.attach(self, _leave)
+	_back.pressed.connect(_leave)
+	_stats.pressed.connect(stats_requested.emit)
+	_money.resized.connect(_place_stats)
+	_main.pressed.connect(_open_dialog.bind(AccountCredentialDialog.Mode.REGISTER))
+	for button: BaseButton in [_side, _login]:
+		button.pressed.connect(_open_dialog.bind(AccountCredentialDialog.Mode.LOGIN))
+	_logout.pressed.connect(_log_out)
+	_dialog.submitted.connect(_on_credentials_submitted)
+	_save_timer.timeout.connect(_save)
+	_me.typed.connect(func(_text: String) -> void: _show_sample())
+	_me.committed.connect(_commit_name)
+	_looks.icon_picked.connect(_pick_icon)
+	_looks.title_picked.connect(_pick_title)
+	_looks.mat_picked.connect(_pick_mat)
+	_looks.emote_held.connect(
+		func(id: String) -> void: _sample.say(EmoteLibrary.get_emote_text(id))
+	)
+	_looks.emotes_changed.connect(_save_emotes)
+	apply_orientation(ScreenOrientation.is_portrait())
+
+
+## 画面を開くたびに `Main` が呼ぶ。手元の値をすぐ出し、サインインが済んだら読み直す。
+func open() -> void:
+	_save_failed = false
+	_load_from_account()
 	_set_busy(true)
-	_set_message("接続しています…", UiPalette.MUTED)
-	_save_label.text = ""
-	var ok: bool = await NetSession.sign_in()
+	_online = await NetSession.sign_in()
 	_set_busy(false)
-	if not ok:
-		var reason := "(%s)" % NetSession.last_error if not NetSession.last_error.is_empty() else ""
-		_set_message("接続できませんでした%s。オフラインのままでも遊べます。" % reason, ERROR_COLOR)
-	else:
-		_set_message("", UiPalette.MUTED)
 	_load_from_account()
 
 
 ## 保存済みの値を画面へ読み込む(開いたとき・ログインやログアウトでアカウントが変わったとき)。
 func _load_from_account() -> void:
-	_selected_icon_id = AccountService.icon_id()
-	_selected_title_id = AccountService.title_id()
-	_selected_playmat_id = AccountService.playmat_id()
-	_name_input.text = AccountService.display_name()
-	_looks.reload(_selected_icon_id, _selected_title_id, _selected_playmat_id)
+	_icon = AccountService.icon_id()
+	_title = AccountService.title_id()
+	_mat = AccountService.playmat_id()
+	_me.show_profile(AccountService.display_name(), _icon, _title)
+	_looks.reload(_icon, _title, _mat)
+	_show_sample()
 	_refresh_account()
-	_update_preview()
+
+
+func _compose() -> void:
+	if not is_node_ready():
+		return
+	_plan = _portrait_plan() if portrait else Plan.new()
+	_back.place(_plan.back_at, _plan.back_px)
+	_money.place(_plan.money_at, _plan.money_px.x, _plan.money_px.y)
+	_place_stats()
+	_me.compose(portrait)
+	_looks.compose(portrait)
+	_sample.compose(portrait)
+	_place_slab(_main, _plan.main, _plan.main_px)
+	_place_slab(_side, _plan.side, _plan.side_px)
+	_main.note_below = portrait
+	_main.note_font = _plan.note_px
+	var right := HORIZONTAL_ALIGNMENT_RIGHT
+	_logout.place(_plan.foot_at, _plan.foot_px, right, _plan.reach)
+	var left := Vector2(_plan.member_at.x, _plan.foot_at.y)
+	_login.place(left, _plan.foot_px, HORIZONTAL_ALIGNMENT_LEFT, _plan.reach)
+	_show_sample()
+	_refresh_account()
+
+
+func _place_stats() -> void:
+	var at := Vector2(_money.position.x - _plan.stats_gap, _plan.stats_foot)
+	_stats.place(at, _plan.stats_px, HORIZONTAL_ALIGNMENT_RIGHT, _plan.reach)
+
+
+static func _place_slab(slab: SandSlab, area: Rect2, px: int) -> void:
+	slab.position = area.position
+	slab.custom_minimum_size = area.size
+	slab.size = area.size
+	slab.font_size = px
 
 
 func _refresh_account() -> void:
-	var registered: bool = NetSession.auth != null and NetSession.auth.is_registered()
-	_currency_label.text = CurrencyRules.label_text(AccountService.currency())
-	if registered:
-		_status_label.text = "ID: %s でログイン中" % NetSession.auth.login_id
-		_note_label.text = "別の端末やブラウザからも、このIDとパスワードで続きを遊べます。"
-		_note_label.add_theme_color_override("font_color", UiPalette.MUTED)
-	else:
-		_status_label.text = "ゲストで遊んでいます"
-		_note_label.text = "ゲストの記録・デッキ・砂金は、このブラウザにだけ残ります。ブラウザのデータを消すと失われます。IDを登録すると、別の端末からも続きを遊べます。"
-		_note_label.add_theme_color_override("font_color", WARNING_COLOR)
-	_guest_row.visible = not registered
-	_member_row.visible = registered
-	_layout_portrait.call_deferred()
+	_money.set_amount(AccountService.currency(), false)
+	var member := _is_member()
+	_main.visible = not member
+	_side.visible = not member and not portrait
+	_login.visible = not member and portrait
+	_logout.visible = member
+	for button: BaseButton in [_main, _side, _login]:
+		button.disabled = _busy or not _online
+	_logout.disabled = _busy
+	_main.note = REGISTER_NOTE if _online else OFFLINE
+	_main.note_is_reason = not _online
+	_main.queue_redraw()
+	_side.queue_redraw()
+	_login.queue_redraw()
+	_logout.queue_redraw()
+	_notes.repaint()
 	profile_changed.emit()
 
 
-func _update_preview() -> void:
-	_preview.show_profile(
-		_name_input.text, _selected_icon_id, _selected_title_id, _selected_playmat_id
-	)
+func _is_member() -> bool:
+	return NetSession.auth != null and NetSession.auth.is_registered()
+
+
+func _show_sample() -> void:
+	_sample.show_profile(_me.name_text, _icon, _title, _mat)
+
+
+## 板のある所の字と、アカウントについて知っておくこと1つ。保存できなかったときは、そのことを先に言う。
+func _paint_notes(shape: PaintedShape) -> void:
+	var palette := SandPalette.today()
+	var member := _is_member()
+	if member:
+		var words := MEMBER % NetSession.auth.login_id
+		SandText.line(shape, words, _plan.member_at, _plan.member_px, palette.text)
+	var note := MEMBER_NOTE if member else GUEST_WARNING
+	if _save_failed:
+		note = NOT_SAVED
+	var ink := palette.ink_soft if member and not _save_failed else SandPalette.danger_ink
+	var at := _plan.warn_at
+	for part in note.split("\n"):
+		for row in SandText.paragraph(part, _plan.warn_px, _plan.warn_room):
+			SandText.line(shape, row, at, _plan.warn_px, ink)
+			at.y += _plan.warn_leading
 
 
 # ---------------------------------------------------------------- 見た目の選択と保存
 
 
-func _on_icon_selected(icon_id: String) -> void:
-	_selected_icon_id = icon_id
+func _pick_icon(id: String) -> void:
+	_icon = id
+	_me.turn_to(id)
 	_on_looks_changed()
 
 
-func _on_title_selected(title_id: String) -> void:
-	_selected_title_id = title_id
+func _pick_title(id: String) -> void:
+	_title = id
+	_me.show_title(id)
 	_on_looks_changed()
 
 
-func _on_playmat_selected(mat_id: String) -> void:
-	_selected_playmat_id = mat_id
+func _pick_mat(id: String) -> void:
+	_mat = id
 	_on_looks_changed()
 
 
 func _on_looks_changed() -> void:
-	_looks.mark_selected(_selected_icon_id, _selected_title_id, _selected_playmat_id)
-	_update_preview()
-	_preview.bump()
+	_show_sample()
+	_sample.hop()
 	_save_timer.start()
 
 
-func _on_name_text_changed(text: String) -> void:
-	var kept := TextGlyphs.sanitize(text)
-	if kept != text:
-		var caret := maxi(_name_input.caret_column - (text.length() - kept.length()), 0)
-		_name_input.text = kept
-		_name_input.caret_column = caret
-		_set_message("この文字は使えません(絵文字などは表示できません)。", ERROR_COLOR)
-	_update_preview()
-
-
-## 表示名は入力欄から離れたとき・Enterで保存する(1文字ごとに書き込まない)。
 func _commit_name() -> void:
-	if _name_input.text.strip_edges() != AccountService.display_name():
+	if _me.name_text.strip_edges() != AccountService.display_name():
 		_save_timer.stop()
-		_save_profile()
+		_save()
 
 
-## 戻るときは待ちを打ち切ってすぐ保存する(待ちの間に離れても選んだものを消さない)。
-func _on_back_pressed() -> void:
+## 戻るときは待ちを打ち切ってすぐ保存する(待ちの間に離れても、選んだものを消さない)。
+func _leave() -> void:
 	if not _save_timer.is_stopped():
 		_save_timer.stop()
-		_save_profile()
+		_save()
 	else:
 		_commit_name()
 	_dialog.visible = false
 	back_pressed.emit()
 
 
-func _save_profile() -> void:
+func _save() -> void:
 	if _saving:
 		_save_again = true
 		return
 	_saving = true
-	var uid := NetSession.auth.uid if NetSession.auth != null else ""
 	var ok: bool = await AccountService.save_profile(
-		NetSession.client,
-		uid,
-		_name_input.text,
-		_selected_icon_id,
-		_selected_title_id,
-		_selected_playmat_id
+		NetSession.client, _uid(), _me.name_text, _icon, _title, _mat
 	)
 	_saving = false
 	_show_saved(ok)
 	profile_changed.emit()
 	if _save_again:
 		_save_again = false
-		_save_profile()
+		_save()
+
+
+func _save_emotes(slots: Array[String]) -> void:
+	_show_saved(await AccountService.save_emote_slots(NetSession.client, _uid(), slots))
 
 
 func _show_saved(ok: bool) -> void:
-	if ok:
-		_save_label.text = "保存しました"
-		_save_label.add_theme_color_override("font_color", OK_COLOR)
-	else:
-		_save_label.text = "保存できませんでした。接続を確認してください。"
-		_save_label.add_theme_color_override("font_color", ERROR_COLOR)
+	_save_failed = not ok
+	_notes.repaint()
+
+
+static func _uid() -> String:
+	return NetSession.auth.uid if NetSession.auth != null else ""
 
 
 # ---------------------------------------------------------------- アカウント
 
 
 func _open_dialog(mode: AccountCredentialDialog.Mode) -> void:
-	if _busy:
-		return
-	var registered: bool = NetSession.auth != null and NetSession.auth.is_registered()
-	_dialog.open(mode, -1 if registered else AccountService.currency())
+	if not _busy:
+		_dialog.open(mode, -1 if _is_member() else AccountService.currency())
 
 
 func _on_credentials_submitted(
@@ -244,218 +328,19 @@ func _on_credentials_submitted(
 		error = await NetSession.log_in(login_id, password)
 	_set_busy(false)
 	_dialog.finish(error)
-	if not error.is_empty():
-		return
-	if mode == AccountCredentialDialog.Mode.REGISTER:
-		_set_message("登録しました。次からはこのIDとパスワードでログインできます。", OK_COLOR)
-		_refresh_account()
-	else:
-		_set_message("ログインしました。", OK_COLOR)
+	if error.is_empty():
 		_load_from_account()
 
 
-func _on_logout_pressed() -> void:
+func _log_out() -> void:
 	if _busy:
 		return
 	_set_busy(true)
-	_set_message("ログアウトしています…", UiPalette.MUTED)
 	await NetSession.log_out()
 	_set_busy(false)
-	_set_message("ログアウトしました。ゲストとして遊べます。", OK_COLOR)
 	_load_from_account()
 
 
 func _set_busy(value: bool) -> void:
 	_busy = value
-	for button in _account_buttons:
-		button.disabled = value
-
-
-func _set_message(text: String, color: Color) -> void:
-	_message_label.text = text
-	_message_label.add_theme_color_override("font_color", color)
-	_layout_portrait.call_deferred()
-
-
-# ---------------------------------------------------------------- 組み立て
-
-
-## 縦横が変わったときに `Main` から呼ばれる(Architecture.md 4.7節)。入力中の表示名と選択は保つ。
-func apply_orientation(portrait: bool) -> void:
-	_portrait = portrait
-	screen_header.apply_orientation(portrait)
-	_looks.set_portrait(portrait)
-	for label in _small_labels:
-		label.add_theme_font_size_override(
-			"font_size", PORTRAIT_SMALL_FONT_SIZE if portrait else SMALL_FONT_SIZE
-		)
-	_preview.custom_minimum_size.y = PORTRAIT_PREVIEW_HEIGHT if portrait else PREVIEW_HEIGHT
-	for button in _account_buttons:
-		var landscape: Vector2 = button.get_meta("landscape_size")
-		button.custom_minimum_size = PORTRAIT_BUTTON_SIZE if portrait else landscape
-	if not portrait:
-		_anchor_panel(_left_panel, LEFT_PANEL_X)
-		_anchor_panel(_right_panel, RIGHT_PANEL_X)
-		return
-	_layout_portrait()
-	# 折り返す文の高さは幅が決まった後に定まるため、並べ終えてからもう一度合わせる。
-	_layout_portrait.call_deferred()
-
-
-## 上のパネルは中身の高さ(案内の文の行数で変わる)、下のパネルは残りの高さ。
-func _layout_portrait() -> void:
-	if not _portrait:
-		return
-	var content := screen_header.portrait_content_rect()
-	var zoom := PortraitModal.SCALE
-	var width := content.size.x / zoom
-	_left_panel.custom_minimum_size = Vector2.ZERO
-	var left_height := _left_panel.get_combined_minimum_size().y
-	_place_scaled(_left_panel, Rect2(content.position, Vector2(width, left_height)), zoom)
-	var right_top := content.position.y + left_height * zoom + PORTRAIT_GAP
-	_place_scaled(
-		_right_panel,
-		Rect2(content.position.x, right_top, width, (content.end.y - right_top) / zoom),
-		zoom
-	)
-
-
-## `rect` は位置だけ画面の座標で、大きさは拡大する前の値。
-func _place_scaled(panel: PanelContainer, rect: Rect2, zoom: float) -> void:
-	panel.anchor_left = 0.0
-	panel.anchor_right = 0.0
-	panel.anchor_top = 0.0
-	panel.anchor_bottom = 0.0
-	panel.position = rect.position
-	panel.size = rect.size
-	panel.scale = Vector2.ONE * zoom
-
-
-func _anchor_panel(panel: PanelContainer, x_range: Vector2) -> void:
-	panel.scale = Vector2.ONE
-	panel.anchor_left = 0.5
-	panel.anchor_right = 0.5
-	panel.anchor_top = 0.0
-	panel.anchor_bottom = 1.0
-	panel.offset_left = x_range.x
-	panel.offset_right = x_range.y
-	panel.offset_top = PANEL_TOP
-	panel.offset_bottom = -PANEL_BOTTOM_MARGIN
-
-
-func _panel(x_range: Vector2) -> VBoxContainer:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", load(PANEL_STYLE))
-	_anchor_panel(panel, x_range)
-	add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
-	panel.add_child(column)
-	return column
-
-
-func _build_left(column: VBoxContainer) -> void:
-	column.add_child(_label("対局ではこう見えます", SMALL_FONT_SIZE, UiPalette.MUTED))
-	_preview = AccountTablePreview.new()
-	_preview.custom_minimum_size = Vector2(0, PREVIEW_HEIGHT)
-	column.add_child(_preview)
-
-	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 12)
-	column.add_child(name_row)
-	var caption := _label("表示名", UiPalette.T_BODY, UiPalette.IVORY)
-	caption.custom_minimum_size = Vector2(NAME_CAPTION_WIDTH, 0)
-	name_row.add_child(caption)
-	_name_input = LineEdit.new()
-	_name_input.placeholder_text = "10文字まで"
-	_name_input.max_length = AccountService.DISPLAY_NAME_MAX_LENGTH
-	_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_name_input.text_changed.connect(_on_name_text_changed)
-	_name_input.text_submitted.connect(func(_text: String) -> void: _commit_name())
-	_name_input.focus_exited.connect(_commit_name)
-	MobileTextInput.wire(_name_input, "表示名")
-	name_row.add_child(_name_input)
-
-	column.add_child(HSeparator.new())
-	var status_row := HBoxContainer.new()
-	column.add_child(status_row)
-	_status_label = _label("", STATUS_FONT_SIZE, UiPalette.IVORY)
-	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	status_row.add_child(_status_label)
-	_currency_label = _label("", STATUS_FONT_SIZE, UiPalette.GOLD)
-	status_row.add_child(_currency_label)
-	_note_label = _wrapping_label(SMALL_FONT_SIZE)
-	column.add_child(_note_label)
-
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(spacer)
-	_message_label = _wrapping_label(SMALL_FONT_SIZE)
-	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_message_label)
-
-	_guest_row = _button_row(column)
-	var register := CodedButton.make_in_group(
-		"IDを登録する", ACCOUNT_BUTTON_SIZE, CodedButton.PRIMARY_ACTION_GROUP
-	)
-	register.pressed.connect(_open_dialog.bind(AccountCredentialDialog.Mode.REGISTER))
-	_add_account_button(_guest_row, register)
-	var login := CodedButton.make("登録済みのIDで入る", ACCOUNT_BUTTON_SIZE)
-	login.pressed.connect(_open_dialog.bind(AccountCredentialDialog.Mode.LOGIN))
-	_add_account_button(_guest_row, login)
-
-	_member_row = _button_row(column)
-	var logout := CodedButton.make_in_group("ログアウト", ACCOUNT_BUTTON_SIZE, CodedButton.DANGER_GROUP)
-	logout.pressed.connect(_on_logout_pressed)
-	_add_account_button(_member_row, logout)
-
-
-func _build_right(column: VBoxContainer) -> void:
-	_looks = AccountLooksTabs.new()
-	_looks.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_looks.icon_selected.connect(_on_icon_selected)
-	_looks.title_selected.connect(_on_title_selected)
-	_looks.playmat_selected.connect(_on_playmat_selected)
-	_looks.emote_saved.connect(_show_saved)
-	column.add_child(_looks)
-	var foot := HBoxContainer.new()
-	column.add_child(foot)
-	_save_label = _label("", SMALL_FONT_SIZE, OK_COLOR)
-	_save_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	foot.add_child(_save_label)
-	foot.add_child(_label("選ぶとすぐに反映され、保存されます", SMALL_FONT_SIZE, UiPalette.MUTED))
-
-
-func _button_row(parent: Container) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
-	parent.add_child(row)
-	return row
-
-
-func _add_account_button(row: HBoxContainer, button: Button) -> void:
-	button.set_meta("landscape_size", button.custom_minimum_size)
-	row.add_child(button)
-	_account_buttons.append(button)
-
-
-func _label(text: String, font_size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	if font_size == SMALL_FONT_SIZE:
-		_small_labels.append(label)
-	return label
-
-
-func _wrapping_label(font_size: int) -> Label:
-	var label := Label.new()
-	# 折り返しは幅が決まる前に立てる(Pitfalls「autowrap_mode は size より先に」)。
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("font_size", font_size)
-	if font_size == SMALL_FONT_SIZE:
-		_small_labels.append(label)
-	return label
+	_refresh_account()

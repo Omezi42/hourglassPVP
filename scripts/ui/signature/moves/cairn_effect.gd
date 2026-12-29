@@ -1,51 +1,47 @@
-extends SignatureMove
-## ケルンの設置(GameDesign.md 9章):駒の足元に平たい石が3つ順に積み上がり、最後の石が
-## 載ったところで恵与の金色の輪が広がる(墓地の砂時計を積んで大きくなる)。
-
-const DROP := 0.17
-const RING := 0.32
-## 石を積む場所(台座の上面の中心から)と、落ちてくる高さ。駒に重ねないよう台座の右の縁へ置く。
-const BASE_OFFSET := Vector2(40.0, 4.0)
-const FALL := 46.0
-## 下から順の石の大きさ(横の半径・高さの半分)と、左右のずれ。
-const STONES := [Vector2(15.0, 5.5), Vector2(12.0, 5.0), Vector2(8.5, 4.5)]
-const SHIFTS := [0.0, -2.5, 1.5]
-const STONE_LIGHT := Color(0.70, 0.66, 0.58, 1.0)
-const STONE_DARK := Color(0.38, 0.35, 0.31, 1.0)
+extends SandPlay
+## ケルンの効果(GameDesign.md 9章): 設置で、駒の足元に平たい石が3つ順に落ちて積み上がり、
+## 最後の石が載ったところで明るい波紋が広がる
 
 
-func impact_at() -> float:
-	return DROP * STONES.size()
+func _init() -> void:
+	hit = .51
+	total = .83
 
 
-func duration() -> float:
-	return impact_at() + RING
+func forms() -> Array:
+	return [SandForms.slab()]
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var floor_y := targets[0].y + CardView.BOARD_ART_SIDE * 0.5
-	var base := Vector2(targets[0].x, floor_y) + BASE_OFFSET
-	var height := 0.0
-	for i in range(STONES.size()):
-		var drop := phase(t, DROP * float(i), DROP)
-		if drop <= 0.0:
-			break
-		var size: Vector2 = STONES[i]
-		var rest := base + Vector2(SHIFTS[i], -height - size.y)
-		var at := rest - Vector2(0.0, FALL * (1.0 - ease(drop, 2.2)))
-		_stone(item, at, size, alpha * minf(drop * 3.0, 1.0))
-		height += size.y * 1.7
-	SignaturePaint.boon_ring(item, targets[0], phase(t, impact_at(), RING), alpha)
-
-
-## 平たい石1つ。上面を明るく、下を暗くして積んだ厚みを見せる。
-func _stone(item: CanvasItem, at: Vector2, size: Vector2, alpha: float) -> void:
-	var ci := item.get_canvas_item()
-	UiPaint.fill_ellipse(ci, at, size + Vector2.ONE, Color(UiPalette.INK_950, alpha * 0.7), 20)
-	UiPaint.fill_ellipse(ci, at, size, Color(STONE_DARK, alpha), 20)
-	UiPaint.fill_ellipse(
-		ci, at - Vector2(0.0, size.y * 0.3), size * Vector2(0.9, 0.6), Color(STONE_LIGHT, alpha), 20
-	)
+func open() -> void:
+	var way := 1.0
+	var foot_at := foot + Vector2(way * 76.0, 0) * zoom
+	for i in 3:
+		var seat := foot_at + Vector2([0, 5, -3][i], -12 - 22 * i) * zoom
+		var stone := actor(
+			92.0 - 18.0 * i,
+			seat + Vector2(0, -96) * zoom,
+			{"shape": forms()[0], "source": from, "turn": [0.5, -0.6, 0.4][i]}
+		)
+		var land_at := 0.23 + 0.14 * i
+		(
+			stone
+			. at(land_at - 0.23)
+			. form(0.12)
+			. at(land_at - 0.12)
+			. fly(seat, 0.12, SandActor.IN)
+			. meanwhile()
+			. turn([0.04, -0.06, 0.08][i], 0.12)
+		)
+		stone.shake(Vector2(0, 3), 1.0, 0.08).at(0.62).crumble(0.21, Vector2.ZERO, 40.0)
+		puff(
+			seat,
+			land_at,
+			22,
+			Vector2(0, -90),
+			{
+				"hue": dust(foot),
+				"area": Vector2(30, 4),
+				"wild": Vector2(180, 60),
+				"floor": foot.y + 5.0
+			}
+		)

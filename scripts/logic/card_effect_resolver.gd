@@ -52,6 +52,18 @@ func _init(p_state: MatchState) -> void:
 	_third = CardThirdEffects.new(p_state, self)
 
 
+## 効果の表とこのクラスは互いを持ち合うため、対局が消えるときに切る(切らないと、写しを作るたびにメモリに残る)。
+func release() -> void:
+	_legend = null
+	_back_water = null
+	_blaze_sand = null
+	_early_bell = null
+	_fuse_sand = null
+	_foresight = null
+	_pour_sand = null
+	_third = null
+
+
 ## unit が持つ trigger の効果をすべて適用する。
 ## hint は対象を選ばせる効果のための指定 {"side":..., "slot":...}。
 func resolve(side: int, unit: CardInstance, trigger: int, hint: Dictionary) -> void:
@@ -715,7 +727,7 @@ func _random_unit(target_side: int, exclude_slot: int, effect: CardEffectData) -
 			continue
 		if eligible_target(candidate, effect):
 			candidates.append({"side": target_side, "slot": slot})
-	if candidates.is_empty():
+	if candidates.is_empty() or (_state.random_withheld and candidates.size() > 1):
 		return []
 	return [candidates[_state._rng.randi_range(0, candidates.size() - 1)]]
 

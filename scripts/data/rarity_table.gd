@@ -4,12 +4,12 @@ extends Resource
 
 const PATH := "res://data/rarity_table.tres"
 
+static var _cached: RarityTable = null
+
 ## 上限を超えて出たカード1枚が変わる砂粒。
 @export var dust_gain: Array[int] = []
 ## カード1枚の生成に要る砂粒。
 @export var craft_cost: Array[int] = []
-
-static var _cached: RarityTable = null
 
 
 static func get_table() -> RarityTable:

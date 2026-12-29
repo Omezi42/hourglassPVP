@@ -1,48 +1,38 @@
-extends SignatureMove
-## ハローの設置(GameDesign.md 9章):対象の頭上へ光の輪が降りてきて、対象を透明な膜が下から包み、
-## 包みきったところで金色の輪が広がる(硝子を与える恵与)。
-
-const DESCEND := 0.24
-const WRAP := 0.28
-const RING := 0.32
-## 光の輪が降り始める高さと止まる高さ(対象の中心から上へ)、輪の大きさ。
-const START := 120.0
-const REST := 66.0
-const HALO := Vector2(18.0, 5.0)
-## 膜の大きさ(対象の中心からの半幅・半高さ)。
-const SHELL := Vector2(40.0, 60.0)
-const LIGHT := Color(1.0, 0.97, 0.82, 1.0)
-const FILM := Color(0.85, 0.94, 1.0, 1.0)
+extends SandPlay
+## ハローの効果(GameDesign.md 9章): 設置で、対象の頭上に光の輪が降りて回り、足元から透き通った砂の膜
+## が左右を昇って頭上で合わさり、包みきったところで明るい波紋が広がる
 
 
-func impact_at() -> float:
-	return DESCEND + WRAP
+func _init() -> void:
+	hit = .52
+	total = .84
 
 
-func duration() -> float:
-	return impact_at() + RING
-
-
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var descend := ease(phase(t, 0.0, DESCEND), -1.6)
-	var halo := targets[0] - Vector2(0.0, lerpf(START, REST, descend))
-	var a := alpha * minf(phase(t, 0.0, DESCEND) * 3.0, 1.0)
-	UiPaint.draw_ellipse_ring(ci, halo, HALO, Color(LIGHT, a * 0.35), 6.0, 28)
-	UiPaint.draw_ellipse_ring(ci, halo, HALO, Color(LIGHT, a), 2.4, 28)
-	var wrap := ease(phase(t, DESCEND, WRAP), 0.7)
-	if wrap > 0.0:
-		var bottom := targets[0].y + SHELL.y
-		var height := SHELL.y * 2.0 * wrap
-		var center := Vector2(targets[0].x, bottom - height * 0.5)
-		var radius := Vector2(SHELL.x, height * 0.5)
-		if radius.y > 2.0:
-			UiPaint.fill_ellipse(ci, center, radius, Color(FILM, alpha * 0.18), 36)
-			UiPaint.draw_ellipse_ring(ci, center, radius, Color(FILM, alpha * 0.8), 1.6, 36)
-			var shine_a := center + Vector2(-SHELL.x * 0.55, radius.y * 0.2)
-			var shine_b := center + Vector2(-SHELL.x * 0.35, -radius.y * 0.5)
-			item.draw_line(shine_a, shine_b, Color(1, 1, 1, alpha * 0.5), 2.0, true)
-	SignaturePaint.boon_ring(item, targets[0], phase(t, impact_at(), RING), alpha)
+func open() -> void:
+	var pale := hues(UiPalette.GLASS_TINT)
+	var high := Vector2(over(0, 0).x, crest(0, 170).y)
+	var brow := Vector2(high.x, crest(0, 92).y)
+	var circlet := whirl(230, high, 4.0, Vector2(42, 46), 3.4)
+	(
+		circlet
+		. form(0.16)
+		. meanwhile()
+		. fly(brow, 0.28, SandActor.OUT)
+		. at(0.56)
+		. grow(1.25, 0.24)
+		. meanwhile()
+		. crumble(0.24)
+	)
+	flow(from, high, 0.0, 0.18, 80, 40.0, {"spread": Vector2(44, 8)})
+	for way: float in [-1.0, 1.0]:
+		var shell := func(k: float) -> Vector2:
+			return over(0, 0) + Vector2(way * 66.0 * cos(PI * (k - 0.5)), 84.0 - 172.0 * k) * zoom
+		line(shell, 0.20, 0.30, 0.34, 170, {"hue": pale, "area": Vector2(4, 5), "size": 3.0})
+	trace(
+		span(over(0, -40, -30), over(0, 70, 30)),
+		0.52,
+		0.14,
+		60,
+		Vector2.ZERO,
+		{"hue": [Color.WHITE], "area": Vector2(4, 16), "life": 0.16, "fall": 0.0}
+	)

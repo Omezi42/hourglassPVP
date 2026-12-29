@@ -1,36 +1,56 @@
-extends SignatureMove
-## 砂塵嵐(GameDesign.md 9章):卓の端から相手の列を砂の帯が横殴りに吹き抜け、
-## 通り過ぎた駒から順に砂が散る。
-
-const SWEEP := 0.62
-const HALF_HEIGHT := 56.0
-const OVERRUN := 60.0
+extends SandPlay
+## 砂塵嵐(GameDesign.md 9章): 盤面の端から厚い砂の壁が相手の列を横殴りに吹き抜け、
+## 通り過ぎた駒から順に砂が散って、列の足元に砂ぼこりが残る
 
 
-func impact_at() -> float:
-	return SWEEP
+func _init() -> void:
+	hit = .62
+	total = .84
 
 
-func reaches(index: int, t: float) -> bool:
-	return _front(t) >= targets[index].x
-
-
-func draw(item: CanvasItem, t: float) -> void:
-	SignaturePaint.sand_band(item, _band(), _front(t), fade_alpha(t))
-
-
-func _band() -> Rect2:
-	var table := CardMatchLayout.current().table_rect
-	var y := 0.0
-	for target in targets:
-		y += target.y
-	y /= maxf(float(targets.size()), 1.0)
-	return Rect2(
-		table.position.x - OVERRUN, y - HALF_HEIGHT, table.size.x + OVERRUN * 2.0, HALF_HEIGHT * 2.0
+func open() -> void:
+	var order := in_order()
+	var left := base(order[0], -330)
+	var right := base(order[-1], 260)
+	var path := span(left, right)
+	arrive_as(path, 0.10, 0.52)
+	var wall := {
+		"area": Vector2(70, 84), "wild": Vector2(260, 90), "life": 0.36, "fall": 0.05, "size": 3.6
+	}
+	var high := Vector2(0, -78) * zoom
+	trace(
+		func(k: float) -> Vector2: return left.lerp(right, k) + high,
+		0.08,
+		0.54,
+		720,
+		Vector2(560, 10),
+		wall
 	)
-
-
-func _front(t: float) -> float:
-	var band := _band()
-	var x := phase(t, 0.0, SWEEP)
-	return lerpf(band.position.x, band.end.x, 0.5 - 0.5 * cos(x * PI))
+	trace(
+		func(k: float) -> Vector2: return left.lerp(right, k),
+		0.10,
+		0.54,
+		260,
+		Vector2(420, -120),
+		{
+			"hue": dust(left),
+			"area": Vector2(60, 6),
+			"wild": Vector2(240, 120),
+			"floor": left.y + 6.0,
+			"size": 4.4,
+			"life": 0.5
+		}
+	)
+	for i in 3:
+		var lane := Vector2(0, -36 - 46 * i) * zoom
+		var curl := actor(74.0 - 12.0 * i, left + lane, {"source": left + lane})
+		(
+			curl
+			. at(0.06 * i)
+			. form(0.14)
+			. at(0.08 + 0.04 * i)
+			. fly(right + lane, 0.50, SandActor.EVEN)
+			. meanwhile()
+			. spin(16.0, 0.50)
+			. crumble(0.14)
+		)

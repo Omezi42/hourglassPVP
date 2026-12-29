@@ -33,9 +33,7 @@ const HAND_CARDS := Vector2i(1, 3)
 const MANA := Vector2i(1, 5)
 const GUARD_CHANCE := 0.5
 const MAX_WOUND := 2
-## `CardData.describe()` が効果の無いカードに返す文。
-const NO_EFFECT_TEXT := "効果なし"
-const HINT := "このターンで相手の体力をちょうど0にしよう"
+const HINT := "このターンで相手のHPをちょうど0にしよう"
 
 var _rng := RandomNumberGenerator.new()
 var _units: Array[CardData] = []
@@ -173,7 +171,7 @@ func _metrics(report: Dictionary) -> Dictionary:
 
 
 ## 撮影に向く(読める・結果が決まる)カードだけを使う。
-## 引く効果は山札の並びで結果が変わり、ターン終了時の効果はこの1手番では働かず、回復は打点に関わらない。
+## 引く効果は山札の並びで、ランダムな1体への効果は運で結果が変わり、ターン終了時の効果はこの1手番では働かず、回復は打点に関わらない。
 func _build_pools() -> void:
 	for card in CardLibrary.all_cards():
 		if not _usable(card):
@@ -189,7 +187,7 @@ func _build_pools() -> void:
 
 func _usable(card: CardData) -> bool:
 	for effect in card.effects:
-		if effect.trigger == CardEnums.Trigger.ON_TURN_END:
+		if effect.trigger == CardEnums.Trigger.ON_TURN_END or effect.random_target:
 			return false
 		if (
 			effect.effect_type
@@ -278,7 +276,7 @@ static func legend_size(stage: PuzzleStageData) -> int:
 		ids[id] = CardLibrary.find_by_id(id)
 	var count := 0
 	for card in ids.values():
-		if (card as CardData).describe() != NO_EFFECT_TEXT:
+		if CardWords.as_text(card) != CardWords.SILENCED:
 			count += 1
 	return count
 

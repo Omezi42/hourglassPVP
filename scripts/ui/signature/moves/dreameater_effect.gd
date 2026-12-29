@@ -1,78 +1,54 @@
-extends SignatureMove
-## ドリームイーターの設置(GameDesign.md 9章):駒の頭上に藤色の三日月が昇り、相手の側から星を浮かべた夢の泡が
-## ふわりと漂ってくると、三日月がその泡をかじり取り、泡が弾けて金の星屑が散る(静止。見るはずだった夢を食べてしまう)。
-
-const RISE := 0.14
-const DRIFT := 0.26
-const BITE := 0.12
-## 三日月の位置(駒の中心から)と半径、泡の半径と漂い始める距離・揺れ、星屑の数と飛ぶ距離。
-const MOON := Vector2(-6.0, -78.0)
-const MOON_R := 18.0
-const BUBBLE := 11.0
-const DISTANCE := 80.0
-const SWAY := 10.0
-const DUST := 8
-const DUST_REACH := 26.0
-const SEGMENTS := 14
-const TOP := 104.0
+extends SandPlay
+## ドリームイーターの効果(GameDesign.md 9章): 設置で、駒の頭上に砂の獏が現れて鼻を上げ、
+## 相手の手札から浮かんだ札を1枚吸い寄せて食べ、砂に戻った札が相手の山札へ流れて戻る
 
 
-func top_extent() -> float:
-	return TOP * zoom
+func _init() -> void:
+	hit = .52
+	total = .74
+	up = 142.0
 
 
-func impact_at() -> float:
-	return RISE + DRIFT + BITE
+func forms() -> Array:
+	return [SandShape.of(card), SandForms.slip()]
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t) * minf(phase(t, 0.0, RISE) * 1.5, 1.0)
-	var rise := ease(phase(t, 0.0, RISE), 0.5)
-	var moon := from + (MOON + Vector2(0.0, 16.0 * (1.0 - rise))) * zoom
-	var mouth := moon + Vector2(MOON_R * 0.55, 0.0) * zoom
-	var start := (
-		mouth + (PeekPaint.toward_foe(from, targets[0]) * DISTANCE + Vector2(30.0, 0.0)) * zoom
+func open() -> void:
+	var hang := near(0, 86)
+	var goal := hand(foe())
+	var baku := actor(108.0, hang, {"source": from, "pivot": Vector2(0, 0.4)})
+	(
+		baku
+		. form(0.14)
+		. at(0.10)
+		. turn(-0.12, 0.10)
+		. turn(0.0, 0.10)
+		. at(0.30)
+		. size(Vector2(1.10, 0.92), 0.04)
+		. size(Vector2.ONE, 0.08, SandActor.OVER)
+		. at(0.52)
+		. crumble(0.22, Vector2.ZERO, 80.0)
 	)
-	var drift := ease(phase(t, RISE, DRIFT), 0.7)
-	var bite := phase(t, RISE + DRIFT, BITE)
-	var chew := sin(bite * PI * 2.0) * 0.18
-	_crescent(item, moon, MOON_R * zoom, -0.35 + chew, alpha)
-	if drift > 0.0 and bite < 1.0:
-		var at := start.lerp(mouth, drift) + Vector2(sin(drift * PI * 2.0) * SWAY * zoom, 0.0)
-		var r := BUBBLE * zoom * (1.0 - bite * 0.7)
-		ShapePaint.circle(ci, at, r + 1.6, Color(UiPalette.INK_950, alpha * 0.6))
-		ShapePaint.circle(ci, at, r, Color(UiPalette.DREAM_MOON, alpha * 0.55))
-		ShapePaint.circle(
-			ci, at + Vector2(-r * 0.35, -r * 0.35), r * 0.25, Color(UiPalette.IVORY, alpha)
-		)
-		ShapePaint.circle(
-			ci, at + Vector2(r * 0.2, r * 0.15), r * 0.18, Color(UiPalette.GOLD, alpha)
-		)
-	var burst := phase(t, impact_at(), FADE)
-	if burst > 0.0 and burst < 1.0:
-		for i in range(DUST):
-			var dir := Vector2.from_angle(TAU * float(i) / float(DUST) + 0.3)
-			var at := mouth + dir * DUST_REACH * zoom * ease(burst, 0.4)
-			ShapePaint.circle(ci, at, 2.2 * zoom * (1.0 - burst), Color(UiPalette.GOLD, alpha))
-	SignaturePaint.pulse_ring(item, mouth, burst, alpha)
-
-
-## 藤色の三日月(右へ口を開く)。`tilt` で傾ける。
-func _crescent(item: CanvasItem, center: Vector2, radius: float, tilt: float, alpha: float) -> void:
-	if alpha <= 0.0:
-		return
-	var ci := item.get_canvas_item()
-	var points := PackedVector2Array()
-	for i in range(SEGMENTS + 1):
-		var a := PI * 0.5 + PI * float(i) / float(SEGMENTS)
-		points.append(center + Vector2(cos(a), sin(a)).rotated(tilt) * radius)
-	for i in range(SEGMENTS, -1, -1):
-		var a := PI * 0.5 + PI * float(i) / float(SEGMENTS)
-		points.append(center + Vector2(cos(a) * 0.4, sin(a)).rotated(tilt) * radius)
-	var rim := PackedVector2Array(points)
-	rim.append(points[0])
-	ShapePaint.colored_polygon(ci, points, Color(UiPalette.DREAM_MOON, alpha))
-	ShapePaint.polyline(ci, rim, Color(UiPalette.INK_950, alpha), 2.0, true)
+	var slip := actor(62.0, goal, {"shape": forms()[1]})
+	(
+		slip
+		. at(0.02)
+		. form(0.08)
+		. at(0.08)
+		. fly(hang + Vector2(40, 10) * zoom, 0.22, SandActor.IN, 20.0)
+		. meanwhile()
+		. sway(0.3, 2.0, 0.22)
+		. at(0.20)
+		. grow(0.4, 0.10)
+		. crumble(0.04, Vector2.ZERO, 0.0)
+	)
+	tail(slip, 0.08, 0.22, 90)
+	flow(
+		hang,
+		deck(foe()),
+		0.30,
+		0.24,
+		170,
+		30.0,
+		{"area": Vector2(24, 20), "spread": Vector2(20, 8), "lag": 0.35, "size": 3.6}
+	)

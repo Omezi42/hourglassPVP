@@ -1,24 +1,28 @@
-extends SignatureMove
-## ミーティアの登場(GameDesign.md 9章):右上の空から燃える岩が火の尾を引いて斜めに落ちてきて台座へ突き刺さり、
-## 通常より重く着地して卓が揺れ、足元で黒色火薬のように爆ぜて煤の輪と火の粉が広がる(空から落ちてくる砂は止まらない)。
+extends SandMove
+## ミーティアの登場(GameDesign.md 9章): 右上の空から砂の岩が尾を引いて斜めに落ち、足元へ突き刺さって砕け、
+## 砂丘が揺れて砂が大きく跳ねる。跳ねた砂の中から器が立つ。
 
-const FALL := 0.3
-const SETTLE := 0.42
-## 落ち始める位置(台座の上面から)、岩の半径、尾の長さと太さ、足元の爆ぜの大きさ、火の粉の広がり。
-const SKY := Vector2(150.0, -170.0)
-const ROCK := 15.0
-const TAIL := 84.0
-const TAIL_WIDTH := 26.0
-const BURST := 62.0
-const MOTES := 70.0
+const FALL := 0.32
+const SETTLE := 0.46
+const SKY := Vector2(250.0, -430.0)
+const SIDE := 92.0
+const TURN := 2.6
+const TAIL := 190
+const CROWN := 26
+
+var _rock: SandFigure
 
 
 func impact_at() -> float:
-	return CardUnitFx.HEAVY_LAND_DURATION
+	return FALL
 
 
 func duration() -> float:
-	return impact_at() + SETTLE + FADE
+	return impact_at() + SETTLE
+
+
+func stand_at() -> float:
+	return FALL
 
 
 func heavy_land() -> bool:
@@ -29,26 +33,36 @@ func sound() -> int:
 	return SoundBank.Sfx.SIG_METEOR
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var fall := phase(t, impact_at() - FALL, FALL)
-	if fall > 0.0 and fall < 1.0:
-		var dir := (-SKY).normalized()
-		var head := from + SKY * (1.0 - fall * fall)
-		SignaturePaint.blaze_comet(item, head, dir, TAIL, TAIL_WIDTH, alpha)
-		ShapePaint.circle(ci, head, ROCK + 1.8, Color(UiPalette.INK_950, alpha * 0.85))
-		ShapePaint.circle(ci, head, ROCK, Color(UiPalette.METEOR_ROCK, alpha))
-		ShapePaint.circle(
-			ci, head + dir * ROCK * 0.35, ROCK * 0.6, Color(UiPalette.FLAME, alpha * 0.9)
-		)
-		ShapePaint.circle(
-			ci,
-			head - dir * ROCK * 0.3 + dir.orthogonal() * 3.0,
-			ROCK * 0.28,
-			Color(UiPalette.INK_950, alpha * 0.4)
-		)
-	var land := phase(t, impact_at(), SETTLE)
-	SignaturePaint.powder_burst(item, from, land, BURST, alpha)
-	SignaturePaint.sparks(item, from, land, alpha)
-	SignaturePaint.ember_motes(item, from, land, alpha, MOTES, MOTES)
+func open() -> void:
+	_rock = figure(SIDE * zoom, _spot(0.0), _spot(0.0))
+	var tail := spray(TAIL, Vector2(34, 34) * zoom, SKY * 0.5, Vector2(70, 70))
+	tail.gravity *= 0.1
+	tail.life = 0.34 * pace
+	tail.size = 4.2
+	stage.grains.trail(FALL * pace, _spot, tail)
+
+
+func _spot(k: float) -> Vector2:
+	return from + SKY * zoom * (1.0 - k * k) - Vector2(0.0, SIDE * 0.25 * zoom)
+
+
+func pose(t: float) -> void:
+	var fall := phase(t, 0.0, FALL)
+	_rock.gather = phase(t, 0.0, 0.08)
+	_rock.position = _spot(fall)
+	_rock.rotation = -TURN * (1.0 - fall)
+	_rock.blow_toward(Vector2(-20.0, -30.0), 120.0)
+	_rock.loose = phase(t, impact_at(), 0.16)
+
+
+func struck() -> void:
+	var foot := from
+	var ground := stage.ground_at(foot.y)
+	stage.traces.ripple(ground, foot, 170.0 * zoom)
+	for i in CROWN:
+		var way := Vector2.from_angle(PI + PI * (i + 0.5) / CROWN)
+		var jet := spray(9, Vector2(16, 5), way * Vector2(560, 470), Vector2(70, 90))
+		jet.floor_y = foot.y + 14.0 * absf(way.y)
+		jet.life = 0.7 * pace
+		jet.size = 4.0
+		stage.grains.burst(foot, jet)

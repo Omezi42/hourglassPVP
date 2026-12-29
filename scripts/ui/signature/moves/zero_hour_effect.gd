@@ -1,73 +1,60 @@
-extends SignatureMove
-## ゼロアワーの設置(GameDesign.md 9章):相手の列の上に大きな文字盤が現れ、長針と短針が12時に重なった
-## 瞬間、各駒の砂がすべて上へ昇る(砂の昇りは進行役が着弾で出す)。
-
-const APPEAR := 0.18
-const TURN := 0.62
-## 文字盤の半径と目盛りの数。文字盤は自分の駒と相手の列の中間(盤の中央)に置く。
-const RADIUS := 42.0
-const TICKS := 12
-## 針が回り始める向き(12時から時計回りのラジアン)。長針は1周近く、短針は少しだけ戻ってくる。
-const MINUTE_FROM := -TAU * 0.92
-const HOUR_FROM := -TAU * 0.16
+extends SandPlay
+## ゼロアワーの効果(GameDesign.md 9章): 設置で、駒の頭上に砂の月が昇り、相手の列の足元に寝た大きな文
+## 字盤の針が回って、二本が零時で重なった瞬間に各駒の砂がすべて上へ昇る
 
 
-func impact_at() -> float:
-	return APPEAR + TURN
+func _init() -> void:
+	hit = .80
+	total = 1.02
+	up = 150.0
 
 
 func sound() -> int:
 	return SoundBank.Sfx.SIG_ZERO_HOUR
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t) * ease(phase(t, 0.0, APPEAR), 0.5)
-	var ci := item.get_canvas_item()
-	var row := _row_center()
-	var center := Vector2(row.x, (row.y + from.y) * 0.5)
-	var r := RADIUS * zoom
-	ShapePaint.circle(ci, center, r + 3.0, Color(UiPalette.INK_950, alpha * 0.8))
-	ShapePaint.circle(ci, center, r, Color(SignaturePaint.DIAL_FACE, alpha))
-	ShapePaint.arc(
-		ci, center, r - 2.0, 0.0, TAU, 48, Color(SignaturePaint.SAND_DARK, alpha), 2.0, true
+func forms() -> Array:
+	return [SandShape.of(card), SandForms.hoop(0.05), SandForms.thorn(0.16)]
+
+
+func open() -> void:
+	var moon := actor(94.0, near(0, 40), {"source": from})
+	moon.form(0.16).meanwhile().fly(near(0, 96), 0.30, SandActor.OUT).at(0.74).crumble(
+		0.28, Vector2.ZERO, 70.0
 	)
-	for i in range(TICKS):
-		var dir := Vector2.UP.rotated(TAU * float(i) / float(TICKS))
-		var inner := 0.72 if i % 3 == 0 else 0.82
-		item.draw_line(
-			center + dir * r * inner,
-			center + dir * r * 0.92,
-			Color(UiPalette.INK_950, alpha),
-			2.0,
-			true
+	var middle := Vector2.ZERO
+	for i in targets.size():
+		middle += base(i) / targets.size()
+	var dial := actor(420.0, middle, {"shape": forms()[1], "source": middle, "flat": 0.30})
+	dial.at(0.08).form(0.24).at(0.80).crumble(0.22, Vector2(0, -20), -40.0)
+	for i in 2:
+		var needle := actor(
+			180.0 - 60.0 * i,
+			middle,
+			{
+				"shape": forms()[2],
+				"source": middle,
+				"flat": 0.30,
+				"pivot": Vector2(0, 0.48),
+				"turn": -TAU * (2.0 - 1.4 * i)
+			}
 		)
-	var turn := back_out(phase(t, APPEAR, TURN))
-	_hand(item, center, lerpf(MINUTE_FROM, 0.0, turn), r * 0.82, 2.4 * zoom, alpha)
-	_hand(item, center, lerpf(HOUR_FROM, 0.0, turn), r * 0.55, 4.2 * zoom, alpha)
-	ShapePaint.circle(ci, center, 4.0 * zoom, Color(SignaturePaint.DIAL_FACE.darkened(0.4), alpha))
-	var landed := phase(t, impact_at(), FADE)
-	if landed > 0.0:
-		ShapePaint.circle(
-			ci,
-			center,
-			r * (1.0 + landed * 0.6),
-			Color(SignaturePaint.DIAL_FACE, alpha * 0.35 * (1.0 - landed))
+		needle.at(0.16).form(0.14).at(0.26).turn(0.0, 0.52, SandActor.IN).at(0.80).crumble(
+			0.18, Vector2.ZERO, 0.0
 		)
-		for target in targets:
-			SignaturePaint.rising_grains(item, target, landed, alpha)
-
-
-func _hand(
-	item: CanvasItem, center: Vector2, angle: float, length: float, width: float, alpha: float
-) -> void:
-	var tip := center + Vector2.UP.rotated(angle) * length
-	item.draw_line(center, tip, Color(UiPalette.INK_950, alpha), width, true)
-
-
-func _row_center() -> Vector2:
-	var sum := Vector2.ZERO
-	for target in targets:
-		sum += target
-	return sum / float(targets.size())
+	ripple(middle, 210.0, 0.78)
+	for i in targets.size():
+		jet(
+			base(i),
+			0.72,
+			0.22,
+			170,
+			Vector2(0, -330),
+			{
+				"area": Vector2(30, 5),
+				"wild": Vector2(30, 110),
+				"fall": 0.05,
+				"size": 3.8,
+				"life": 0.5
+			}
+		)

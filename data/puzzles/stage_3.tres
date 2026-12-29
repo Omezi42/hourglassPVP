@@ -6,10 +6,10 @@
 script = ExtResource("script_puzzle")
 id = "stage_3"
 title = "第3問 貫いて届かせる"
-hint = "貫通は、砕いた相手の向こうへ超過分が抜ける"
+hint = "貫通なら、砂時計を攻撃して余ったダメージが、相手のHPに入る"
 order = 3
 foe_hp = 4
-own_hp = 30
+own_hp = 24
 mana = 0
 hand_ids = Array[String]([])
 own_units = Array[String](["drill:1:6"])

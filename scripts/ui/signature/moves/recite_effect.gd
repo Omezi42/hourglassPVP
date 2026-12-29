@@ -1,33 +1,32 @@
-extends SignatureMove
-## 写し詠みの静止(GameDesign.md 9章):離した位置に詠み文字の行が浮かび、そのすぐ下へ同じ行が
-## 左から右へなぞるように写され(書かれた先から金へ変わる)、写し終えたところで光の輪が広がって
-## 砂術が撃ち直される(巻物は描かない)。
-
-const SHOW := 0.12
-const COPY := 0.28
-## 行の置き場所(離した位置から上へ)、文字の大きさと間隔、2行の間隔。
-const LIFT := 8.0
-const GLYPH := 28.0
-const PITCH := 46.0
-const LINE_GAP := 40.0
-const SHAPES := [0, 2, 3, 1]
+extends SandPlay
+## 写し詠み(GameDesign.md 9章): 離した位置に砂の巻物が開いて詠み文字の行が1つ走り、
+## そのすぐ下へ同じ行が左から右へなぞるように写されて、砂術が撃ち直される
 
 
-func impact_at() -> float:
-	return SHOW + COPY
+func _init() -> void:
+	hit = .40
+	total = .62
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	var alpha := fade_alpha(t)
-	var shown := ease(phase(t, 0.0, SHOW), 0.5)
-	var upper := from - Vector2(0.0, LIFT + LINE_GAP * 0.5)
-	var lower := upper + Vector2(0.0, LINE_GAP)
-	var count := SHAPES.size()
-	var left := -PITCH * (float(count) - 1.0) * 0.5
-	for i in range(count):
-		var x := left + PITCH * float(i)
-		SignaturePaint.rune(item, upper + Vector2(x, 0.0), GLYPH, SHAPES[i], 1.0, alpha * shown)
-		var written := phase(t, SHOW + COPY * float(i) / float(count), COPY / float(count))
-		var color := SignaturePaint.RECITE.lerp(SignaturePaint.BOON, ease(written, 0.6))
-		SignaturePaint.rune(item, lower + Vector2(x, 0.0), GLYPH, SHAPES[i], written, alpha, color)
-	SignaturePaint.pulse_ring(item, from - Vector2(0.0, LIFT), phase(t, impact_at(), FADE), alpha)
+func open() -> void:
+	var scroll := actor(136.0, from)
+	(
+		scroll
+		. size(Vector2(0.2, 1.0), 0.0)
+		. form(0.10)
+		. meanwhile()
+		. size(Vector2.ONE, 0.14, SandActor.OUT)
+		. at(0.42)
+		. crumble(0.20, Vector2.ZERO, 50.0)
+	)
+	for row in 2:
+		var y := -18.0 + 34.0 * row
+		var text := {"hue": [Color.WHITE, colors[0]], "area": Vector2(2, 2), "size": 3.0}
+		line(
+			jagged(from + Vector2(-26, y) * zoom, from + Vector2(56, y) * zoom, 9.0, 9),
+			0.08 + 0.16 * row,
+			0.13,
+			0.24 - 0.16 * row,
+			90,
+			text
+		)

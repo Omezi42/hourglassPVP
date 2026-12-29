@@ -98,12 +98,12 @@ static func short_reward_text(day: int) -> String:
 	return "テーマ" if offers_theme(day) else str(gold_for(day))
 
 
-## CPU戦の結果パネルの1行。今日のぶんを受け取っていて、7日に達していないときだけ出す。
-static func tomorrow_line() -> String:
+## CPU戦の結果の画面の1行(`MatchReward.add_parts()` の形)。今日のぶんを受け取っていて、7日に達していないときだけ出す。
+static func tomorrow_line() -> PackedStringArray:
 	var days := claimed_days()
 	if days <= 0 or days >= DAYS or can_claim_today():
-		return ""
-	return "明日来ると %s ・ はじめの7日 %d/%d" % [reward_text(days + 1), days + 1, DAYS]
+		return []
+	return ["明日来ると", reward_text(days + 1), "はじめの7日 %d/%d" % [days + 1, DAYS]]
 
 
 ## 今日のぶんを受け取る。受け取った日(1〜7)を返し、受け取れなかったら0。

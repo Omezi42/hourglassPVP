@@ -11,4 +11,5 @@ display_name = "第2弾"
 price = 100
 cards_per_pack = 5
 pity_packs = 40
+vessel = "pack_second"
 set_ids = Array[String](["back_water", "blaze_sand", "early_bell", "fuse_sand", "foresight_sand", "pour_sand", "second_extra"])

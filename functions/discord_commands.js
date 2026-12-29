@@ -61,13 +61,13 @@ function ephemeralMessage(content, embeds) {
 // --- /card -----------------------------------------------------------------
 
 function buildCardEmbeds(card) {
-  const total = card.is_spell ? "術" : String(card.total_sand);
+  const stats = card.is_spell ? "砂術" : `攻撃力 ${card.initial_attack} / 体力 ${card.total_sand - card.initial_attack}`;
   return [
     {
       title: card.display_name,
-      description: `コスト ${card.cost} / 総量 ${total}\n${card.describe}`,
+      description: `コスト ${card.cost} / ${stats}\n${card.full_text}`,
       color: card.is_spell ? 0x4a5a90 : 0xb08a3e,
-      image: {url: `${CDN_BASE}/functions/data/card_art/${card.id}.png`},
+      image: {url: `${CDN_BASE}/functions/data/card_art/${card.id}.webp`},
     },
   ];
 }
@@ -332,8 +332,8 @@ async function sendDeckFollowup(interaction, db) {
     await editOriginalResponse(applicationId, token, {content: "見つかりませんでした。"});
     return;
   }
-  const png = await renderDeckCodeImage(deck);
-  await editOriginalResponseWithImage(applicationId, token, png, "deck.png");
+  const image = await renderDeckCodeImage(deck);
+  await editOriginalResponseWithImage(applicationId, token, image, "deck.jpg", "image/jpeg");
 }
 
 /** `CardDeckCode.to_text()` と同じ「id*枚数」を `,` で連ねた形式を読む。 */
@@ -358,10 +358,10 @@ async function editOriginalResponse(applicationId, token, payload) {
   });
 }
 
-async function editOriginalResponseWithImage(applicationId, token, buffer, filename) {
+async function editOriginalResponseWithImage(applicationId, token, buffer, filename, type) {
   const url = `${DISCORD_API}/webhooks/${applicationId}/${token}/messages/@original`;
   const form = messageForm({embeds: [{image: {url: `attachment://${filename}`}}]}, [
-    {buffer, filename, type: "image/png"},
+    {buffer, filename, type},
   ]);
   await fetch(url, {method: "PATCH", body: form});
 }

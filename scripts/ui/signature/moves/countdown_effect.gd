@@ -1,89 +1,58 @@
-extends SignatureMove
-## カウントダウンの余砂(GameDesign.md 9章):砕けた台座に黒い丸爆弾が据わり、胴の三つの灯が一つずつ消えて秒を読み、
-## 短い導火線が燃え尽きた瞬間に大きく爆ぜて、煤の輪が卓じゅうへ広がり、場の駒それぞれが爆ぜて火花が散る(打撃。盤面を揺らす)。
-
-const COUNT := 0.42
-const BOOM := 0.12
-const SPREAD := 0.18
-## 爆弾の高さ(台座から上へ)と半径、灯の間隔・半径、導火線の長さ、爆ぜと煤の輪の大きさ、届いた所の爆ぜの大きさ。
-const LIFT := 24.0
-const BOMB := 17.0
-const LAMP_GAP := 8.0
-const LAMP := 3.0
-const FUSE := 16.0
-const BIG_BURST := 90.0
-const SHOCK := 260.0
-const BURST := 30.0
+extends SandPlay
+## カウントダウンの効果(GameDesign.md 9章): 余砂で、小山の上に砂の丸爆弾が据わり、
+## 3度ふくらんで数えるように脈打ってから大きく爆ぜ、砂の輪が盤面へ広がって、届いた駒から順に砕ける
 
 
-func impact_at() -> float:
-	return COUNT + BOOM + SPREAD
+func _init() -> void:
+	hit = .72
+	total = .94
 
 
-func top_extent() -> float:
-	return (LIFT + BOMB + FUSE + 10.0) * zoom
-
-
-func reaches(index: int, t: float) -> bool:
-	return t >= _arrive(index)
-
-
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var center := from - Vector2(0.0, LIFT * zoom)
-	var count := phase(t, 0.0, COUNT)
-	if t < COUNT + BOOM * 0.3:
-		_bomb(item, center, count, alpha * minf(count * 6.0, 1.0))
-	var boom := phase(t, COUNT, BOOM + SPREAD + FADE)
-	SignaturePaint.powder_burst(item, center, boom, BIG_BURST * zoom, alpha)
-	var shock := phase(t, COUNT, BOOM + SPREAD)
-	if shock > 0.0 and shock < 1.0:
-		ShapePaint.arc(
-			ci,
-			center,
-			SHOCK * ease(shock, 0.6),
-			0.0,
-			TAU,
-			64,
-			Color(UiPalette.POWDER_SOOT, alpha * 0.6 * (1.0 - shock)),
-			10.0 * (1.0 - shock) + 2.0,
-			true
+func open() -> void:
+	arrive_in_turn(0.50, true)
+	var core := near(0, -10)
+	var bomb := actor(108.0, core, {"source": foot})
+	bomb.form(0.12)
+	for i in 3:
+		bomb.at(0.12 + 0.10 * i).grow(1.10 + 0.05 * i, 0.03, SandActor.OUT).grow(1.0, 0.06)
+		puff(
+			near(46, 34),
+			0.12 + 0.10 * i,
+			18,
+			Vector2(30, -80),
+			{
+				"hue": [Color.WHITE, UiPalette.FUSE_SPARK],
+				"wild": Vector2(140, 120),
+				"size": 3.0,
+				"life": 0.2
+			}
 		)
-	for i in range(targets.size()):
-		var land := phase(t, _arrive(i), FADE)
-		SignaturePaint.powder_burst(item, targets[i], land, BURST, alpha)
-		SignaturePaint.sparks(item, targets[i], land, alpha)
-
-
-## 黒い丸爆弾。`count` は秒読みの進み(0→1)で、灯が右から一つずつ消え、導火線が口金まで燃え進む。
-func _bomb(item: CanvasItem, center: Vector2, count: float, alpha: float) -> void:
-	if alpha <= 0.0:
-		return
-	var ci := item.get_canvas_item()
-	var r := BOMB * zoom
-	var neck := center + Vector2(0.45, -0.9).normalized() * r
-	var tip := neck + Vector2(0.4, -1.0).normalized() * FUSE * zoom
-	SignaturePaint.fuse_cord(item, tip, neck, 1.0, ease(count, 1.4), alpha, 3.0)
-	ShapePaint.circle(ci, center, r + 2.0, Color(UiPalette.INK_950, alpha))
-	ShapePaint.circle(ci, center, r, Color(UiPalette.POWDER_SOOT, alpha))
-	ShapePaint.circle(
-		ci, center + Vector2(-0.35, -0.4) * r, r * 0.28, Color(UiPalette.FLINT, alpha * 0.6)
+	bomb.at(0.42).grow(1.7, 0.04, SandActor.OUT).meanwhile().crumble(0.12, Vector2.ZERO, 0.0)
+	puff(
+		core,
+		0.42,
+		220,
+		Vector2(0, -80),
+		{
+			"hue": fire() + [UiPalette.POWDER_SOOT],
+			"wild": Vector2(1000, 760),
+			"size": 4.6,
+			"life": 0.55
+		}
 	)
-	ShapePaint.circle(ci, neck, r * 0.26, Color(UiPalette.TOLL_BRASS, alpha))
-	for i in range(3):
-		var on := count < float(3 - i) / 3.0
-		var at := center + Vector2(LAMP_GAP * float(i - 1), r * 0.2 / zoom) * zoom
-		if on:
-			ShapePaint.circle(ci, at, LAMP * 2.2 * zoom, Color(UiPalette.DYNAMITE, alpha * 0.35))
-		ShapePaint.circle(
-			ci, at, LAMP * zoom, Color(UiPalette.DYNAMITE if on else UiPalette.INK_950, alpha)
+	ripple(foot, 230.0, 0.42)
+	for arm in 3:
+		trace(
+			spiral(foot, TAU * arm / 3.0, 1.5, reach() * 1.05),
+			0.43,
+			0.32,
+			260,
+			Vector2(0, -110),
+			{
+				"hue": fire() + dust(foot),
+				"area": Vector2(12, 6),
+				"wild": Vector2(50, 60),
+				"size": 4.2,
+				"life": 0.32
+			}
 		)
-
-
-## 煤の輪が対象 `index` へ届く時刻。爆心から遠い駒ほど遅れて爆ぜる。
-func _arrive(index: int) -> float:
-	var reach := clampf(from.distance_to(targets[index]) / SHOCK, 0.0, 1.0)
-	return COUNT + BOOM * 0.5 + (BOOM * 0.5 + SPREAD) * reach

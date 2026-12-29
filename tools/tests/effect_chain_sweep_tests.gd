@@ -21,10 +21,12 @@ const HEADROOM := 2
 var _assert: Callable
 
 
-func run(assert_true: Callable) -> void:
+## `shard` / `shards`: 出すカードを `shards` 組に分けた `shard` 番目だけを回す(同時に回すため。全組で全部になる)。
+func run(assert_true: Callable, shard := 0, shards := 1) -> void:
 	_assert = assert_true
-	_test_the_guard_stops_runaway_chains()
-	_test_every_card_against_every_board_settles()
+	if shard == 0:
+		_test_the_guard_stops_runaway_chains()
+	_test_every_card_against_every_board_settles(shard, shards)
 
 
 ## 保険そのものの確認。止まらない連鎖を3つの形で作り、上限で1度だけ打ち切られることを見る。
@@ -93,7 +95,7 @@ func _assert_cut_off(state: MatchState, label: String, by_depth: bool) -> void:
 	state.free()
 
 
-func _test_every_card_against_every_board_settles() -> void:
+func _test_every_card_against_every_board_settles(shard: int, shards: int) -> void:
 	var cards := CardLibrary.all_cards()
 	var fillers: Array[CardData] = []
 	for card in cards:
@@ -103,7 +105,8 @@ func _test_every_card_against_every_board_settles() -> void:
 	var peak_depth := 0
 	var peak_steps := 0
 	var overflowed: Array[String] = []
-	for played in cards:
+	for index in range(shard, cards.size(), shards):
+		var played := cards[index]
 		for filler in fillers:
 			var state := _new_state(filler)
 			_fill_boards(state, filler)

@@ -1,56 +1,33 @@
-extends SignatureMove
-## 封砂(GameDesign.md 9章):対象の真上からくすんだ封蝋の印が降りて押し付けられ、刻まれた×の印が
-## 浮かんだところで効果とキーワードの色が抜ける(払拭)。
-
-const DESCEND := 0.26
-const PRESS := 0.14
-const SET := 0.18
-## 印が降り始める高さと、封蝋の大きさ・縁の波の数。
-const FALL := 80.0
-const WAX := 22.0
-const SQUASH := 0.25
-const LOBES := 9
-const MARK := 9.0
-const WAX_COLOR := Color(0.50, 0.47, 0.52, 1.0)
+extends SandPlay
+## 封砂(GameDesign.md 9章): 札の砂が対象の上で重い錠の印になり、ひと息ためて押しつけられ、
+## つぶれた所から能力の色の砂がにじみ出て昇っていく
 
 
-func impact_at() -> float:
-	return DESCEND + PRESS + SET
+func _init() -> void:
+	hit = .58
+	total = .80
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t) * ease(phase(t, 0.0, DESCEND * 0.4), 0.5)
-	var fall := ease(phase(t, 0.0, DESCEND), 2.2)
-	var press := sin(phase(t, DESCEND, PRESS) * PI)
-	var at := targets[0] - Vector2(0.0, FALL * (1.0 - fall))
-	var size := Vector2(WAX * (1.0 + SQUASH * press), WAX * (1.0 - SQUASH * press))
-	var shape := PackedVector2Array()
-	for i in range(LOBES * 4):
-		var a := TAU * float(i) / float(LOBES * 4)
-		var wobble := 1.0 + 0.08 * sin(a * LOBES)
-		shape.append(at + Vector2(cos(a) * size.x, sin(a) * size.y) * wobble)
-	ShapePaint.colored_polygon(item.get_canvas_item(), shape, Color(WAX_COLOR, alpha))
-	var closed := shape.duplicate()
-	closed.append(shape[0])
-	ShapePaint.polyline(
-		item.get_canvas_item(), closed, Color(UiPalette.INK_950, alpha * 0.8), 1.4, true
+func open() -> void:
+	var press := over(0, 6)
+	var stamp := actor(112.0, over(0, 44), {"source": from})
+	stamp.form(0.26).at(0.24).by(Vector2(0, -18), 0.14, SandActor.OUT).fly(
+		press, 0.10, SandActor.IN
 	)
-	ShapePaint.arc(
-		item.get_canvas_item(),
-		at,
-		WAX * 0.7,
-		0.0,
-		TAU,
-		32,
-		Color(WAX_COLOR.darkened(0.3), alpha),
-		1.6,
-		true
+	(
+		stamp
+		. at(0.48)
+		. size(Vector2(1.18, 0.78), 0.05)
+		. size(Vector2.ONE, 0.10, SandActor.OVER)
+		. at(0.62)
+		. crumble(0.18, Vector2.ZERO, 40.0)
 	)
-	var mark := phase(t, DESCEND + PRESS, SET)
-	if mark > 0.0:
-		var reach := MARK * ease(mark, 0.5)
-		var dark := Color(UiPalette.INK_950, alpha)
-		item.draw_line(at - Vector2(reach, reach), at + Vector2(reach, reach), dark, 2.6, true)
-		item.draw_line(at - Vector2(reach, -reach), at + Vector2(reach, -reach), dark, 2.6, true)
+	flow(from, over(0, 44), 0.0, 0.24, 110, 40.0, {"spread": Vector2(40, 40)})
+	for way: float in [-1.0, 1.0]:
+		puff(
+			over(0, -20, way * 40.0),
+			0.49,
+			36,
+			Vector2(way * 300.0, -30),
+			{"wild": Vector2(140, 100), "size": 3.6}
+		)

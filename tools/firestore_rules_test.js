@@ -72,6 +72,23 @@ function expect(name, actual, wanted) {
   expect("update beside legacy field", await patch("stats/play_time",
       {days: {d20261201: {}, d20261202: {}, d20261203: {}}, updated_at: 3}, me), true);
 
+  // 今週の主の順位表(27章)。score は手番と残りHPを詰めた2通りのどちらか。前より下げられない。
+  const wb = "weekly_boss/2026-12-07/entries";
+  const boss = (turns, hp, score) => ({turns, hp, score, name: "テスト", icon: "sand", updated_at: 1});
+  const byTurns = (turns, hp) => boss(turns, hp, (999 - turns) * 1000 + hp);
+  const byHp = (turns, hp) => boss(turns, hp, hp * 1000 + 999 - turns);
+  expect("weekly_boss create own", await patch(`${wb}/uid-me`, byTurns(9, 10), me), true);
+  expect("weekly_boss better", await patch(`${wb}/uid-me`, byTurns(8, 3), me), true);
+  expect("weekly_boss worse", await patch(`${wb}/uid-me`, byTurns(12, 20), me), false);
+  expect("weekly_boss by hp", await patch(`${wb}/uid-hp`, byHp(9, 20), token("uid-hp")), true);
+  expect("weekly_boss false score", await patch(`${wb}/uid-new`, boss(9, 10, 999999), token("uid-new")), false);
+  expect("weekly_boss no hp left", await patch(`${wb}/uid-new`, byTurns(9, 0), token("uid-new")), false);
+  expect("weekly_boss other uid", await patch(`${wb}/uid-other`, byTurns(5, 5), me), false);
+  expect("weekly_boss extra field", await patch(`${wb}/uid-me`, {...byTurns(5, 5), wins: 3}, me), false);
+  expect("weekly_boss bad week", await patch("weekly_boss/x/entries/uid-me", byTurns(5, 5), me), false);
+  expect("weekly_boss signed out", await patch(`${wb}/uid-me`, byTurns(5, 5), "none"), false);
+  expect("weekly_boss delete", await del(`${wb}/uid-me`, me), false);
+
   // 今週のランク勝利数の順位表(28章)。本人のuidのドキュメントにだけ、0〜999の勝利数を書ける。
   const wk = "weekly_ranked/2026-12-07/entries";
   const entry = (wins) => ({wins, name: "テスト", icon: "sand", updated_at: 1});

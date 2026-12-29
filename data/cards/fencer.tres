@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/fencer.png" id="emblem"]
 
 [resource]
 script = ExtResource("script_card")
@@ -15,9 +14,10 @@ set_id = "duel_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([])
-rules_text = "攻撃したとき、相手から受ける反撃のダメージが1少ない"
+brief_text = "受ける反撃の\nダメージ-1"
+board_text = "反撃の ダメージ-1"
+full_text = "攻撃したとき:受ける反撃の|ダメージ-1"
 flavor_text = "切っ先は受けるためにもある"
 cannot_attack = false
 is_token = false
 attack_recoil_cut = 1
-emblem = ExtResource("emblem")

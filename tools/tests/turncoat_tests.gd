@@ -25,6 +25,8 @@ func run(assert_true: Callable) -> void:
 	_test_lure_sand_kept_when_returned_home()
 	_test_traitor_swaps_places()
 	_test_infight_clash()
+	_test_infight_picks_both()
+	_test_infight_pairs_for_cpu()
 	_test_infight_needs_attacker()
 	_test_infight_ignores_guard()
 	_test_infight_triggers_combat_effects()
@@ -247,6 +249,31 @@ func _test_infight_clash() -> void:
 	_assert.call(state.cast_spell(A, 0, {"side": B, "slot": 1}), "同士討ちを撃てる")
 	_assert.call(weak.health == 2, "攻撃させた駒の攻撃力ぶん受ける")
 	_assert.call(strong.health == 3, "相打ちで反撃を受ける")
+
+
+## 攻撃する駒と攻撃される駒の両方を選べる。攻撃力0の駒は攻撃する側に選べない。
+func _test_infight_picks_both() -> void:
+	var card := CardLibrary.find_by_id("infight")
+	var state := _new_match(["infight"])
+	var strong := _place(state, B, "sand", 0, 6, 4)
+	var weak := _place(state, B, "sand", 1, 6, 1)
+	var still := _place(state, B, "sand", 2, 6, 0)
+	_assert.call(CardMatchEffectTarget.can_target(state, card, B, 1), "攻撃力1の駒は攻撃する側に選べる")
+	_assert.call(not CardMatchEffectTarget.can_target(state, card, B, 2), "攻撃力0の駒は攻撃する側に選べない")
+	var second := CardMatchEffectTarget.second_candidates(state, card, A, -1, 1)
+	_assert.call(second == [0, 2], "攻撃される側は、攻撃する駒のほかから選ぶ")
+	state.cast_spell(A, 0, CardMatchEffectTarget.pair_target(card, B, 1, 2))
+	_assert.call(still.health == 5 and weak.health == 6, "選んだ駒が、選んだ駒を攻撃する")
+	_assert.call(strong.health == 6, "選んでいない駒は動かない")
+
+
+## CPUは攻撃する駒と攻撃される駒の組をすべて撃ち比べる。
+func _test_infight_pairs_for_cpu() -> void:
+	var state := _new_match(["infight"])
+	_place(state, B, "sand", 0, 6, 4)
+	_place(state, B, "sand", 1, 6, 1)
+	_place(state, B, "sand", 2, 6, 0)
+	_assert.call(CardTurncoatEffects.candidate_pairs(state, A).size() == 4, "攻撃できる2体 × ほかの2体")
 
 
 func _test_infight_needs_attacker() -> void:

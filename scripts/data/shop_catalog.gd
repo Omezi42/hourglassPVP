@@ -103,19 +103,15 @@ static func item_name(kind: Kind, id: String) -> String:
 static func item_detail(kind: Kind, id: String) -> String:
 	match kind:
 		Kind.EMOTE:
-			return "「%s」" % EmoteLibrary.get_emote_text(id)
+			return "対局中に送れるひと言"
 		Kind.PLAYMAT:
-			return "対局の卓に敷く"
+			return "自分の砂に敷く布"
 		Kind.CARD_SET:
 			# 中身のカードそのものは砂時計一覧・デッキ編集で確認できるため、
 			# ここでは狙いの1行と枚数だけを添える(GameDesign.md 21章)。
 			return "%s(%s)" % [CardSetLibrary.description(id), CardSetLibrary.count_text(id)]
-		Kind.PACK:
-			return (
-				"1パック %d枚・全%d種" % [PackDefinition.load_pack(id).cards_per_pack, planned_cards(id)]
-			)
 		_:
-			return "アイコン"
+			return "名前の横に出る紋章"
 
 
 static func kind_name(kind: Kind) -> String:

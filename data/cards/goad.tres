@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/goad.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_goad_0"]
 script = ExtResource("script_effect")
@@ -21,9 +20,9 @@ pool_index = 73
 set_id = "solo_goad"
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_goad_0")])
-rules_text = "相手の砂時計1体を反転させる"
+brief_text = "1体を\n反転させる"
+full_text = "相手の1体を|反転させる"
 flavor_text = "ほら、足元がお留守だよ。"
 cannot_attack = false
 is_token = false
 is_spell = true
-emblem = ExtResource("emblem")

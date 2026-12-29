@@ -1,67 +1,54 @@
-extends SignatureMove
-## 砕砂(GameDesign.md 9章):対象の真上に砂の楔が現れて打ち込まれ、刺さった所から対象の表面へ
-## ひびが四方へ走りきったところで砂が散る(打撃。盤面が揺れる)。
-
-const APPEAR := 0.2
-const DRIVE := 0.12
-const CRACK := 0.18
-## 楔が浮いている高さと、刺さる位置(対象の中心から上へ)。楔の幅・長さ。
-const LIFT := 96.0
-const STAB := 30.0
-const WEDGE := Vector2(16.0, 34.0)
-## ひびの本数・長さと、1本を折る回数。
-const CRACKS := 6
-const CRACK_LENGTH := 42.0
-const BENDS := 3
+extends SandPlay
+## 砕砂(GameDesign.md 9章): 対象の真上に砂の楔が現れて打ち込まれ、刺さった所からひびが四方へ走りきっ
+## て、対象の表面から砂の破片がはじけ飛ぶ
 
 
-func impact_at() -> float:
-	return APPEAR + DRIVE + CRACK
+func _init() -> void:
+	hit = .50
+	total = .72
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var appear := ease(phase(t, 0.0, APPEAR), 0.5)
-	var drive := ease(phase(t, APPEAR, DRIVE), 2.4)
-	var stab := targets[0] - Vector2(0.0, STAB)
-	var tip := (targets[0] - Vector2(0.0, LIFT)).lerp(stab, drive)
-	_wedge(item, tip, alpha * appear)
-	var crack := ease(phase(t, APPEAR + DRIVE, CRACK), 0.6)
-	if crack <= 0.0:
-		return
-	for i in range(CRACKS):
-		var angle := TAU * float(i) / float(CRACKS) + (SignaturePaint.jitter(i, 11) - 0.5) * 0.6
-		var line := PackedVector2Array([stab])
-		var reach := CRACK_LENGTH * (0.7 + 0.3 * SignaturePaint.jitter(i, 5)) * crack
-		for k in range(1, BENDS + 1):
-			var bend := angle + (SignaturePaint.jitter(i * BENDS + k, 13) - 0.5) * 1.0
-			line.append(line[k - 1] + Vector2.from_angle(bend) * reach / float(BENDS))
-		ShapePaint.polyline(
-			item.get_canvas_item(), line, Color(UiPalette.INK_950, alpha * 0.8), 2.6, true
-		)
-		ShapePaint.polyline(
-			item.get_canvas_item(), line, Color(SignaturePaint.SPARK_HOT, alpha), 1.2, true
-		)
+func forms() -> Array:
+	return [SandForms.thorn(0.34), SandShape.of(card)]
 
 
-## 下を向いた砂の楔。`tip` は尖った先。
-func _wedge(item: CanvasItem, tip: Vector2, alpha: float) -> void:
-	if alpha <= 0.0:
-		return
-	var top := tip - Vector2(0.0, WEDGE.y)
-	var shape := PackedVector2Array(
-		[tip, top + Vector2(WEDGE.x * 0.5, 0.0), top - Vector2(WEDGE.x * 0.5, 0.0)]
+func open() -> void:
+	var point := over(0, 16)
+	var wedge := actor(
+		104.0,
+		over(0, 58),
+		{"shape": forms()[0], "source": from, "turn": PI, "pivot": Vector2(0, -0.45)}
 	)
-	UiPaint.fill_gradient_polygon(
-		item.get_canvas_item(),
-		shape,
-		Rect2(top - Vector2(WEDGE.x * 0.5, 0.0), WEDGE),
-		[[0.0, Color(SignaturePaint.SAND, alpha)], [1.0, Color(SignaturePaint.SAND_DARK, alpha)]]
+	(
+		wedge
+		. at(0.0)
+		. form(0.22)
+		. at(0.20)
+		. by(Vector2(0, -16), 0.08, SandActor.OUT)
+		. fly(point, 0.08, SandActor.IN)
+		. at(0.42)
+		. crumble(0.18, Vector2.ZERO, 60.0)
 	)
-	var closed := shape.duplicate()
-	closed.append(shape[0])
-	ShapePaint.polyline(
-		item.get_canvas_item(), closed, Color(UiPalette.INK_950, alpha * 0.8), 1.4, true
+	flow(from, over(0, 90), 0.0, 0.20, 100, 40.0, {"spread": Vector2(16, 30)})
+	puff(point, 0.36, 40, Vector2(0, -190), {"wild": Vector2(320, 160)})
+	for i in 6:
+		var way := Vector2.from_angle(TAU * (i + 0.3) / 6.0) * Vector2(62, 78) * zoom
+		line(
+			jagged(point, point + way, 8.0, 3),
+			0.36,
+			0.12,
+			0.12,
+			42,
+			{"hue": [Color.WHITE, colors[0]], "size": 3.0}
+		)
+	var star := actor(150.0, over(0, 0), {"shape": forms()[1]})
+	(
+		star
+		. grow(0.4, 0.0)
+		. at(0.48)
+		. form(0.02)
+		. meanwhile()
+		. grow(1.3, 0.16, SandActor.OUT)
+		. meanwhile()
+		. crumble(0.20, Vector2.ZERO, 40.0)
 	)

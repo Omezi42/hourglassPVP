@@ -36,7 +36,7 @@ func start(
 	s._own_bar.title_id = AccountService.title_id()
 	s._foe_bar.display_name = foe_name
 	s._foe_bar.icon_id = UserProfileLibrary.CPU_ICON_ID
-	s._foe_bar.title_id = UserProfileLibrary.CPU_TITLE_ID
+	s._foe_bar.title_id = CardCpuDecks.title_id_for(foe_name)
 	s._set_playmats(AccountService.playmat_id(), PlaymatLibrary.CPU_ID)
 	# 山札の種は対局ごとに決める。
 	var rng := RandomNumberGenerator.new()
@@ -58,16 +58,14 @@ func start(
 	begin_mulligan()
 
 
-## 遠征と同じく直に当てる(`hp_changed` は被弾と誤読されるため出さない)。
+## ソロモードと同じく直に当てる(`hp_changed` は被弾と誤読されるため出さない)。
 func _apply_hp(settings: CpuMatchSettings) -> void:
 	var s := _screen
 	var foe := MatchState.other_side(s.my_side)
 	for pair in [[s.my_side, settings.own_hp], [foe, settings.foe_hp]]:
 		s.state.hp_max[pair[0]] = pair[1]
 		s.state.hp[pair[0]] = pair[1]
-	# 帯は `_begin_state()` で一度24を出している。戻してから出し直し、差を被弾の演出にしない。
-	s._own_bar.reset()
-	s._foe_bar.reset()
+	CardMatchReset.adopt_hp(s)
 	s.refresh()
 
 
@@ -77,33 +75,38 @@ func _apply_hp(settings: CpuMatchSettings) -> void:
 func begin_mulligan() -> void:
 	var s := _screen
 	if not s.state.mulligan_pending:
+		_open_without_mulligan()
 		return
 	var foe := MatchState.other_side(s.my_side)
 	s._perform(MatchAction.mulligan(foe, s._cpu.choose_mulligan(s.state, foe)))
-	s._mulligan.show_hand(
-		s.state.hand[s.my_side],
-		s.state.first_side == s.my_side,
-		s.state.coin_available.get(s.my_side, false)
+	s.open_match()
+
+
+## マリガンを切った対局。先手のCPUは、場面が盤面になってから考え始める。
+func _open_without_mulligan() -> void:
+	var s := _screen
+	var waiting: bool = not s._cpu_timer.is_stopped()
+	s._cpu_timer.stop()
+	s.open_match(
+		func() -> void:
+			if waiting:
+				schedule()
 	)
 
 
-## 考える間を置いてから指させる。誘導対局では帯の予告文を読める長さまで延びる。
+## 考える間を置いてから指させる。誘導対局ではすなえるの予告を読める長さまで延びる。
 func schedule(delay_scale := 1.0) -> void:
 	if _screen._cpu_settings != null:
 		delay_scale *= _screen._cpu_settings.speed_scale()
 	_screen._cpu_timer.start(_screen._tutorial.cpu_delay(CPU_THINK_SECONDS * delay_scale))
 
 
-## 手番が回ってきた。CPUの番なら考え始める。`opening` は対局開始の幕を出した直後で、
-## 幕が消えてから指し始める(GameDesign.md 9章)。誘導対局の延長はかけない。
-func on_turn_started(side: int, opening := false) -> void:
+## 手番が回ってきた。CPUの番なら考え始める。
+func on_turn_started(side: int) -> void:
 	var s := _screen
 	if s._cpu == null or side == s.my_side or s.state.is_match_over():
 		return
-	if opening:
-		s._cpu_timer.start(CardMatchStartCurtain.DURATION)
-	else:
-		schedule()
+	schedule()
 
 
 ## 1手の演出が終わった。同じ手番の続きがあれば短い間で次を指す。

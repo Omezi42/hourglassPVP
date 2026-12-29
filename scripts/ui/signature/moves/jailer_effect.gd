@@ -1,66 +1,52 @@
-extends SignatureMove
-## ジェイラーの設置(GameDesign.md 9章):駒の頭上に太い鉄の輪に通した真鍮の鍵束が現れ、じゃらりと2度揺れてから、
-## 前に出た1本の鍵が大きな錠前の鍵穴に差さってがちゃりと回り、錠前が閉まる(静止。今夜は誰も向きを変えるな)。
-
-const APPEAR := 0.12
-const JINGLE := 0.3
-const TURN := 0.2
-## 鍵束の輪の位置(駒の中心から)と半径、鍵の本数・長さ、揺れの振れ幅、錠前の位置(輪から)と大きさ。
-const RING := Vector2(-26.0, -80.0)
-const RING_R := 8.0
-const KEYS := 4
-const KEY_LEN := 22.0
-const SWING := 0.5
-const LOCK := Vector2(46.0, 6.0)
-const LOCK_SIZE := 1.8
-const TOP := 110.0
+extends SandPlay
+## ジェイラーの効果(GameDesign.md 9章): 設置で、駒の頭上に砂の看守が現れて腕を振るうように傾き、
+## 砂の鍵を相手の側へ投げ、届いた先で鍵が半回転して錠が下り、砂の波紋が広がる
 
 
-func top_extent() -> float:
-	return TOP * zoom
+func _init() -> void:
+	hit = .62
+	total = .84
+	up = 110.0
 
 
-func impact_at() -> float:
-	return APPEAR + JINGLE + TURN
+func forms() -> Array:
+	return [SandShape.of(card), motif("key")]
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t) * minf(phase(t, 0.0, APPEAR) * 1.6, 1.0)
-	if alpha <= 0.0:
-		return
-	var ring := from + RING * zoom
-	var jingle := phase(t, APPEAR, JINGLE)
-	var sway := sin(jingle * TAU * 2.0) * SWING * (1.0 - jingle)
-	var lock := ring + LOCK
-	var turn := ease(phase(t, APPEAR + JINGLE, TURN), 0.5)
-	SealPaint.padlock(item, lock, turn, alpha, LOCK_SIZE)
-	for i in range(KEYS):
-		var a := PI * 0.5 + sway + (float(i) - 1.5) * 0.35
-		var tip := ring + Vector2.from_angle(a) * KEY_LEN
-		if i == KEYS - 1:
-			a = lerpf(a, 0.0, turn)
-			tip = (
-				ring.lerp(lock + Vector2(-9.0, 4.0), turn)
-				+ Vector2.from_angle(a) * KEY_LEN * (1.0 - turn)
-			)
-		_key(
-			item, ring + Vector2.from_angle(a) * RING_R, tip, alpha, turn if i == KEYS - 1 else 0.0
-		)
-	ShapePaint.arc(ci, ring, RING_R, 0.0, TAU, 16, Color(UiPalette.INK_950, alpha), 4.4, true)
-	ShapePaint.arc(ci, ring, RING_R, 0.0, TAU, 16, Color(UiPalette.SEAL_IRON, alpha), 2.6, true)
-	SignaturePaint.pulse_ring(item, lock, phase(t, impact_at(), FADE), alpha)
-
-
-## 鍵1本。`bow` が輪、`tip` が歯の先。`twist`(0→1)で歯が縦から横へ回る。
-func _key(item: CanvasItem, bow: Vector2, tip: Vector2, alpha: float, twist: float) -> void:
-	var ci := item.get_canvas_item()
-	var shaft := PackedVector2Array([bow, tip])
-	ShapePaint.polyline(ci, shaft, Color(UiPalette.INK_950, alpha), 4.8, true)
-	ShapePaint.polyline(ci, shaft, Color(UiPalette.SEAL_BRASS, alpha), 3.0, true)
-	var dir := (tip - bow).normalized()
-	var bit := dir.orthogonal() * lerpf(6.0, 2.0, twist)
-	var teeth := PackedVector2Array([tip, tip + bit, tip + bit - dir * 5.0, tip - dir * 5.0])
-	ShapePaint.convex_polygon(ci, teeth, Color(UiPalette.SEAL_BRASS, alpha))
-	ShapePaint.circle(ci, bow, 4.6, Color(UiPalette.INK_950, alpha))
-	ShapePaint.circle(ci, bow, 3.2, Color(UiPalette.SEAL_BRASS, alpha))
+func open() -> void:
+	var hang := near(0, 86)
+	var way := side_of(0)
+	var guard_man := actor(100.0, hang, {"source": from, "pivot": Vector2(0, 0.42)})
+	(
+		guard_man
+		. by(Vector2(0, 30), 0.0)
+		. form(0.14)
+		. at(0.12)
+		. turn(-way * 0.16, 0.10)
+		. turn(way * 0.14, 0.08, SandActor.OUT)
+		. turn(0.0, 0.12)
+		. at(0.58)
+		. crumble(0.24, Vector2.ZERO, 80.0)
+	)
+	var key := actor(56.0, hang, {"shape": forms()[1], "hue": hues(UiPalette.STEEL)})
+	(
+		key
+		. at(0.18)
+		. form(0.08)
+		. at(0.24)
+		. fly(targets[0], 0.24, SandActor.SOFT, 60.0)
+		. meanwhile()
+		. spin(way * TAU, 0.24)
+		. at(0.52)
+		. spin(way * PI * 0.5, 0.10, SandActor.OVER)
+		. at(0.66)
+		. crumble(0.16)
+	)
+	tail(key, 0.24, 0.24, 80, {"hue": hues(UiPalette.STEEL)})
+	puff(
+		targets[0],
+		0.62,
+		40,
+		Vector2.ZERO,
+		{"hue": [Color.WHITE, UiPalette.STEEL], "wild": Vector2(280, 180), "life": 0.26}
+	)

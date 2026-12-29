@@ -1,69 +1,45 @@
-extends SignatureMove
-## レガシーの余砂(GameDesign.md 9章):銘板の上に古い巻物が広がり、金色の光の筋が味方の駒それぞれへ
-## 伸びて、届いた駒から金色の輪が広がる(恵与)。
-
-const UNROLL := 0.22
-const BEAM := 0.3
-const RING := 0.32
-## 巻物の置き場所(銘板から上へ)と、広がりきった半幅・高さ、両端の芯の太さ、光の筋の弧の高さ。
-const LIFT := 30.0
-const HALF := 22.0
-const HEIGHT := 14.0
-const ROD := 3.0
-const ARC := 36.0
-const BEAM_POINTS := 14
-const PAPER := Color(0.94, 0.88, 0.72, 1.0)
+extends SandPlay
+## レガシーの効果(GameDesign.md 9章): 余砂で、小山の上に砂の巻物がするすると広がり、
+## 書かれた砂の筋が味方の駒それぞれへ流れて、届いた駒から明るい波紋が広がる
 
 
-func impact_at() -> float:
-	return UNROLL + BEAM
+func _init() -> void:
+	hit = .52
+	total = .84
 
 
-func duration() -> float:
-	return impact_at() + RING
-
-
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var ci := item.get_canvas_item()
-	var alpha := fade_alpha(t)
-	var center := from - Vector2(0.0, LIFT)
-	var unroll := back_out(phase(t, 0.0, UNROLL))
-	var half := maxf(HALF * unroll, ROD)
-	var a := alpha * minf(phase(t, 0.0, UNROLL) * 4.0, 1.0)
-	item.draw_rect(
-		Rect2(center - Vector2(half, HEIGHT * 0.5), Vector2(half * 2.0, HEIGHT)), Color(PAPER, a)
+func open() -> void:
+	arrive_in_turn(0.42)
+	var hang := near(0, 40)
+	var scroll := actor(112.0, hang, {"source": foot})
+	scroll.size(Vector2(0.12, 1.0), 0.0).form(0.14).at(0.08).size(Vector2.ONE, 0.18, SandActor.OUT)
+	scroll.at(0.46).size(Vector2(0.1, 0.9), 0.20, SandActor.IN).meanwhile().crumble(
+		0.26, Vector2.ZERO, 50.0
 	)
-	for k in range(3):
-		var y := center.y - HEIGHT * 0.25 + float(k) * HEIGHT * 0.25
-		var w := half * 0.7
-		item.draw_line(
-			Vector2(center.x - w, y),
-			Vector2(center.x + w, y),
-			Color(UiPalette.BRASS_DEEP, a * 0.6),
-			1.0
+	for row in 3:
+		trace(
+			span(
+				hang + Vector2(-18, row * 14 - 14) * zoom, hang + Vector2(40, row * 14 - 14) * zoom
+			),
+			0.14 + 0.03 * row,
+			0.12,
+			24,
+			Vector2.ZERO,
+			{
+				"hue": [Color.WHITE],
+				"area": Vector2(2, 1),
+				"life": 0.2,
+				"fall": 0.0,
+				"wild": Vector2(6, 6)
+			}
 		)
-	for side: float in [-1.0, 1.0]:
-		var x := center.x + side * half
-		item.draw_line(
-			Vector2(x, center.y - HEIGHT * 0.65),
-			Vector2(x, center.y + HEIGHT * 0.65),
-			Color(UiPalette.WOOD_TOP, a),
-			ROD * 2.0,
-			true
+	for i in targets.size():
+		flow(
+			hang,
+			over(i, 30),
+			0.22,
+			arrival(i) - 0.20,
+			90,
+			60.0,
+			{"area": Vector2(30, 24), "size": 3.4}
 		)
-	var beam := ease(phase(t, UNROLL, BEAM), 1.2)
-	var fade := 1.0 - phase(t, impact_at(), RING * 0.6)
-	if beam > 0.0 and fade > 0.0:
-		for target: Vector2 in targets:
-			var points := PackedVector2Array()
-			for i in range(BEAM_POINTS + 1):
-				var s := beam * float(i) / float(BEAM_POINTS)
-				points.append(center.lerp(target, s) - Vector2(0.0, ARC * sin(s * PI)))
-			ShapePaint.polyline(
-				ci, points, Color(SignaturePaint.BOON, alpha * 0.35 * fade), 5.0, true
-			)
-			ShapePaint.polyline(ci, points, Color(SignaturePaint.BOON, alpha * fade), 1.8, true)
-	for target: Vector2 in targets:
-		SignaturePaint.boon_ring(item, target, phase(t, impact_at(), RING), alpha)

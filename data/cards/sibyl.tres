@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/sibyl.png" id="emblem"]
 
 [resource]
 script = ExtResource("script_card")
@@ -15,9 +14,10 @@ set_id = "foresight_sand"
 rarity = 3
 keywords = Array[int]([])
 effects = Array[Resource]([])
-rules_text = "常在:自分の山札の一番上は公開され、手札と同じように使える"
+brief_text = "山札の一番上も\n手札のように使う"
+board_text = "山札の一番上も 使える"
+full_text = "自分の山札の|一番上が見えて、|手札と同じように|使える"
 flavor_text = "次に来る刻をもう指でなぞっている"
 cannot_attack = false
 is_token = false
 plays_deck_top = true
-emblem = ExtResource("emblem")

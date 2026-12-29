@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="HourglassFormData" load_steps=2 format=4]
+
+[ext_resource type="Script" path="res://scripts/data/hourglass_form_data.gd" id="script_form"]
+
+[resource]
+script = ExtResource("script_form")
+mark = PackedByteArray("H4sIAAAAAAAC/71V3W6bMBR+Fcu7DeBzbIw9lV40t90L9K4aJLBRiBIa+vizj23WTmhapSlI0fk/3/mD3F2uR/b2MoyXmnfzfPpaFMuy5IvMp/OxQCFE4Tw4u/bt8jC91TxDI5hgpaYfZ0vfzF3Nie/a/tjNQbi/Oz3PHWtq/i3TuHNBexC5FbK061N5dSV2IG0urFYiPei1CMj2nhrl4zTbiJdKMZ/e030GUn30MMEBrPqdJUg+N3Eb2Ft5XKGxjSdGDYHwiJjLEt5XVJFB6R2UZNOeJzRPK8i1Mq6ijTiJAcJTVxoG17UsCA7gB7KmgTQm4lbIrWhfVqr7ibNDPww1/3I4HAKfnV+HtubttR2npuHFH+vzII8ULhVnl/k8/WxTeJCyeAigU/JxGtvVOvRj+/35VPPz9Do2H9Q/pn5M+m1cs0N1U1iwxs20VDnqypCUKVeECIog0NiJsXkl0Z1N8kfUNGpP95kO5qCt9Dv/Kl4GMWvu5E+osZbPLwzApIWJv0/O/q/BybgupJu8ESi9MUKHXtGqW8FCqeNxglI37Ne41xzdakFGfKdA6/ovIwUR11AGz8+dDkgT88eP5KPXxMSJ0SKahPl3CP83cv8L/MDL3W4GAAA=")
+source_hash = "f6c35a94e77b43a5f2930b615c2f4df1d03d04c0"

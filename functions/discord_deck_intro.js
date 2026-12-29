@@ -197,7 +197,7 @@ function introPayload(discordUserId, deck, code, comment) {
   return {
     content: lines.join("\n"),
     allowed_mentions: {parse: []},
-    embeds: [{title: deck.name, color: EMBED_COLOR, image: {url: "attachment://deck.png"}}],
+    embeds: [{title: deck.name, color: EMBED_COLOR, image: {url: "attachment://deck.jpg"}}],
     components: [
       {
         type: ACTION_ROW,
@@ -224,10 +224,10 @@ async function postIntro(db, config, {discordUserId, uid, deckIndex, comment}) {
   if (!code) return "紹介できませんでした。時間をおいてもう一度お試しください。";
   // deck_share.js がこのファイルの読み込み元を読むため、循環しないよう使う時点で読む。
   const {renderDeckCodeImage} = require("./deck_share");
-  const png = await renderDeckCodeImage({code, name: deck.name, cards});
+  const image = await renderDeckCodeImage({code, name: deck.name, cards});
   const text = String(comment || "").trim().slice(0, COMMENT_MAX_LENGTH);
   const posted = await postToChannel(config.botToken, config.channelId, introPayload(discordUserId, deck, code, text), [
-    {buffer: png, filename: "deck.png", type: "image/png"},
+    {buffer: image, filename: "deck.jpg", type: "image/jpeg"},
   ]);
   if (!posted) return "紹介できませんでした。時間をおいてもう一度お試しください。";
   // スマホのコピーは投稿単位のため、コードだけを返信の形で別に流す(GameDesign.md 26章)。

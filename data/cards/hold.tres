@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/hold.png" id="emblem"]
 
 [resource]
 script = ExtResource("script_card")
@@ -15,9 +14,10 @@ set_id = "back_water"
 rarity = 0
 keywords = Array[int]([0])
 effects = Array[Resource]([])
-rules_text = "相手の砂時計が自分の砂時計より多いあいだ、静止を持つ"
+brief_text = "守護\n相手が多いと静止"
+board_text = "相手が多いと 静止"
+full_text = "相手の砂時計のほうが多いあいだ:静止を持つ|(砂が落ちない)"
 flavor_text = "囲まれた砦の砂だけが落ちるのをやめた"
 cannot_attack = false
 is_token = false
 still_while_outnumbered = true
-emblem = ExtResource("emblem")

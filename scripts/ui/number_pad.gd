@@ -1,45 +1,75 @@
 class_name NumberPad
-extends GridContainer
-## 数字だけを受け付ける欄へ添える画面上の数字パッド(GameDesign.md 9章)。
+extends Control
+## 数字だけを受け付ける欄へ添える、画面の上の数字(GameDesign.md 9章)。砂に浅く押した跡で、押すと深く沈む。
 ##
-## 押した数字は対象の `LineEdit` へ足し、`text_changed` を流す。欄の側が持つ絞り込み
-## (数字以外を落とす等)を、キーボードで打った場合と同じ経路で通すため。
-## キーはフォーカスを取らない。欄のフォーカス(升のカーソル)を奪わないため。
+## 押した数字は `CodeTiles` へ足し、キーボードで打ったときと同じ経路を通す。
+## キーはフォーカスを取らない(欄のカーソルを奪わないため)。
 
-signal confirmed
-
-const COLUMNS := 3
-const KEY_GAP := 8
 const DIGITS := ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
-const DELETE_LABEL := "消す"
-const CONFIRM_LABEL := "決定"
+const ZERO := "0"
+const DELETE := "消す"
+const GAP := 8.0
 
-var _target: LineEdit
-var _keys: Array[Button] = []
+var _target: CodeTiles
+var _keys: Array[SandKey] = []
 
 
-## with_confirm: 確定のボタンが別に無い欄でだけ「決定」を置く。
-static func make(target: LineEdit, key_size: Vector2, with_confirm: bool) -> NumberPad:
+## 砂に押した跡の1つ。
+class SandKey:
+	extends SandTap
+
+	const CORNER := 0.14
+	const LIP := 2.0
+	const LIP_ALPHA := 0.5
+	const FONT := 0.5
+	const WORD_FONT := 0.34
+	const DEEP := 0.22
+	const DEEPER := 0.14
+	const LIGHT := 0.1
+	const SHADE_AT := 0.22
+	const SINK := 2.0
+
+	var _label := ""
+
+	func _init(label: String) -> void:
+		super()
+		_label = label
+
+	func _draw() -> void:
+		var palette := SandPalette.today()
+		var ci := get_canvas_item()
+		var corner := size.y * CORNER
+		var lip := Rect2(Vector2(0.0, LIP), size)
+		UiKit.fill(ci, UiKit.rr(lip, corner), Color(palette.text, LIP_ALPHA))
+		var light := LIGHT * _hover * (1.0 - _press)
+		var deep := DEEP + DEEPER * _press
+		var low := palette.sand_low.lightened(light)
+		var stops := [
+			[0.0, low.darkened(deep)],
+			[SHADE_AT, low.darkened(DEEPER * _press)],
+			[1.0, palette.sand_mid.lightened(light).darkened(DEEPER * _press)]
+		]
+		UiKit.vgrad(ci, UiKit.rr(Rect2(Vector2.ZERO, size), corner), stops)
+		var px := roundi(size.y * (FONT if _label.length() == 1 else WORD_FONT))
+		var foot := size * 0.5 + Vector2(0.0, px * SandWindow.BASELINE + SINK * _press)
+		SandText.line(self, _label, foot, px, palette.ink, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## `columns` が3なら電話の並び(最後の段は 消す・0)、5なら2段で「消す」を右の外に置く。
+static func make(target: CodeTiles, key: Vector2, columns: int) -> NumberPad:
 	var pad := NumberPad.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad._target = target
-	pad.columns = COLUMNS
-	pad.add_theme_constant_override("h_separation", KEY_GAP)
-	pad.add_theme_constant_override("v_separation", KEY_GAP)
-	for digit in DIGITS:
-		pad._add_key(digit, key_size, CodedButton.WIDE_GROUP, pad._type.bind(digit))
-	pad._add_key(DELETE_LABEL, key_size, CodedButton.WIDE_GROUP, pad._delete)
-	pad._add_key("0", key_size, CodedButton.WIDE_GROUP, pad._type.bind("0"))
-	if with_confirm:
-		pad._add_key(CONFIRM_LABEL, key_size, CodedButton.PRIMARY_ACTION_GROUP, pad._confirm)
+	var labels: Array = DIGITS.duplicate()
+	labels.append_array([DELETE, ZERO] if columns < DIGITS.size() / 2 else [ZERO, DELETE])
+	var step := key + Vector2.ONE * GAP
+	for i in labels.size():
+		var at := Vector2(i % columns, i / columns)
+		if at.y * columns > DIGITS.size():
+			# 5列では「消す」が3段目に落ちるため、2段目の右の外へ出す。
+			at = Vector2(columns, at.y - 1.0)
+		pad._add_key(labels[i], Rect2(at * step, key))
 	return pad
-
-
-## 全体の大きさ。置く側が矩形を決めるのに使う。
-static func pad_size(key_size: Vector2) -> Vector2:
-	var rows := ceili(float(DIGITS.size() + 3) / COLUMNS)
-	return Vector2(
-		key_size.x * COLUMNS + KEY_GAP * (COLUMNS - 1), key_size.y * rows + KEY_GAP * (rows - 1)
-	)
 
 
 func set_disabled(disabled: bool) -> void:
@@ -47,34 +77,21 @@ func set_disabled(disabled: bool) -> void:
 		key.disabled = disabled
 
 
-func _add_key(label: String, key_size: Vector2, group: String, handler: Callable) -> void:
-	var key := CodedButton.make_in_group(label, key_size, group)
-	key.focus_mode = Control.FOCUS_NONE
-	key.pressed.connect(handler)
+func _add_key(label: String, area: Rect2) -> void:
+	var key := SandKey.new(label)
+	key.position = area.position
+	key.size = area.size
+	key.pressed.connect(_delete if label == DELETE else _type.bind(label))
 	_keys.append(key)
 	add_child(key)
+	custom_minimum_size = custom_minimum_size.max(area.end)
 
 
 func _type(digit: String) -> void:
-	if not _target.editable:
-		return
-	if _target.max_length > 0 and _target.text.length() >= _target.max_length:
-		return
-	_set_text(_target.text + digit)
+	if _target.input.editable and _target.code.length() < _target.digits:
+		_target.type(_target.code + digit)
 
 
 func _delete() -> void:
-	if not _target.editable or _target.text.is_empty():
-		return
-	_set_text(_target.text.left(-1))
-
-
-func _confirm() -> void:
-	if _target.editable:
-		confirmed.emit()
-
-
-func _set_text(text: String) -> void:
-	_target.text = text
-	_target.caret_column = text.length()
-	_target.text_changed.emit(text)
+	if _target.input.editable and not _target.code.is_empty():
+		_target.type(_target.code.left(-1))

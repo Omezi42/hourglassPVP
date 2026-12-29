@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/hound.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_hound_0"]
 script = ExtResource("script_effect")
@@ -23,8 +22,9 @@ set_id = "sweep_sand"
 rarity = 1
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_hound_0")])
-rules_text = "相手が手番の始め以外でカードを引くたび、体力がいちばん少ない相手の砂時計1体に1ダメージ"
+brief_text = "相手が引くたび\n1体に1ダメージ"
+board_text = "相手が引くと 1体に1ダメージ"
+full_text = "相手がターンの始め以外で引くたび:体力がいちばん|少ない相手の|1体に1ダメージ"
 flavor_text = "頁をめくる音にも猟犬は耳を立てる。"
 cannot_attack = false
 is_token = false
-emblem = ExtResource("emblem")

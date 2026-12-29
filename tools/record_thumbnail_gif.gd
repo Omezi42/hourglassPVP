@@ -17,7 +17,7 @@ const DECK_IDS := [
 
 var title_screen: TitleScreen
 var match_screen: CardMatchScreen
-var sand: SandTransition
+var sand: PvCurtain
 
 
 func _ready() -> void:
@@ -30,7 +30,7 @@ func _ready() -> void:
 	match_screen.anchor_bottom = 1.0
 	match_screen.visible = false
 	add_child(match_screen)
-	sand = SandTransition.new()
+	sand = PvCurtain.new()
 	add_child(sand)
 	call_deferred("_run")
 
@@ -71,7 +71,10 @@ func _run() -> void:
 	title_screen.visible = false
 	match_screen.visible = true
 	match_screen.start_cpu_match(_deck(), _deck())
+	match_screen._opening.stop()
 	match_screen._on_mulligan_confirmed([])
+	# 前の場面を飛ばすと手札が透明のまま残る(Pitfalls.md)。
+	match_screen._hand.fade(true, 0.0)
 	await _wait(0.05)
 	_setup_board()
 	match_screen.refresh()

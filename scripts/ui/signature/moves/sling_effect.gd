@@ -1,50 +1,42 @@
-extends SignatureMove
-## スリングの設置(GameDesign.md 9章):駒の上で小石が2周振り回され、放たれて弧を描き、
-## 狙った駒か相手のHPの器へ当たって火花が散る(打撃)。
-
-const WIND := 0.36
-const FLIGHT := 0.28
-const TURNS := 2.0
-## 振り回す輪の半径と、駒の中心からの高さ。
-const ORBIT := 16.0
-const LIFT := 34.0
-## 放物線の膨らみ(2点間の距離に対する割合)と小石の大きさ。
-const ARC := 0.22
-const STONE := 4.5
-const STONE_COLOR := Color(0.62, 0.56, 0.48, 1.0)
-const STRING_COLOR := Color(0.86, 0.78, 0.6, 1.0)
+extends SandPlay
+## スリングの効果(GameDesign.md 9章): 設置で、駒の頭上で小石が砂の紐に引かれて2周振り回され、
+## 放たれて弧を描き、狙った相手に当たって砂がはじける
 
 
-func impact_at() -> float:
-	return WIND + FLIGHT
+func _init() -> void:
+	hit = .64
+	total = .86
+	up = 140.0
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var hub := from - Vector2(0.0, LIFT)
-	var target: Vector2 = targets[0]
-	if t < WIND:
-		var turn := phase(t, 0.0, WIND)
-		var angle := TAU * TURNS * ease(turn, 0.6)
-		var stone := hub + Vector2(cos(angle), sin(angle)) * ORBIT
-		item.draw_line(hub, stone, Color(STRING_COLOR, alpha * 0.8), 1.4, true)
-		ShapePaint.circle(item.get_canvas_item(), stone, STONE, Color(STONE_COLOR, alpha))
-		return
-	var flight := phase(t, WIND, FLIGHT)
-	if t < impact_at():
-		ShapePaint.circle(
-			item.get_canvas_item(),
-			_arc_point(hub, target, flight),
-			STONE,
-			Color(STONE_COLOR, alpha)
+func forms() -> Array:
+	return [SandForms.disc()]
+
+
+func open() -> void:
+	var hub := near(0, 92)
+	var swing := round_path(hub, Vector2(60, 26), PI * 0.5, 2.0)
+	var stone := actor(28.0, hub, {"shape": forms()[0], "source": from})
+	stone.form(0.10).at(0.0)
+	for i in 24:
+		stone.fly(swing.call(ease((i + 1) / 24.0, 1.5)), 0.42 / 24.0, SandActor.EVEN)
+	stone.fly(targets[0], 0.22, SandActor.EVEN, 40.0).crumble(0.06)
+	trace(
+		swing,
+		0.04,
+		0.38,
+		170,
+		Vector2.ZERO,
+		{"area": Vector2(3, 3), "wild": Vector2(10, 10), "fall": 0.0, "life": 0.14}
+	)
+	for i in 12:
+		var k := (i + 1) / 13.0
+		trace(
+			span(hub, swing.call(ease(k, 1.5))),
+			0.42 * k,
+			0.03,
+			14,
+			Vector2.ZERO,
+			{"area": Vector2(1, 1), "wild": Vector2(4, 4), "fall": 0.0, "life": 0.07, "size": 2.4}
 		)
-		return
-	SignaturePaint.sparks(item, target, phase(t, impact_at(), FADE), alpha)
-
-
-## 出どころから対象へ、上へ膨らむ弧の上の1点。
-func _arc_point(start: Vector2, end: Vector2, progress: float) -> Vector2:
-	var lift := start.distance_to(end) * ARC * 4.0 * progress * (1.0 - progress)
-	return start.lerp(end, progress) - Vector2(0.0, lift)
+	tail(stone, 0.42, 0.22, 110, {"area": Vector2(8, 8)})

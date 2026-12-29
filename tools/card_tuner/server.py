@@ -1,7 +1,7 @@
 """カード調整画面のローカルサーバー。
 
-全カードの数値(コスト・総量・効果の値・条件の総量)と効果文をブラウザで直して
-data/cards/{id}.tres と docs/Hourglasses.md の該当行へ書き戻し、
+全カードの数値(コスト・総量・効果の値・条件の総量)と札の3つの文をブラウザで直して
+data/cards/{id}.tres へ、数値と表の「効果」を docs/Hourglasses.md の該当行へ書き戻し、
 tools/balance/run_v5_card_check.gd を裏で回して勝率を測る。
 
 使い方:
@@ -43,6 +43,7 @@ EFFECT_INT_FIELDS = {
     "condition_total": -1,
 }
 EDITABLE_EFFECT_FIELDS = ("value", "condition_total")
+TEXT_FIELDS = ("brief_text", "board_text", "full_text")
 
 _jobs: dict = {}
 _file_lock = threading.Lock()
@@ -56,7 +57,7 @@ def _unescape(text: str) -> str:
 
 
 def _escape(text: str) -> str:
-    return text.replace("\\", "\\\\").replace('"', '\\"')
+    return text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
 
 
 def _split_sections(text: str) -> list:
@@ -88,8 +89,10 @@ def _set_int_field(body: str, key: str, value: int) -> str:
 
 def _set_str_field(body: str, key: str, value: str) -> str:
     pattern = rf"(?ms)^{key} = {STRING_RE}"
-    replacement = f'{key} = "{_escape(value)}"'
-    return re.sub(pattern, lambda _m: replacement, body, count=1)
+    line = f'{key} = "{_escape(value)}"'
+    if re.search(pattern, body):
+        return re.sub(pattern, lambda _m: line, body, count=1)
+    return re.sub(r"(?m)^effects = .*$", lambda m: f"{m.group(0)}\n{line}", body, count=1)
 
 
 def _effect_ids(resource_body: str) -> list:
@@ -127,7 +130,7 @@ def _read_card(path: Path) -> dict:
         "keywords": keywords,
         "conditional_keyword": _int_field(resource_body, "conditional_keyword", -1),
         "conditional_keyword_total": _int_field(resource_body, "conditional_keyword_total", -1),
-        "rules_text": _str_field(resource_body, "rules_text"),
+        **{key: _str_field(resource_body, key) for key in TEXT_FIELDS},
         "cannot_attack": _bool_field(resource_body, "cannot_attack"),
         "cannot_flip": _bool_field(resource_body, "cannot_flip"),
         "is_token": _bool_field(resource_body, "is_token"),
@@ -152,8 +155,9 @@ def _write_card(path: Path, changes: dict) -> None:
             for key in ("cost", "total_sand"):
                 if key in changes:
                     section = _set_int_field(section, key, int(changes[key]))
-            if "rules_text" in changes:
-                section = _set_str_field(section, "rules_text", changes["rules_text"])
+            for key in TEXT_FIELDS:
+                if key in changes:
+                    section = _set_str_field(section, key, changes[key])
         out.append(section)
     path.write_text("".join(out), encoding="utf-8", newline="\n")
 
@@ -202,8 +206,14 @@ def _cells(line: str) -> list:
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
-def _read_winrates() -> dict:
+def _effect_column(header: list) -> int:
+    return next((i for i, name in enumerate(header) if "効果" in name), -1)
+
+
+def _read_table() -> tuple:
+    """表の勝率と「効果」の文。id ごとに、はじめに出てくる行を読む。"""
     rates = {}
+    texts = {}
     header = []
     for line in HOURGLASSES_PATH.read_text(encoding="utf-8").splitlines():
         if not line.startswith("|"):
@@ -216,7 +226,8 @@ def _read_winrates() -> dict:
         if header and len(cells) == len(header) and "勝率" in header:
             if cells[0] != "---":
                 rates.setdefault(cells[header.index("id")], cells[header.index("勝率")])
-    return rates
+                texts.setdefault(cells[header.index("id")], cells[_effect_column(header)])
+    return rates, texts
 
 
 def _update_hourglasses(card_id: str, before: dict, changes: dict, winrate: str | None) -> bool:
@@ -244,11 +255,8 @@ def _update_hourglasses(card_id: str, before: dict, changes: dict, winrate: str 
         for column, key in (("コスト", "cost"), ("総量", "total_sand")):
             if column in header and key in changes:
                 cells[header.index(column)] = str(changes[key])
-        new_text = changes.get("rules_text")
-        if new_text is not None and before["rules_text"]:
-            for j, cell in enumerate(cells):
-                if "効果" in header[j] and before["rules_text"] in cell:
-                    cells[j] = cell.replace(before["rules_text"], new_text)
+        if "table_text" in changes and _effect_column(header) >= 0:
+            cells[_effect_column(header)] = " ".join(changes["table_text"].replace("|", "").split())
         if "勝率" in header:
             if winrate is not None:
                 cells[header.index("勝率")] = winrate
@@ -347,11 +355,14 @@ class Handler(BaseHTTPRequestHandler):
             if self.path in ("/", "/index.html"):
                 self._send(200, INDEX_PATH.read_bytes(), "text/html; charset=utf-8")
             elif self.path == "/api/cards":
+                rates, texts = _read_table()
                 cards = [_read_card(p) for p in sorted(CARDS_DIR.glob("*.tres"))]
+                for card in cards:
+                    card["table_text"] = texts.get(card["id"], "")
                 self._send(200, {
                     "cards": cards,
                     "enums": _read_enums(),
-                    "winrates": _read_winrates(),
+                    "winrates": rates,
                     "modified": _modified_cards(),
                 })
             elif self.path.startswith("/api/jobs/"):

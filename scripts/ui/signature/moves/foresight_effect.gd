@@ -1,43 +1,33 @@
-extends SignatureMove
-## 未来視(GameDesign.md 9章):撃った位置の上に深い藍の札が浮かんで表へ返り、三日月の札から銀の星図の線が
-## 星をたどって行き先(場に出るなら空いた台座、手札に加えるなら自分の情報帯)へ伸び、札が線を歩くように下って、
-## 届いたところで金色の輪(手札なら光の輪)が広がる。
-
-const APPEAR := 0.12
-const FLIP := 0.2
-const WALK := 0.36
-## 札の位置(撃った位置から)と高さ、星図が途中で寄る星(行き先までの3分の1・3分の2から)。
-const LIFT := Vector2(0.0, -30.0)
-const CARD := 40.0
-const BENDS: Array[Vector2] = [Vector2(-18.0, -26.0), Vector2(16.0, -18.0)]
+extends SandPlay
+## 未来視(GameDesign.md 9章): 離した位置に月の札が伏せて現れ、くるりと表へ返って、
+## 場に出るなら空いたくぼみへ、手札に加えるなら自分の手札へ、砂の尾を引いて飛ぶ
 
 
-func impact_at() -> float:
-	return APPEAR + FLIP + WALK
+func _init() -> void:
+	hit = .68
+	total = .90
 
 
-func draw(item: CanvasItem, t: float) -> void:
-	if targets.is_empty():
-		return
-	var alpha := fade_alpha(t)
-	var shown := minf(phase(t, 0.0, APPEAR) * 1.5, 1.0)
-	var card_at := from + LIFT
-	var target := targets[0]
-	var points := PackedVector2Array([card_at])
-	for i in BENDS.size():
-		points.append(card_at.lerp(target, float(i + 1) / float(BENDS.size() + 1)) + BENDS[i])
-	points.append(target)
-	var walk := phase(t, APPEAR + FLIP, WALK)
-	ForesightPaint.star_chart(item, points, minf(walk * 1.6, 1.0), alpha * 0.9)
-	if t < impact_at():
-		var at := ForesightPaint.along(points, ease(walk, 1.4))
-		var turn := ease(phase(t, APPEAR, FLIP), 0.6)
-		var sway := sin(walk * TAU * 2.0) * 0.12 * walk
-		ForesightPaint.tarot(item, at, CARD * (1.0 - 0.4 * walk), turn, sway, alpha * shown)
-		return
-	var land := phase(t, impact_at(), FADE)
-	if style == CardEnums.EffectVisualStyle.DESCEND:
-		SignaturePaint.boon_ring(item, target, land, alpha)
-	else:
-		ForesightPaint.next_star(item, target, 1.0 + 0.5 * land, alpha, land)
-		SignaturePaint.pulse_ring(item, target, land, alpha)
+func forms() -> Array:
+	return [SandForms.slip(), SandShape.of(card)]
+
+
+func open() -> void:
+	var back := actor(112.0, from, {"shape": forms()[0]})
+	back.form(0.14).at(0.18).size(Vector2(0.04, 1.06), 0.10, SandActor.IN).crumble(
+		0.02, Vector2.ZERO, 0.0
+	)
+	var face := actor(116.0, from, {"source": from})
+	face.size(Vector2(0.04, 1.06), 0.0).at(0.27).form(0.02).at(0.28).size(
+		Vector2.ONE, 0.12, SandActor.OVER
+	)
+	puff(
+		from,
+		0.28,
+		50,
+		Vector2(0, -30),
+		{"area": Vector2(30, 50), "wild": Vector2(200, 160), "life": 0.34, "fall": 0.2}
+	)
+	var goal := targets[0] if style != CardEnums.EffectVisualStyle.PULSE else hand()
+	face.at(0.44).fly(goal, 0.24, SandActor.SOFT, 60.0).meanwhile().grow(0.6, 0.24).crumble(0.10)
+	tail(face, 0.44, 0.24, 130, {"area": Vector2(20, 24)})

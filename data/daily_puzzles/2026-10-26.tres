@@ -6,11 +6,11 @@
 script = ExtResource("script_puzzle")
 id = "daily_2026-10-26"
 title = "10月26日の問題"
-hint = "このターンで相手の体力をちょうど0にしよう"
+hint = "このターンで相手のHPをちょうど0にしよう"
 order = 0
 foe_hp = 7
 own_hp = 24
 mana = 1
 hand_ids = Array[String](["grain", "husk"])
-own_units = Array[String](["sweep:1:2", "drill:3:2", "-", "-", "-", "-"])
+own_units = Array[String](["drill:3:2", "sweep:1:2", "-", "-", "-", "-"])
 foe_units = Array[String](["-", "-", "-", "-", "-", "shield:2:0"])

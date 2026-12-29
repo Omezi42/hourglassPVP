@@ -13,7 +13,9 @@ func run(assert_true: Callable) -> void:
 	FunnelService.use_for_test(TEST_SAVE)
 	_check_key_names()
 	_check_main_set()
-	_check_solo_departure()
+	_check_solo_start()
+	_check_first_gate_only()
+	_check_gates_crossed()
 	_check_first_cpu_end()
 	_check_ranked_exclusive()
 	_check_timeout_record()
@@ -21,7 +23,7 @@ func run(assert_true: Callable) -> void:
 
 
 func _check_key_names() -> void:
-	_assert.call(FunnelService.solo_start_depth(2) == "solo_start_depth2", "depth key")
+	_assert.call(FunnelService.gate_start_level(2) == "gate_start_lv2", "level key")
 	_assert.call(FunnelService.launch_at(7) == "launch_at_07", "launch hour is zero padded")
 	_assert.call(FunnelService.launch_at(19) == "launch_at_19", "launch hour key")
 	_assert.call(FunnelService.cpu_end_level(1) == "match_end_cpu_lv1", "cpu level key")
@@ -50,23 +52,54 @@ func _check_main_set() -> void:
 	_assert.call(FunnelService.main_set_of([_card("")]).is_empty(), "no set should give empty")
 
 
-func _check_solo_departure() -> void:
-	FunnelService.reach_solo_departure("rush", 0)
-	_assert.call(FunnelService.has_reached(FunnelService.SOLO_START), "first departure is a start")
-	_assert.call(FunnelService.has_reached(FunnelService.solo_start_depth(0)), "depth is counted")
-	FunnelService.reach_solo_departure("rush", 1)
+## 強さを数えるのは最初の1局だけ。別の日に挑んだら「また来た」を足す。
+func _check_solo_start() -> void:
+	FunnelService.reach_solo_start(FunnelService.GATE_START, 1)
+	FunnelService.reach_solo_start(FunnelService.GATE_START, 3)
 	_assert.call(
 		(
-			FunnelService.has_reached(FunnelService.SOLO_AGAIN)
-			and FunnelService.has_reached(FunnelService.SOLO_AGAIN_SAME)
-			and not FunnelService.has_reached(FunnelService.SOLO_AGAIN_CHANGED)
+			FunnelService.has_reached(FunnelService.GATE_START)
+			and FunnelService.has_reached(FunnelService.gate_start_level(1))
+			and not FunnelService.has_reached(FunnelService.gate_start_level(3))
 		),
-		"the same strategy again should be counted as the same"
+		"only the first challenge should count its level"
 	)
-	FunnelService.reach_solo_departure("heavy", 1)
 	_assert.call(
-		not FunnelService.has_reached(FunnelService.SOLO_AGAIN_CHANGED),
-		"only the first repeat should be compared"
+		not FunnelService.has_reached(FunnelService.GATE_RETURN), "the same day is not a return"
+	)
+	FunnelService._state[FunnelService.KEY_FIRST_GATE_DAY] = "d20000101"
+	FunnelService.reach_solo_start(FunnelService.WEEKLY_BOSS_START, 3)
+	_assert.call(
+		(
+			FunnelService.has_reached(FunnelService.GATE_RETURN)
+			and FunnelService.has_reached(FunnelService.WEEKLY_BOSS_START)
+		),
+		"a challenge on another day is a return"
+	)
+
+
+func _check_first_gate_only() -> void:
+	FunnelService.reach_first_gate(FunnelService.GATE_FIRST_LOSE)
+	FunnelService.reach_first_gate(FunnelService.GATE_FIRST_WIN)
+	_assert.call(
+		(
+			FunnelService.has_reached(FunnelService.GATE_FIRST_LOSE)
+			and not FunnelService.has_reached(FunnelService.GATE_FIRST_WIN)
+		),
+		"only the first match should be counted, by one ending"
+	)
+
+
+func _check_gates_crossed() -> void:
+	FunnelService.reach_gates_crossed("race", 3)
+	_assert.call(
+		(
+			FunnelService.has_reached(FunnelService.GATE_WON_FORMAT % "race")
+			and FunnelService.has_reached(FunnelService.GATE_CROSSED_FORMAT % 1)
+			and FunnelService.has_reached(FunnelService.GATE_CROSSED_FORMAT % 3)
+			and not FunnelService.has_reached(FunnelService.GATE_CROSSED_FORMAT % 6)
+		),
+		"a win should count the gate and every mark up to the number crossed"
 	)
 
 

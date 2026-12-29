@@ -5,6 +5,10 @@ extends RefCounted
 
 const DEFAULT_ICON_ID := "sand"
 const DEFAULT_TITLE_ID := "novice"
+## 称号の行を空ける。
+const NO_TITLE_ID := "none"
+
+const EMBLEM_DIR := "res://assets/hourglasses/emblems/"
 
 const CPU_ICON_ID := "hour"
 const CPU_TITLE_ID := "cpu_basic"
@@ -154,8 +158,8 @@ const TITLES: Dictionary = {
 	},
 	"cpu_basic":
 	{
-		"name": "AI思考体",
-		"display": "AI思考体",
+		"name": "CPU",
+		"display": "CPU",
 	},
 	"proposer":
 	{
@@ -195,6 +199,12 @@ static func get_available_title_ids() -> Array:
 static func get_icon_name(icon_id: String) -> String:
 	var entry: Dictionary = ICONS.get(icon_id, ICONS.get(DEFAULT_ICON_ID, {}))
 	return str(entry.get("name", "流砂"))
+
+
+## 1色の紋章か(すなえるは色のついた絵)。
+static func is_emblem(icon_id: String) -> bool:
+	var entry: Dictionary = ICONS.get(icon_id, ICONS[DEFAULT_ICON_ID])
+	return str(entry["path"]).begins_with(EMBLEM_DIR)
 
 
 static func get_icon_texture(icon_id: String) -> Texture2D:

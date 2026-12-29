@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/ignis.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_ignis_0"]
 script = ExtResource("script_effect")
@@ -22,9 +21,10 @@ set_id = "blaze_sand"
 rarity = 3
 keywords = Array[int]([6])
 effects = Array[Resource]([SubResource("Effect_ignis_0")])
-rules_text = "自分がHPを失うたび、この砂時計の総量+1"
+brief_text = "疾走\nHPが減ると体力+1"
+board_text = "HPが減ると 体力+1"
+full_text = "自分のHPが減るたび:体力+1"
 flavor_text = "火は燃やしたものの数だけ大きくなる"
 cannot_attack = false
 is_token = false
 initial_attack = 2
-emblem = ExtResource("emblem")

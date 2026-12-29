@@ -25,6 +25,7 @@ func _run() -> void:
 	_out_dir = args[0] if not args.is_empty() else "user://store_screens"
 	DirAccess.make_dir_recursive_absolute(_out_dir)
 	_setup_match()
+	_prepare_almanac()
 	await _shot_title()
 	await _shot_board()
 	await _shot_flip()
@@ -44,6 +45,9 @@ func _save(name: String) -> void:
 func _show_only(screen: Control) -> void:
 	for node in [title_screen, match_screen, list_screen]:
 		node.visible = node == screen
+	# 地形は全画面で1つ。ゲームで `Main` がするように、出す画面の形にする。
+	if screen is SandScreen:
+		(screen as SandScreen).settle()
 
 
 func _shot_title() -> void:
@@ -93,12 +97,9 @@ func _shot_flip() -> void:
 
 func _shot_almanac() -> void:
 	_show_only(list_screen)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	for view in list_screen._views:
-		view.locked = false
-		view.queue_redraw()
-	list_screen._select(_card(ALMANAC_CARD_ID))
+	_open_almanac()
+	await StillBaker.finish()
+	list_screen._stand(_card(ALMANAC_CARD_ID))
 	await _wait(SETTLE_SECONDS)
 	await _save("04_almanac.png")
 
@@ -109,6 +110,8 @@ func _shot_deck() -> void:
 	editor.anchor_right = 1.0
 	editor.anchor_bottom = 1.0
 	add_child(editor)
-	editor._on_preset_picked(DECK_PRESET_ID)
+	editor.settle()
+	editor._set_deck(CardPresetDecks.deck_of(DECK_PRESET_ID))
+	await StillBaker.finish()
 	await _wait(SETTLE_SECONDS)
 	await _save("05_deck.png")

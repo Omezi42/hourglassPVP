@@ -77,7 +77,7 @@ docs直下に置くのはこの9ファイル(+ `design/` `arch/` の本文)だ�
 
 ## 検証(変更のたびに必ず)
 
-- コードやシーンを変えたら `bash tools/check.sh`(gdformat → gdlint → ヘッドレステスト → 誘導対局の通し → 遠征の画面の監査 → 起動スモーク)を回し、
+- コードやシーンを変えたら `bash tools/check.sh`(gdformat → gdlint → ヘッドレステスト → 誘導対局の通し → 関門・デッキ・窓の監査 → 起動スモーク)を回し、
   ALL OK を確認してから完了報告する。個別に何度も走らせない
 - `.tscn` は直接編集せず、`.agents/` の headless-godot-skill-kit のパッチスクリプト経由で更新する
 - **画面の見た目の採否は人が決める。**Claudeはスクリーンショットを読んで問題の候補を挙げ、直した結果を見比べて
@@ -88,8 +88,8 @@ docs直下に置くのはこの9ファイル(+ `design/` `arch/` の本文)だ�
 
 # アセット
 
-- **UIクローム(ボタン・パネル・枠)はコード描画**。背景だけを画像として扱う
-- **砂時計のイラストはカードごとにシェーダーを1本書き、PNGへ焼く**(`resources/shaders/hourglasses/{id}.gdshader`、
+- **UIクローム(板・溝・入力欄)も背景(空・砂丘)もコード描画**(Architecture.md 10.24節)
+- **砂時計のイラストはカードごとに形の記述を1つ書き、SVGのデータにして実行時に描く**(`tools/forms/{id}.py` → `data/hourglass_forms/{id}.tres`、
   砂の色は `data/hourglass_sands.tres` へ1行。Architecture.md 10.19節)。画像生成は使わない
 - 手順は `.claude/skills/add-hourglass/SKILL.md`(「新しい砂時計を追加して」で起動)
 

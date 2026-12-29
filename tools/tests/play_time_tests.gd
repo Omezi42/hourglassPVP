@@ -46,7 +46,7 @@ func run(assert_true: Callable) -> void:
 		int(today["cpu_m10"]) == 1 and int(today["cpu_over"]) == 1, "each match goes to its band"
 	)
 	_assert.call(int(today.get("cpu_m5", 0)) == 0, "the failed match is not in any band")
-	_assert.call(int(today["solo_games"]) == 1, "expeditions are counted apart from CPU matches")
+	_assert.call(int(today["solo_games"]) == 1, "solo matches are counted apart from CPU matches")
 	_assert.call(int(days[OTHER_DAY]["cpu_games"]) == 1, "each match goes to its own day")
 
 	client.queue_free()

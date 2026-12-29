@@ -16,6 +16,12 @@ extends RefCounted
 ##
 ## `card_match_screen.gd` が1000行の上限に近いため、ここへ切り出している。
 
+## `card` の効果の砂が動き出した。`quick` は、尺を詰めた2回目以降の演出。
+signal launched(card: CardData, quick: bool)
+
+## 効果がまだ届いていない枠。
+var arrivals: CardMatchArrivals
+
 var _screen: Control
 var _fx: EmblemStrikeFx
 ## カードの演出(GameDesign.md 9章)。紋章の代わりに再生する。
@@ -49,7 +55,7 @@ var _damage: Array[Dictionary] = []
 ## {"side":..., "slot":..., "raise": bool, "gen":...}
 var _ticks: Array[Dictionary] = []
 ## 当たる瞬間まで持ち越す効果の反転(SPIN)。効果の反転は `unit_flipped` を出さないため、
-## ここで `CardView.play_flip()` を呼ぶ。{"side":..., "slot":..., "gen":...}
+## ここで `CardUnitFx.play_flip()` を呼ぶ。{"side":..., "slot":..., "gen":...}
 var _spins: Array[Dictionary] = []
 ## 撃った直近の砂術(GameDesign.md 6章)。出どころが盤面に無いため、
 ## `spell_cast` から発動元の紋章を控えておく(side → CardData)。
@@ -68,6 +74,7 @@ var _winding := false
 
 func _init(screen: Control) -> void:
 	_screen = screen
+	arrivals = CardMatchArrivals.new(screen)
 	_fx = EmblemStrikeFx.new()
 	screen.add_child(_fx)
 	_fx.impact.connect(_on_impact)
@@ -89,6 +96,7 @@ func watch(state: MatchState) -> void:
 	_signature_queue.clear()
 	_winding = false
 	_open_jobs.clear()
+	arrivals.clear()
 	state.effect_struck.connect(on_effect_struck)
 	state.effect_struck_many.connect(on_effect_struck_many)
 	state.spell_cast.connect(_on_spell_cast)
@@ -113,9 +121,21 @@ func is_death_origin(side: int, slot: int) -> bool:
 	)
 
 
-## 自分がドラッグで撃つ直前に、紋章の出どころ(構えた札・離した位置)を控える(`CardMatchSpellDrag`)。
+## 自分が砂術を撃つ直前に、紋章の出どころ(その札の位置)を控える(`CardMatchScreen._apply()`)。
 func note_spell_origin(side: int, at: Vector2) -> void:
 	_noted_origin[side] = at
+
+
+## 相手の砂術を開いて見せる演出(音が節目を受ける)。
+func reveal_fx() -> CardSpellReveal:
+	return _reveal
+
+
+## 砂粒と跡の道具を受け取る(`CardMatchArrange`)。
+func use_stage(stage: SandStage) -> void:
+	_fx.stage = stage
+	_signature.stage = stage
+	_reveal.stage = stage
 
 
 func _on_spell_cast(side: int, card: CardData) -> void:
@@ -124,15 +144,15 @@ func _on_spell_cast(side: int, card: CardData) -> void:
 		_spell_origin[side] = _noted_origin[side]
 		_noted_origin.erase(side)
 		return
-	var center: Vector2 = _screen.layout.table_rect.get_center()
+	var center: Vector2 = _screen.layout.reveal_center
 	_spell_origin[side] = center
-	var scale_factor: float = _screen.layout.hand_scale if _screen.layout.portrait else 1.0
-	_reveal.play(card, center, scale_factor)
+	_reveal.play(card, center, _screen.layout.hand_scale)
 
 
-## 前の対局の札を残さない(`CardMatchReset`)。
+## 前の対局の札と、届くのを待たせている枠を残さない(`CardMatchReset`)。
 func reset_reveal() -> void:
 	_noted_origin.clear()
+	arrivals.clear()
 	_reveal.stop()
 
 
@@ -151,18 +171,13 @@ func on_effect_struck(
 	if _play_signature(card, from, entries):
 		return
 	_hold_spins(entries, -1)
-	var to := (
-		from
-		if style == CardEnums.EffectVisualStyle.PULSE
-		else _target_position(target_side, target_slot)
-	)
-	var emblem := card.emblem
-	_queue(_after_windup(func() -> void: _fx.play(emblem, from, to, style, origin)))
+	arrivals.hold(entries + _origin_entry(), CardMatchArrivals.EMBLEM)
+	_queue(_after_windup(_send_shadows.bind(card, from, entries, style, origin)))
 
 
 ## 盤面の駒から起きたドロー(`MatchState.effect_drawn`。GameDesign.md 9章)。カードの演出を
 ## 持っていれば静止の型として組み、自分のHPの器を狙って再生して true を返す。持たなければ
-## `CardMatchEffects` が紋章の周りへ光の輪を添える。
+## `CardMatchEffects` がその駒の足元へ波紋を添える。
 func play_drawn(side: int, slot: int) -> bool:
 	var unit := CardEnums.EffectOrigin.UNIT
 	var card := _source_card(side, slot, unit)
@@ -189,11 +204,27 @@ func on_effect_struck_many(
 	if _play_signature(card, from, targets):
 		return
 	_hold_spins(targets, -1)
-	var tos: Array[Vector2] = []
-	for entry in targets:
-		tos.append(_target_position(entry["side"], entry["slot"]))
-	var emblem := card.emblem
-	_queue(_after_windup(func() -> void: _fx.play_many(emblem, from, tos, style, origin)))
+	arrivals.hold(targets + _origin_entry(), CardMatchArrivals.EMBLEM)
+	_queue(_after_windup(_send_shadows.bind(card, from, targets, style, origin)))
+
+
+## 影を対象の数だけ送り出す。駒から出る影は、溜めで起き上がった高さから飛び始める。
+func _send_shadows(card: CardData, from: Vector2, targets: Array, style: int, origin: int) -> void:
+	launched.emit(card, false)
+	var start := from
+	if origin == CardEnums.EffectOrigin.UNIT and _origin_slot >= 0:
+		start = UnitWindupFx.top_of(_screen.view_at(_origin_side, _origin_slot), from)
+	var flights: Array[EmblemStrikeFx.Flight] = []
+	for entry: Dictionary in targets:
+		var flight := EmblemStrikeFx.Flight.new()
+		flight.from = start
+		flight.to = _target_position(entry["side"], entry["slot"])
+		if entry["slot"] >= 0:
+			var view: CardView = _screen.view_at(entry["side"], entry["slot"])
+			flight.foot = view.motion.foot()
+			flight.zoom = view.base_scale
+		flights.append(flight)
+	_fx.play(card, flights, style, origin)
 
 
 ## 反転トリガーの2回目の直前(マエストロ。GameDesign.md 9章)。合図の演出を効果の列へ挟む。
@@ -222,9 +253,13 @@ func _play_signature(card: CardData, from: Vector2, targets: Array) -> bool:
 	var entries: Array[Dictionary] = []
 	var zoom := 1.0
 	if _origin_slot >= 0 and _origin != CardEnums.EffectOrigin.SPELL:
-		zoom = _screen.view_at(_origin_side, _origin_slot).base_scale
+		var origin_view: CardView = _screen.view_at(_origin_side, _origin_slot)
+		zoom = origin_view.base_scale
+		# 足元は `SandMove` が駒の中心から引くので、余砂でも中心を渡す
+		from = CardFlipBeam.unit_center(origin_view)
 	move.place(from, zoom, _screen.layout.table_rect.position.y)
 	move.style = _style
+	move.owner = _origin_side
 	move.grave_spells = CardCastRules.grave_spell_count(_screen.state, _origin_side)
 	var foe_side := MatchState.other_side(_origin_side)
 	for slot in MatchState.BOARD_SIZE:
@@ -233,6 +268,7 @@ func _play_signature(card: CardData, from: Vector2, targets: Array) -> bool:
 	for entry: Dictionary in targets:
 		entries.append({"side": entry["side"], "slot": entry["slot"]})
 		move.targets.append(_target_position(entry["side"], entry["slot"]))
+		move.feet.append(_target_foot(entry["side"], entry["slot"]))
 	_issued += 1
 	var job := {
 		"move": move,
@@ -241,12 +277,14 @@ func _play_signature(card: CardData, from: Vector2, targets: Array) -> bool:
 		"style": _style,
 		"gen": _issued,
 		"card": card.id,
+		"data": card,
 		"frame": Engine.get_process_frames(),
 		"source": _origin_view(),
 	}
 	_seen[card.id] = true
 	_open_jobs.append(job)
 	_hold_spins(entries, _issued)
+	arrivals.hold(entries + _origin_entry(), _issued)
 	_queue(_start_signature.bind(job))
 	return true
 
@@ -281,7 +319,7 @@ func _hold_spins(entries: Array, gen: int) -> void:
 		if entry["slot"] < 0:
 			continue
 		var board_unit: CardInstance = _screen.state.board[entry["side"]][entry["slot"]]
-		_screen.view_at(entry["side"], entry["slot"]).hold_stats(board_unit)
+		_screen.view_at(entry["side"], entry["slot"]).stats.hold(board_unit)
 		var tag := gen if gen >= 0 else _gen_for(entry["side"], entry["slot"])
 		_spins.append({"side": entry["side"], "slot": entry["slot"], "gen": tag})
 
@@ -292,19 +330,28 @@ func _start_signature(job: Dictionary) -> void:
 		return
 	if job["source"] != null and not job.get("wound", false):
 		job["wound"] = true
-		var wait := UnitWindupFx.play(job["source"], SignatureFxPlayer.rate(job["short"]))
+		var wait := UnitWindupFx.play(job["source"], SignatureFxPlayer.rate(job["short"]), false)
 		if wait > 0.0:
 			_winding = true
-			_screen.get_tree().create_timer(wait).timeout.connect(_end_windup.bind(job))
+			_after(wait, _end_windup.bind(job))
 			return
 	_signature_job = job
 	_signature_targets = job["entries"]
+	if not SignatureFxPlayer.voices(job["move"], job["short"]):
+		launched.emit(job["data"], job["short"])
 	_signature.play(job["move"], job["short"])
 
 
 func _end_windup(job: Dictionary) -> void:
 	_winding = false
 	_start_signature(job)
+
+
+## 効果の出どころが場の駒なら、その枠。自分を変える効果(ミミックなど)が、演出の終わりまで先に見えないようにする。
+func _origin_entry() -> Array:
+	if _origin != CardEnums.EffectOrigin.UNIT or _origin_slot < 0:
+		return []
+	return [{"side": _origin_side, "slot": _origin_slot}]
 
 
 ## 効果の出どころが場の駒なら、その駒(溜めを見せる相手)。
@@ -321,6 +368,7 @@ func _on_signature_impact() -> void:
 
 func _on_signature_finished() -> void:
 	_open_jobs.erase(_signature_job)
+	arrivals.land_all(_signature_job["gen"], SignatureFxPlayer.rate(_signature_job["short"]))
 	if _signature_queue.is_empty():
 		_on_finished()
 		return
@@ -339,18 +387,20 @@ func _on_signature_hit(index: int) -> void:
 	var view: CardView = _screen.view_at(target["side"], target["slot"])
 	if view == null:
 		return
-	_flip_views(_take_at(_spins, target["side"], target["slot"], _signature_job["gen"]))
-	var rest: Array[Dictionary] = []
-	for hit in _damage:
-		if (
-			hit["side"] == target["side"]
-			and hit["slot"] == target["slot"]
-			and hit["gen"] <= _signature_job["gen"]
-		):
-			view.play_shatter(hit["amount"])
-		else:
-			rest.append(hit)
-	_damage = rest
+	var gen: int = _signature_job["gen"]
+	_flip_views(_take_at(_spins, target["side"], target["slot"], gen))
+	var hits := _take_at(_damage, target["side"], target["slot"], gen)
+	var ticks := _take_at(_ticks, target["side"], target["slot"], gen)
+	for hit in hits:
+		view.motion.play_shatter(hit["amount"])
+	for tick in ticks:
+		_play_tick(view, tick)
+	# 砂を落とす・攻撃力を変える効果は持ち越しを積まない。数字と砂だけをその場で合わせる。
+	if hits.is_empty() and ticks.is_empty():
+		view.stats.catch_up()
+	arrivals.land(
+		target["side"], target["slot"], gen, SignatureFxPlayer.rate(_signature_job["short"])
+	)
 
 
 func _arm(source_side: int, source_slot: int, origin: int, style: int) -> void:
@@ -381,7 +431,14 @@ func _after_windup(step: Callable) -> Callable:
 		if wait <= 0.0:
 			step.call()
 			return
-		_screen.get_tree().create_timer(wait).timeout.connect(step)
+		_after(wait, step)
+
+
+## `seconds` 後に `step` を呼ぶ。早送り(`CardMatchFastForward`)が終わりまで進められるよう Tween で待つ。
+func _after(seconds: float, step: Callable) -> void:
+	var tween := _screen.create_tween()
+	tween.tween_interval(seconds)
+	tween.tween_callback(step)
 
 
 ## 持ち越していた紋章の発射をまとめて始める。`CardMatchStrike._on_impact()` が
@@ -414,7 +471,7 @@ func on_unit_raised(side: int, slot: int, _amount: int) -> void:
 		return
 	var view: CardView = _screen.view_at(side, slot)
 	if view != null:
-		view.play_raise()
+		view.motion.play_raise()
 
 
 ## 紋章が対象へ届いた瞬間。持ち越していた演出(被ダメージ・砂落ち・反転)を
@@ -434,17 +491,22 @@ func _on_impact(upto := -1) -> void:
 	for hit in damage:
 		var view: CardView = _screen.view_at(hit["side"], hit["slot"])
 		if view != null:
-			view.play_shatter(hit["amount"])
+			view.motion.play_shatter(hit["amount"])
 	for tick in _take(_ticks, upto):
 		var view: CardView = _screen.view_at(tick["side"], tick["slot"])
-		if view == null:
-			continue
-		if tick["raise"]:
-			view.play_raise()
-		else:
-			view.play_drop()
+		if view != null:
+			_play_tick(view, tick)
 	_flip_views(_take(_spins, upto))
+	if upto < 0:
+		arrivals.land_all(CardMatchArrivals.EMBLEM, SignatureFxPlayer.rate(false))
 	_screen.finale.on_impact()
+
+
+func _play_tick(view: CardView, tick: Dictionary) -> void:
+	if tick["raise"]:
+		view.motion.play_raise()
+	else:
+		view.motion.play_drop()
 
 
 ## 持ち越す結果の番号。その枠を狙うまだ終わっていない演出のうち最も新しいものの番号で、
@@ -487,11 +549,12 @@ func _flip_views(spins: Array[Dictionary]) -> void:
 	for spin in spins:
 		var view: CardView = _screen.view_at(spin["side"], spin["slot"])
 		if view != null:
-			view.play_flip()
+			view.motion.play_flip()
 
 
 func _on_finished() -> void:
 	_armed = false
+	arrivals.clear()
 	_screen.on_strike_finished()
 
 
@@ -516,12 +579,18 @@ func _origin_position(source_side: int, source_slot: int, origin: int) -> Vector
 		CardEnums.EffectOrigin.SPELL:
 			if _spell_origin.has(source_side):
 				return _spell_origin[source_side]
-			var bar: PlayerInfoBar = _screen.bar_for(source_side)
+			var bar: MatchInfoBand = _screen.bar_for(source_side)
 			return bar.position + bar.size * 0.5
 		CardEnums.EffectOrigin.DEATH:
-			var view: CardView = _screen.view_at(source_side, source_slot)
-			return view.position + Vector2(view.size.x * 0.5, CardView.PEDESTAL_CENTER_Y - 4.0)
+			return _screen.view_at(source_side, source_slot).motion.foot()
 	return CardFlipBeam.unit_center(_screen.view_at(source_side, source_slot))
+
+
+## 対象の足元。体力の溝を狙うときは `Vector2.INF`。
+func _target_foot(target_side: int, target_slot: int) -> Vector2:
+	if target_slot < 0:
+		return Vector2.INF
+	return _screen.view_at(target_side, target_slot).motion.foot()
 
 
 func _target_position(target_side: int, target_slot: int) -> Vector2:

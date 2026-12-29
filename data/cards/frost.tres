@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardData" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="CardData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/card_data.gd" id="script_card"]
 [ext_resource type="Script" path="res://scripts/data/card_effect_data.gd" id="script_effect"]
-[ext_resource type="Texture2D" path="res://assets/hourglasses/emblems/frost.png" id="emblem"]
 
 [sub_resource type="Resource" id="Effect_frost_0"]
 script = ExtResource("script_effect")
@@ -30,9 +29,9 @@ set_id = "seal_sand"
 rarity = 0
 keywords = Array[int]([])
 effects = Array[Resource]([SubResource("Effect_frost_0"), SubResource("Effect_frost_1")])
-rules_text = "相手の砂時計1体の砂を1粒上へ戻し、静止を与える"
+brief_text = "相手の砂を戻し\n静止をつける"
+full_text = "相手の1体の砂を|1粒上へ戻し、|静止をつける|(砂1粒で|体力+1、攻撃力-1)"
 flavor_text = "吐いた息まで白く固まる"
 cannot_attack = false
 is_token = false
 is_spell = true
-emblem = ExtResource("emblem")

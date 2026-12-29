@@ -6,13 +6,14 @@
 **商用可・クレジット表記不要**であることを条件とする(CC0に限らない)。CC0は表示義務を持たないため
 この記録は法的な要求ではないが、後から「この素材はどこから来たのか」を追えないとライセンスの
 再確認も差し替えもできなくなるため、取り込んだものは必ずここへ書く。
+遊ぶ人に見せる一覧はゲームの「クレジット」(`scripts/ui/credits_window.gd`)にあるので、そちらにも足す。
 
 ---
 
 ## 効果音(`assets/sfx/`)
 
-`tools/build_sfx.py` が書き出す。手応えの音は下の**CC0の実録音**を芯にして合成音を重ね、
-鐘・オルゴール・ホバー・毒砂などはコードの合成だけで作る。録音の原本は `tools/sfx_sources/`
+`tools/build_sfx.py` が書き出す。砂の動く音は下の**CC0の砂の録音**を芯にし、器の鳴り・鉢などは
+コードの合成だけで作る。カードの演出の音(`sig_*`)も同じ。録音の原本は `tools/sfx_sources/`
 (`.gdignore` で書き出しに入らない)に置き、切り出しと音量合わせはスクリプトが行う。
 音を直すときはスクリプトを直して再実行する。
 
@@ -20,25 +21,7 @@ Freesound の音はいずれも各ページでCC0であることを確認し、�
 
 | 原本(`tools/sfx_sources/`) | 使う音 | 内容 | 作者 | 出所 | ライセンス |
 |---|---|---|---|---|---|
-| `fs454222_kyles.mp3` | `place`(登場の音の着地も) | グラスを木の卓へ置く | kyles | [Freesound 454222](https://freesound.org/people/kyles/sounds/454222/) | CC0 |
-| `fs625655_el_boss.mp3` | `flip` | 小さな砂時計を返す | el_boss | [Freesound 625655](https://freesound.org/people/el_boss/sounds/625655/) | CC0 |
-| `fs178178_lmr9.mp3` | `clash` | ワイングラスが当たる(低め) | lmr9 | [Freesound 178178](https://freesound.org/people/lmr9/sounds/178178/) | CC0 |
-| `fs761135_wasserbjorn.mp3` | `clash` | ワイングラスが当たる | wasserbjorn | [Freesound 761135](https://freesound.org/people/wasserbjorn/sounds/761135/) | CC0 |
-| `fs221528_unfa.mp3` | `glass_break` | 硝子が割れる | unfa | [Freesound 221528](https://freesound.org/people/unfa/sounds/221528/) | CC0 |
-| `fs320167_joshs.mp3` | `unit_break` | 小さなショットグラスが割れる | joshs | [Freesound 320167](https://freesound.org/people/joshs/sounds/320167/) | CC0 |
-| `fs249549_FngerSounds.mp3` | `vessel_shatter` | 硝子が割れる | FngerSounds | [Freesound 249549](https://freesound.org/people/FngerSounds/sounds/249549/) | CC0 |
-| `fs825859_Vrymaa.mp3` | `turn_end` `sig_sand` | 砂時計の砂が流れて落ちきる | Vrymaa | [Freesound 825859](https://freesound.org/people/Vrymaa/sounds/825859/) | CC0 |
-| `impactPunch_heavy_000.ogg` `impactSoft_heavy_000.ogg` | `damage` | 重い打撃 | Kenney | [Impact Sounds](https://kenney.nl/assets/impact-sounds) | CC0 |
-| `impactWood_heavy_000.ogg` `impactMetal_heavy_001.ogg` | `sig_chronos` ほか重い登場・`sig_guard` `sig_tower` `sig_anchor` `sig_grimoire` | 木の重い当たり / 金属の当たり | Kenney | [Impact Sounds](https://kenney.nl/assets/impact-sounds) | CC0 |
-| `metalLatch.ogg` | `press` `sig_lock` | 金属の留め金 | Kenney | [RPG Audio](https://kenney.nl/assets/rpg-audio) | CC0 |
-| `fs427979_Kinoton.mp3` | `sig_*`(風切り) | 短い風切り13本 | Kinoton | [Freesound 427979](https://freesound.org/people/Kinoton/sounds/427979/) | CC0 |
-| `fs743262_qubodup.mp3` | `sig_relic` `sig_gate` `sig_wall` `sig_obelisk` | 石が擦れる | qubodup | [Freesound 743262](https://freesound.org/people/qubodup/sounds/743262/) | CC0 |
-| `fs637356_kyles.mp3` | `sig_anchor` | 鎖が鳴る | kyles | [Freesound 637356](https://freesound.org/people/kyles/sounds/637356/) | CC0 |
-| `fs206156_ahill86.mp3` | `sig_freeze` | 氷がひび割れる | ahill86 | [Freesound 206156](https://freesound.org/people/ahill86/sounds/206156/) | CC0 |
-| `cloth4.ogg` | `sig_vamp` `sig_sage` `sig_grimoire` | 布がはためく | Kenney | [RPG Audio](https://kenney.nl/assets/rpg-audio) | CC0 |
-| `drawKnife1.ogg` `drawKnife2.ogg` `drawKnife3.ogg` | `sig_phase` `sig_lance` | 刃を抜く | Kenney | [RPG Audio](https://kenney.nl/assets/rpg-audio) | CC0 |
-| `creak1.ogg` `creak3.ogg` | `sig_tower` `sig_relic` | 木がきしむ | Kenney | [RPG Audio](https://kenney.nl/assets/rpg-audio) | CC0 |
-| `impactMining_000.ogg` | `sig_drill` `sig_gate` | 石を打つ | Kenney | [Impact Sounds](https://kenney.nl/assets/impact-sounds) | CC0 |
+| `fs825859_Vrymaa.mp3` | 砂の動く音すべて | 砂時計の砂が流れて落ちきる | Vrymaa | [Freesound 825859](https://freesound.org/people/Vrymaa/sounds/825859/) | CC0 |
 
 ## BGM(`assets/bgm/`)
 
@@ -58,9 +41,9 @@ Open Goldberg Variations と Open Well-Tempered Clavier は、いずれも Kimik
 見合わないため。再エンコードはしていないので音質は元のまま。切り口は`MusicPlayer`側の
 末尾フェードアウトで滑らかにしている。
 
-## 砂時計イラスト・背景イラスト
+## 背景イラスト・すなえるの絵の土台
 
-`assets/hourglasses/` と `assets/backgrounds/` の画像は、nanobanana(Gemini画像生成)で
+`assets/backgrounds/` と `assets/mascot/sources/body.png` の画像は、nanobanana(Gemini画像生成)で
 このプロジェクトのために生成したもの。生成手順は `docs/AssetPromptTemplate.md` を参照。
 
 ## フォント
@@ -74,11 +57,17 @@ Open Goldberg Variations と Open Well-Tempered Clavier は、いずれも Kimik
 本文用書体と同じ「Zen」プロジェクトの明朝体で揃え、王道クラシカルな路線
 (GameDesign.md 9章)に合わせて格を持たせている。**配布物を増やさないよう、実際に
 見出しへ使っている文字だけへ`pyftsubset`(fontTools)で削ってある**(ひらがな・
-カタカナ全域 + 見出しで使う漢字・記号 + ASCII。約150KB、元のBlackウェイト全体は
+カタカナ全域 + 見出しで使う漢字・記号 + ASCII。約340KB、元のBlackウェイト全体は
 5.4MB)。将来この書体を使う見出しを増やしたときにサブセットへ無い文字があっても、
 `UiFonts`が本文用書体へのフォールバックを設定しているため文字化けはしない
 (表示が本文書体へ静かに戻るだけ)。サブセット手順は
 `assets/fonts/LICENSE_ZenOldMincho.txt` の末尾に記す。
+
+攻略サイトは、この2書体からサイトで使う字だけを抜き出したものを、それぞれの `LICENSE_*.txt` と一緒に
+`fonts/` で配る(`tools/build_wiki.py`)。
+
+`functions/fonts/ZenOldMincho-Black.ttf` は、切り出す前の Zen Old Mincho Black そのまま([google/fonts](https://github.com/google/fonts/tree/main/ofl/zenoldmincho))。
+共有リンクの画像のデッキ名に使う。サーバーの中だけで使い、ゲームとサイトでは配らない。
 
 ---
 
@@ -107,20 +96,6 @@ Open Goldberg Variations と Open Well-Tempered Clavier は、いずれも Kimik
 | `flip_right.png` | 対局画面の反転権のボタン | Uターン矢印-2(12605) |
 | `hourglass.png` | 砂時計の紋章(タイトル・通貨・行動の列など) | スタンダードな砂時計アイコン(11603) |
 | `rulebook.png` | ホームのルールブック(遊び方の入口) | 文章付きのノートアイコン素材3(11124) |
-| `boon_tough_body.png` | 遠征の恩恵「丈夫な体」のメダル | ハートのアイコン素材 1(11296) |
-| `boon_deep_spring.png` | 遠征の恩恵「深い泉」のメダル | 波アイコン1(16243) |
-| `boon_keen_eye.png` | 遠征の恩恵「目利き」のメダル | 虫眼鏡のアイコン(10819) |
-| `boon_preemptive_sand.png` | 遠征の恩恵「先制の砂」のメダル | 弓矢アイコン(14115) |
-| `boon_well_prepared.png` | 遠征の恩恵「用意周到」のメダル | トランプアイコン1(14031) |
-| `boon_win_streak.png` | 遠征の恩恵「勝ち癖」のメダル | トロフィーアイコン(14520) |
-| `boon_early_riser.png` | 遠征の恩恵「早起き」のメダル | 初日の出のアイコン(11817) |
-| `boon_flip_sting.png` | 遠征の恩恵「返し上手」のメダル | カミナリアイコン(10242) |
-| `boon_glass_heart.png` | 遠征の恩恵「硝子の心臓」のメダル | 失恋の無料素材1(14109) |
-| `boon_heavy_sand.png` | 遠征の恩恵「重い砂」のメダル | 分銅のアイコン(13072) |
-| `boon_light_pack.png` | 遠征の恩恵「身軽」のメダル | 羽アイコン1(14640) |
-| `boon_parting_gift.png` | 遠征の恩恵「置き土産」のメダル | シンプルなプレゼントアイコン(11665) |
-| `boon_sand_pouch.png` | 遠征の恩恵「砂袋」のメダル | 麻袋型のドル袋の無料アイコン(無地)(10273) |
-| `boon_small_army.png` | 遠征の恩恵「小さな軍勢」のメダル | ローマのレギオン(12213) |
 | `announcements.png` | ホームのお知らせ(お知らせとプレゼントの入口) | 手紙の無料アイコンその7(12532) |
 | `profile.png` | 縦のホームのアカウントの入口 | 人物アイコン(15835) |
 
