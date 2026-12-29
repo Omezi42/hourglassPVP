@@ -3,6 +3,7 @@ extends "res://tools/shorts/short_film.gd"
 ## 横(`record_pv_wide.gd`)と縦(`record_pv_vertical.gd`)で同じ台本を使い、配置だけを変える。
 ## 対局の場面は本物の対局画面を、指(`pv_finger.gd`)が送るタッチの入力だけで動かす。
 ## カットの時刻・見出し・読み上げは `pv_narration.json` の `cuts`。時刻はタイトル曲の和音に合わせてある。
+## `head_after` / `line_after` はカットの頭から見出し・声までの秒数、`head_px` は見出しの最後の行の大きさ。
 ##
 ## 引数: --narration=(JSON) --voice=(WAVのフォルダ) --frames=(出力先)
 ##   --stills=(秒,秒,…)   その時刻の絵だけを残す
@@ -15,8 +16,6 @@ const TITLE_SCENE := preload("res://scenes/title_screen.tscn")
 const MINE := MatchState.Side.A
 const FOE := MatchState.Side.B
 const SONG := "res://assets/bgm/title.ogg"
-const END_SECONDS := 30.2
-const SONG_FADE := 1.6
 ## 器の絵を焼く細かさと、字を焼く細かさ。寄って映しても粗くならないよう、画面の細かさより上げておく。
 const BAKE_SCALE := 3.0
 const SHARPEN := 1.6
@@ -96,7 +95,9 @@ func _parse_args() -> void:
 	_cuts = script_data["cuts"]
 	for i in _cuts.size():
 		var file := voice_dir.path_join("%02d.wav" % i)
-		_voices.append(AudioStreamWAV.load_from_file(file) if voice_dir != "" else null)
+		_voices.append(
+			AudioStreamWAV.load_from_file(file) if FileAccess.file_exists(file) else null
+		)
 	if _frames_dir != "":
 		DirAccess.make_dir_recursive_absolute(_frames_dir)
 
@@ -142,8 +143,6 @@ func _build_stage() -> void:
 	for screen: CardMatchScreen in [_solo, _board]:
 		screen._outcome = QuietOutcome.new(screen)
 		screen._finale = QuietFinale.new(screen)
-		for view: CardView in screen._foe_slots + screen._own_slots:
-			view.motion.beat.connect(_on_beat.bind(view))
 	var preview := TextureRect.new()
 	preview.texture = _stage.get_texture()
 	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -159,6 +158,18 @@ func _process(delta: float) -> void:
 		_now += delta / Engine.time_scale
 
 
+## 指で引いている間に別の窓へ移ると、引く操作がそこで切れ、台本どおりの手にならない。
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and _rolling and finger._down:
+		abort("撮影中に別の窓へ移りました。何も触らずに撮り直してください")
+
+
+## 撮影をやめる。動画は書き出されない。
+func abort(reason: String) -> void:
+	push_error(reason)
+	get_tree().quit(1)
+
+
 func _film() -> void:
 	await _prepare()
 	for i in _cuts.size():
@@ -169,7 +180,7 @@ func _film() -> void:
 			await until(cut["at"])
 		await call("_cut_" + cut["id"], i, float(cut["at"]))
 	var last: String = _cuts[-1]["id"]
-	await until(END_SECONDS if _wants(last) else _end_of(_only[-1]))
+	await until(_seconds() if _wants(last) else _end_of(_only[-1]))
 
 
 ## 砂丘・札・器の絵は出してから数コマかけて焼かれるため、使う画面をひと通り出して控えを作っておく。
@@ -177,9 +188,7 @@ func _prepare() -> void:
 	_show_only(_title)
 	_title.settle()
 	await _warm_up()
-	_stand_match()
-	await _warm_up()
-	await StillBaker.finish()
+	await _prepare_match()
 	_stand_solo(SOLO_UNIT)
 	for id in VESSELS:
 		_put_solo(CardLibrary.find_by_id(id), 1, 1)
@@ -187,15 +196,26 @@ func _prepare() -> void:
 	await StillBaker.finish()
 
 
+func _prepare_match() -> void:
+	_stand_match()
+	await _warm_up()
+	await StillBaker.finish()
+
+
 func _wants(id: String) -> bool:
 	return _only.is_empty() or id in _only
+
+
+## 1本の長さ。
+func _seconds() -> float:
+	return float(script_data["seconds"])
 
 
 func _end_of(id: String) -> float:
 	for i in _cuts.size() - 1:
 		if _cuts[i]["id"] == id:
 			return float(_cuts[i + 1]["at"])
-	return END_SECONDS
+	return _seconds()
 
 
 ## 曲の時刻まで待つ。
@@ -211,7 +231,8 @@ func _roll(at: float) -> void:
 	_rolling = true
 	_now = at
 	_song.play(at)
-	create_tween().tween_callback(_fade_song).set_delay(maxf(END_SECONDS - SONG_FADE - at, 0.0))
+	var left := _seconds() - float(script_data["fade"]) - at
+	create_tween().tween_callback(_fade_song).set_delay(maxf(left, 0.0))
 	if _stills.is_empty():
 		_capturing = true
 	if _frames_dir != "":
@@ -221,7 +242,7 @@ func _roll(at: float) -> void:
 
 
 func _fade_song() -> void:
-	create_tween().tween_property(_song, "volume_db", -60.0, SONG_FADE)
+	create_tween().tween_property(_song, "volume_db", -60.0, float(script_data["fade"]))
 
 
 func _on_frame_drawn() -> void:
@@ -231,20 +252,34 @@ func _on_frame_drawn() -> void:
 		_stage.get_texture().get_image().save_png(file)
 
 
-## 見出しはカットの頭で出す。読み上げは、言葉が動きに重なるよう `line_after` 秒あとから始める。
+## 見出しと読み上げを始める。
 func _open(index: int) -> void:
 	var cut: Dictionary = _cuts[index]
-	headline(cut["head"])
+	_show_head(cut)
 	ink.tags = []
-	if _voices[index] != null:
-		_speak(_voices[index], float(cut["at"]) + float(cut["line_after"]))
+	_speak(index)
+
+
+## 当たった所で出す見出し。決着は時間の流れを落とすため、薄くから始めずにすぐ出す。
+func _snap_head(cut: Dictionary) -> void:
+	ink.head = []
+	_show_head(cut)
+
+
+func _show_head(cut: Dictionary) -> void:
+	if cut.has("head_after"):
+		await until(float(cut["at"]) + float(cut["head_after"]))
+	headline(cut["head"], int(cut.get("head_px", STRONG_PX)))
 
 
 ## 撮り始める前と、前の行を言い終える前には読まない。
-func _speak(voice: AudioStream, at: float) -> void:
+func _speak(index: int) -> void:
+	var voice := _voices[index]
+	if voice == null:
+		return
 	while not _rolling:
 		await get_tree().process_frame
-	await until(maxf(at, _voice_ends))
+	await until(maxf(float(_cuts[index]["at"]) + float(_cuts[index]["line_after"]), _voice_ends))
 	_voice_ends = _now + voice.get_length() + LINE_GAP
 	_voice_player.stream = voice
 	_voice_player.play()
@@ -295,7 +330,7 @@ func _dress_match() -> void:
 func _cut_flip(index: int, at: float) -> void:
 	_stand_solo(SOLO_UNIT)
 	_open(index)
-	_tag_stats()
+	_tag_stats(view_at(MINE, SOLO_SLOT))
 	await _warm_up()
 	var grab := _body(false, SOLO_SLOT)
 	var full := grab + Vector2(0.0, PULL * finger.reach)
@@ -352,12 +387,7 @@ func _cut_vessels(index: int, at: float) -> void:
 
 ## 3. 本物の対局画面。相手のHPから引いて、局面の全部を見せる。
 func _cut_hp(index: int, at: float) -> void:
-	match_screen = _board
-	_show_only(_board)
-	_choose(_board_layout)
-	finger.reach = 1.0
-	ink.in_match = true
-	ink.hp_alpha = 1.0
+	_enter_match()
 	_open(index)
 	_frame(_shots()["hp"])
 	if not _rolling:
@@ -501,6 +531,16 @@ func _stand_solo(row: String) -> void:
 	show_state()
 
 
+## 用意しておいた対局の場面を出す。
+func _enter_match() -> void:
+	match_screen = _board
+	_show_only(_board)
+	_choose(_board_layout)
+	finger.reach = 1.0
+	ink.in_match = true
+	ink.hp_alpha = 1.0
+
+
 ## 1体だけの場面の器を替える。
 func _put_solo(card: CardData, health: int, attack: int) -> void:
 	var unit := CardInstance.new(card)
@@ -531,7 +571,15 @@ func _stand_match() -> void:
 	match_screen = _board
 	_show_only(_board)
 	new_state()
-	var state := match_screen.state
+	_fill_board(match_screen.state)
+	_board_layout = _match_layout()
+	_apply(_board_layout)
+	match_screen._stage.rail.visible = true
+	_dress_match()
+	show_state()
+
+
+func _fill_board(state: MatchState) -> void:
 	PuzzleSolver._place(state, MINE, BOARD_OWN)
 	PuzzleSolver._place(state, FOE, BOARD_FOE)
 	state.hand[MINE] = HAND.map(func(id: String) -> CardData: return CardLibrary.find_by_id(id))
@@ -544,17 +592,6 @@ func _stand_match() -> void:
 	state.current_turn = MINE
 	# 隣のマエストロは、もう攻撃を終えている。
 	(state.board[MINE][SAND_SLOT + 1] as CardInstance).attacks_this_turn = 1
-	_board_layout = _match_layout()
-	_apply(_board_layout)
-	match_screen._stage.rail.visible = true
-	_dress_match()
-	show_state()
-
-
-## 回りきったガラスの砂を、その場で反転後の量にする(ゲームは反転前の量から流し直すため、一瞬だけ砂が跳ねる)。
-func _on_beat(kind: int, _amount: int, view: CardView) -> void:
-	if kind == CardUnitFx.Beat.FLIPPED and view.unit != null:
-		view.motion.pour_to(view.unit.health, view.unit.attack, true)
 
 
 ## 駒の胴。指が触る所。
@@ -572,11 +609,16 @@ func _foe_hp() -> Vector2:
 	return match_screen.foe_bar.hp_badge_global_center()
 
 
+## 相手のHPの表示が `value` になるまで待つ(当たった瞬間に替わる)。
+func until_foe_hp(value: int) -> void:
+	while match_screen.foe_bar._hp.hp != value:
+		await get_tree().process_frame
+
+
 ## 駒の数字に「攻撃力」「体力」を添える。
-func _tag_stats() -> void:
-	var view := view_at(MINE, SOLO_SLOT)
+func _tag_stats(view: CardView) -> void:
 	var gap := Vector2(CardView.STAT_RADIUS * view.stat_scale + TAG_GAP, 0.0)
-	var place := view.get_transform()
+	var place := _world.transform * view.get_transform()
 	ink.tags = [
 		["攻撃力", place * (view.stats.at(false) - gap), true],
 		["体力", place * (view.stats.at(true) + gap), false],

@@ -20,9 +20,8 @@ import make_short as short  # noqa: E402
 SCENES = {"wide": "res://tools/record_pv.tscn", "tall": "res://tools/record_pv_vertical.tscn"}
 SPOKEN = ["tall"]
 CRF = 16
-# ゲームの音量のままでは動画として小さいため持ち上げる(dB)。はみ出す山は頭打ちにする。
+# ゲームの音量のままでは動画として小さいため持ち上げる(dB)。
 GAIN_DB = {"wide": 6, "tall": 4}
-PEAK = 0.84
 
 
 def main() -> None:
@@ -53,7 +52,7 @@ def main() -> None:
         "-framerate", short.FPS, "-start_number", start, "-i", frames / "%05d.jpg",
         "-ss", f"{start / short.FPS:.4f}", "-i", audio,
         "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", CRF,
-        "-af", f"volume={GAIN_DB[kind]}dB,alimiter=limit={PEAK}:level=disabled",
+        "-af", short.louder(GAIN_DB[kind]),
         "-c:a", "aac", "-b:a", f"{short.AUDIO_KBPS}k", "-shortest", "-movflags", "+faststart", out,
     ])
     shutil.rmtree(work, ignore_errors=True)

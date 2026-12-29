@@ -84,7 +84,7 @@ func _shots() -> Dictionary:
 	return SHOTS
 
 
-func headline(text: String) -> void:
+func headline(text: String, _strong_px := STRONG_PX) -> void:
 	var rows := text.split("\n", false)
 	var plain := MATCH_HEAD_PX if ink.in_match else HEAD_PX
 	var strong := MATCH_HEAD_STRONG_PX if ink.in_match else HEAD_STRONG_PX

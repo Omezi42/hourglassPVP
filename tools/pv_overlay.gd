@@ -16,6 +16,9 @@ const TALL_END_PX := 46
 const TALL_END_URL_AT := Vector2(360.0, 1154.0)
 const TALL_END_URL_PX := 25
 const TALL_CREDIT_AT := Vector2(360.0, 1206.0)
+const SIGN_AT := Vector2(24.0, 1016.0)
+const SIGN_PX := 22
+const SIGN_CREDIT_AT := Vector2(696.0, 1014.0)
 
 var wide := false
 ## 対局の場面か。
@@ -25,6 +28,8 @@ var camera := Transform2D.IDENTITY
 ## 最後のカットの字。[遊び方, URL]
 var ending: Array = []
 var ending_alpha := 0.0
+## 題字と読み上げの表記を、画面の下の端へ小さく出しておくか。
+var signed := false
 
 
 ## 前の見出しが消えたコマから薄く始める(濃さの動きは次のコマからのため、そのままでは1コマだけ濃く出る)。
@@ -46,6 +51,10 @@ func _draw() -> void:
 			SandText.line(self, HP_LABEL, at, NOTE_PX, Color(palette.soft, hp_alpha))
 	_draw_tags(palette)
 	_draw_ending(palette)
+	if signed:
+		var right := HORIZONTAL_ALIGNMENT_RIGHT
+		SandText.title(self, BRAND, SIGN_AT, SIGN_PX, palette.ink, TRACKING)
+		SandText.line(self, CREDIT, SIGN_CREDIT_AT, CREDIT_PX, palette.ink_soft, right)
 
 
 func _draw_wide_head(palette: SandPalette) -> void:

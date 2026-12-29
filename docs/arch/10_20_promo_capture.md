@@ -6,20 +6,21 @@ X・YouTube Shorts へ毎日1本出す縦長の動画を、ゲームの実物の
 | ファイル | 責務 |
 |---|---|
 | `tools/make_pv.py` | 紹介PV1本を「読み上げ → 撮影 → ffmpegで結合」まで通しで作る入口(`wide` / `tall`)。部品は `make_short.py` と共通 |
-| `tools/pv_film.gd` | 紹介PVの本体。横と縦で同じ台本を動かす。下記「紹介PV」 |
+| `tools/pv_film.gd` | 紹介PVの本体。横と縦で同じ台本を動かす。問いから始めるショートもこれを継ぐ。下記「紹介PV」 |
 | `tools/record_pv_wide.gd` / `record_pv_vertical.gd` | 紹介PVの横(1920x1080)と縦(1080x1920)。配置と見出しの大きさだけを持つ |
-| `tools/pv_finger.gd` | 紹介PVで画面を触る指の印。同じ場所へタッチの入力を送る |
-| `tools/pv_overlay.gd` | 紹介PVの字(見出し・攻撃力と体力の名前・最後の題字の下の行) |
+| `tools/pv_finger.gd` | 紹介PVと問いから始めるショートで画面を触る指の印。同じ場所へタッチの入力を送る |
+| `tools/pv_overlay.gd` | 紹介PVと問いから始めるショートの字(見出し・攻撃力と体力の名前・最後の題字の下の行・端の小さい題字) |
 | `tools/pv_pose.tres` / `pv_pose_tall.tres` / `pv_pose_tall_match.tres` | 1体だけを見せる場面の砂丘の形(横・縦)と、縦の対局の場面の砂丘の形 |
-| `tools/pv_narration.json` | 紹介PVのカットの時刻・見出し・読み上げ |
+| `tools/pv_narration.json` | 紹介PVの長さと、カットの時刻・見出し・読み上げ |
 | `tools/record_pv.gd` | 対局・図鑑・タイトルの本物の画面を並べる土台。`capture_match_layout.gd` / `record_match_motion.gd` / `record_store_screens.gd` / `bench/match_bench.gd` が継ぐ |
 | `tools/pv_voice.py` | 台本の各行をVOICEVOXエンジンで読み上げてWAVにする。エンジンは `Documents/voicevox-engine/run.exe`(リポジトリの外)に置き、`make_short.py` / `make_pv.py` が応答しなければ起動する |
 | `tools/shorts/make_short.py` | ショート1本を「台本 → 読み上げ → 撮影 → ffmpegで結合」まで通しで作る入口。とどめ問題の問題探し(`forge`)の並列実行も持つ。撮影前に `check.sh` と同じ判定で class_name の登録が古ければ `--import` し、撮影のログに `SCRIPT ERROR` があれば結合せずに止まる(Godotはエラーでも終了コード0で終わり、演出の抜けた動画が書き出されるため) |
-| `tools/shorts/short_film.gd` | ショート3種の土台。対局画面(`CardMatchScreen`)を縦長の SubViewport の中で動かし、画像を書き出す。下記「ショートの画面」 |
+| `tools/shorts/short_film.gd` | ショート4種の土台。対局画面(`CardMatchScreen`)を縦長の SubViewport の中で動かし、画像を書き出す。下記「ショートの画面」 |
 | `tools/shorts/short_overlay.gd` / `short_pose.tres` / `fonts/` | 対局画面の上へ重ねる字(見出し・字幕の板・題字・3択の印)、ショート用の砂丘の形、見出しの明朝(字を削っていない元の書体。`.gdignore` でゲームには入らない) |
 | `tools/shorts/record_card_short.gd` | カード紹介ショート。台本は `card_lines.json` |
 | `tools/shorts/record_puzzle_short.gd` | とどめ問題ショート。問題集 `puzzles.json` の1問を盤面へ出し、外れの1手と正解手順を `_perform()` で指す。言い回しは `puzzle_lines.json` |
 | `tools/shorts/record_flip_short.gd` | 「ひっくり返す」ショート。台本は `flip_lines.json` |
+| `tools/shorts/record_ask_short.gd` | 問いから始めるショート。局面・配置・台本は `ask_lines.json`。下記「問いから始めるショート」 |
 | `tools/shorts/puzzle_choices.gd` / `first_moves.gd` | とどめ問題の3択を総当たりで作る(ヘッドレス)。作り方は `first_moves.gd` にあり、攻略サイトの今日の1問(10.21節)も同じものを使う。下記 |
 | `tools/shorts/puzzle_forge.gd` / `puzzle_solver.gd` | とどめ問題の問題集を作る。下記 |
 | `tools/shorts/schedule.py` | 書き出した動画を投稿日へ割り振り、投稿文を添えて日付つきのフォルダへ並べる。下記 |
@@ -72,6 +73,27 @@ X・YouTube Shorts へ毎日1本出す縦長の動画を、ゲームの実物の
 3択は `puzzle_choices.gd` が作る。外れは「そのあとをどう続けても相手のHPが残る」と総当たりで確かめた手だけを使い、
 残りが小さい(惜しい)ものから2つ選ぶ。印を置く場所(駒・札)が重なる手と、勝てる手が1つでもある場所は外す。
 外れが1つしか無い問題は2択になる。外れの理由を専用の言葉で言いたい問題は、`puzzle_lines.json` の `special` に番号ごとの行を書く。
+
+## 問いから始めるショート
+
+最初のコマで問いを出し、答えを指の動きで見せ、答えが出たらすぐ終わる(問いの答えを見るまで離れにくく、終わりに間が無いほうが最初へ戻って続けて見られるため)。
+紹介PVの土台(`pv_film.gd`)を継ぎ、対局の場面だけを使う。出す順は表の上から。
+
+| 名前 | 問い | 長さ |
+|---|---|---|
+| `colossus` | 攻撃力1でHP8を倒せる? | 約8秒 |
+| `sand` | 砕ける前にHP10を削れる? | 約10秒 |
+| `wheel` | 1000回に1回も勝てない盤面(問題集の9番) | 約14秒 |
+
+- 1本は `ask_lines.json` の項目と、`record_ask_short.gd` の `_cut_<カットのid>()` で作る。局面は `stage` に書くか、`puzzle` で問題集の番号を指す
+- **残りの数は対局の状態から確かめる。**台本の数と実際のHPが違えば撮影をやめる(`_expect()`)。
+  `colossus` の「残り7」は、局面の写しに攻撃を1手進めた結果と突き合わせる
+- **撮影中は別の窓へ切り替えない。**指で引いている間に選択が外れると、引く操作がそこで切れて
+  台本どおりの手にならない。`pv_film.gd` が気づいて撮影をやめ、動画は書き出されない(紹介PVも同じ)
+- 当たった後の見出しは時刻ではなく、画面のHPが替わったコマで出す
+- 見出しの最後の行は後ろの場面ほど大きくする(`head_px`)。決着では相手のHPを下げて、大きい見出しの場所を空ける
+- 題字の場面を持たない。代わりに「砂時計アリーナ」とVOICEVOXの表記を、下の2割に掛からない端へ出しておく
+- ゲームの音量のままでは小さいため、`gain_db` の分だけ持ち上げる(紹介PVと同じ頭打ちを掛ける)
 
 ## とどめ問題の問題集(総当たりで選ぶ)
 
