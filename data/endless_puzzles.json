@@ -11,9 +11,7 @@
 				"hand_index": 1,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -187,9 +185,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -251,9 +247,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 2,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -330,9 +324,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -404,9 +396,7 @@
 				"hand_index": 1,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -563,9 +553,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -955,9 +943,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 2,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -1011,80 +997,6 @@
 				"-",
 				"sword:4:2",
 				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 11,
-			"good_first": 2,
-			"min_len": 6,
-			"p_random": 0.0003
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 9,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"cairn:2:1",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"legacy",
-				"middle"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 5,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"-",
-				"glass:4:1",
-				"legacy:3:1",
 				"-"
 			],
 			"title": "とどめ問題"
@@ -1166,73 +1078,6 @@
 	},
 	{
 		"metrics": {
-			"first": 8,
-			"good_first": 2,
-			"min_len": 5,
-			"p_random": 0.014
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"target": {
-					"side": 0,
-					"slot": 3
-				},
-				"type": "cast"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 6,
-			"foe_units": [
-				"-",
-				"shield:2:0",
-				"-",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"rewind"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 2,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"sword:4:1",
-				"-",
-				"husk:4:1",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 11,
 			"good_first": 3,
 			"min_len": 7,
@@ -1243,9 +1088,7 @@
 				"hand_index": 1,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -1403,9 +1246,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -1547,71 +1388,6 @@
 	},
 	{
 		"metrics": {
-			"first": 16,
-			"good_first": 4,
-			"min_len": 5,
-			"p_random": 0.0002
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 12,
-			"foe_units": [
-				"-",
-				"rattle:1:3",
-				"lock:2:4",
-				"-",
-				"husk:4:0",
-				"-"
-			],
-			"hand_ids": [
-				"grain"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 1,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"wall:3:6",
-				"glow:5:3",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 10,
 			"good_first": 3,
 			"min_len": 7,
@@ -1627,9 +1403,7 @@
 				"hand_index": 1,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -1706,9 +1480,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -1785,9 +1557,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -1864,9 +1634,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -1996,9 +1764,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -2070,9 +1836,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -2144,9 +1908,7 @@
 				"hand_index": 1,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -2219,9 +1981,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -2287,9 +2047,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -2485,80 +2243,6 @@
 	},
 	{
 		"metrics": {
-			"first": 12,
-			"good_first": 3,
-			"min_len": 6,
-			"p_random": 0.0009
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"target": {
-					"side": 0,
-					"slot": 3
-				},
-				"type": "cast"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 12,
-			"foe_units": [
-				"-",
-				"wall:2:9",
-				"-",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"pinch"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 2,
-			"own_hp": 24,
-			"own_units": [
-				"moss:1:2",
-				"-",
-				"cairn:3:0",
-				"wheel:6:0",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 13,
 			"good_first": 3,
 			"min_len": 7,
@@ -2649,9 +2333,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -2723,9 +2405,7 @@
 			{
 				"hand_index": 0,
 				"side": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "cast"
 			},
 			{
@@ -2779,84 +2459,6 @@
 		"metrics": {
 			"first": 10,
 			"good_first": 3,
-			"min_len": 7,
-			"p_random": 0.0007
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 4,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 2,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 9,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"-",
-				"vamp:5:0",
-				"-"
-			],
-			"hand_ids": [
-				"rattle"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 2,
-			"own_hp": 24,
-			"own_units": [
-				"rattle:4:0",
-				"reverb:4:0",
-				"-",
-				"-",
-				"freeze:3:1",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 10,
-			"good_first": 3,
 			"min_len": 5,
 			"p_random": 0.0008
 		},
@@ -2865,9 +2467,7 @@
 				"hand_index": 2,
 				"side": 0,
 				"slot": 2,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -2921,158 +2521,6 @@
 				"wand:1:0",
 				"-",
 				"-",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 12,
-			"good_first": 3,
-			"min_len": 7,
-			"p_random": 0.0
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"type": "flip"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 6,
-			"foe_units": [
-				"-",
-				"husk:3:3",
-				"-",
-				"temper:2:0",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"husk"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 1,
-			"own_hp": 24,
-			"own_units": [
-				"husk:6:0",
-				"sword:4:0",
-				"-",
-				"hammer:1:2",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 10,
-			"good_first": 3,
-			"min_len": 6,
-			"p_random": 0.0002
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 7,
-			"foe_units": [
-				"-",
-				"drift:1:1",
-				"shield:2:0",
-				"drift:2:0",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"dust"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 2,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"reverb:3:1",
-				"-",
-				"grain:1:2",
 				"-",
 				"-"
 			],
@@ -3224,86 +2672,6 @@
 		"metrics": {
 			"first": 15,
 			"good_first": 3,
-			"min_len": 7,
-			"p_random": 0.0
-		},
-		"solution": [
-			{
-				"hand_index": 1,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 9,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"-",
-				"grain:1:0",
-				"drift:1:0"
-			],
-			"hand_ids": [
-				"rewind",
-				"seed"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 1,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"vigil:3:1",
-				"-",
-				"-",
-				"sand:4:1",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 15,
-			"good_first": 3,
 			"min_len": 6,
 			"p_random": 0.0018
 		},
@@ -3311,9 +2679,7 @@
 			{
 				"hand_index": 0,
 				"side": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "cast"
 			},
 			{
@@ -3460,9 +2826,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -3596,81 +2960,6 @@
 				"-",
 				"wheel:4:2",
 				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 9,
-			"good_first": 2,
-			"min_len": 6,
-			"p_random": 0.0006
-		},
-		"solution": [
-			{
-				"hand_index": 1,
-				"side": 0,
-				"target": {
-					"side": 0,
-					"slot": 4
-				},
-				"type": "cast"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"target_slot": 1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 8,
-			"foe_units": [
-				"-",
-				"gate:5:2",
-				"-",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"husk",
-				"pinch"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 1,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"wall:3:6",
-				"-",
-				"tick:3:0",
 				"-"
 			],
 			"title": "とどめ問題"
@@ -3915,9 +3204,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -3968,71 +3255,6 @@
 				"-",
 				"-",
 				"vigil:2:2"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 7,
-			"good_first": 2,
-			"min_len": 5,
-			"p_random": 0.001
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 2,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": 2,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 6,
-			"foe_units": [
-				"-",
-				"husk:5:1",
-				"chronos:1:10",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"rewind"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 1,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"tick:1:1",
-				"chronos:9:3",
-				"-",
-				"-"
 			],
 			"title": "とどめ問題"
 		}
@@ -4199,9 +3421,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -4258,377 +3478,6 @@
 	},
 	{
 		"metrics": {
-			"first": 12,
-			"good_first": 2,
-			"min_len": 6,
-			"p_random": 0.0
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 6,
-			"foe_units": [
-				"-",
-				"seed:1:0",
-				"grain:2:0",
-				"-",
-				"-",
-				"lance:2:2"
-			],
-			"hand_ids": [
-				"drift"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 4,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"-",
-				"sand:4:1",
-				"-",
-				"vigil:2:0"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 8,
-			"good_first": 2,
-			"min_len": 6,
-			"p_random": 0.0005
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 5,
-				"type": "flip"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 1,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 7,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"gate:9:0",
-				"mirror:2:5",
-				"-"
-			],
-			"hand_ids": [
-				"husk"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 1,
-			"own_hp": 24,
-			"own_units": [
-				"swarm:3:2",
-				"-",
-				"-",
-				"-",
-				"-",
-				"husk:5:0"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 9,
-			"good_first": 1,
-			"min_len": 6,
-			"p_random": 0.0011
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 5,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"crown:5:1",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"vigil",
-				"husk"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 3,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"grain:3:0",
-				"-",
-				"seed:1:0",
-				"seed:3:0",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 9,
-			"good_first": 2,
-			"min_len": 6,
-			"p_random": 0.0005
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 9,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"sand:1:4",
-				"-",
-				"shield:2:0"
-			],
-			"hand_ids": [
-				"legacy"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 4,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"barb:3:4",
-				"guard:4:2",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 16,
-			"good_first": 4,
-			"min_len": 6,
-			"p_random": 0.0001
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 11,
-			"foe_units": [
-				"-",
-				"-",
-				"barb:2:4",
-				"-",
-				"glow:3:3",
-				"glow:6:2"
-			],
-			"hand_ids": [
-				"dust"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 3,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"-",
-				"glow:1:6",
-				"poison:1:2",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 11,
 			"good_first": 2,
 			"min_len": 6,
@@ -4639,9 +3488,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -4703,82 +3550,6 @@
 	},
 	{
 		"metrics": {
-			"first": 11,
-			"good_first": 3,
-			"min_len": 6,
-			"p_random": 0.0007
-		},
-		"solution": [
-			{
-				"hand_index": 1,
-				"side": 0,
-				"target": {
-					"side": 0,
-					"slot": 5
-				},
-				"type": "cast"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 9,
-			"foe_units": [
-				"relic:1:1",
-				"-",
-				"-",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"grain",
-				"turn",
-				"shot"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 1,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"glow:5:2",
-				"-",
-				"-",
-				"sand:3:0"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 7,
 			"good_first": 2,
 			"min_len": 5,
@@ -4789,9 +3560,7 @@
 				"hand_index": 1,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -4874,9 +3643,7 @@
 			{
 				"hand_index": 0,
 				"side": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "cast"
 			},
 			{
@@ -4937,9 +3704,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -5003,74 +3768,6 @@
 		"metrics": {
 			"first": 8,
 			"good_first": 2,
-			"min_len": 5,
-			"p_random": 0.0006
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"target": {
-
-				},
-				"type": "cast"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 5,
-			"foe_units": [
-				"guard:1:5",
-				"-",
-				"-",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"stasis"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 3,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"spike:1:2",
-				"-",
-				"-",
-				"-",
-				"barb:2:3"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 8,
-			"good_first": 2,
 			"min_len": 6,
 			"p_random": 0.0011
 		},
@@ -5089,9 +3786,7 @@
 			{
 				"hand_index": 0,
 				"side": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "cast"
 			},
 			{
@@ -5142,74 +3837,6 @@
 	},
 	{
 		"metrics": {
-			"first": 10,
-			"good_first": 3,
-			"min_len": 5,
-			"p_random": 0.0025
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"target": {
-					"side": 0,
-					"slot": 1
-				},
-				"type": "cast"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 7,
-			"foe_units": [
-				"-",
-				"-",
-				"wall:7:4",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"bulwark",
-				"reverb"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 3,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"swarm:2:4",
-				"-",
-				"-",
-				"legacy:5:0",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 12,
 			"good_first": 3,
 			"min_len": 6,
@@ -5220,9 +3847,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -5304,9 +3929,7 @@
 			{
 				"hand_index": 0,
 				"side": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "cast"
 			},
 			{
@@ -5446,9 +4069,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -5586,86 +4207,6 @@
 				"lock:2:4",
 				"-",
 				"wheel:1:4"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 11,
-			"good_first": 3,
-			"min_len": 7,
-			"p_random": 0.0003
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 2,
-				"target": {
-					"side": 0,
-					"slot": 0
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 12,
-			"foe_units": [
-				"-",
-				"reverb:3:1",
-				"-",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"ward"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 5,
-			"own_hp": 24,
-			"own_units": [
-				"phase:2:2",
-				"glow:5:1",
-				"-",
-				"-",
-				"-",
-				"-"
 			],
 			"title": "とどめ問題"
 		}
@@ -5823,9 +4364,7 @@
 				"hand_index": 1,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -6107,9 +4646,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -6187,9 +4724,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -6471,9 +5006,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -6540,9 +5073,7 @@
 				"hand_index": 2,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -6686,444 +5217,6 @@
 	{
 		"metrics": {
 			"first": 10,
-			"good_first": 2,
-			"min_len": 6,
-			"p_random": 0.0
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 3,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 8,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"-",
-				"rattle:3:1",
-				"moss:1:0"
-			],
-			"hand_ids": [
-				"husk"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 1,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"husk:5:0",
-				"-",
-				"barb:1:4",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 10,
-			"good_first": 2,
-			"min_len": 6,
-			"p_random": 0.0001
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 2,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 7,
-			"foe_units": [
-				"-",
-				"wall:2:7",
-				"-",
-				"shield:4:0",
-				"drift:2:0",
-				"-"
-			],
-			"hand_ids": [
-				"grain"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 4,
-			"own_hp": 24,
-			"own_units": [
-				"pike:1:4",
-				"moss:2:1",
-				"-",
-				"-",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 10,
-			"good_first": 2,
-			"min_len": 7,
-			"p_random": 0.0
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 5,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 9,
-			"foe_units": [
-				"-",
-				"rattle:1:3",
-				"-",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"husk"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 1,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"husk:6:0",
-				"pebble:3:0",
-				"-",
-				"-",
-				"moss:1:2"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 11,
-			"good_first": 3,
-			"min_len": 6,
-			"p_random": 0.0006
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 1,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_slot": 3,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 7,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"guard:7:1",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"tick"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 4,
-			"own_hp": 24,
-			"own_units": [
-				"relic:1:3",
-				"-",
-				"-",
-				"halo:2:3",
-				"-",
-				"sand:2:1"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 10,
-			"good_first": 3,
-			"min_len": 5,
-			"p_random": 0.0013
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 0,
-				"type": "flip"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"target": {
-					"side": 0,
-					"slot": 0
-				},
-				"type": "cast"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 11,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"pike:5:2",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"bulwark",
-				"sand"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 2,
-			"own_hp": 24,
-			"own_units": [
-				"wheel:1:3",
-				"-",
-				"drift:3:0",
-				"-",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 9,
-			"good_first": 2,
-			"min_len": 5,
-			"p_random": 0.0013
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 10,
-			"foe_units": [
-				"-",
-				"-",
-				"relic:2:2",
-				"-",
-				"-",
-				"guard:7:0"
-			],
-			"hand_ids": [
-				"dust"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 3,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"sand:1:3",
-				"anvil:3:5",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 10,
 			"good_first": 3,
 			"min_len": 6,
 			"p_random": 0.0004
@@ -7190,82 +5283,6 @@
 				"-",
 				"guard:1:5",
 				"wheel:4:1",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 14,
-			"good_first": 4,
-			"min_len": 6,
-			"p_random": 0.0039
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 3,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 10,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"-",
-				"-",
-				"ward:4:0"
-			],
-			"hand_ids": [
-				"wheel",
-				"sand",
-				"key"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 4,
-			"own_hp": 24,
-			"own_units": [
-				"dust:2:0",
-				"ward:2:2",
-				"lock:3:4",
-				"-",
 				"-",
 				"-"
 			],
@@ -7349,86 +5366,6 @@
 	{
 		"metrics": {
 			"first": 10,
-			"good_first": 3,
-			"min_len": 7,
-			"p_random": 0.0
-		},
-		"solution": [
-			{
-				"hand_index": 1,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"target_slot": 4,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 5,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"-",
-				"guard:4:2",
-				"anvil:7:0"
-			],
-			"hand_ids": [
-				"grain",
-				"husk"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 2,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"-",
-				"-",
-				"sand:3:1",
-				"vigil:1:1"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 10,
 			"good_first": 2,
 			"min_len": 5,
 			"p_random": 0.0005
@@ -7437,9 +5374,7 @@
 			{
 				"hand_index": 0,
 				"side": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "cast"
 			},
 			{
@@ -7496,85 +5431,6 @@
 	},
 	{
 		"metrics": {
-			"first": 13,
-			"good_first": 3,
-			"min_len": 7,
-			"p_random": 0.0
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 9,
-			"foe_units": [
-				"sand:3:2",
-				"-",
-				"tick:2:0",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"legacy"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 4,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"lance:4:1",
-				"reverb:1:3",
-				"-",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 8,
 			"good_first": 2,
 			"min_len": 6,
@@ -7585,9 +5441,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -7658,9 +5512,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -7717,10 +5569,10 @@
 	},
 	{
 		"metrics": {
-			"first": 11,
+			"first": 10,
 			"good_first": 3,
 			"min_len": 5,
-			"p_random": 0.0007
+			"p_random": 0.0005
 		},
 		"solution": [
 			{
@@ -7857,80 +5709,6 @@
 	},
 	{
 		"metrics": {
-			"first": 10,
-			"good_first": 3,
-			"min_len": 6,
-			"p_random": 0.0023
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 2,
-				"type": "flip"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"target": {
-					"side": 0,
-					"slot": 2
-				},
-				"type": "cast"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 14,
-			"foe_units": [
-				"hammer:1:0",
-				"-",
-				"-",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"rewind",
-				"sand"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 2,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"husk:2:4",
-				"twin:5:1",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 9,
 			"good_first": 2,
 			"min_len": 6,
@@ -8027,9 +5805,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 3,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -8079,86 +5855,6 @@
 	},
 	{
 		"metrics": {
-			"first": 11,
-			"good_first": 2,
-			"min_len": 7,
-			"p_random": 0.0001
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 1,
-				"target": {
-					"side": 0,
-					"slot": 2
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 7,
-			"foe_units": [
-				"-",
-				"-",
-				"drift:1:0",
-				"-",
-				"relic:2:0",
-				"-"
-			],
-			"hand_ids": [
-				"wand"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 1,
-			"own_hp": 24,
-			"own_units": [
-				"relic:2:1",
-				"-",
-				"tick:2:0",
-				"-",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 10,
 			"good_first": 2,
 			"min_len": 7,
@@ -8169,9 +5865,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -8250,9 +5944,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -8313,79 +6005,6 @@
 				"-",
 				"wall:2:7",
 				"lance:2:2"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 10,
-			"good_first": 3,
-			"min_len": 6,
-			"p_random": 0.0018
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 5,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 9,
-			"foe_units": [
-				"-",
-				"-",
-				"wall:9:0",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"rattle"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 2,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"halo:4:0",
-				"cairn:1:0",
-				"-",
-				"cycle:2:3"
 			],
 			"title": "とどめ問題"
 		}
@@ -8929,9 +6548,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -8987,149 +6604,6 @@
 				"shell:1:4",
 				"-",
 				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 10,
-			"good_first": 3,
-			"min_len": 6,
-			"p_random": 0.0007
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 1,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 12,
-			"foe_units": [
-				"-",
-				"-",
-				"guard:6:0",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"legacy"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 4,
-			"own_hp": 24,
-			"own_units": [
-				"cycle:3:1",
-				"-",
-				"guard:1:6",
-				"-",
-				"-",
-				"husk:3:2"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 13,
-			"good_first": 2,
-			"min_len": 5,
-			"p_random": 0.0001
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 11,
-			"foe_units": [
-				"-",
-				"grain:2:0",
-				"shell:6:0",
-				"-",
-				"-",
-				"drift:1:1"
-			],
-			"hand_ids": [
-				"shell",
-				"gate"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 4,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"wall:9:2",
-				"-",
-				"-",
-				"-",
-				"vigil:2:0"
 			],
 			"title": "とどめ問題"
 		}
@@ -9285,150 +6759,6 @@
 		"metrics": {
 			"first": 10,
 			"good_first": 3,
-			"min_len": 5,
-			"p_random": 0.0011
-		},
-		"solution": [
-			{
-				"hand_index": 1,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 7,
-			"foe_units": [
-				"pike:7:0",
-				"-",
-				"-",
-				"-",
-				"guard:7:0",
-				"-"
-			],
-			"hand_ids": [
-				"grain",
-				"tick"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 3,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"pike:2:4",
-				"reverb:1:2",
-				"-",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 16,
-			"good_first": 4,
-			"min_len": 6,
-			"p_random": 0.0001
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 7,
-			"foe_units": [
-				"-",
-				"-",
-				"reverb:3:0",
-				"-",
-				"sand:4:0",
-				"pebble:3:0"
-			],
-			"hand_ids": [
-				"pebble"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 5,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"vigil:2:2",
-				"-",
-				"-",
-				"sweep:3:1"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 10,
-			"good_first": 3,
 			"min_len": 7,
 			"p_random": 0.001
 		},
@@ -9437,9 +6767,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -9511,82 +6839,6 @@
 	},
 	{
 		"metrics": {
-			"first": 14,
-			"good_first": 4,
-			"min_len": 6,
-			"p_random": 0.0007
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 1,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 7,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"-",
-				"-",
-				"guard:7:1"
-			],
-			"hand_ids": [
-				"burst",
-				"halo",
-				"husk"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 4,
-			"own_hp": 24,
-			"own_units": [
-				"husk:1:3",
-				"-",
-				"sand:3:2",
-				"lock:2:4",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 10,
 			"good_first": 3,
 			"min_len": 7,
@@ -9597,9 +6849,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -9677,9 +6927,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -9756,9 +7004,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -9883,77 +7129,6 @@
 	},
 	{
 		"metrics": {
-			"first": 15,
-			"good_first": 4,
-			"min_len": 6,
-			"p_random": 0.0024
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 4,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 14,
-			"foe_units": [
-				"ward:2:0",
-				"-",
-				"-",
-				"ward:3:0",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"shield"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 3,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"-",
-				"cycle:1:3",
-				"barb:4:3",
-				"lock:1:7"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 8,
 			"good_first": 2,
 			"min_len": 6,
@@ -9974,9 +7149,7 @@
 			{
 				"hand_index": 0,
 				"side": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "cast"
 			},
 			{
@@ -10060,9 +7233,7 @@
 				"hand_index": 1,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -10117,9 +7288,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -10197,9 +7366,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -10337,86 +7504,6 @@
 	},
 	{
 		"metrics": {
-			"first": 11,
-			"good_first": 3,
-			"min_len": 7,
-			"p_random": 0.0003
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 0,
-				"type": "flip"
-			},
-			{
-				"hand_index": 1,
-				"side": 0,
-				"slot": 2,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 15,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"wheel:2:2",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"drift",
-				"rattle"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 2,
-			"own_hp": 24,
-			"own_units": [
-				"anvil:4:3",
-				"wheel:3:3",
-				"-",
-				"-",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 12,
 			"good_first": 3,
 			"min_len": 6,
@@ -10432,9 +7519,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -10507,9 +7592,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -10565,81 +7648,6 @@
 	},
 	{
 		"metrics": {
-			"first": 11,
-			"good_first": 3,
-			"min_len": 6,
-			"p_random": 0.0005
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 2,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 15,
-			"foe_units": [
-				"-",
-				"-",
-				"lock:3:3",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"rattle",
-				"drift"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 2,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"wheel:2:4",
-				"-",
-				"-",
-				"dust:1:2"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 13,
 			"good_first": 3,
 			"min_len": 7,
@@ -10650,9 +7658,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -10870,87 +7876,6 @@
 	{
 		"metrics": {
 			"first": 10,
-			"good_first": 1,
-			"min_len": 7,
-			"p_random": 0.0001
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 10,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"lock:7:0",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"rattle",
-				"sand",
-				"tick"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 2,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"barb:4:2",
-				"-",
-				"tick:3:0",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 10,
 			"good_first": 2,
 			"min_len": 4,
 			"p_random": 0.0012
@@ -10960,9 +7885,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -11098,9 +8021,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -11327,9 +8248,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -11467,85 +8386,6 @@
 	},
 	{
 		"metrics": {
-			"first": 10,
-			"good_first": 3,
-			"min_len": 7,
-			"p_random": 0.0001
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 2,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 7,
-			"foe_units": [
-				"-",
-				"husk:5:0",
-				"-",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"legacy"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 5,
-			"own_hp": 24,
-			"own_units": [
-				"rattle:2:3",
-				"blank:2:2",
-				"-",
-				"-",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 14,
 			"good_first": 4,
 			"min_len": 7,
@@ -11625,8 +8465,8 @@
 	},
 	{
 		"metrics": {
-			"first": 17,
-			"good_first": 5,
+			"first": 16,
+			"good_first": 4,
 			"min_len": 5,
 			"p_random": 0.0002
 		},
@@ -11700,9 +8540,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -11779,9 +8617,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -11832,91 +8668,6 @@
 				"guard:3:4",
 				"-",
 				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 9,
-			"good_first": 2,
-			"min_len": 7,
-			"p_random": 0.0004
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_slot": 0,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"type": "flip"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-					"side": 0,
-					"slot": 2
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 6,
-			"foe_units": [
-				"chronos:3:7",
-				"-",
-				"-",
-				"-",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"husk",
-				"key"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 5,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"drift:1:2",
-				"-",
-				"-",
-				"sand:1:3"
 			],
 			"title": "とどめ問題"
 		}
@@ -12085,80 +8836,6 @@
 	},
 	{
 		"metrics": {
-			"first": 10,
-			"good_first": 2,
-			"min_len": 6,
-			"p_random": 0.0001
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 4,
-				"type": "flip"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 6,
-			"foe_units": [
-				"sweep:3:1",
-				"-",
-				"guard:7:0",
-				"-",
-				"-",
-				"sand:3:1"
-			],
-			"hand_ids": [
-				"husk",
-				"shield"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 2,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"-",
-				"grain:2:1",
-				"husk:4:0",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 11,
 			"good_first": 3,
 			"min_len": 6,
@@ -12242,9 +8919,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -12317,9 +8992,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -12454,9 +9127,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -12535,9 +9206,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -12596,81 +9265,6 @@
 				"-",
 				"-",
 				"pivot:5:1",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
-			"first": 10,
-			"good_first": 3,
-			"min_len": 6,
-			"p_random": 0.0011
-		},
-		"solution": [
-			{
-				"hand_index": 1,
-				"side": 0,
-				"slot": 1,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 10,
-			"foe_units": [
-				"-",
-				"-",
-				"ward:2:1",
-				"-",
-				"middle:1:4",
-				"-"
-			],
-			"hand_ids": [
-				"cairn",
-				"burst"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 5,
-			"own_hp": 24,
-			"own_units": [
-				"middle:4:2",
-				"-",
-				"-",
-				"lock:1:6",
 				"-",
 				"-"
 			],
@@ -12848,9 +9442,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 2,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -12921,9 +9513,7 @@
 			{
 				"hand_index": 0,
 				"side": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "cast"
 			},
 			{
@@ -12980,70 +9570,6 @@
 	},
 	{
 		"metrics": {
-			"first": 14,
-			"good_first": 2,
-			"min_len": 5,
-			"p_random": 0.0001
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 1,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 12,
-			"foe_units": [
-				"-",
-				"seed:1:2",
-				"sand:4:1",
-				"sand:2:2",
-				"-",
-				"-"
-			],
-			"hand_ids": [
-				"blank"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 4,
-			"own_hp": 24,
-			"own_units": [
-				"husk:5:0",
-				"wheel:2:4",
-				"-",
-				"-",
-				"-",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 8,
 			"good_first": 2,
 			"min_len": 4,
@@ -13059,9 +9585,7 @@
 			{
 				"hand_index": 0,
 				"side": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "cast"
 			},
 			{
@@ -13117,9 +9641,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -13186,80 +9708,6 @@
 	},
 	{
 		"metrics": {
-			"first": 9,
-			"good_first": 2,
-			"min_len": 6,
-			"p_random": 0.0001
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 3,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"type": "flip"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			}
-		],
-		"stage": {
-			"foe_hp": 7,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"-",
-				"rattle:3:0",
-				"-"
-			],
-			"hand_ids": [
-				"husk",
-				"barb"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 4,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"-",
-				"phase:1:3",
-				"husk:6:0",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 17,
 			"good_first": 3,
 			"min_len": 7,
@@ -13270,9 +9718,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -13448,9 +9894,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -13500,81 +9944,6 @@
 	},
 	{
 		"metrics": {
-			"first": 17,
-			"good_first": 4,
-			"min_len": 6,
-			"p_random": 0.0001
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-					"side": 0,
-					"slot": 4
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 2,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 12,
-			"foe_units": [
-				"-",
-				"wall:3:6",
-				"burst:3:1",
-				"-",
-				"-",
-				"sand:3:0"
-			],
-			"hand_ids": [
-				"wand"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 1,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"wheel:3:2",
-				"-",
-				"cairn:1:2",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 10,
 			"good_first": 3,
 			"min_len": 5,
@@ -13585,9 +9954,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 2,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -13644,80 +10011,6 @@
 	},
 	{
 		"metrics": {
-			"first": 14,
-			"good_first": 4,
-			"min_len": 6,
-			"p_random": 0.0003
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"target": {
-					"side": 0,
-					"slot": 4
-				},
-				"type": "cast"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 18,
-			"foe_units": [
-				"-",
-				"-",
-				"wall:5:5",
-				"-",
-				"wheel:4:1",
-				"-"
-			],
-			"hand_ids": [
-				"turn"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 2,
-			"own_hp": 24,
-			"own_units": [
-				"barb:2:4",
-				"-",
-				"-",
-				"-",
-				"wheel:1:5",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 10,
 			"good_first": 3,
 			"min_len": 7,
@@ -13728,9 +10021,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -13869,87 +10160,17 @@
 	},
 	{
 		"metrics": {
-			"first": 7,
-			"good_first": 2,
-			"min_len": 5,
-			"p_random": 0.006
-		},
-		"solution": [
-			{
-				"side": 0,
-				"slot": 3,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 5,
-				"target_side": 1,
-				"type": "flip_right"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 3,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 7,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"-",
-				"-",
-				"gate:8:0"
-			],
-			"hand_ids": [
-				"sling"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 1,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"-",
-				"mirror:5:2",
-				"vigil:3:0",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 10,
 			"good_first": 2,
 			"min_len": 7,
-			"p_random": 0
+			"p_random": 0.0
 		},
 		"solution": [
 			{
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -14026,9 +10247,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -14181,9 +10400,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -14255,9 +10472,7 @@
 				"hand_index": 2,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -14331,9 +10546,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -14410,9 +10623,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -14479,9 +10690,7 @@
 				"hand_index": 1,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -14552,16 +10761,14 @@
 			"first": 16,
 			"good_first": 4,
 			"min_len": 6,
-			"p_random": 0
+			"p_random": 0.0
 		},
 		"solution": [
 			{
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -14633,9 +10840,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -14787,9 +10992,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 3,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -14862,9 +11065,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -14926,84 +11127,6 @@
 	},
 	{
 		"metrics": {
-			"first": 10,
-			"good_first": 3,
-			"min_len": 6,
-			"p_random": 0.0004
-		},
-		"solution": [
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 0,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"hand_index": 0,
-				"side": 0,
-				"slot": 1,
-				"target": {
-
-				},
-				"type": "play"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"type": "flip"
-			},
-			{
-				"side": 0,
-				"slot": 4,
-				"target_slot": -1,
-				"type": "attack"
-			},
-			{
-				"side": 0,
-				"slot": 0,
-				"target_side": 0,
-				"type": "flip_right"
-			},
-			{
-				"side": 0,
-				"slot": 1,
-				"target_side": 0,
-				"type": "flip_right"
-			}
-		],
-		"stage": {
-			"foe_hp": 7,
-			"foe_units": [
-				"-",
-				"-",
-				"-",
-				"watcher:1:3",
-				"relic:2:2",
-				"-"
-			],
-			"hand_ids": [
-				"dust",
-				"dust"
-			],
-			"hint": "このターンで相手のHPをちょうど0にしよう",
-			"mana": 4,
-			"own_hp": 24,
-			"own_units": [
-				"-",
-				"-",
-				"grain:1:0",
-				"-",
-				"spike:3:2",
-				"-"
-			],
-			"title": "とどめ問題"
-		}
-	},
-	{
-		"metrics": {
 			"first": 9,
 			"good_first": 2,
 			"min_len": 5,
@@ -15014,9 +11137,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -15083,9 +11204,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 1,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -15162,9 +11281,7 @@
 				"hand_index": 0,
 				"side": 0,
 				"slot": 2,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
 			},
 			{
@@ -15222,20 +11339,95 @@
 	},
 	{
 		"metrics": {
-			"first": 8,
+			"first": 10,
 			"good_first": 2,
-			"min_len": 7,
-			"p_random": 0.0023
+			"min_len": 6,
+			"p_random": 0.0012
 		},
 		"solution": [
 			{
 				"hand_index": 0,
 				"side": 0,
 				"slot": 0,
-				"target": {
-
-				},
+				"target": {},
 				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_side": 0,
+				"type": "flip_right"
+			}
+		],
+		"stage": {
+			"foe_hp": 8,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"shatter_still:1:3",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"rattle"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 2,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"tick:2:0",
+				"duelist:2:3",
+				"grain:1:0",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 3,
+			"min_len": 7,
+			"p_random": 0.0001
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"type": "flip"
 			},
 			{
 				"side": 0,
@@ -15250,14 +11442,1438 @@
 			},
 			{
 				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 8,
+			"foe_units": [
+				"amber:7:0",
+				"-",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"wick"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"decanter:2:2",
+				"-",
+				"-",
+				"cycle:2:4",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 9,
+			"good_first": 2,
+			"min_len": 7,
+			"p_random": 0.0011
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"type": "flip"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"side": 0,
+					"slot": 3
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 0,
+				"type": "flip_right"
+			}
+		],
+		"stage": {
+			"foe_hp": 10,
+			"foe_units": [
+				"-",
+				"gate:7:0",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"rewind"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 5,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"shell:5:1",
+				"dust:1:3",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 7,
+			"good_first": 2,
+			"min_len": 4,
+			"p_random": 0.0034
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 5,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"hold:1:5",
+				"-"
+			],
+			"hand_ids": [
+				"stasis"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 3,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"-",
+				"legacy:1:5",
+				"-",
+				"gladiator:7:0"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 12,
+			"good_first": 3,
+			"min_len": 7,
+			"p_random": 0.0001
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 1,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
 				"slot": 5,
 				"type": "flip"
 			},
 			{
 				"side": 0,
+				"slot": 1,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 8,
+			"foe_units": [
+				"-",
+				"middle:2:4",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"shell"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 5,
+			"own_hp": 24,
+			"own_units": [
+				"middle:1:4",
+				"-",
+				"-",
+				"-",
+				"moss:1:1",
+				"spark:3:0"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 9,
+			"good_first": 2,
+			"min_len": 7,
+			"p_random": 0.0007
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"side": 0,
+					"slot": 3
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 0,
+				"type": "flip_right"
+			}
+		],
+		"stage": {
+			"foe_hp": 12,
+			"foe_units": [
+				"-",
+				"-",
+				"sibyl:1:3",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"fastforward"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"-",
+				"wheel:6:0",
+				"-",
+				"hound:2:1"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 9,
+			"good_first": 2,
+			"min_len": 7,
+			"p_random": 0.0004
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 1,
+				"target": {
+					"side": 0,
+					"slot": 4
+				},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": 5,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 8,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"-",
+				"bastion:3:5"
+			],
+			"hand_ids": [
+				"wick",
+				"wand"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 3,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"-",
+				"wall:7:2",
+				"decanter:3:0",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 3,
+			"min_len": 6,
+			"p_random": 0.0005
+		},
+		"solution": [
+			{
+				"side": 0,
 				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 0,
 				"target_side": 1,
 				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": 0,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"own_slot": 2,
+					"side": 1,
+					"slot": 0
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 6,
+			"foe_units": [
+				"guard:6:2",
+				"-",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"deathmatch",
+				"dust"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 3,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"forge:1:1",
+				"guard:6:2",
+				"-",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 8,
+			"good_first": 2,
+			"min_len": 5,
+			"p_random": 0.0014
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 8,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"countdown:1:0",
+				"-"
+			],
+			"hand_ids": [
+				"bell"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 3,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"poison:4:1",
+				"-",
+				"-",
+				"zero_hour:5:0"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 7,
+			"good_first": 2,
+			"min_len": 5,
+			"p_random": 0.005
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 5,
+			"foe_units": [
+				"ward:3:0",
+				"-",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"vigil"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 5,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"blank:6:0",
+				"vigil:1:2"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 8,
+			"good_first": 2,
+			"min_len": 7,
+			"p_random": 0.0042
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 8,
+			"foe_units": [
+				"dawn:1:0",
+				"-",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"warcry"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 2,
+			"own_hp": 24,
+			"own_units": [
+				"veteran:5:0",
+				"-",
+				"-",
+				"veteran:3:0",
+				"-",
+				"dash:3:0"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 8,
+			"good_first": 2,
+			"min_len": 5,
+			"p_random": 0.0015
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {
+					"side": 1,
+					"slot": 0
+				},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 6,
+			"foe_units": [
+				"shield:1:2",
+				"-",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"bucket"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 5,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"zero_hour:1:4",
+				"veteran:2:2",
+				"-",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 3,
+			"min_len": 6,
+			"p_random": 0.0032
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 0,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {},
+				"type": "cast"
+			}
+		],
+		"stage": {
+			"foe_hp": 13,
+			"foe_units": [
+				"gladiator:4:2",
+				"-",
+				"-",
+				"hammer:2:0",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"crescendo"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 3,
+			"own_hp": 24,
+			"own_units": [
+				"carillon:7:1",
+				"-",
+				"-",
+				"-",
+				"-",
+				"grain:2:0"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 7,
+			"good_first": 2,
+			"min_len": 5,
+			"p_random": 0.0053
+		},
+		"solution": [
+			{
+				"hand_index": 1,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 6,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"wick:1:1",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"collapse",
+				"rattle"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 3,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"alarm:4:0",
+				"-",
+				"-",
+				"-",
+				"sand:4:0"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 2,
+			"min_len": 6,
+			"p_random": 0.0001
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 4,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {
+					"side": 1,
+					"slot": 4
+				},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 6,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"cycle:4:0",
+				"hold:1:4",
+				"-"
+			],
+			"hand_ids": [
+				"bucket"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 5,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"lance:1:3",
+				"-",
+				"-",
+				"hold:3:1",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 12,
+			"good_first": 3,
+			"min_len": 6,
+			"p_random": 0.0003
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 3,
+				"type": "flip"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"side": 0,
+					"slot": 3
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 0,
+				"type": "flip_right"
+			}
+		],
+		"stage": {
+			"foe_hp": 17,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"watchman:3:1",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"rewind",
+				"wick"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"-",
+				"tick:3:1",
+				"wall:1:10",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 8,
+			"good_first": 2,
+			"min_len": 6,
+			"p_random": 0.0012
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_side": 0,
+				"type": "flip_right"
+			}
+		],
+		"stage": {
+			"foe_hp": 7,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"shade:3:1",
+				"-"
+			],
+			"hand_ids": [
+				"warcry"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"tick:3:0",
+				"hurricane:2:1",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 7,
+			"good_first": 2,
+			"min_len": 6,
+			"p_random": 0.007
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 2,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 8,
+			"foe_units": [
+				"gate:8:0",
+				"-",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"wick"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"timebomb:2:1",
+				"wheel:2:2",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 3,
+			"min_len": 6,
+			"p_random": 0.0002
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 1,
+				"type": "flip"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 6,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"twin:4:1",
+				"grain:3:0",
+				"-"
+			],
+			"hand_ids": [
+				"repeat"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 2,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"glow:3:4",
+				"-",
+				"-",
+				"-",
+				"barter:1:0"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 7,
+			"good_first": 2,
+			"min_len": 5,
+			"p_random": 0.0041
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 5,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"toll:4:0",
+				"-"
+			],
+			"hand_ids": [
+				"wick"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"hold:4:2",
+				"siphon:5:0"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 12,
+			"good_first": 3,
+			"min_len": 6,
+			"p_random": 0.0002
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 3,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"own_slot": 3,
+					"side": 1,
+					"slot": 5
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": 5,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 7,
+			"foe_units": [
+				"-",
+				"-",
+				"champion:1:5",
+				"-",
+				"-",
+				"guard:5:3"
+			],
+			"hand_ids": [
+				"drain"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 2,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"shield:1:2",
+				"-",
+				"lock:1:6",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 13,
+			"good_first": 1,
+			"min_len": 6,
+			"p_random": 0.0
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"type": "flip"
 			},
 			{
 				"side": 0,
@@ -15270,6 +12886,240 @@
 				"slot": 5,
 				"target_slot": -1,
 				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			}
+		],
+		"stage": {
+			"foe_hp": 12,
+			"foe_units": [
+				"-",
+				"wall:2:8",
+				"-",
+				"bucket:1:0",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"tick"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 4,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"cycle:4:1",
+				"-",
+				"-",
+				"-",
+				"hold:1:4"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 11,
+			"good_first": 3,
+			"min_len": 7,
+			"p_random": 0.0003
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"side": 0,
+					"slot": 2
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 11,
+			"foe_units": [
+				"-",
+				"-",
+				"anvil:3:4",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"tailwind"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"glow:5:1",
+				"sibyl:4:1",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 11,
+			"good_first": 3,
+			"min_len": 7,
+			"p_random": 0.0002
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 3,
+				"type": "flip"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"side": 0,
+					"slot": 3
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 0,
+				"type": "flip_right"
+			}
+		],
+		"stage": {
+			"foe_hp": 10,
+			"foe_units": [
+				"-",
+				"flare:3:1",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"turn"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"-",
+				"tick:2:1",
+				"-",
+				"eye:3:1"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 7,
+			"good_first": 2,
+			"min_len": 5,
+			"p_random": 0.0131
+		},
+		"solution": [
+			{
+				"hand_index": 1,
+				"side": 0,
+				"target": {},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
 			}
 		],
 		"stage": {
@@ -15277,24 +13127,2547 @@
 			"foe_units": [
 				"-",
 				"-",
-				"ward:2:0",
+				"barter:3:0",
 				"-",
 				"-",
 				"-"
 			],
 			"hand_ids": [
-				"amphora"
+				"aeon",
+				"warcry"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 2,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"ember:3:0",
+				"meteor:8:0",
+				"-",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 8,
+			"good_first": 2,
+			"min_len": 6,
+			"p_random": 0.0008
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 7,
+			"foe_units": [
+				"-",
+				"guard:8:0",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"wick"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"zero_hour:2:2",
+				"-",
+				"-",
+				"gong:1:4"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 2,
+			"min_len": 6,
+			"p_random": 0.0002
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 0,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"side": 1,
+					"slot": 3
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 11,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"warden:1:2",
+				"-",
+				"spark:1:1"
+			],
+			"hand_ids": [
+				"frost"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 2,
+			"own_hp": 24,
+			"own_units": [
+				"alarm:3:1",
+				"wall:1:8",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 11,
+			"good_first": 3,
+			"min_len": 7,
+			"p_random": 0.0001
+		},
+		"solution": [
+			{
+				"hand_index": 1,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 11,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"-",
+				"march:1:3"
+			],
+			"hand_ids": [
+				"fencer",
+				"legacy"
 			],
 			"hint": "このターンで相手のHPをちょうど0にしよう",
 			"mana": 5,
 			"own_hp": 24,
 			"own_units": [
 				"-",
-				"ward:1:2",
+				"-",
+				"-",
+				"clockwork:2:4",
+				"-",
+				"meteor:5:3"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 3,
+			"min_len": 6,
+			"p_random": 0.0001
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 2,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_slot": 4,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_side": 0,
+				"type": "flip_right"
+			}
+		],
+		"stage": {
+			"foe_hp": 10,
+			"foe_units": [
 				"-",
 				"-",
 				"-",
-				"thief:3:1"
+				"-",
+				"bastion:4:3",
+				"-"
+			],
+			"hand_ids": [
+				"wick"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"gale:3:1",
+				"wall:3:8",
+				"-",
+				"-",
+				"vigil:4:0",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 3,
+			"min_len": 6,
+			"p_random": 0.0006
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 7,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"-",
+				"freeze:4:0"
+			],
+			"hand_ids": [
+				"wick"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 2,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"vamp:3:2",
+				"sand:4:0",
+				"-",
+				"cage:1:3"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 3,
+			"min_len": 6,
+			"p_random": 0.0007
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 4,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {
+					"side": 1,
+					"slot": 4
+				},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 5,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"warden:1:2",
+				"-"
+			],
+			"hand_ids": [
+				"bucket"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 2,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"leech:3:0",
+				"warden:2:3",
+				"-",
+				"fencer:2:1",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 7,
+			"good_first": 2,
+			"min_len": 5,
+			"p_random": 0.0156
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"side": 0,
+					"slot": 4
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 0,
+				"type": "flip_right"
+			}
+		],
+		"stage": {
+			"foe_hp": 9,
+			"foe_units": [
+				"-",
+				"-",
+				"poison:4:0",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"pinch"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"wheel:5:0",
+				"bypass:4:0"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 3,
+			"min_len": 5,
+			"p_random": 0.0015
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 5,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"wheel:4:2",
+				"-"
+			],
+			"hand_ids": [
+				"glim"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 4,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"-",
+				"mask:1:2",
+				"-",
+				"ignis:1:1"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 8,
+			"good_first": 1,
+			"min_len": 6,
+			"p_random": 0.0007
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"side": 0,
+					"slot": 3
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 10,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"freeze:1:2",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"pinch"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"oracle:1:4",
+				"meteor:8:0",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 7,
+			"good_first": 2,
+			"min_len": 4,
+			"p_random": 0.0148
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 6,
+			"foe_units": [
+				"-",
+				"sand:2:3",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"warcry",
+				"wick"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"mask:2:0",
+				"-",
+				"meteor:6:0",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 11,
+			"good_first": 2,
+			"min_len": 6,
+			"p_random": 0.0003
+		},
+		"solution": [
+			{
+				"hand_index": 1,
+				"side": 0,
+				"slot": 1,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 10,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"-",
+				"twins:2:2"
+			],
+			"hand_ids": [
+				"hurricane",
+				"legacy"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 5,
+			"own_hp": 24,
+			"own_units": [
+				"lock:4:2",
+				"-",
+				"sword:4:2",
+				"-",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 12,
+			"good_first": 2,
+			"min_len": 7,
+			"p_random": 0.0001
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 0,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"own_slot": 5,
+					"side": 1,
+					"slot": 2
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 12,
+			"foe_units": [
+				"-",
+				"-",
+				"doppel:3:1",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"deathmatch",
+				"blank"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 3,
+			"own_hp": 24,
+			"own_units": [
+				"wall:6:4",
+				"-",
+				"-",
+				"-",
+				"-",
+				"cycle:1:4"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 2,
+			"min_len": 5,
+			"p_random": 0.0009
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": 1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 6,
+			"foe_units": [
+				"-",
+				"bastion:5:2",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"ladle"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 2,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"lure:1:4",
+				"vigil:2:0",
+				"-",
+				"-",
+				"grain:1:2"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 11,
+			"good_first": 3,
+			"min_len": 7,
+			"p_random": 0.0003
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {
+					"own_slot": 3,
+					"side": 1,
+					"slot": 5
+				},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 8,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"-",
+				"toll:3:2"
+			],
+			"hand_ids": [
+				"barter"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 5,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"-",
+				"watchman:2:2",
+				"glow:4:3",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 9,
+			"good_first": 2,
+			"min_len": 6,
+			"p_random": 0.0003
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 5,
+				"type": "flip"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {
+					"side": 0,
+					"slot": 5
+				},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 5,
+			"foe_units": [
+				"-",
+				"maestro:1:1",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"ward"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 4,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"repeat:3:0",
+				"-",
+				"-",
+				"-",
+				"moss:1:2"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 7,
+			"good_first": 2,
+			"min_len": 6,
+			"p_random": 0.0044
+		},
+		"solution": [
+			{
+				"hand_index": 1,
+				"side": 0,
+				"target": {},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": 2,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 5,
+			"foe_units": [
+				"-",
+				"-",
+				"gate:5:3",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"grain",
+				"warcry"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"duelist:6:0",
+				"-",
+				"-",
+				"sluice:4:0",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 14,
+			"good_first": 4,
+			"min_len": 6,
+			"p_random": 0.0002
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 1,
+				"type": "flip"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {
+					"side": 0,
+					"slot": 1
+				},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_side": 0,
+				"type": "flip_right"
+			}
+		],
+		"stage": {
+			"foe_hp": 8,
+			"foe_units": [
+				"bell:1:0",
+				"-",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"ward"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 3,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"tick:1:2",
+				"hurricane:1:2",
+				"hurricane:3:0",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 3,
+			"min_len": 5,
+			"p_random": 0.0101
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 1,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 7,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"-",
+				"shield:3:0"
+			],
+			"hand_ids": [
+				"dust",
+				"deathmatch"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 3,
+			"own_hp": 24,
+			"own_units": [
+				"pivot:2:4",
+				"-",
+				"-",
+				"dust:1:1",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 3,
+			"min_len": 5,
+			"p_random": 0.0015
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 0,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 7,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"tick:2:1",
+				"-"
+			],
+			"hand_ids": [
+				"sand"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 4,
+			"own_hp": 24,
+			"own_units": [
+				"wick:1:2",
+				"-",
+				"-",
+				"-",
+				"-",
+				"ignis:3:1"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 9,
+			"good_first": 2,
+			"min_len": 6,
+			"p_random": 0.0025
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"own_slot": 2,
+					"side": 1,
+					"slot": 5
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 7,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"-",
+				"piper:1:3"
+			],
+			"hand_ids": [
+				"deathmatch"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 4,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"cycle:2:4",
+				"-",
+				"parry:3:0",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 7,
+			"good_first": 2,
+			"min_len": 7,
+			"p_random": 0.0003
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 5,
+				"type": "flip"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": 3,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 6,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"shield:1:2",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"rattle"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 4,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"-",
+				"legacy:5:0",
+				"-",
+				"lock:4:3"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 3,
+			"min_len": 5,
+			"p_random": 0.0014
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 5,
+				"type": "flip"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"own_slot": 5,
+					"side": 1,
+					"slot": 3
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_side": 0,
+				"type": "flip_right"
+			}
+		],
+		"stage": {
+			"foe_hp": 11,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"lock:6:2",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"drawup",
+				"oracle"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 5,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"alarm:2:0",
+				"-",
+				"-",
+				"-",
+				"wheel:2:3"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 8,
+			"good_first": 2,
+			"min_len": 6,
+			"p_random": 0.0028
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			}
+		],
+		"stage": {
+			"foe_hp": 6,
+			"foe_units": [
+				"-",
+				"-",
+				"sage:1:3",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"warcry"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"tick:2:0",
+				"ward:2:1",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 8,
+			"good_first": 2,
+			"min_len": 5,
+			"p_random": 0.0053
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 7,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"-",
+				"warden:3:0"
+			],
+			"hand_ids": [
+				"tick"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 2,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"eye:1:3",
+				"-",
+				"sand:1:3",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 8,
+			"good_first": 2,
+			"min_len": 5,
+			"p_random": 0.0053
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 8,
+			"foe_units": [
+				"-",
+				"warden:3:0",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"dust"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 3,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"forge:1:3",
+				"-",
+				"-",
+				"ember:1:3",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 11,
+			"good_first": 3,
+			"min_len": 7,
+			"p_random": 0.0002
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {
+					"side": 0,
+					"slot": 2
+				},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_side": 0,
+				"type": "flip_right"
+			}
+		],
+		"stage": {
+			"foe_hp": 13,
+			"foe_units": [
+				"-",
+				"-",
+				"zero_hour:4:2",
+				"meteor:5:2",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"wand"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"key:3:0",
+				"-",
+				"-",
+				"wheel:4:1"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 8,
+			"good_first": 2,
+			"min_len": 5,
+			"p_random": 0.0017
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"side": 1,
+					"slot": 3
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 5,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"ward:1:3",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"frost"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"wand:1:1",
+				"-",
+				"-",
+				"-",
+				"gong:2:4",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 8,
+			"good_first": 1,
+			"min_len": 6,
+			"p_random": 0.0041
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"side": 0,
+					"slot": 4
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": 5,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 0,
+				"type": "flip_right"
+			}
+		],
+		"stage": {
+			"foe_hp": 8,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"-",
+				"ward:3:1"
+			],
+			"hand_ids": [
+				"pinch"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 4,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"-",
+				"bell:1:2",
+				"wheel:5:0",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 1,
+			"min_len": 6,
+			"p_random": 0.0005
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 1,
+				"side": 0,
+				"target": {
+					"own_slot": 4,
+					"side": 1,
+					"slot": 0
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 10,
+			"foe_units": [
+				"ward:1:3",
+				"-",
+				"-",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"repeat",
+				"drawup"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 2,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"meteor:6:1",
+				"stasis_hold:1:3"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 7,
+			"good_first": 1,
+			"min_len": 6,
+			"p_random": 0.0005
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"side": 0,
+					"slot": 0
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_slot": 2,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 5,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 8,
+			"foe_units": [
+				"-",
+				"-",
+				"chronos:1:10",
+				"-",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"gauntlet"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 4,
+			"own_hp": 24,
+			"own_units": [
+				"wheel:4:0",
+				"-",
+				"-",
+				"-",
+				"-",
+				"poison:1:2"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 12,
+			"good_first": 3,
+			"min_len": 6,
+			"p_random": 0.0001
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 1,
+				"side": 0,
+				"slot": 1,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 11,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"bell:1:1",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"duel",
+				"bell"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 3,
+			"own_hp": 24,
+			"own_units": [
+				"wall:4:6",
+				"-",
+				"tick:1:1",
+				"-",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 11,
+			"good_first": 3,
+			"min_len": 7,
+			"p_random": 0.0001
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"slot": 0,
+				"target": {},
+				"type": "play"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_side": 0,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 9,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"legacy:4:1",
+				"-"
+			],
+			"hand_ids": [
+				"legacy",
+				"aquifer"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 4,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"amber:1:4",
+				"parry:3:1",
+				"-",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 8,
+			"good_first": 2,
+			"min_len": 6,
+			"p_random": 0.0011
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 3,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 6,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"warden:1:3",
+				"-",
+				"-"
+			],
+			"hand_ids": [
+				"borrow"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"-",
+				"oracle:2:1",
+				"-",
+				"sand:1:4",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 3,
+			"min_len": 5,
+			"p_random": 0.0012
+		},
+		"solution": [
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"side": 1,
+					"slot": 4
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 4,
+				"target_side": 1,
+				"type": "flip_right"
+			},
+			{
+				"side": 0,
+				"slot": 0,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 5,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"ward:1:3",
+				"-"
+			],
+			"hand_ids": [
+				"frost"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"mask:1:3",
+				"sand:2:2",
+				"deluge:2:0",
+				"-",
+				"-",
+				"-"
+			],
+			"title": "とどめ問題"
+		}
+	},
+	{
+		"metrics": {
+			"first": 10,
+			"good_first": 3,
+			"min_len": 5,
+			"p_random": 0.0041
+		},
+		"solution": [
+			{
+				"hand_index": 0,
+				"side": 0,
+				"target": {
+					"side": 0,
+					"slot": 1
+				},
+				"type": "cast"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 1,
+				"target_slot": -1,
+				"type": "attack"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"type": "flip"
+			},
+			{
+				"side": 0,
+				"slot": 2,
+				"target_slot": -1,
+				"type": "attack"
+			}
+		],
+		"stage": {
+			"foe_hp": 5,
+			"foe_units": [
+				"-",
+				"-",
+				"-",
+				"-",
+				"-",
+				"timebomb:3:0"
+			],
+			"hand_ids": [
+				"fastforward",
+				"grain"
+			],
+			"hint": "このターンで相手のHPをちょうど0にしよう",
+			"mana": 1,
+			"own_hp": 24,
+			"own_units": [
+				"-",
+				"lance:5:0",
+				"rattle:2:1",
+				"-",
+				"-",
+				"-"
 			],
 			"title": "とどめ問題"
 		}

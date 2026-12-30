@@ -17,7 +17,7 @@ const MAX_TRIES := 4000
 ## 合格する問題は数千局面で解き切れる。これを超える盤面は打ち切りまで回しても大半が落ちるため、早めに見切る。
 const NODE_BUDGET := 8000
 ## 測り直しでは、いまある問題を途中で見切って落とさない。
-const RECHECK_NODE_BUDGET := 20000
+const RECHECK_NODE_BUDGET := 60000
 
 ## 難しさの基準。でたらめに指して勝てる確率・勝ちに繋がる初手の割合が小さく、手数が多いこと。
 const MAX_P_RANDOM := 0.02
@@ -29,11 +29,17 @@ const MAX_LEGEND := 4
 ## 見て数えられる規模に収める(動画の5秒で盤面を読めること)。
 const MIN_DAMAGE := 5
 const MAX_DAMAGE := 20
-const OWN_UNITS := Vector2i(2, 3)
-const FOE_UNITS := Vector2i(1, 3)
-const HAND_CARDS := Vector2i(1, 3)
-## 駒と手札を合わせた数の上限。これより多い盤面は解き切るのに時間がかかるうえ、基準をほとんど通らない。
-const MAX_PIECES := 6
+## 盤面に置く数(自分の駒・相手の駒・手札)と、それを選ぶ重み。重みは見つかった問題の割合に合わせる。
+## 載っていない組み合わせは、解き切るのに時間がかかるうえ基準をほとんど通らない。
+const SHAPES := {
+	Vector3i(2, 1, 1): 3.0,
+	Vector3i(2, 1, 2): 3.0,
+	Vector3i(3, 1, 1): 3.0,
+	Vector3i(2, 2, 1): 2.0,
+	Vector3i(2, 3, 1): 2.0,
+	Vector3i(2, 1, 3): 1.0,
+	Vector3i(2, 2, 2): 1.0,
+}
 const MANA := Vector2i(1, 5)
 const GUARD_CHANCE := 0.5
 const MAX_WOUND := 2
@@ -126,9 +132,9 @@ func _init() -> void:
 	var solver := Solver.new()
 	solver.node_budget = NODE_BUDGET
 	var added := 0
-	for attempt in tries:
-		if added >= count:
-			break
+	var attempt := 0
+	while added < count and attempt < tries:
+		attempt += 1
 		var stage := _random_stage()
 		if known.has(_signature(_stage_dict(stage))) or legend_size(stage) > MAX_LEGEND:
 			continue
@@ -155,12 +161,12 @@ func _init() -> void:
 		added += 1
 		print("#%d  hp=%d  %s" % [saved.size(), stage.foe_hp, JSON.stringify(entry["metrics"])])
 		_save(out_path, saved)
-	print("追加 %d 問(試行 %d)" % [added, tries])
+	print("追加 %d 問(試行 %d)" % [added, attempt])
 	quit()
 
 
 ## 問題集の全問を、いまのカードとルールで測り直す(--out の問題集を書き換える)。
-## カードの調整やルールの変更で最大打点・正解手順・難しさが変わるため、基準を外れた問題は落とし、
+## カードの調整やルールの変更で最大打点・正解手順・難しさが変わるため、使わないカードのある問題と基準を外れた問題は落とし、
 ## 残った問題は相手HP・手順・数値を更新する。番号が動くため、とどめ問題の問題集には使わない。
 func _recheck(path: String) -> void:
 	var solver := Solver.new()
@@ -169,10 +175,27 @@ func _recheck(path: String) -> void:
 	var entries := _load(path)
 	for entry in entries:
 		var stage := PuzzleStageData.from_dict(entry["stage"], "forge")
+		var unfit := unfit_ids(stage)
+		if not unfit.is_empty():
+			print("落とす(使わないカード %s): %s" % [unfit, _signature(entry["stage"])])
+			continue
+		var before := stage.foe_hp
 		var report := _evaluate(solver, stage)
 		if report.is_empty() or not _hard_enough(report):
-			print("落とす: %s" % _signature(entry["stage"]))
+			print(
+				(
+					"落とす(HP %d→%d %s): %s"
+					% [
+						before,
+						stage.foe_hp,
+						"基準の外" if report.is_empty() else JSON.stringify(_metrics(report)),
+						_signature(entry["stage"])
+					]
+				)
+			)
 			continue
+		if stage.foe_hp != before:
+			print("直す(HP %d→%d): %s" % [before, stage.foe_hp, _signature(entry["stage"])])
 		kept.append(_entry(stage, report))
 	_save(path, kept)
 	print("再検査 %d 問中 %d 問を残した" % [entries.size(), kept.size()])
@@ -244,6 +267,16 @@ static func usable(card: CardData) -> bool:
 	return true
 
 
+## 盤面と手札に出てくるカードのうち、問題に使わないもの。
+static func unfit_ids(stage: PuzzleStageData) -> Array:
+	return (
+		_cards_of(stage)
+		. values()
+		. filter(func(card: CardData) -> bool: return not usable(card))
+		. map(func(card: CardData) -> String: return card.id)
+	)
+
+
 func _random_stage() -> PuzzleStageData:
 	var stage := PuzzleStageData.new()
 	stage.id = "forge"
@@ -251,17 +284,16 @@ func _random_stage() -> PuzzleStageData:
 	stage.hint = HINT
 	stage.own_hp = MatchState.INITIAL_HP
 	stage.mana = _rng.randi_range(MANA.x, MANA.y)
-	var own := _rng.randi_range(OWN_UNITS.x, OWN_UNITS.y)
-	var foe := _rng.randi_range(FOE_UNITS.x, mini(FOE_UNITS.y, MAX_PIECES - HAND_CARDS.x - own))
-	stage.own_units = _random_rows(own, false)
-	stage.foe_units = _random_rows(foe, true)
+	var shape: Vector3i = SHAPES.keys()[_rng.rand_weighted(PackedFloat32Array(SHAPES.values()))]
+	stage.own_units = _random_rows(shape.x, false)
+	stage.foe_units = _random_rows(shape.y, true)
 	# 手札は払えるカードだけにする(出せないカードは迷わせる役にも立たない)。
 	var affordable: Array[CardData] = []
 	for card in _hand_pool:
 		if card.cost <= stage.mana:
 			affordable.append(card)
 	var hand: Array[String] = []
-	for i in _rng.randi_range(HAND_CARDS.x, mini(HAND_CARDS.y, MAX_PIECES - own - foe)):
+	for i in shape.z:
 		hand.append(_pick(affordable).id)
 	stage.hand_ids = hand
 	return stage
@@ -311,18 +343,23 @@ func _signature(stage: Dictionary) -> String:
 
 ## 盤面と手札に出てくるカードのうち、効果の説明が要る(「効果なし」でない)ものの数。
 static func legend_size(stage: PuzzleStageData) -> int:
-	var ids := {}
-	for row in stage.own_units + stage.foe_units:
-		var parsed := PuzzleStageData.parse_unit(row)
-		if not parsed.is_empty():
-			ids[(parsed["card"] as CardData).id] = parsed["card"]
-	for id in stage.hand_ids:
-		ids[id] = CardLibrary.find_by_id(id)
 	var count := 0
-	for card in ids.values():
+	for card in _cards_of(stage).values():
 		if CardWords.as_text(card) != CardWords.SILENCED:
 			count += 1
 	return count
+
+
+## 盤面と手札に出てくるカード(id → `CardData`)。
+static func _cards_of(stage: PuzzleStageData) -> Dictionary:
+	var cards := {}
+	for row in stage.own_units + stage.foe_units:
+		var parsed := PuzzleStageData.parse_unit(row)
+		if not parsed.is_empty():
+			cards[(parsed["card"] as CardData).id] = parsed["card"]
+	for id in stage.hand_ids:
+		cards[id] = CardLibrary.find_by_id(id)
+	return cards
 
 
 func _load(path: String) -> Array:

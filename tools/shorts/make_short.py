@@ -7,7 +7,7 @@
     python tools/shorts/make_short.py puzzle all     # 問題集の全問。書き出し済みは飛ばす
     python tools/shorts/make_short.py flip <名前>    # 「ひっくり返す」。台本は flip_lines.json
     python tools/shorts/make_short.py ask <名前>     # 問いから始める。台本は ask_lines.json
-    python tools/shorts/make_short.py forge <問数>   # 難しい問題を並列で探して問題集へ足す(8問で15分ほど)
+    python tools/shorts/make_short.py forge <問数>   # 難しい問題を並列で探して問題集へ足す(60問で1時間ほど)
     python tools/shorts/make_short.py forge-endless <問数>  # 同じ探し方でエンドレスの問題集 data/endless_puzzles.json へ足す
     python tools/shorts/make_short.py recheck-endless all  # カードやルールを変えた後、エンドレスの問題集を測り直して基準外を落とす
 
@@ -53,7 +53,7 @@ SCENES = {
     "flip": "res://tools/shorts/record_flip_short.tscn",
     "ask": "res://tools/shorts/record_ask_short.tscn",
 }
-# 問題探しで1問あたりに許す試行。基準を満たす盤面は3000回に1つほどしか無い。
+# 問題探しで1問あたりに許す試行。基準を満たす盤面は500回に1つほどで、運の悪い並びでも届くように余らせてある。
 TRIES_PER_PUZZLE = 6000
 SPEAKER = {"speaker": "ずんだもん", "style": "ノーマル", "speed_scale": 1.3}
 
@@ -171,11 +171,11 @@ def targets(kind: str) -> list:
     return [str(n) for n in range(1, len(load_json(PUZZLE_BOOK)) + 1)]
 
 
-# 問題探し(puzzle_forge.gd)は1問に数十秒〜数分かかるため、CPUのコア数に合わせて並列で回し、
+# 問題探し(puzzle_forge.gd)は1問に数分かかるため、CPUのコア数に合わせて並列で回し、
 # 見つかった問題を問題集の末尾へ足す(既存の番号は動かさない)。
 # とどめ問題とエンドレスの問題集は重ねない(エンドレスで今日の1問の答えを先に知らないため)。
 def forge(count: int, book_path: Path) -> None:
-    workers = max(1, (os.cpu_count() or 2) - 2)
+    workers = forge_workers()
     per_worker = math.ceil(count / workers)
     base_seed = int(time.time())
     WORK_DIR.mkdir(parents=True, exist_ok=True)
@@ -183,12 +183,9 @@ def forge(count: int, book_path: Path) -> None:
     procs = []
     for i, out in enumerate(outs):
         out.unlink(missing_ok=True)
-        command = [
-            GODOT, "--headless", "--path", ".", "--script", "res://tools/shorts/puzzle_forge.gd", "--",
-            f"--count={per_worker}", f"--seed={base_seed + i}", f"--out={out}",
-            f"--tries={per_worker * TRIES_PER_PUZZLE}",
-        ]
-        procs.append(subprocess.Popen([str(p) for p in command], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        procs.append(start_forge(
+            [f"--count={per_worker}", f"--seed={base_seed + i}", f"--out={out}", f"--tries={per_worker * TRIES_PER_PUZZLE}"],
+            out.with_suffix(".log")))
     print(f"{workers}並列で {per_worker}問ずつ探しています…", flush=True)
     for proc in procs:
         proc.wait()
@@ -210,6 +207,45 @@ def forge(count: int, book_path: Path) -> None:
     print(f"問題集へ {added}問を足しました(計 {len(book)}問)")
     if added < count:
         print(f"頼まれた{count}問に {count - added}問足りません(試行の上限に届いた)。もう一度回すと別の盤面を探します")
+
+
+# 問題集を分けて並列に測り直し、元の並びのままつなぐ。1本でも最後まで測れなければ問題集を書き換えない。
+def recheck(book_path: Path) -> None:
+    book = json.loads(book_path.read_text(encoding="utf-8"))
+    workers = forge_workers()
+    WORK_DIR.mkdir(parents=True, exist_ok=True)
+    size = math.ceil(len(book) / workers)
+    parts = [book[at:at + size] for at in range(0, len(book), size)]
+    outs = [WORK_DIR / f"recheck_{i}.json" for i in range(len(parts))]
+    procs = []
+    for part, out in zip(parts, outs):
+        out.write_text(json.dumps(part, ensure_ascii=False), encoding="utf-8")
+        procs.append(start_forge(["--recheck", f"--out={out}"], out.with_suffix(".log")))
+    print(f"{len(parts)}並列で {len(book)}問を測り直しています…", flush=True)
+    kept = []
+    failed = []
+    for part, out, proc in zip(parts, outs, procs):
+        proc.wait()
+        lines = out.with_suffix(".log").read_text(encoding="utf-8", errors="replace").splitlines()
+        if not any(line.startswith(f"再検査 {len(part)} 問中") for line in lines):
+            failed.append(out.with_suffix(".log").name)
+            continue
+        print("\n".join(line for line in lines if line.startswith(("落とす", "直す"))))
+        kept += json.loads(out.read_text(encoding="utf-8"))
+    if failed:
+        sys.exit(f"最後まで測れなかったため、問題集は書き換えていません: {' '.join(failed)}({WORK_DIR})")
+    book_path.write_text(json.dumps(kept, ensure_ascii=False, indent="\t") + "\n", encoding="utf-8", newline="\n")
+    print(f"{len(book)}問中 {len(kept)}問を残しました")
+
+
+def forge_workers() -> int:
+    return max(1, (os.cpu_count() or 2) - 2)
+
+
+def start_forge(args: list, log: Path) -> subprocess.Popen:
+    command = [str(GODOT), "--headless", "--path", ".", "--script", "res://tools/shorts/puzzle_forge.gd", "--", *args]
+    with log.open("wb") as file:
+        return subprocess.Popen(command, cwd=ROOT, stdout=file, stderr=subprocess.STDOUT)
 
 
 def signature(stage: dict) -> str:
@@ -275,9 +311,7 @@ def main() -> None:
     kind, target = sys.argv[1], sys.argv[2]
     ensure_class_cache()
     if kind == "recheck-endless":
-        book = FORGE_BOOKS["forge-endless"]
-        subprocess.run([str(GODOT), "--headless", "--path", ".", "--script", "res://tools/shorts/puzzle_forge.gd", "--",
-                        "--recheck", f"--out={book}"], cwd=ROOT, check=True)
+        recheck(FORGE_BOOKS["forge-endless"])
         return
     if kind in FORGE_BOOKS:
         forge(int(target), FORGE_BOOKS[kind])

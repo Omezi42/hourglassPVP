@@ -81,14 +81,8 @@ func _test_puzzles_use_settled_cards_only() -> void:
 	var book: Array = _read(BOOK_PATH)
 	for i in range(OLD_RULE_LAST, book.size()):
 		var stage := PuzzleStageData.from_dict(book[i]["stage"], "book")
-		var ids: Array = stage.hand_ids.duplicate()
-		for row in stage.own_units + stage.foe_units:
-			var parsed := PuzzleStageData.parse_unit(row)
-			if not parsed.is_empty():
-				ids.append((parsed["card"] as CardData).id)
-		for id: String in ids:
-			var fit := Maker.usable(CardLibrary.find_by_id(id))
-			_assert.call(fit, "puzzle #%d uses an unsettled card: %s" % [i + 1, id])
+		var unfit := Maker.unfit_ids(stage)
+		_assert.call(unfit.is_empty(), "puzzle #%d uses unsettled cards: %s" % [i + 1, unfit])
 
 
 func _solves(stage: PuzzleStageData, answer: Array) -> bool:

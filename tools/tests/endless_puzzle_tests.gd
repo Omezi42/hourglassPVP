@@ -5,6 +5,7 @@ extends RefCounted
 ## データが読めることだけを見て終えると、届かない問題を出荷してしまう。
 
 const Solver := preload("res://tools/shorts/puzzle_solver.gd")
+const Maker := preload("res://tools/shorts/puzzle_forge.gd")
 const DAILY_BOOK_PATH := "res://tools/shorts/puzzles.json"
 ## 問題集はこれ以上の問数を同梱する。GameDesign.md 24章の「数百問」へ増やすまでの下限(TODO.md)。
 const MIN_BOOK_SIZE := 200
@@ -16,6 +17,7 @@ func run(assert_true: Callable) -> void:
 	_assert = assert_true
 	_test_book_is_large_enough()
 	_test_every_puzzle_is_solvable()
+	_test_puzzles_use_settled_cards_only()
 	_test_no_overlap_with_daily_book()
 	_test_next_avoids_recent()
 
@@ -33,6 +35,13 @@ func _test_every_puzzle_is_solvable() -> void:
 		_assert.call(
 			_solves(stage, book[i]["solution"]), "endless puzzle should be solvable: #%d" % i
 		)
+
+
+## ランダム・山札・墓地などで結果が変わるカードを使っていないこと(Architecture.md 10.12.1節)。
+func _test_puzzles_use_settled_cards_only() -> void:
+	for i in EndlessPuzzles.book().size():
+		var unfit := Maker.unfit_ids(EndlessPuzzles.stage_at(i))
+		_assert.call(unfit.is_empty(), "endless puzzle #%d uses unsettled cards: %s" % [i, unfit])
 
 
 ## エンドレスで今日の1問の答えを先に知ってしまわないこと。
