@@ -31,6 +31,9 @@ APIを使わないのは、X API が従量課金で予約の機能を持たず�
   上限に当たると公開設定の画面に「1日のアップロード数の上限に達しました」と出る。そこで止め、残りは24時間後に回す
 - **YouTube の投稿先は「砂時計アリーナ」(`UCl9x379YCy7HsSncs006oWg`)だけ。**Chrome では個人のチャンネルが選ばれていることがあり、
   Studio のトップから入るとそちらへ上げてしまう。始める前に下の「投稿先を確かめる」を行い、URLはいつもIDつきで開く
+- **X の投稿先は `@sunadokei_arena` だけ。**個人のアカウントが選ばれていることがある。始める前に
+  `[data-testid=SideNav_AccountSwitcher_Button]` の中のアイコンの `data-testid` が `UserAvatar-Container-sunadokei_arena` かを見て、
+  違えばそのボタンから切り替え、終わったら戻す(予約一覧もアカウントごとに別なので、切り替えてから突き合わせる)
 
 ### 投稿先を確かめる(YouTube)
 
