@@ -13,6 +13,8 @@ static var _scene: SandScene
 static var _here := ""
 ## 日の場所や尾根を画面が決めた姿(「名前」または「名前_portrait」→ 姿の写し)。
 static var _moved: Dictionary = {}
+## 読んだ姿。持っておかないと、板や器を1つ置くたびにファイルから読み直す。
+static var _poses: Dictionary[String, SandPose] = {}
 
 
 static func scene() -> SandScene:
@@ -101,7 +103,11 @@ static func ground_of(name: String, front := -1) -> SandGround:
 ## `name` の姿。いまの向きのもの。
 static func pose(name: String) -> SandPose:
 	var key := _key(name)
-	return _moved[key] if _moved.has(key) else load(POSE_PATH % key)
+	if _moved.has(key):
+		return _moved[key]
+	if not _poses.has(key):
+		_poses[key] = load(POSE_PATH % key)
+	return _poses[key]
 
 
 static func _key(name: String) -> String:
