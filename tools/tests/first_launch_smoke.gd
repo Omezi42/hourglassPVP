@@ -30,6 +30,9 @@ func _run() -> void:
 			if main.card_match_screen != null and main._active_screen == main.card_match_screen:
 				result = "first launch passed"
 				break
+		# 押した人を、先に組む画面(`Main._lay_ahead()`)で待たせない。
+		if main._battle_choice != null:
+			result = "first launch FAILED: kept laying screens out after the title was pressed"
 	print(result)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))
 	quit()

@@ -137,6 +137,11 @@ func open_pick(use_label := FIGHT) -> void:
 	_open(Mode.PICK, CardDeckSave.selected_index())
 
 
+## 並べるだけ(`Main` がタイトルの裏で描くとき)。届いたデッキの知らせは1度しか出ないので、ここでは受け取らない。
+func lay_out() -> void:
+	_reload(CardDeckSave.selected_index())
+
+
 func _open(mode: Mode, index: int) -> void:
 	_peek.close()
 	_mode = mode

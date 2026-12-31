@@ -179,6 +179,8 @@ var _account_return_to_title := false
 var _screens: Array[Control] = []
 var _warm := Warm.COLD
 var _backstage := Backstage.new()
+## タイトルの「はじめる」を押された。
+var _launched := false
 ## 押されて待たせている。
 var _start_waiting := false
 ## 最後に出した入口の画面(ホームか、選ぶ画面)。そこから入った先の「戻る」が帰る場所。
@@ -329,6 +331,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## タイトルを押された。砂時計が返事をしてから、地形がホームの位置へ動く。
 ## ホームを一度も開いていない人は、ホームを経ずに誘導対局へ直行する(GameDesign.md 18章)。
 func _on_title_start_requested() -> void:
+	_launched = true
 	var first_visit := not UiState.has_seen_home()
 	if first_visit:
 		FunnelService.reach(FunnelService.TUTORIAL_START)
@@ -382,6 +385,36 @@ func warm_up() -> void:
 	await _backstage.draw(almanac, _is_active)
 	_warm = Warm.WARM
 	warmed.emit()
+	_lay_ahead()
+
+
+## 選ぶ画面・デッキ一覧・関門も、同じように先に組んで描いておく。どれも開いたコマで組めば足りる重さなので、
+## 押した人は待たせない: 押されたら残りはやめ、いつもどおり開いたときに組む。
+func _lay_ahead() -> void:
+	await _lay_out(func() -> Control: return battle_choice, &"open")
+	await _lay_out(func() -> Control: return solo_choice, &"open")
+	await _lay_out(func() -> Control: return deck_flow.list_screen, &"lay_out")
+	await GateScreen.prepare_while(_on_title)
+	await _lay_out(func() -> Control: return solo_flow.gate_screen, &"open")
+
+
+func _lay_out(make: Callable, opener: StringName) -> void:
+	await get_tree().process_frame
+	if not _on_title():
+		return
+	var screen: Control = make.call()
+	await get_tree().process_frame
+	if not _on_title():
+		return
+	screen.call(opener)
+	await get_tree().process_frame
+	if _on_title():
+		await _backstage.draw(screen, _is_active, _on_title)
+
+
+## まだタイトルを見ている。
+func _on_title() -> bool:
+	return _active_screen == title_screen and not _launched
 
 
 func _is_active(screen: Control) -> bool:
