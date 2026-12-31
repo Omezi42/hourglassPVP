@@ -30,16 +30,20 @@ func compile(paths: Array[String]) -> void:
 		await get_tree().process_frame
 
 
-## 不透明なタイトルの裏で画面を `REDRAWS` 回描かせる(映らない)。
+## 不透明なタイトルの裏で画面を `REDRAWS` 回描かせる(映らない)。後から作った画面はタイトルより手前に並ぶので、
+## 描いているあいだだけいちばん奥へ移す(手前のままでは、映り込み、タイトルへの1押しも奪う)。
 ## `in_use` が真を返したら(描いている間に本当に出された)、出したままにする。
 func draw(screen: Control, in_use: Callable) -> void:
 	var was_visible := screen.visible
+	var place := screen.get_index()
+	screen.get_parent().move_child(screen, 0)
 	screen.visible = true
 	for i in REDRAWS:
 		_redraw_tree(screen)
 		# 描いたコマを越えるまで待つ(ヘッドレスでは `frame_post_draw` が来ないため process_frame で数える)。
 		await get_tree().process_frame
 		await get_tree().process_frame
+	screen.get_parent().move_child(screen, place)
 	if not in_use.call(screen):
 		screen.visible = was_visible
 

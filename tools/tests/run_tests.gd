@@ -82,6 +82,7 @@ const PagePullTests = preload("res://tools/tests/page_pull_tests.gd")
 const PlankPressTests = preload("res://tools/tests/plank_press_tests.gd")
 const HeadingGlyphTests = preload("res://tools/tests/heading_glyph_tests.gd")
 const WaitAgainTests = preload("res://tools/tests/wait_again_tests.gd")
+const BackstageTests = preload("res://tools/tests/backstage_tests.gd")
 
 const PART_ARG := "--part="
 const PARTS := ["rules", "chain", "screens", "online"]
@@ -212,6 +213,8 @@ func _run_online() -> void:
 	await v5_online.run(_assert_true)
 	var version_match := VersionMatchTests.new()
 	await version_match.run(_assert_true)
+	var backstage := BackstageTests.new()
+	await backstage.run(_assert_true)
 	var matchmaking_flow := MatchmakingFlowTests.new()
 	await matchmaking_flow.run(_assert_true)
 	var match_records := MatchRecordTests.new()
