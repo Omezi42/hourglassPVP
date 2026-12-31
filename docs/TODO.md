@@ -135,7 +135,6 @@ YouTubeは直近28日の再生がすべて検索経由で、ショートのフ�
 1本ずつは `tools/shorts/make_short.py card <id>` / `make_short.py puzzle <番号>`、問題集は `make_short.py forge <問数>` で増やす。
 投稿日への割り振りと投稿文は `tools/shorts/schedule.py`(Architecture.md 10.20節)。予約は `post-shorts` Skill。
 
-- [ ] 1/16までに1回ビルドする(公開中の 2026.12.29-3 には今日の1問が1/16までしか入っていない。3/31までのぶんは足してある)
 - [ ] 3/20頃: 割り振りが2027-03-31で尽きる(尽きるとゲームから今日の1問が消える)。`make_short.py forge <問数>` で足してから
       `schedule.py <日数>` を回し、次のビルドに入れる。カード紹介は台本のある全カードを1/30までに割り振り済みで、とどめ問題だけが延びる
 
