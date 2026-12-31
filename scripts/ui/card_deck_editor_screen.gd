@@ -110,8 +110,19 @@ func _ready() -> void:
 	_carry.put_back.connect(_bring)
 	_carry.taken.connect(func(_card: CardData) -> void: _tell_taken())
 	_build_modals()
+	_rehearse_reading()
 	apply_orientation(ScreenOrientation.is_portrait())
 	open()
+
+
+## 読む札の大きさの字は、初めて描くコマに形を起こすので長く止まる。この画面を初めて描くとき
+## (`Main.warm_up()` がタイトルの裏で描く)に、見えない1枚を描いて済ませる。
+func _rehearse_reading() -> void:
+	var unit := CardReader.UNIT_PORTRAIT if ScreenOrientation.is_portrait() else CardReader.UNIT
+	var card := ReadCard.new(_pool[0], CardFaceInk.WIDTH * unit * TextSize.factor())
+	card.modulate.a = 0.0
+	card.draw.connect(card.queue_free, CONNECT_ONE_SHOT)
+	add_child(card)
 
 
 ## モーダルは最後に足す(後から足した子ほど手前に描かれるため)。
