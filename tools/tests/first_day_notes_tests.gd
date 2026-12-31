@@ -83,7 +83,7 @@ func _test_result_panel_buttons() -> void:
 
 	state.winner = MatchState.Side.B
 	result.show_for(_outcome(state, CardMatchResult.Next.REMATCH, true))
-	_assert.call(result.small.size() == 2, "the log and the way home come back")
+	_assert.call(result.small.size() == 2, "the log and the way back come back")
 	_assert.call(
 		result.main.label == CardMatchResult.REMATCH_LABEL, "a normal CPU result offers a rematch"
 	)
@@ -93,11 +93,11 @@ func _test_result_panel_buttons() -> void:
 	result.main.pressed.emit()
 	_assert.call(counts[0] == 1, "a rematch is not the first gate")
 
-	result.show_for(_outcome(state, CardMatchResult.Next.HOME, false))
+	result.show_for(_outcome(state, CardMatchResult.Next.BACK, false))
 	_assert.call(result.link == null, "later losses do not offer the rules")
 	_assert.call(
-		result.main.label == CardMatchResult.HOME_LABEL and result.small.size() == 1,
-		"other matches lead home"
+		result.main.label == CardMatchResult.BACK_LABEL and result.small.size() == 1,
+		"other matches lead back"
 	)
 	result.queue_free()
 	await tree.process_frame

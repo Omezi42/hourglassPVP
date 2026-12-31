@@ -5,12 +5,13 @@ extends "res://tools/record_pv.gd"
 ##
 ## 実行(実際の描画結果を読むため --headless は付けない):
 ##   godot --path . res://tools/capture_match_layout.tscn -- <出力先フォルダ> [モード]
-## モード: both(既定)/ landscape / portrait / overlays / panels / results / log / a11y
+## モード: both(既定)/ landscape / portrait / overlays / panels / results / log / menu / a11y
 ## a11y の後に large を付けると文字の大きさ「大」で撮る(`user://` の設定は変えない)。
 ## overlays は縦で、重ね物(ソロモードの札・再生の操作)を1枚ずつ撮る。
 ## panels は縦で、マリガン(先手3枚・後手4枚)を1枚ずつ撮る。
 ## results は横と縦で、対局とパズルの結果の場面(勝ち・負け)を1枚ずつ撮る。
 ## log は横と縦で、7ターンぶんの対局ログを撮る。
+## menu は横と縦で、右下の「メニュー」を開いた盤面と、そこから開いた音量の窓を撮る。
 
 const SETTLE_SECONDS := 0.8
 const RESULT_SECONDS := 2.6
@@ -115,6 +116,11 @@ func _run() -> void:
 			await _shoot(portrait, "log_%s.png" % ("portrait" if portrait else "landscape"))
 		get_tree().quit()
 		return
+	if _which == "menu":
+		for portrait: bool in [false, true]:
+			await _shoot_menu("portrait" if portrait else "landscape", portrait)
+		get_tree().quit()
+		return
 	if _which == "a11y":
 		await _shoot_a11y()
 		get_tree().quit()
@@ -165,6 +171,17 @@ func _dress_board() -> void:
 	history._push(foe, "反転", _card("glass"))
 	history._push(my, "砂術", _card("tempest"))
 	history._appear = 1.0
+
+
+func _shoot_menu(tag: String, portrait: bool) -> void:
+	_turn(portrait)
+	match_screen._menu.toggle()
+	await _settle()
+	_save("menu_%s.png" % tag)
+	match_screen._menu.volume_item.pressed.emit()
+	await _settle()
+	_save("volume_%s.png" % tag)
+	match_screen._menu.hide_all()
 
 
 ## 色覚と文字の大きさの確認用(GameDesign.md 9章)。相手の列に守護を置き、自分の駒で攻撃の対象を
@@ -302,6 +319,7 @@ func _shoot_results(portrait: bool) -> void:
 		outcome.state = state
 		outcome.my_side = match_screen.my_side
 		outcome.next = CardMatchResult.Next.REMATCH
+		outcome.can_change_deck = true
 		outcome.names = ["あなた", "CPU"]
 		outcome.decider = MatchDecider.new()
 		outcome.decider.card = _card("hammer" if won else "poison")

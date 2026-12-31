@@ -233,9 +233,12 @@ func _make_planks() -> void:
 	main.note = _sheet.main.note
 	main.note_font = _layout.main_note_font
 	main.note_below = _layout.portrait
+	var words: Array[float] = []
+	for one in _sheet.small:
+		words.append(SandText.width_of(one.label, _layout.small_font))
+	var rects := _layout.small_rects(words)
 	for i in count:
-		var rect := _layout.small_rect(i, count)
-		small.append(_slab(_sheet.small[i], rect, _layout.small_font, SandSlab.Kind.SIDE))
+		small.append(_slab(_sheet.small[i], rects[i], _layout.small_font, SandSlab.Kind.SIDE))
 
 
 func _slab(from: Action, rect: Rect2, px: int, kind: SandSlab.Kind) -> SandSlab:

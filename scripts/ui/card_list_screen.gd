@@ -4,6 +4,8 @@ extends SandScreen
 ## 選んだ1枚が日を背に大きく立つ。
 
 signal back_pressed
+## ショップへ。`set_id` が空でなければ、そのテーマの弾を開く。
+signal shop_requested(set_id: String)
 
 ## 並び順。`ORDERS` と同じ並び。
 enum Order { COST, POOL, THEME }
@@ -13,6 +15,7 @@ const ORDERS: Array[String] = ["コスト順", "追加順", "テーマ順"]
 const COLLECTED := "収集 %d / %d種"
 const CRAFT := "生成する"
 const DEMO := "実演を見る"
+const SHOP := "ショップへ"
 
 const BACK_AT := Vector2(56.0, 60.0)
 const BACK_PX := 34
@@ -22,6 +25,8 @@ const COUNT_AT := Vector2(1228.0, 56.0)
 const COUNT_PX := 17
 const PORTRAIT_COUNT_AT := Vector2(692.0, 76.0)
 const PORTRAIT_COUNT_PX := 24
+## 「ショップへ」と、その右の収集数のあいだ。
+const SHOP_GAP := 40.0
 ## 並び順の字の、行の左端と中央の高さ。
 const ORDER_AT := Vector2(664.0, 50.0)
 const ORDER_PX := 17
@@ -58,6 +63,7 @@ var _count := Control.new()
 var _choice: SandChoice
 var _craft_word := SandWord.make(CRAFT, SandWord.On.NIGHT)
 var _demo_word := SandWord.make(DEMO, SandWord.On.NIGHT)
+var _shop_word := SandWord.make(SHOP, SandWord.On.NIGHT)
 var _words := WordWindow.new()
 var _demo_window := DemoWindow.new()
 var _craft := CraftModal.new()
@@ -68,7 +74,7 @@ func _init() -> void:
 	_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_count.draw.connect(_draw_count)
 	middle.add_child(_glass)
-	for part: Control in [_dune, _card, _demo, _count, _craft_word, _demo_word, _back]:
+	for part: Control in [_dune, _card, _demo, _count, _craft_word, _demo_word, _shop_word, _back]:
 		face.add_child(part)
 
 
@@ -77,9 +83,11 @@ func _ready() -> void:
 	_back.pressed.connect(back_pressed.emit)
 	_craft_word.pressed.connect(func() -> void: _craft.open(_selected))
 	_demo_word.pressed.connect(func() -> void: _demo_window.open(_selected))
+	_shop_word.pressed.connect(func() -> void: shop_requested.emit(""))
 	_dune.picked.connect(_pick)
 	_card.word_pressed.connect(_words.open)
-	_craft.crafted.connect(_on_crafted)
+	_craft.crafted.connect(func(_made: CardData) -> void: refresh_ownership())
+	_craft.shop_requested.connect(shop_requested.emit)
 	for window: SandWindow in [_words, _demo_window, _craft]:
 		add_child(window)
 	apply_orientation(ScreenOrientation.is_portrait())
@@ -87,8 +95,7 @@ func _ready() -> void:
 
 ## 画面を開くたびに `Main` が呼ぶ。持っているカードは画面の外(ショップなど)で変わるため、数え直す。
 func open() -> void:
-	_collected = AccountService.collected_card_counts()
-	_count.queue_redraw()
+	_count_up()
 	_dune.show_sections(_sections(), false)
 	if _selected == null:
 		# 開いた直後に空が空かないよう、持っている先頭の1枚を立てておく。
@@ -96,6 +103,20 @@ func open() -> void:
 	else:
 		_dress()
 		_start_demo()
+
+
+## 生成した・ショップから戻った。見ていた場所のまま、持っているカードだけを入れ直す。
+func refresh_ownership() -> void:
+	_count_up()
+	_dune.refresh()
+	_dress()
+	_start_demo()
+
+
+func _count_up() -> void:
+	_collected = AccountService.collected_card_counts()
+	_place_shop_word()
+	_count.queue_redraw()
 
 
 ## 外から1枚を選んで開く(ホームの「今日のカード」)。
@@ -121,7 +142,21 @@ func _compose() -> void:
 	_demo.position = DEMO_AT
 	_demo.fit(DEMO_WIDE)
 	_dress()
+	_place_shop_word()
 	_count.queue_redraw()
+
+
+func _count_text() -> String:
+	return COLLECTED % [_collected.x, _collected.y]
+
+
+## 収集数のすぐ左。桁が増えても間を保つ。
+func _place_shop_word() -> void:
+	var at := PORTRAIT_COUNT_AT if portrait else COUNT_AT
+	var px := PORTRAIT_COUNT_PX if portrait else COUNT_PX
+	at.x -= SandText.width_of(_count_text(), px) + SHOP_GAP
+	var reach := PORTRAIT_REACH if portrait else SandWord.REACH
+	_shop_word.place(at, px, HORIZONTAL_ALIGNMENT_RIGHT, reach)
 
 
 func _place_order() -> void:
@@ -202,10 +237,6 @@ func _on_order_picked(index: int) -> void:
 	_dune.show_sections(_sections(), true)
 
 
-func _on_crafted(_made: CardData) -> void:
-	open()
-
-
 ## 一覧の区切り。テーマ順だけが、テーマごとの見出しを持つ。
 func _sections() -> Array[Dictionary]:
 	match _order:
@@ -233,6 +264,5 @@ static func _first_owned() -> CardData:
 func _draw_count() -> void:
 	var at := PORTRAIT_COUNT_AT if portrait else COUNT_AT
 	var px := PORTRAIT_COUNT_PX if portrait else COUNT_PX
-	var text := COLLECTED % [_collected.x, _collected.y]
 	var soft := SandPalette.today().soft
-	SandText.line(_count, text, at, px, soft, HORIZONTAL_ALIGNMENT_RIGHT)
+	SandText.line(_count, _count_text(), at, px, soft, HORIZONTAL_ALIGNMENT_RIGHT)

@@ -82,6 +82,7 @@ func _windows() -> Dictionary:
 		"取り返せない確認": [ConfirmModal, _open_confirm.bind(true)],
 		"知らせ": [ConfirmModal, _open_notice],
 		"メニュー": [SettingsPanel, plain],
+		"音量": [VolumeWindow, func(window: VolumeWindow) -> void: window.rise()],
 		"クレジット": [CreditsWindow, plain],
 		"ライセンス": [LicenseWindow, _open_license.bind(LicenseWindow.Tab.ENGINE)],
 		"ライセンス 部品": [LicenseWindow, _open_license.bind(LicenseWindow.Tab.PARTS)],
@@ -336,7 +337,7 @@ func _open_share(window: CardDeckSharePanel, deck: Array[CardData], face: int) -
 func _open_craft(window: CraftModal) -> void:
 	for card in CardLibrary.sorted_by_cost():
 		if CraftModal.craftable(card):
-			window.open(card, true)
+			window.open(card)
 			return
 
 

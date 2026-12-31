@@ -7,6 +7,7 @@ var gate_screen: GateScreen:
 	get:
 		if gate_screen == null:
 			gate_screen = _made(GateScreen.new())
+			gate_screen.welcome.closed.connect(_main.home_screen.refresh_account)
 		return gate_screen
 var weekly_screen: WeeklyBossScreen:
 	get:
@@ -38,8 +39,7 @@ func show(screen: ChallengeScreen, going_back := false) -> void:
 func _battle(challenge: SoloChallenge, screen: ChallengeScreen) -> void:
 	var stage: Control = _main._match_screen()
 	stage.solo.start(challenge)
-	_main._match_return_screen = screen
-	_main._show_only(stage)
+	_main.match_flow.enter(screen)
 
 
 ## 対局から戻る先が関門か今週の主なら、開き直して true。「デッキを替える」で閉じたときは続けてデッキ選択を開く。
@@ -51,6 +51,8 @@ func return_from_match(screen: Control) -> bool:
 		_pick_deck(screen as ChallengeScreen)
 	else:
 		show(screen as ChallengeScreen, true)
+		if screen is GateScreen:
+			(screen as GateScreen).offer_welcome_days()
 	return true
 
 

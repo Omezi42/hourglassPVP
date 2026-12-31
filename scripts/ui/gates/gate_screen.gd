@@ -11,6 +11,9 @@ const PRIZE := "越えると 砂金 %d"
 const DONE := "越えた"
 const BOSS_DONE := "倒した"
 
+## はじめの7日の窓(GameDesign.md 23章)。
+var welcome := WelcomeOffer.new(self)
+
 var _field: GateField
 var _gate: SoloGateData
 var _level := SoloChallenge.Level.BEGINNER
@@ -34,28 +37,19 @@ func _init() -> void:
 
 ## 開くコマに器の絵(部品60枚ほど)をまとめて描くと長く止まるので、前の画面から頼んで、少しずつ描いておく。
 static func prepare() -> void:
-	for one: Array in _vessels_ahead():
-		HourglassForms.request(one[0], one[1])
+	HourglassForms.request(vessel_keys(), vessel_step())
+	DeckRow.prepare()
 
 
-## `keep_on` が真のあいだだけ、器を1つずつ頼んで描き終わりを待つ(やめた後の動きを、残った絵の仕事で止めないため)。
-static func prepare_while(keep_on: Callable) -> void:
-	for one: Array in _vessels_ahead():
-		for key: String in one[0]:
-			if not keep_on.call():
-				return
-			HourglassForms.request([key], one[1])
-			await StillBaker.finish()
-
-
-## 稜線の器と使うデッキの器を、描く細かさと組にして。
-static func _vessels_ahead() -> Array[Array]:
+## 稜線に立つ器。
+static func vessel_keys() -> Array:
 	var gates := SoloGateLibrary.all_gates() + SoloGateLibrary.all_bosses()
-	var keys := gates.map(func(gate: SoloGateData) -> String: return gate.vessel)
-	return [
-		[keys, HourglassForms.scale_for(GateStand.BASE)],
-		[DeckRow.vessel_keys(), DeckRow.vessel_step(DeckRow.PORTRAIT_TALL)],
-	]
+	return gates.map(func(gate: SoloGateData) -> String: return gate.vessel)
+
+
+## 器の絵を描く細かさの段。
+static func vessel_step() -> float:
+	return HourglassForms.scale_for(GateStand.BASE)
 
 
 func open() -> void:
@@ -78,6 +72,13 @@ func opened() -> void:
 	_was_seen = true
 	_note_progress()
 	_field.celebrate(_shown, _shown_count)
+
+
+## 1局を終えて戻ったとき。越えた動きを見せ終えてから、はじめの7日の今日のぶんを出す(ホームを開かずに
+## 初日を終える人にも渡すため。GameDesign.md 18章)。
+func offer_welcome_days() -> void:
+	await _field.settled()
+	welcome.offer()
 
 
 func _note_progress() -> void:

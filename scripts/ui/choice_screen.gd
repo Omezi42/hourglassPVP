@@ -1,9 +1,11 @@
 class_name ChoiceScreen
 extends SandScreen
 ## 対局の種類・ソロモードを選ぶ画面(GameDesign.md 9章)。空の下に高さの違う板が並び、押すとそこへ進む。
+## 手前の砂には使うデッキを並べる。
 ## 置き場所はどちらも同じ姿の地形(`choice`)の上。押した先へ移るのは `Main`。
 
 signal back_pressed
+signal deck_change_requested
 signal ranked_requested
 signal room_requested
 signal cpu_requested
@@ -42,9 +44,9 @@ const BATTLE_RECTS: Array[Rect2] = [
 	Rect2(920.0, 466.0, 316.0, 134.0),
 ]
 const PORTRAIT_BATTLE_RECTS: Array[Rect2] = [
-	Rect2(24.0, 474.0, 672.0, 130.0),
-	Rect2(24.0, 802.0, 672.0, 130.0),
-	Rect2(24.0, 1092.0, 672.0, 130.0),
+	Rect2(24.0, 474.0, 672.0, 112.0),
+	Rect2(24.0, 734.0, 672.0, 112.0),
+	Rect2(24.0, 994.0, 672.0, 112.0),
 ]
 const SOLO_RECTS: Array[Rect2] = [
 	Rect2(44.0, 430.0, 396.0, 170.0),
@@ -53,21 +55,21 @@ const SOLO_RECTS: Array[Rect2] = [
 	Rect2(1024.0, 466.0, 212.0, 134.0),
 ]
 const PORTRAIT_SOLO_RECTS: Array[Rect2] = [
-	Rect2(24.0, 474.0, 672.0, 104.0),
-	Rect2(24.0, 696.0, 672.0, 92.0),
-	Rect2(24.0, 906.0, 672.0, 92.0),
-	Rect2(24.0, 1116.0, 672.0, 104.0),
+	Rect2(24.0, 474.0, 672.0, 112.0),
+	Rect2(24.0, 734.0, 326.0, 120.0),
+	Rect2(370.0, 734.0, 326.0, 120.0),
+	Rect2(24.0, 1002.0, 672.0, 104.0),
 ]
 ## 板の字(いちばん大きい板 / 脇の板)。
 const FONTS := Vector2i(54, 36)
 const SOLO_FONTS := Vector2i(54, 28)
 const PORTRAIT_FONTS := Vector2i(58, 46)
-const PORTRAIT_SOLO_FONTS := Vector2i(54, 38)
+const PORTRAIT_SOLO_FONTS := Vector2i(54, 36)
 const NOTE_FONTS := Vector2i(18, 16)
 const PORTRAIT_NOTE_FONT := 22
 const VESSEL := 188.0
-const PORTRAIT_VESSEL := 168.0
-const PORTRAIT_SOLO_VESSEL := 106.0
+const PORTRAIT_VESSEL := 134.0
+## 画面の幅いっぱいの板で、器を立てる場所。
 const PORTRAIT_VESSEL_X := 536.0
 const FLAG_FONT := 14
 const PORTRAIT_FLAG_FONT := 20
@@ -109,6 +111,7 @@ var _back := SandWord.make_back("")
 var _ranking := SandWord.make(RANKING, SandWord.On.NIGHT)
 var _sky := Control.new()
 var _planks: Array[ChoicePlank] = []
+var _deck_row := DeckRow.new()
 var _standing: RankStanding
 var _status: SoloStatus
 var _watch := WaitingWatch.new()
@@ -124,6 +127,8 @@ func _init(p_kind: Kind) -> void:
 	middle.add_child(_sky)
 	_back.label = TITLES[kind]
 	_back.pressed.connect(func() -> void: back_pressed.emit())
+	_deck_row.change_pressed.connect(func() -> void: deck_change_requested.emit())
+	face.add_child(_deck_row)
 	face.add_child(_back)
 	add_child(_watch)
 	if kind == Kind.BATTLE:
@@ -168,8 +173,9 @@ func _ready() -> void:
 	apply_orientation(ScreenOrientation.is_portrait())
 
 
-## 出すたびに、段位・ソロモードの進み具合・デッキの枚数を読み直す。
+## 出すたびに、段位・ソロモードの進み具合・使うデッキを読み直す。
 func open() -> void:
+	_deck_row.reload()
 	var ready_to_battle := CardDeckSave.selected_deck().size() == MatchState.DECK_SIZE
 	if kind == Kind.BATTLE:
 		_standing = RankStanding.current()
@@ -223,6 +229,7 @@ func _compose() -> void:
 	var at := PORTRAIT_SKY_TEXT if portrait else SKY_TEXT
 	at.y += PORTRAIT_LINK_DROP if portrait else LINK_DROP
 	_ranking.place(at, PORTRAIT_SKY_NOTE if portrait else SKY_NOTE)
+	_deck_row.arrange(portrait)
 	var rects := _rects()
 	for i in _planks.size():
 		_place_plank(_planks[i], rects[i], i == 0)
@@ -255,8 +262,6 @@ func _stand_vessels() -> void:
 		_planks[1].stand(ROOM_KEYS, _vessel_x(_planks[1]), height)
 		_planks[2].stand(CPU_KEYS, _vessel_x(_planks[2]), height)
 		return
-	if portrait:
-		height = PORTRAIT_SOLO_VESSEL
 	var boss := WeeklyBoss.boss_of(GameWeek.current())
 	_planks[1].stand([boss.vessel], _vessel_x(_planks[1]), height)
 	_planks[2].stand(PUZZLE_KEYS, _vessel_x(_planks[2]), height)
@@ -267,7 +272,9 @@ func _stand_vessels() -> void:
 
 
 func _vessel_x(plank: ChoicePlank) -> float:
-	return PORTRAIT_VESSEL_X if portrait else plank.size.x * 0.5
+	if portrait and plank.size.x > PORTRAIT_VESSEL_X:
+		return PORTRAIT_VESSEL_X
+	return plank.size.x * 0.5
 
 
 func _point_next() -> void:

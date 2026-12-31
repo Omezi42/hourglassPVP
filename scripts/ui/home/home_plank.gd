@@ -51,7 +51,7 @@ func _init() -> void:
 	_dots_timer.timeout.connect(_step_dots)
 	watch.counted.connect(_write)
 	felt.connect(func() -> void: _rank.position.y = lift())
-	pressed.connect(_on_pressed)
+	pressed.connect(go)
 
 
 func arrange(layout: HomeLayout) -> void:
@@ -113,7 +113,8 @@ func _fit_label() -> void:
 	font_size = px if width <= room else floori(px * room / width)
 
 
-func _on_pressed() -> void:
+## 対局の種類を選ぶ画面へ。途中の対局が残っていれば、そこへ戻る。
+func go() -> void:
 	if not resuming:
 		battle_requested.emit()
 		return

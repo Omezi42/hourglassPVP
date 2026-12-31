@@ -16,8 +16,6 @@ const CARD_MATCH_SCREEN_SCRIPT := "res://scripts/ui/card_match_screen.gd"
 const LOAD_ORDER := preload("res://scripts/boot/script_load_order.gd")
 ## 待たせているあいだの表示の、終わるまでの上限。
 const WARM_RATIO_MAX := 0.99
-## 他の画面にいる間に相手が見つかったとき、帯で知らせてから対局へ移るまでの間(GameDesign.md 11章)。
-const FOUND_NOTICE_SECONDS := RankedWaitBanner.FOUND_NOTICE_SECONDS
 const WAIT_BLOCKED_TEXT := "ランクマッチの待機をやめてから遊べます"
 
 ## 対局画面(`CardMatchScreen`)。`_match_screen()` が初めて呼ばれたときに作る。
@@ -60,13 +58,10 @@ var battle_choice: ChoiceScreen:
 		if _battle_choice == null:
 			_battle_choice = _add_screen(ChoiceScreen.new(ChoiceScreen.Kind.BATTLE))
 			_battle_choice.back_pressed.connect(_show_home_back)
-			_battle_choice.ranked_requested.connect(_on_ranked_match_deck_requested)
-			_battle_choice.room_requested.connect(
-				_unless_ranked_wait.bind(_on_room_match_requested)
-			)
-			_battle_choice.cpu_requested.connect(
-				_unless_ranked_wait.bind(_on_cpu_match_deck_requested)
-			)
+			_battle_choice.ranked_requested.connect(match_flow.ask_ranked)
+			_battle_choice.room_requested.connect(_unless_ranked_wait.bind(match_flow.ask_room))
+			_battle_choice.cpu_requested.connect(_unless_ranked_wait.bind(match_flow.ask_cpu))
+			_battle_choice.deck_change_requested.connect(deck_flow.pick_for.bind(_battle_choice))
 			_battle_choice.rank_requested.connect(_on_rank_screen_requested)
 		return _battle_choice
 ## ソロモードを選ぶ画面(同章)。
@@ -78,9 +73,8 @@ var solo_choice: ChoiceScreen:
 			_solo_choice.gate_requested.connect(_unless_ranked_wait.bind(_on_gate_requested))
 			_solo_choice.weekly_requested.connect(_unless_ranked_wait.bind(_on_weekly_requested))
 			_solo_choice.puzzle_requested.connect(_unless_ranked_wait.bind(_on_puzzle_requested))
-			_solo_choice.cpu_requested.connect(
-				_unless_ranked_wait.bind(_on_cpu_match_deck_requested)
-			)
+			_solo_choice.cpu_requested.connect(_unless_ranked_wait.bind(match_flow.ask_cpu))
+			_solo_choice.deck_change_requested.connect(deck_flow.pick_for.bind(_solo_choice))
 		return _solo_choice
 ## v5.0のカード一覧画面(砂時計図鑑)。
 var card_list_screen: CardListScreen:
@@ -88,6 +82,9 @@ var card_list_screen: CardListScreen:
 		if _card_list_screen == null:
 			_card_list_screen = _add_screen(CardListScreen.new())
 			_card_list_screen.back_pressed.connect(_step_back)
+			_card_list_screen.shop_requested.connect(
+				func(set_id: String) -> void: open_shop(_card_list_screen, set_id)
+			)
 		return _card_list_screen
 ## アカウント画面。タイトルとホームの両方から開く(GameDesign.md 14章)。
 var account_screen: AccountScreen:
@@ -111,12 +108,14 @@ var puzzle_picker_screen: CardPuzzlePickerScreen:
 		if _puzzle_picker_screen == null:
 			_puzzle_picker_screen = _add_screen(CardPuzzlePickerScreen.new())
 			_puzzle_picker_screen.back_pressed.connect(_show_hub_back)
-			_puzzle_picker_screen.stage_selected.connect(_on_puzzle_stage_selected)
-			_puzzle_picker_screen.endless_selected.connect(_on_puzzle_endless_selected)
+			_puzzle_picker_screen.stage_selected.connect(match_flow.start_puzzle)
+			_puzzle_picker_screen.endless_selected.connect(match_flow.start_endless)
 		return _puzzle_picker_screen
+## 対局へ入る・戻る・続ける。
+var match_flow := MatchFlow.new(self)
 ## 関門と今週の主(GameDesign.md 27章)。
 var solo_flow := SoloFlow.new(self)
-## デッキ一覧・編集・みんなのデッキと、対局前のデッキ選び。
+## デッキ一覧・編集・みんなのデッキと、使うデッキ選び。
 var deck_flow := DeckFlow.new(self)
 ## ショップ(GameDesign.md 21章)。買ったものはホームのヘッダー(残高・アイコン)へすぐ効かせる。
 var shop_screen: CardShopScreen:
@@ -124,6 +123,7 @@ var shop_screen: CardShopScreen:
 		if _shop_screen == null:
 			_shop_screen = _add_screen(CardShopScreen.new())
 			_shop_screen.back_pressed.connect(_on_shop_back)
+			_shop_screen.decks_requested.connect(_on_shop_decks_requested)
 			_shop_screen.purchased.connect(func() -> void: home_screen.refresh_account())
 		return _shop_screen
 ## ルームマッチの専用画面(GameDesign.md 11章)。
@@ -132,8 +132,8 @@ var card_room_screen: CardRoomScreen:
 		if _card_room_screen == null:
 			_card_room_screen = _add_screen(CardRoomScreen.new())
 			_card_room_screen.back_pressed.connect(_show_hub_back)
-			_card_room_screen.deck_change_requested.connect(_on_room_deck_change_requested)
-			_card_room_screen.matched.connect(_on_room_match_found)
+			_card_room_screen.deck_change_requested.connect(match_flow.change_room_deck)
+			_card_room_screen.matched.connect(match_flow.on_room_found)
 		return _card_room_screen
 ## ランクマッチの専用画面(GameDesign.md 28章)。待機の帯・待っている間のCPU戦とつながるため最初から作る。
 var card_ranked_match_screen: CardRankedMatchScreen
@@ -151,7 +151,7 @@ var card_cpu_difficulty_picker: CardCpuDifficultyPicker:
 			_card_cpu_difficulty_picker = CardCpuDifficultyPicker.new()
 			add_child(_card_cpu_difficulty_picker)
 			move_child(_card_cpu_difficulty_picker, wait_banner.get_index() + 1)
-			_card_cpu_difficulty_picker.picked.connect(_start_cpu_match)
+			_card_cpu_difficulty_picker.picked.connect(match_flow.start_cpu)
 		return _card_cpu_difficulty_picker
 ## 待っている間のCPU戦(GameDesign.md 11章)。
 var waiting_cpu: WaitingCpuMatch
@@ -172,7 +172,8 @@ var _shop_screen: CardShopScreen
 var _card_room_screen: CardRoomScreen
 var _card_rank_screen: CardRankScreen
 var _card_cpu_difficulty_picker: CardCpuDifficultyPicker
-var _match_return_screen: Control
+## ショップを閉じたときの戻り先。
+var _shop_from: Control
 ## アカウント画面を閉じたときの戻り先。タイトルから開いた場合だけタイトルへ戻す。
 var _account_return_to_title := false
 
@@ -217,7 +218,7 @@ func _ready() -> void:
 	card_ranked_match_screen = CardRankedMatchScreen.new()
 	add_child(card_ranked_match_screen)
 	card_ranked_match_screen.back_pressed.connect(_show_hub_back)
-	card_ranked_match_screen.matched.connect(_on_ranked_match_found)
+	card_ranked_match_screen.matched.connect(match_flow.on_ranked_found)
 	card_ranked_match_screen.browse_requested.connect(func() -> void: _show_only(home_screen, true))
 	card_ranked_match_screen.waiting_ended.connect(_on_ranked_waiting_ended)
 	_screens.append(card_ranked_match_screen)
@@ -231,9 +232,9 @@ func _ready() -> void:
 	add_child(waiting_prompt)
 	waiting_cpu = WaitingCpuMatch.new(waiting_prompt)
 	add_child(waiting_cpu)
-	waiting_cpu.match_chosen.connect(_on_waiting_cpu_match_chosen)
+	waiting_cpu.match_chosen.connect(match_flow.leave_waiting_cpu)
 	card_ranked_match_screen.cpu_requested.connect(
-		_on_waiting_cpu_requested.bind(card_ranked_match_screen)
+		match_flow.start_waiting_cpu.bind(card_ranked_match_screen)
 	)
 	_transition_blocker = _make_transition_blocker()
 	add_child(_transition_blocker)
@@ -243,12 +244,12 @@ func _ready() -> void:
 	home_screen.account_requested.connect(_on_account_requested.bind(false))
 	# 対局画面から戻る先は各導線が設定するが、設定される前に戻る操作が起きても
 	# 落ちないよう既定をホームにしておく
-	_match_return_screen = home_screen
+	match_flow.return_screen = home_screen
 	_hub = home_screen
 	home_screen.online_resume_requested.connect(
 		func(record: Dictionary) -> void:
 			if not _blocked_by_ranked_wait():
-				_on_online_resume_requested(record)
+				match_flow.resume_online(record)
 	)
 	home_screen.battle_requested.connect(func() -> void: _show_choice(battle_choice))
 	home_screen.solo_requested.connect(func() -> void: _show_choice(solo_choice))
@@ -256,8 +257,8 @@ func _ready() -> void:
 	home_screen.deck_list_requested.connect(deck_flow.open_list)
 	home_screen.hourglass_list_requested.connect(_on_hourglass_list_requested)
 	home_screen.spotlight_requested.connect(_on_spotlight_requested)
-	home_screen.shop_requested.connect(_on_shop_requested)
-	home_screen.tutorial_requested.connect(_unless_ranked_wait.bind(_on_tutorial_requested))
+	home_screen.shop_requested.connect(func() -> void: open_shop(home_screen))
+	home_screen.tutorial_requested.connect(_unless_ranked_wait.bind(match_flow.start_tutorial))
 	home_screen.rules_requested.connect(_on_rules_requested)
 	home_screen.screen_guide_requested.connect(_on_screen_guide_requested)
 	home_screen.keyword_dict_requested.connect(
@@ -345,8 +346,7 @@ func _on_title_start_requested() -> void:
 	await title_screen.play_launch()
 	if first_visit:
 		_match_screen().start_tutorial_match()
-		_match_return_screen = home_screen
-		_show_only(_match_screen())
+		match_flow.enter(home_screen)
 	else:
 		_show_only(home_screen)
 
@@ -391,10 +391,12 @@ func warm_up() -> void:
 ## 選ぶ画面・デッキ一覧・関門も、同じように先に組んで描いておく。どれも開いたコマで組めば足りる重さなので、
 ## 押した人は待たせない: 押されたら残りはやめ、いつもどおり開いたときに組む。
 func _lay_ahead() -> void:
+	var deck_step := DeckRow.vessel_step(DeckRow.PORTRAIT_TALL)
+	await _backstage.paint(DeckRow.vessel_keys(), deck_step, _on_title)
 	await _lay_out(func() -> Control: return battle_choice, &"open")
 	await _lay_out(func() -> Control: return solo_choice, &"open")
 	await _lay_out(func() -> Control: return deck_flow.list_screen, &"lay_out")
-	await GateScreen.prepare_while(_on_title)
+	await _backstage.paint(GateScreen.vessel_keys(), GateScreen.vessel_step(), _on_title)
 	await _lay_out(func() -> Control: return solo_flow.gate_screen, &"open")
 
 
@@ -421,56 +423,6 @@ func _is_active(screen: Control) -> bool:
 	return _active_screen == screen
 
 
-func _on_match_back() -> void:
-	# パズルから戻ったときは、クリアの印を付け直すために一覧を組み直す。
-	if _match_return_screen != null and _match_return_screen == _puzzle_picker_screen:
-		puzzle_picker_screen.open()
-	if not solo_flow.return_from_match(_match_return_screen):
-		_show_only(_match_return_screen, true)
-	home_screen.refresh_account()
-	# 対局は待機状態(ボタンの無効化)を残したまま始まるため、戻った時点で解く。
-	home_screen.reset_entries()
-	if _card_room_screen != null:
-		_card_room_screen.reset_after_match()
-	# 待っている間のCPU戦から戻ったときだけ、キューを残して待機を続ける(GameDesign.md 11章)。
-	if waiting_cpu.finish() == card_ranked_match_screen:
-		card_ranked_match_screen.resume_waiting()
-	else:
-		card_ranked_match_screen.reset_after_match()
-
-
-## 対戦結果画面からランクマッチへ戻る。結果パネルを閉じるだけでなく、
-## 対局画面の状態・通信を片付けてから待機画面を開く。
-func _on_matchmaking_requested() -> void:
-	_match_screen().abandon_match()
-	card_ranked_match_screen.reset_after_match()
-	_match_return_screen = home_screen
-	_show_only(card_ranked_match_screen)
-	card_ranked_match_screen.begin_match()
-
-
-## 誘導対局の結果の「最初の関門へ」(GameDesign.md 18章)。ホームを経ずに関門の画面へ進む。
-## ホームを開いた扱いにして、ここで閉じても次の起動で誘導対局へ戻さない。
-func _on_tutorial_gate_requested() -> void:
-	_match_screen().abandon_match()
-	UiState.mark_home_seen()
-	home_screen.reset_entries()
-	_match_return_screen = home_screen
-	solo_flow.show(solo_flow.gate_screen)
-
-
-## 初めてのCPU戦の敗北の結果パネルから、ルール画面へ(GameDesign.md 9章)。戻る先はホーム。
-func _on_match_rules_requested() -> void:
-	_match_screen().abandon_match()
-	_match_return_screen = home_screen
-	home_screen.reset_entries()
-	if waiting_cpu.finish() == card_ranked_match_screen:
-		card_ranked_match_screen.resume_waiting()
-	else:
-		card_ranked_match_screen.reset_after_match()
-	_on_rules_requested()
-
-
 func _on_account_requested(from_title: bool) -> void:
 	_account_return_to_title = from_title
 	account_screen.open()
@@ -482,89 +434,31 @@ func _on_account_back() -> void:
 	home_screen.refresh_account()
 
 
-## CPU戦。先手/後手・相手のデッキなどはCPU戦の設定(GameDesign.md 13章)で決まる。
-func _start_cpu_match(settings: CpuMatchSettings) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	var deck := settings.pick_foe_deck(rng)
-	_match_screen().start_cpu_match(
-		CardDeckSave.selected_deck(), deck["cards"], -1, deck["name"], settings
-	)
-	_match_return_screen = home_screen
-	_show_only(_match_screen())
-
-
-## 「対戦する」= ランクマッチ(GameDesign.md 11章・28章)。デッキ選択画面を終えたら
-## ホームへは戻らず専用画面へ入り、その画面がキューへの参加まで行う。
-func _on_ranked_match_deck_requested() -> void:
-	if card_ranked_match_screen.is_waiting():
-		_show_only(card_ranked_match_screen)
-		return
-	FunnelService.reach(FunnelService.ONLINE_TRY)
-	deck_flow.pick_then(func() -> void: _begin_ranked_match())
-
-
-func _begin_ranked_match() -> void:
-	_show_only(card_ranked_match_screen)
-	card_ranked_match_screen.begin_match()
-
-
 ## ランクマッチの待機画面から、段位・ランキング一覧を開く。
 func _on_rank_screen_requested() -> void:
 	_show_only(card_rank_screen)
 	card_rank_screen.open()
 
 
-## ルームマッチは専用画面へ直行する。**共通のデッキ選択画面を先に挟まない**
-## (GameDesign.md 9章)。デッキはその画面の中で選び直せる。
-func _on_room_match_requested() -> void:
-	FunnelService.reach(FunnelService.ONLINE_TRY)
-	card_room_screen.open()
-	_show_only(card_room_screen)
-
-
-## ルームマッチ画面の「変更」。選び終わったらその画面へ戻す。
-func _on_room_deck_change_requested() -> void:
-	if not CardDeckSave.list_decks().is_empty():
-		deck_flow.pick_for(card_room_screen, card_room_screen.open)
-
-
-## デッキ選択の直後に思考レベルの選択(GameDesign.md 13章)を挟んでからCPU戦を始める。
-## 詳細設定はそのモーダルの「詳細設定」から開く。
-func _on_cpu_match_deck_requested() -> void:
-	deck_flow.pick_then(func() -> void: card_cpu_difficulty_picker.open())
-
-
-## 待機画面の「待っている間CPUと対戦する」(GameDesign.md 11章)。CPUのデッキを読む間に
-## キャンセル・マッチ成立で待機画面を離れていたら始めない。
-func _on_waiting_cpu_requested(screen: Control) -> void:
-	var deck: Dictionary = await WaitingCpuDeck.pick(NetSession.client)
-	if _active_screen != screen or screen.queue == null:
-		return
-	waiting_cpu.begin(screen)
-	_match_screen().start_cpu_match(screen.deck, deck["cards"], -1, CardCpuDecks.foe_name(deck))
-	_match_return_screen = screen
-	_show_only(_match_screen())
-
-
-## 知らせで「マッチングする」を選んだ。CPU戦を打ち切り、待機画面で通常の待機へ戻す。
-func _on_waiting_cpu_match_chosen(screen: Control) -> void:
-	_match_screen().abandon_match()
-	_show_only(screen, true)
-	screen.resume_waiting()
-
-
-## ショップ(GameDesign.md 21章)。残高は購入で動くため、開くたびに読み直す。
-func _on_shop_requested() -> void:
-	deck_flow.shopping = false
-	shop_screen.open()
+## ショップ(GameDesign.md 21章)。残高は購入で動くため、開くたびに読み直す。戻ると `from` へ帰る。
+func open_shop(from: Control, set_id := "") -> void:
+	_shop_from = from
+	shop_screen.open(set_id)
 	_show_only(shop_screen)
 
 
 func _on_shop_back() -> void:
 	home_screen.refresh_account()
-	if not deck_flow.return_from_shop():
-		_show_only(home_screen, true)
+	show_again(_shop_from)
+
+
+## 開けたカードをデッキへ入れに行く。編集の途中で来ていたら、そのデッキへ帰す。
+func _on_shop_decks_requested() -> void:
+	if _shop_from is CardDeckEditorScreen:
+		_on_shop_back()
+		return
+	home_screen.refresh_account()
+	deck_flow.open_list()
 
 
 ## 砂時計一覧はカード一覧(CardListScreen)。所有状況はショップでの購入等で
@@ -580,14 +474,6 @@ func _on_spotlight_requested(card: CardData) -> void:
 	card_list_screen.show_card(card)
 
 
-## 誘導対局(GameDesign.md 18章)。通常のCPU戦と同じ画面へ入り、指示だけが重なる。
-func _on_tutorial_requested() -> void:
-	FunnelService.reach(FunnelService.TUTORIAL_START)
-	_match_screen().start_tutorial_match()
-	_match_return_screen = home_screen
-	_show_only(_match_screen())
-
-
 ## ルール(遊び方)。進捗は保存せず、開くたび先頭のページから始める。
 func _on_rules_requested() -> void:
 	_trail.clear()
@@ -601,70 +487,10 @@ func _on_screen_guide_requested() -> void:
 	_show_only(screen_guide_screen)
 
 
-## ランクマッチ(GameDesign.md 28章)。配置フェーズが無いため、デッキと山札の種を交換したら
-## そのまま対局へ入る。`is_ranked`を立てて段位を対局結果に反映させる。
-## opponent_uid は相手の表示名(14章)に使う。
-## 他の画面にいる間に見つかったら、帯で知らせてから移り、対局後はその画面へ戻す(11章)。
-func _on_ranked_match_found(match_id: String, my_side: int, opponent_uid: String) -> void:
-	waiting_cpu.finish()
-	var return_screen: Control = home_screen
-	if wait_banner.visible:
-		wait_banner.show_found()
-		await get_tree().create_timer(FOUND_NOTICE_SECONDS).timeout
-		if _active_screen != card_ranked_match_screen:
-			return_screen = _active_screen
-	_match_screen().start_online_match(
-		card_ranked_match_screen.deck,
-		NetSession.client,
-		match_id,
-		my_side,
-		false,
-		opponent_uid,
-		true,
-		true
-	)
-	_match_return_screen = return_screen
-	_show_only(_match_screen())
-
-
-## ルームマッチ。持ち時間の入/切は部屋の設定であり、ここで対局画面まで運ぶ
-## (GameDesign.md 5章)。戻り先はルームマッチ画面ではなくホームとする
-## (対局が終わった時点でその部屋はもう無い)。
-func _on_room_match_found(
-	match_id: String, my_side: int, opponent_uid: String, time_limit: bool
-) -> void:
-	_match_screen().start_online_match(
-		CardDeckSave.selected_deck(),
-		NetSession.client,
-		match_id,
-		my_side,
-		true,
-		opponent_uid,
-		time_limit
-	)
-	_match_return_screen = home_screen
-	_show_only(_match_screen())
-
-
 ## リーサルパズル(GameDesign.md 24章)。一覧で選んだ1問を対局画面で解く。
 func _on_puzzle_requested() -> void:
 	puzzle_picker_screen.open()
 	_show_only(puzzle_picker_screen)
-
-
-func _on_puzzle_stage_selected(stage: PuzzleStageData) -> void:
-	if DailyPuzzle.is_daily(stage):
-		FunnelService.reach(FunnelService.DAILY_PUZZLE)
-	_match_screen().puzzle.start(stage)
-	_match_return_screen = puzzle_picker_screen
-	_show_only(_match_screen())
-
-
-## エンドレス(GameDesign.md 24章)。押すたびに同梱の問題集から1問を選ぶ。
-func _on_puzzle_endless_selected() -> void:
-	_match_screen().puzzle.start(EndlessPuzzles.next(), true)
-	_match_return_screen = puzzle_picker_screen
-	_show_only(_match_screen())
 
 
 func _on_gate_requested() -> void:
@@ -680,27 +506,10 @@ func _on_stats_requested() -> void:
 	_show_only(stats_screen)
 
 
-## 切断した対局へ戻る(GameDesign.md 11章)。戻れなかった場合も画面はそのまま出し、
-## 理由を1行で示す(対局画面側が文言を出す)。
-func _on_online_resume_requested(record: Dictionary) -> void:
-	_match_return_screen = home_screen
-	_show_only(_match_screen())
-	await _match_screen().resume_online_match(NetSession.client, record)
-	home_screen.refresh_entries()
-
-
-## 対局画面から戻るときは、必ずポーリングを止めてから離れる(Architecture.md 6.1節)。
 ## 攻略サイトから開いた再生(GameDesign.md 32章)。タイトル・ホームを経ずに再生画面だけを出し、戻る先を持たない。
 func start_launch_replay() -> void:
 	_match_screen().start_replay(ReplayLaunch.record())
 	_show_only(_match_screen())
-
-
-func _on_card_match_back() -> void:
-	if ReplayLaunch.requested():
-		return
-	await card_match_screen.stop_networking()
-	_on_match_back()
 
 
 ## 待機中は対局画面を使う遊びへ入れない(GameDesign.md 11章)。帯へ知らせて真を返す。
@@ -735,10 +544,7 @@ func _match_screen() -> Control:
 	if card_match_screen != null:
 		return card_match_screen
 	card_match_screen = _add_screen((load(CARD_MATCH_SCREEN_SCRIPT) as GDScript).new())
-	card_match_screen.connect("back_pressed", _on_card_match_back)
-	card_match_screen.connect("matchmaking_pressed", _on_matchmaking_requested)
-	card_match_screen.connect("gate_pressed", _on_tutorial_gate_requested)
-	card_match_screen.connect("rules_pressed", _on_match_rules_requested)
+	match_flow.listen(card_match_screen)
 	return card_match_screen
 
 
@@ -760,11 +566,23 @@ func _add_screen(screen: Control) -> Control:
 
 
 func _show_home_back() -> void:
-	home_screen.refresh_entries()
-	_show_only(home_screen, true)
+	show_again(home_screen)
 
 
-## 入ってきた入口の画面へ戻る。ソロモードの進み具合・今日の1問の結果も、ここで読み直して映す。
+## 前に出していた画面へ戻る。離れているあいだに変わるもの(使うデッキ・持っているカード・進み具合)は、読み直してから出す。
+func show_again(screen: Control, going_back := true) -> void:
+	if screen is ChoiceScreen:
+		_show_choice(screen as ChoiceScreen, going_back)
+		return
+	if screen == home_screen:
+		home_screen.refresh_entries()
+	elif screen is CardPuzzlePickerScreen:
+		(screen as CardPuzzlePickerScreen).open()
+	elif screen is CardDeckEditorScreen or screen is CardListScreen:
+		screen.call("refresh_ownership")
+	_show_only(screen, going_back)
+
+
 ## 遊び方・画面の見かた・辞書から、その先の画面へ渡る(GameDesign.md 16章)。通ってきた画面へ渡るときは、
 ## 新しく開かずにそこまで戻る(行き来を繰り返しても「戻る」が往復しないように)。
 func _step_into(screen: Control, opener: Callable) -> void:
@@ -787,11 +605,9 @@ func _step_back() -> void:
 		_show_only(_trail.pop_back(), true)
 
 
+## 入ってきた入口の画面へ戻る。ソロモードの進み具合・今日の1問の結果も、ここで読み直して映す。
 func _show_hub_back() -> void:
-	if _hub == home_screen:
-		_show_home_back()
-	else:
-		_show_choice(_hub as ChoiceScreen, true)
+	show_again(_hub)
 
 
 func _show_choice(choice: ChoiceScreen, going_back := false) -> void:

@@ -51,6 +51,16 @@ func draw(screen: Control, in_use: Callable, keep_on := Callable()) -> void:
 		screen.visible = was_visible
 
 
+## 器の絵を1つずつ頼んで、描き終わりを待つ。`keep_on` が偽になったらやめる
+## (まとめて頼むと、やめた後の動きを残った絵の仕事が止めるため)。
+func paint(art_keys: Array, step: float, keep_on: Callable) -> void:
+	for art_key: String in art_keys:
+		if not keep_on.call():
+			return
+		HourglassForms.request([art_key], step)
+		await StillBaker.finish()
+
+
 func _redraw_tree(node: Node) -> void:
 	if node is CanvasItem:
 		(node as CanvasItem).queue_redraw()

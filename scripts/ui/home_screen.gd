@@ -50,8 +50,7 @@ var _learn_menu := LearnMenu.new()
 ## 最初に開いたときだけ作る。
 var _notice_panel: NoticeBoardPanel
 var _mission_panel: DailyMissionPanel
-var _welcome_panel: WelcomeDaysPanel
-var _welcome_checking := false
+var _welcome := WelcomeOffer.new(self)
 var _sunaeru_hint: HomeSunaeruHint
 
 
@@ -73,6 +72,8 @@ func _ready() -> void:
 	add_child(settings_panel)
 	add_child(_learn_menu)
 	_connect_entries()
+	_welcome.closed.connect(refresh_account)
+	_welcome.reward_claimed.connect(_fly_reward.bind(self))
 	apply_orientation(ScreenOrientation.is_portrait())
 	refresh_account()
 	refresh_entries()
@@ -141,6 +142,8 @@ func _compose() -> void:
 ## 出したところで、待っている人の数と今日のカードを読む(見えていない画面は通信しない)。
 func opened() -> void:
 	_plank.watch.look()
+	# 選ぶ画面の砂に並べるデッキの器を、先に少しずつ描いておく。
+	DeckRow.prepare()
 
 
 ## 対局へ入る入口・ソロモードの状態を読み直す。
@@ -223,6 +226,7 @@ func _on_mission_requested() -> void:
 		_mission_panel = DailyMissionPanel.new()
 		_mission_panel.closed.connect(refresh_account)
 		_mission_panel.reward_claimed.connect(_fly_reward.bind(_mission_panel))
+		_mission_panel.battle_requested.connect(_plank.go)
 		add_child(_mission_panel)
 	_mission_panel.open()
 
@@ -247,26 +251,9 @@ func _fly_reward(from_rect: Rect2, _amount: int, host: Control) -> void:
 	_header.money.bump()
 
 
-## はじめの7日(GameDesign.md 23章)。ホームを出すたびに `Main` が呼ぶ。今日のぶんがまだなら札を出す。
-## **通信できないときは出さない**(受け取れないため)。サインインを待つ間に二重に開かない。
+## はじめの7日(GameDesign.md 23章)。ホームを出すたびに `Main` が呼ぶ。
 func offer_welcome_days() -> void:
-	if _welcome_checking or NetSession.auth == null:
-		return
-	if _welcome_panel != null and _welcome_panel.visible:
-		return
-	_welcome_checking = true
-	var signed_in: bool = await NetSession.sign_in()
-	_welcome_checking = false
-	if not signed_in or not visible or not WelcomeDays.can_claim_today():
-		return
-	if _welcome_panel == null:
-		_welcome_panel = WelcomeDaysPanel.new()
-		_welcome_panel.closed.connect(refresh_account)
-		_welcome_panel.reward_claimed.connect(_fly_reward.bind(self))
-		add_child(_welcome_panel)
-	else:
-		move_child(_welcome_panel, get_child_count() - 1)
-	_welcome_panel.open()
+	_welcome.offer()
 
 
 ## 誘導対局を飛ばして初めてホームへ来た人へ、すなえるが練習の入口(ルールブック)を示す(GameDesign.md 18章)。

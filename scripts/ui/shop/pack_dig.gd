@@ -6,6 +6,8 @@ extends Control
 ## 抽選と保存は開く前に `PackService.open_packs()` が済ませている。ここは結果を見せるだけ。
 
 signal closed
+## 最後まで掘り終えて「デッキへ」。
+signal decks_requested
 
 enum Step { IDLE, SEALED, TURNING, DIG, BUSY, DONE }
 
@@ -15,6 +17,7 @@ const HINT := "押して返す"
 const DIG_ALL := "すべて掘り出す"
 const CLOSE := "閉じる"
 const NEXT := "つぎのパック"
+const DECKS := "デッキへ"
 const FIRST := "はじめて"
 const OWNED := "所持 %d / %d"
 const DUST := "砂粒 +%d"
@@ -107,6 +110,8 @@ var _words := Control.new()
 var _money := SandMoney.new()
 var _dig_all := SandWord.make(DIG_ALL, SandWord.On.SAND)
 var _close_word := SandWord.make(CLOSE, SandWord.On.SAND)
+## 最後のパックで、「閉じる」の板の隣(残りがあるときの「閉じる」と同じ場所)に出す。
+var _decks_word := SandWord.make(DECKS, SandWord.On.SAND)
 var _slab := SandSlab.make("", Vector2(280.0, 56.0), 24, SandSlab.Kind.SMALL)
 var _legend := DigLegend.new()
 var _reader := CardReader.new()
@@ -136,7 +141,16 @@ func _init() -> void:
 	behind.add_child(_vessel)
 	_words.draw.connect(_draw_words)
 	for part: CanvasItem in [
-		_words, _pile_layer, _money, _dig_all, _close_word, _slab, _legend, _grains, _reader
+		_words,
+		_pile_layer,
+		_money,
+		_dig_all,
+		_close_word,
+		_decks_word,
+		_slab,
+		_legend,
+		_grains,
+		_reader
 	]:
 		add_child(part)
 	_legend.sky = sky
@@ -146,6 +160,11 @@ func _ready() -> void:
 	gui_input.connect(_on_input)
 	_dig_all.pressed.connect(_dig_rest)
 	_close_word.pressed.connect(_leave)
+	_decks_word.pressed.connect(
+		func() -> void:
+			_leave()
+			decks_requested.emit()
+	)
 	_slab.pressed.connect(_on_slab)
 	_swing.woke.connect(set_process.bind(true))
 	_swing.tipped.connect(SoundBank.play.bind(SoundBank.Sfx.FLIP))
@@ -179,6 +198,7 @@ func arrange(portrait: bool) -> void:
 	var middle := HORIZONTAL_ALIGNMENT_CENTER
 	_dig_all.place(_plan.word_at, _plan.word_px, middle, _plan.word_reach)
 	_close_word.place(_plan.close_at, _plan.word_px, middle, _plan.word_reach)
+	_decks_word.place(_plan.close_at, _plan.word_px, middle, _plan.word_reach)
 	_slab.custom_minimum_size = _plan.slab.size
 	_slab.size = _plan.slab.size
 	_slab.position = _plan.slab.position
@@ -231,7 +251,7 @@ func _show_pack(index: int) -> void:
 	_swing.held = false
 	_swing.settle()
 	_grains.clear()
-	for part: Control in [_dig_all, _close_word, _slab]:
+	for part: Control in [_dig_all, _close_word, _decks_word, _slab]:
 		part.visible = false
 	var entry: Dictionary = _packs[index]
 	var ids: Array = entry.get("cards", [])
@@ -565,6 +585,7 @@ func _finish() -> void:
 	_slab.label = NEXT if left > 0 else CLOSE
 	_slab.visible = true
 	_close_word.visible = left > 0
+	_decks_word.visible = left <= 0
 	_slab.queue_redraw()
 
 

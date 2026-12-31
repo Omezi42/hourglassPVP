@@ -260,6 +260,12 @@ func celebrate(lit: Dictionary, crossed: int) -> void:
 			)
 
 
+## `celebrate()` の動きが終わるまで待つ。
+func settled() -> void:
+	if _show != null and _show.is_running():
+		await _show.finished
+
+
 ## まだ越えていない姿へ戻しておく(これから立ち上がるため)。
 func sink(gate: SoloGateData) -> void:
 	_lift(0.0, _stand_of(gate))

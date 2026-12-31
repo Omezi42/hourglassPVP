@@ -5,6 +5,8 @@ extends RefCounted
 
 const LANDSCAPE_POSE := "res://resources/sand_poses/result.tres"
 const PORTRAIT_POSE := "res://resources/sand_poses/result_portrait.tres"
+## 小さな板を同じ幅で並べる枚数。
+const EVEN_PLANKS := 2
 
 static var _landscape: ResultLayout
 static var _portrait: ResultLayout
@@ -166,14 +168,34 @@ func plank_rect(count: int) -> Rect2:
 		if count == 0:
 			rect.size.y = sand_y - rect.position.y
 		return rect
-	rect.size.x -= (small_size.x + small_gap) * count
+	rect.size.x -= (small_size.x + small_gap) * mini(count, EVEN_PLANKS)
 	return rect
 
 
-func small_rect(index: int, count: int) -> Rect2:
-	if not portrait:
-		var x := plank.end.x - small_size.x * (count - index) - small_gap * (count - index - 1)
-		return Rect2(Vector2(x, plank.position.y), small_size)
-	var width := (plank.size.x - small_gap * (count - 1)) / count
-	var x := plank.position.x + (width + small_gap) * index
-	return Rect2(x, plank.end.y + small_gap + 4.0, width, small_size.y)
+## 小さな板の範囲。`words` は板ごとの字の幅。3枚からは、帯の幅を変えずに字の長さで分ける
+## (横は主の板が器の下から外れず、縦は長い字が縮まないように)。
+func small_rects(words: Array[float]) -> Array[Rect2]:
+	var count := words.size()
+	var strip := _small_strip(count)
+	var room := strip.size.x - small_gap * (count - 1)
+	var total := 0.0
+	for word in words:
+		total += word
+	var rects: Array[Rect2] = []
+	var x := strip.position.x
+	for word in words:
+		var width := room / count
+		if count > EVEN_PLANKS:
+			width = word + (room - total) / count
+		rects.append(Rect2(x, strip.position.y, width, strip.size.y))
+		x += width + small_gap
+	return rects
+
+
+## 小さな板を並べる帯。横は主の板の右、縦は下。
+func _small_strip(count: int) -> Rect2:
+	if portrait:
+		var top := plank.end.y + small_gap + 4.0
+		return Rect2(plank.position.x, top, plank.size.x, small_size.y)
+	var left := plank_rect(count).end.x + small_gap
+	return Rect2(left, plank.position.y, plank.end.x - left, small_size.y)

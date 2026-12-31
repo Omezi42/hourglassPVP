@@ -36,7 +36,7 @@
 ## 開封
 
 `PackDig` が進行、`DigPile` が山1つ、`DigLegend` がレジェンドの見せ場を持つ。`CardShopScreen._enter_dig()` が棚を引っ込めて
-`unearth` の姿へ動かし、`closed` で戻す。**抽選と保存は開く前に済んでいて、結果を見せるだけ。**
+`unearth` の姿へ動かし、`closed` で戻す。最後のパックの「デッキへ」は、続けて `decks_requested` を出す。**抽選と保存は開く前に済んでいて、結果を見せるだけ。**
 
 - `PackDig.behind`(器)と `sky`(日の色)は、画面が地形の層のあいだへ挟む。器は手前の砂の奥に立ち、使い終わると沈む
 - 進行は `Step`(`SEALED` → `TURNING` → `DIG` ⇄ `BUSY` → `DONE`)。`BUSY` のあいだの押しは受けない。掘り出しは待たずに重ねられるので `DIG` のまま進み、レジェンドだけが `BUSY` にして、立ち上がり中の札(`_rising`)が無くなってから始める。`DONE` は、立ち終えていない札(`_unsettled`)が無くなったとき
