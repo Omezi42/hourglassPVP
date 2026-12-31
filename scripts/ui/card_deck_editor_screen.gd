@@ -345,7 +345,7 @@ func _set_deck(deck: Array) -> void:
 func _offer_shop(card: CardData) -> void:
 	_reader.hide_now()
 	if CraftModal.craftable(card):
-		_craft.open(card, true)
+		_craft.open(card)
 		return
 	var set_name := CardSetLibrary.display_name(card.set_id)
 	# パックに入らないテーマ(ソロモード・プレゼント)は、手に入れ方だけを伝える。

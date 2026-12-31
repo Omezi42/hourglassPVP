@@ -10,6 +10,8 @@ signal back_pressed
 signal create_requested
 signal edit_requested(index: int)
 signal deck_picked(index: int)
+## 管理の「対局する」。
+signal fight_requested(index: int)
 ## 「みんなのデッキ」(GameDesign.md 26章)を開く。
 signal intros_requested
 
@@ -26,6 +28,7 @@ const FIGHT := "このデッキで対局"
 const USE := "このデッキにする"
 const PEEK := "%d枚を見る"
 const DELETE := "削除"
+const BATTLE := "対局する"
 const SUMMARY := "平均コスト %.1f    砂時計 %d枚    砂術 %d枚"
 const SHORT := "持っていないカードが%d枚入っています"
 const EMPTY_NAME := "まだデッキがありません"
@@ -59,15 +62,20 @@ const NEWS_STEP := 1.6
 const PLANK := Rect2(44.0, 472.0, 812.0, 110.0)
 const PLANK_TEXT := 84.0
 const PLANK_PX := 46
+const BATTLE_PLANK := Rect2(680.0, 472.0, 176.0, 110.0)
 const PEEK_PLANK := Rect2(870.0, 472.0, 176.0, 110.0)
 const DELETE_PLANK := Rect2(1060.0, 472.0, 176.0, 110.0)
 const SIDE_PX := 19
 const PORTRAIT_PLANK := Rect2(24.0, 734.0, 400.0, 140.0)
 const PORTRAIT_PLANK_TEXT := 112.0
 const PORTRAIT_PLANK_PX := 50
+const PORTRAIT_BATTLE_PLANK := Rect2(300.0, 734.0, 124.0, 140.0)
 const PORTRAIT_PEEK_PLANK := Rect2(434.0, 734.0, 146.0, 140.0)
 const PORTRAIT_DELETE_PLANK := Rect2(590.0, 734.0, 106.0, 140.0)
 const PORTRAIT_SIDE_PX := 23
+## 「対局する」の左に、大きい板とのあいだを空ける幅。
+const PLANK_GAP := 14.0
+const PORTRAIT_PLANK_GAP := 10.0
 ## 横の小さい板が無いぶん、大きい板を伸ばす右端。
 const PLANK_END := 1236.0
 const PORTRAIT_PLANK_END := 696.0
@@ -88,6 +96,7 @@ var _reader := CardReader.new()
 var _dune: DeckDune
 var _slots := DeckSlots.new()
 var _plank := SandSlab.make("", PLANK.size, PLANK_PX, SandSlab.Kind.MAIN)
+var _battle_plank := SandSlab.make(BATTLE, BATTLE_PLANK.size, SIDE_PX, SandSlab.Kind.SIDE)
 var _peek_plank := SandSlab.make("", PEEK_PLANK.size, SIDE_PX, SandSlab.Kind.SIDE)
 var _delete_plank := SandSlab.make(DELETE, DELETE_PLANK.size, SIDE_PX, SandSlab.Kind.SIDE)
 var _peek := CardDeckPeek.new()
@@ -107,12 +116,13 @@ func _init() -> void:
 
 func _ready() -> void:
 	EscClose.attach(self, _go_back)
-	for plank: SandSlab in [_plank, _peek_plank, _delete_plank]:
+	for plank: SandSlab in [_plank, _battle_plank, _peek_plank, _delete_plank]:
 		_view.buried().add_child(plank)
 	_back.pressed.connect(_go_back)
 	_sort_word.pressed.connect(_sort.bind(true))
 	_intro_word.pressed.connect(intros_requested.emit)
 	_plank.pressed.connect(_act)
+	_battle_plank.pressed.connect(func() -> void: fight_requested.emit(_index))
 	_peek_plank.pressed.connect(_open_peek)
 	_delete_plank.pressed.connect(_ask_delete)
 	_slots.chosen.connect(_on_chosen)
@@ -225,6 +235,8 @@ func _dress() -> void:
 	_peek_plank.label = PEEK % _cards().size()
 	_peek_plank.visible = not none and not _sorting
 	_delete_plank.visible = _peek_plank.visible and not picking
+	_battle_plank.visible = _delete_plank.visible
+	_battle_plank.disabled = _shortage() > 0
 	_place_planks()
 	_head.queue_redraw()
 
@@ -244,6 +256,7 @@ func _place_planks() -> void:
 	var main := PORTRAIT_PLANK if portrait else PLANK
 	var peek := PORTRAIT_PEEK_PLANK if portrait else PEEK_PLANK
 	var last := PORTRAIT_DELETE_PLANK if portrait else DELETE_PLANK
+	var battle := PORTRAIT_BATTLE_PLANK if portrait else BATTLE_PLANK
 	if not _peek_plank.visible:
 		main.end.x = PORTRAIT_PLANK_END if portrait else PLANK_END
 	elif not _delete_plank.visible:
@@ -251,7 +264,10 @@ func _place_planks() -> void:
 		var shift := last.end.x - peek.end.x
 		peek.position.x += shift
 		main.size.x += shift
+	else:
+		main.end.x = battle.position.x - (PORTRAIT_PLANK_GAP if portrait else PLANK_GAP)
 	_seat(_plank, main, PORTRAIT_PLANK_PX if portrait else PLANK_PX)
+	_seat(_battle_plank, battle, PORTRAIT_SIDE_PX if portrait else SIDE_PX)
 	_seat(_peek_plank, peek, PORTRAIT_SIDE_PX if portrait else SIDE_PX)
 	_seat(_delete_plank, last, PORTRAIT_SIDE_PX if portrait else SIDE_PX)
 

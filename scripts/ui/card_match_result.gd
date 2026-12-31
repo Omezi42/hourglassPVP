@@ -4,7 +4,9 @@ extends ResultScene
 
 signal rematch_pressed
 signal matchmaking_pressed
-signal home_pressed
+signal back_pressed
+## 「デッキを替える」。選び直して、次の1局へ。
+signal deck_pressed
 signal log_pressed
 ## 誘導対局の結果の「最初の関門へ」(GameDesign.md 18章)。
 signal gate_pressed
@@ -12,11 +14,12 @@ signal gate_pressed
 signal rules_pressed
 
 ## 板に置く、次にいちばん押されるもの。
-enum Next { HOME, REMATCH, MATCHMAKING, GATE }
+enum Next { BACK, REMATCH, MATCHMAKING, GATE }
 
 const GATE_LABEL := "最初の関門へ"
 const REMATCH_LABEL := "もう一度"
-const HOME_LABEL := "ホームへ"
+const BACK_LABEL := "戻る"
+const DECK_LABEL := "デッキを替える"
 ## 初めてのCPU戦の敗北で、内訳の下へ1行だけ出す導線。最適手や勝ち筋は書かない。
 const RULES_LINK_TEXT := "分からないところは「ルール」で読み返せます"
 
@@ -27,7 +30,9 @@ class Outcome:
 	var state: MatchState
 	## 見ている側。負なら「先手の勝利」と第三者の視点で書く。
 	var my_side := MatchState.Side.A
-	var next := Next.HOME
+	var next := Next.BACK
+	## 「デッキを替える」を出すか。待っている間のCPU戦は、使うデッキが決まっているため出さない。
+	var can_change_deck := false
 	var decider: MatchDecider
 	var reward: MatchReward
 	## 自分・相手の順の名前。
@@ -65,7 +70,7 @@ func show_for(outcome: Outcome) -> void:
 	if outcome.rules_hint and outcome.next != Next.GATE:
 		sheet.link = RULES_LINK_TEXT
 		sheet.link_press = rules_pressed.emit
-	_choose_actions(sheet, outcome.next)
+	_choose_actions(sheet, outcome)
 	open(sheet)
 
 
@@ -78,21 +83,23 @@ func _head(winner: int, my_side: int) -> String:
 
 
 ## 誘導対局は次の一歩を1つに絞る(GameDesign.md 18章)。
-func _choose_actions(sheet: Sheet, next: Next) -> void:
-	var home := action(HOME_LABEL, _leave.bind(home_pressed))
-	var log_action := action("ログ", log_pressed.emit)
-	match next:
+func _choose_actions(sheet: Sheet, outcome: Outcome) -> void:
+	var back := action(BACK_LABEL, _leave.bind(back_pressed))
+	var small := [action("ログ", log_pressed.emit)]
+	if outcome.can_change_deck:
+		small.append(action(DECK_LABEL, _leave.bind(deck_pressed)))
+	match outcome.next:
 		Next.GATE:
 			sheet.main = action(GATE_LABEL, gate_pressed.emit)
 		Next.REMATCH:
 			sheet.main = action(REMATCH_LABEL, rematch_pressed.emit, "同じデッキでもう1局")
-			sheet.small = [log_action, home]
+			sheet.small.assign(small + [back])
 		Next.MATCHMAKING:
 			sheet.main = action("再度マッチング", _leave.bind(matchmaking_pressed), "同じデッキで次の相手を探す")
-			sheet.small = [log_action, home]
+			sheet.small.assign(small + [back])
 		_:
-			sheet.main = home
-			sheet.small = [log_action]
+			sheet.main = back
+			sheet.small.assign(small)
 
 
 ## 結果の画面から出る。昇格していたら、先に昇格の場面を見せる(GameDesign.md 28章「段位が変わったとき」)。

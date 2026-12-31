@@ -323,8 +323,8 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
 (やめた待機が後から失敗に変わったり、始め直したときにキューへ2重に入ったりしないように)。
 
 マッチが成立したら `matched(match_id, my_side, opponent_uid)` を発行し、`Main` は
-これを `_on_ranked_match_found()` へそのままつなぐ(`CardRoomScreen.matched` が
-`_on_room_match_found()` へつながるのと同じ形)。
+これを `MatchFlow.on_ranked_found()` へそのままつなぐ(`CardRoomScreen.matched` が
+`on_room_found()` へつながるのと同じ形)。
 
 **待機したまま他の画面を見る**(GameDesign.md 11章)は、待機画面が隠れても生きている
 (`Main._show_only()` は画面を解放しない)ことにそのまま乗せる。キューの持ち主は待機画面のまま変えない。隠れた画面は止まるが、キューの待ちは `SceneTree` のタイマー、通信は `ALWAYS` の `HTTPRequest` なので止まらない。
@@ -337,8 +337,8 @@ HTTPRequest をぶら下げると送信の途中で巻き添えに消える。�
   成立時の対局・待っている間のCPU戦は `CardDeckSave.selected_deck()` ではなく `deck` を使う
 - **帯を出すかどうかは `Main._refresh_wait_banner()` の1箇所で決める**(`_show_only()` と `waiting_ended` から呼ぶ)
 - 対局画面を使う導線は `Main._blocked_by_ranked_wait()` を先頭で通し、待機中なら帯へ知らせて降りる
-- 他の画面にいる間に成立したら、`Main` は帯を「相手が見つかりました」にして1秒待ってから対局へ入り、
-  そのときの画面を `_match_return_screen` にする
+- 他の画面にいる間に成立したら、`MatchFlow` は帯を「相手が見つかりました」にして1秒待ってから対局へ入り、
+  そのときの画面を `return_screen` にする
 
 **持ち時間の入/切は `rooms/{code}` の `time_limit` として持つ**(GameDesign.md 5章)。
 部屋を作る側が書き、参加する側は `join_room()` が読んで `RoomMatch.time_limit` へ控える。

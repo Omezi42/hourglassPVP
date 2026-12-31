@@ -4,6 +4,8 @@ extends SandScreen
 ## 空に選んだ品、板に買う操作、砂に品の中身や並びを置く。
 
 signal back_pressed
+## パックを開け終えて、デッキへ入れに行く。
+signal decks_requested
 ## 買ったものはアカウント画面・ホームの残高に効くため、購入のたびに通知する。
 signal purchased
 
@@ -134,6 +136,7 @@ func _ready() -> void:
 	_lineup.pressed.connect(func() -> void: _preview.open_pack(_packs[_pack].id))
 	_shelf.picked.connect(_pick_item)
 	_dig.closed.connect(_leave_dig)
+	_dig.decks_requested.connect(decks_requested.emit)
 	add_child(_grains)
 	add_child(_preview)
 	add_child(_dig)

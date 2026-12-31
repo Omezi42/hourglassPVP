@@ -4,10 +4,12 @@ extends SandWindow
 
 ## 受け取った瞬間、押した場所と額を運ぶ。残高へ飛ばすのは、残高の場所を知っている `HomeScreen`。
 signal reward_claimed(from_rect: Rect2, amount: int)
+signal battle_requested
 
 const WIDE := 640.0
 const TITLE := "デイリーミッション"
 const NOTE := "毎日0時に入れ替わります。%d手より短い対局は数えません。"
+const GO := "対戦する"
 const FAILED := "いま受け取れませんでした。接続を確かめてください"
 
 var _note: SandNote
@@ -38,6 +40,14 @@ func _fill() -> void:
 		row.claimed.connect(_on_claimed.bind(String(mission["id"]), int(mission["reward"])))
 		body.add_child(row.lay(room(), unit))
 	_note = say(NOTE % CurrencyRules.MIN_MOVES, CAPTION_PX, true)
+	if missions.any(func(row: Dictionary) -> bool: return row["progress"] < row["goal"]):
+		set_go(GO, _on_go)
+
+
+## どの課題も対局で進む。開いた先から戻ったとき、窓を残さない。
+func _on_go() -> void:
+	close()
+	battle_requested.emit()
 
 
 ## 通信できないときは受け取らせない(残高はアカウントにあり、手元で増やしても次の通信で消えるため)。

@@ -312,7 +312,7 @@ func _wait_switch() -> void:
 
 ## 誘導対局を台本どおりに進め、手番待ち・カードを出す演出・ターン終了の砂が落ちる間をそれぞれ測る。
 func _measure_match() -> void:
-	_main._on_tutorial_requested()
+	_main.match_flow.start_tutorial()
 	await _wait_switch()
 	var s: CardMatchScreen = _main.card_match_screen
 	var t: CardMatchTutorial = s._tutorial

@@ -142,12 +142,13 @@ done
 for part in $PARTS; do queue "tests_$part" --script $TESTS/run_tests.gd -- --part="$part"; done
 for ((i = 0; i < CHAIN_SHARDS; i++)); do PARTS="$PARTS chain$i"; done
 
-# 誘導対局の通し / 対局の操作(引く・押す・取り消す)/ 初回起動の直行 / 遊び方からの行き来 / 起動シーン / 各画面の合格基準 / 起動スモーク。
+# 誘導対局の通し / 対局の操作(引く・押す・取り消す)/ 初回起動の直行 / 遊び方からの行き来 / 対局の入口と出口の行き来 / 起動シーン / 各画面の合格基準 / 起動スモーク。
 
 # 長いものから流す(最後に1本だけ残ると、その間ほかのスレッドが空くため)。
 queue tutorial_large --script $TESTS/tutorial_ui_audit.gd -- landscape large
 queue first --script $TESTS/first_launch_smoke.gd
 queue learn --script $TESTS/learn_path_smoke.gd
+queue path --script $TESTS/match_path_smoke.gd
 queue boot --script $TESTS/boot_smoke.gd
 for screen in home choice puzzle room go send; do queue "press_$screen" --script $TESTS/${screen}_press_smoke.gd; done
 queue flow --script $TESTS/tutorial_flow_smoke.gd
@@ -171,6 +172,7 @@ report flow "tutorial flow passed"
 report tutorial_large "tutorial ui audit passed"
 report first "first launch passed"
 report learn "learn path passed"
+report path "match path passed"
 report boot "boot smoke passed"
 for screen in home choice puzzle room go send; do report "press_$screen" "press smoke passed"; done
 for side in landscape portrait; do

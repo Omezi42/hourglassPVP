@@ -1,7 +1,7 @@
 class_name CardMatchMenu
 extends RefCounted
 ## 右下の「メニュー」(GameDesign.md 9章「対局画面の見た目」)。
-## ログ・エモート・投了を、ボタンの上へ開く板に縦に並べる。
+## ログ・エモート・音量・投了を、ボタンの上へ開く板に縦に並べる。
 ## 出す・押せるかは対局画面とエモートの進行役が項目そのものへ書き込み、ここは並べ方だけを持つ。
 
 const PADDING := 8.0
@@ -17,6 +17,7 @@ const OPEN_SHIFT := 10.0
 
 var log_item: SandSlab
 var emote_item: SandSlab
+var volume_item: SandSlab
 var surrender_item: SandSlab
 
 var _screen: Control
@@ -24,6 +25,7 @@ var _button: SandSlab
 ## パネルの外を押したら閉じるための透明な幕。
 var _blocker: Control
 var _panel: PaintedPanel
+var _volume := VolumeWindow.new()
 var _tween: Tween
 var _item_size := ITEM_SIZE
 
@@ -54,6 +56,8 @@ func _init(screen: Control) -> void:
 	EscClose.attach(_panel, close)
 	log_item = _add_item("ログ", func() -> void: screen._log.set_open(true))
 	emote_item = _add_item("エモート", func() -> void: screen._emote.toggle_popup())
+	volume_item = _add_item("音量", _volume.rise)
+	volume_item.visible = true
 	surrender_item = _add_item("投了", screen._on_surrender_pressed)
 	surrender_item.danger = true
 
@@ -62,6 +66,7 @@ func _init(screen: Control) -> void:
 func add_panel() -> void:
 	_screen.add_child(_blocker)
 	_screen.add_child(_panel)
+	_screen.add_child(_volume)
 
 
 ## 押したら閉じる(エモートは選択肢がパネルの脇へ開くため閉じない)。
@@ -99,12 +104,22 @@ func refresh() -> void:
 	var live := state != null and not state.is_match_over() and not state.mulligan_pending
 	_button.visible = _screen.interactive and live
 	if not _button.visible:
-		close()
+		_close_all()
 
 
 func hide_all() -> void:
 	_button.visible = false
+	_close_all()
+
+
+## メニューか、そこから開いた窓が盤面に重なっているか。
+func is_open() -> bool:
+	return _panel.visible or _volume.visible
+
+
+func _close_all() -> void:
 	close()
+	_volume.close()
 
 
 func toggle() -> void:
@@ -131,7 +146,7 @@ func close() -> void:
 
 
 func _items() -> Array[SandSlab]:
-	return [log_item, emote_item, surrender_item]
+	return [log_item, emote_item, volume_item, surrender_item]
 
 
 ## 出す項目だけを詰めて並べる。

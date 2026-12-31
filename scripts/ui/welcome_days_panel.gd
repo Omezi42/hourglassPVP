@@ -1,6 +1,6 @@
 class_name WelcomeDaysPanel
 extends SandWindow
-## はじめの7日の受け取り(GameDesign.md 23章)。`HomeScreen.offer_welcome_days()` が開く。
+## はじめの7日の受け取り(GameDesign.md 23章)。`WelcomeOffer` が開く。
 ## テーマの日は、受け取れるカードが残っているテーマを並べて、1つ選んで受け取る。
 
 ## 受け取った瞬間、押した場所と額を運ぶ(残高へ飛ばすのは `HomeScreen`)。

@@ -139,6 +139,8 @@ func _result_outcome() -> CardMatchResult.Outcome:
 		outcome.next = CardMatchResult.Next.GATE
 	elif _screen._match_kind == CurrencyRules.MatchKind.CPU:
 		outcome.next = CardMatchResult.Next.REMATCH
+		outcome.can_change_deck = _screen._cpu_settings != null
 	elif _screen._match_kind == CurrencyRules.MatchKind.RANKED:
 		outcome.next = CardMatchResult.Next.MATCHMAKING
+		outcome.can_change_deck = true
 	return outcome

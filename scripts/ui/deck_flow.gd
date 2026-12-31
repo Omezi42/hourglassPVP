@@ -1,9 +1,9 @@
 class_name DeckFlow
 extends RefCounted
 ## デッキの画面の行き来(Architecture.md 4.5節)。`Main` の行数の上限のための切り出し。
-## 一覧 → 編集 / みんなのデッキ → 1件と、対局の前に使うデッキを選ぶ往復を持つ。
+## 一覧 → 編集 / みんなのデッキ → 1件と、使うデッキを選ぶ往復を持つ。
 
-## デッキ一覧。管理と、対局前のデッキ選択の両方をこの1画面が兼ねる。
+## デッキ一覧。管理と、使うデッキ選びの両方をこの1画面が兼ねる。
 var list_screen: CardDeckListScreen:
 	get:
 		if list_screen == null:
@@ -13,6 +13,7 @@ var list_screen: CardDeckListScreen:
 			list_screen.create_requested.connect(_create)
 			list_screen.edit_requested.connect(edit)
 			list_screen.deck_picked.connect(_on_picked)
+			list_screen.fight_requested.connect(_fight_with)
 			list_screen.intros_requested.connect(_open_intros)
 		return list_screen
 var editor_screen: CardDeckEditorScreen:
@@ -21,7 +22,9 @@ var editor_screen: CardDeckEditorScreen:
 			editor_screen = CardDeckEditorScreen.new()
 			_main._add_screen(editor_screen)
 			editor_screen.back_pressed.connect(_back_to_list)
-			editor_screen.shop_requested.connect(_open_shop)
+			editor_screen.shop_requested.connect(
+				func(set_id: String) -> void: _main.open_shop(editor_screen, set_id)
+			)
 		return editor_screen
 ## みんなのデッキ(GameDesign.md 26章)の一覧と1件。
 var intro_list_screen: IntroListScreen:
@@ -41,14 +44,11 @@ var intro_deck_screen: IntroDeckScreen:
 				func() -> void: _main._show_only(intro_list_screen, true)
 			)
 		return intro_deck_screen
-## ショップをデッキ編集の導線から開いた。戻るとデッキ編集へ帰す。
-var shopping := false
 
 var _main: Control
-## デッキ選択画面で確定するまで待たせている対局の導線(ランダム/CPU)。
+## デッキを選び終えたら進む先。
 var _pending := Callable()
-## デッキ選択を終えた(または取りやめた)ときの戻り先。ルームマッチの専用画面は
-## デッキを選び直した後もそこへ戻るため、ホーム固定にできない。
+## デッキ選択を終えた(または取りやめた)ときに帰す、開いた元の画面。
 var _pick_return: Control
 
 
@@ -69,35 +69,32 @@ func edit(index: int) -> void:
 	_main._show_only(editor_screen)
 
 
-## 対局を始める前に、保存済みデッキから使うものを選ばせる(GameDesign.md 9章)。
-## **デッキを1つも保存していない場合は選択画面を挟まない**。その場合はプリセットの
-## 「基本」で入る(GameDesign.md 18章)ため、選ぶ対象が存在しない。
-func pick_then(start: Callable) -> void:
-	if CardDeckSave.list_decks().is_empty():
+## 選んでいるデッキで対局を始める。持っていないカードが入っていて使えないときだけ、
+## 先にデッキ選択を開く(GameDesign.md 9章・21章)。
+func ready_then(start: Callable) -> void:
+	if CardDeckSave.within_limit(CardDeckSave.selected_deck()):
 		start.call()
-		return
-	_pending = start
-	_pick_return = _main._hub
-	list_screen.open_pick()
-	_main._show_only(list_screen)
+	else:
+		pick_for(_main._hub, start, CardDeckListScreen.FIGHT)
 
 
-## `screen` で使うデッキを選び直す。選び終わったら `then` を呼び、選んでもやめても `screen` へ戻る。
-func pick_for(screen: Control, then: Callable) -> void:
+## `screen` で使うデッキを選び直す。選んでもやめても `screen` へ戻り、選んだら続けて `then` を呼ぶ。
+func pick_for(screen: Control, then := Callable(), use_label := CardDeckListScreen.USE) -> void:
 	_pending = then
-	_pick_return = screen
-	list_screen.open_pick(CardDeckListScreen.USE)
+	# 一覧を見ている間に始まった対局(GameDesign.md 11章)からは、その前にいた入口へ帰す。
+	_pick_return = _main._hub if screen == list_screen else screen
+	list_screen.open_pick(use_label)
 	_main._show_only(list_screen)
 
 
-## デッキ編集から開いたショップなら、編集へ帰して true。
-func return_from_shop() -> bool:
-	if not shopping:
-		return false
-	shopping = false
-	editor_screen.refresh_ownership()
-	_main._show_only(editor_screen, true)
-	return true
+## 管理の一覧の「対局する」。そのデッキを使うデッキにして、対局の種類を選ぶ画面へ。
+## 途中の対局が残っていれば、「対局へ戻る」のあるホームへ(新しい対局で上書きしないように)。
+func _fight_with(index: int) -> void:
+	CardDeckSave.set_selected_index(index)
+	if not OnlineResume.pending().is_empty():
+		_main.show_again(_main.home_screen)
+		return
+	_main._show_choice(_main.battle_choice)
 
 
 ## 1つ選んだ。以後の初期値として覚えてから、待たせていた導線へ進む。
@@ -107,7 +104,7 @@ func _on_picked(index: int) -> void:
 	var back_to := _return_screen()
 	_forget_pick()
 	# 思考レベルのモーダルなどは戻り先の画面に重ねるため、先に戻してから始める。
-	_main._show_only(back_to)
+	_main.show_again(back_to, false)
 	if start.is_valid():
 		start.call()
 
@@ -116,7 +113,7 @@ func _on_picked(index: int) -> void:
 func _leave_list() -> void:
 	var back_to := _return_screen()
 	_forget_pick()
-	_main._show_only(back_to, true)
+	_main.show_again(back_to)
 
 
 func _return_screen() -> Control:
@@ -137,13 +134,6 @@ func _create() -> void:
 func _back_to_list() -> void:
 	list_screen.open_manage(true)
 	_main._show_only(list_screen, true)
-
-
-## デッキ編集でロックされたカードを押した先(GameDesign.md 21章)。
-func _open_shop(set_id: String) -> void:
-	shopping = true
-	_main.shop_screen.open(set_id)
-	_main._show_only(_main.shop_screen)
 
 
 func _open_intros() -> void:

@@ -22,7 +22,7 @@ const OFFICIAL_LINKS := [
 	},
 ]
 const WIDE := 500.0
-const CAPTION := 130.0
+const CAPTION := VolumeWindow.CAPTION
 const TEXT_SIZES := ["標準", "大"]
 const SHORT_FX := ["切", "入"]
 const LINKS := "公式"
@@ -47,8 +47,7 @@ func open() -> void:
 
 
 func _fill() -> void:
-	_add_dial("効果音", SoundBank.get_sfx_volume(), SoundBank.set_sfx_volume)
-	_add_dial("BGM", SoundBank.get_bgm_volume(), SoundBank.set_bgm_volume)
+	VolumeWindow.add_dials(self)
 	_add_choice("文字の大きさ", TEXT_SIZES, TextSize.is_large(), TextSize.set_large)
 	_add_choice("演出を短く", SHORT_FX, ShortFx.is_on(), ShortFx.set_on)
 	gap(4.0)
@@ -61,12 +60,6 @@ func _fill() -> void:
 		links.add_child(mark)
 	pair(LINKS, CAPTION, links)
 	set_side(CREDITS, _credits.open)
-
-
-func _add_dial(caption: String, now: float, store: Callable) -> void:
-	var dial := SandDial.new(now, px(UiPalette.T_BODY), room() - px(CAPTION), unit)
-	dial.moved.connect(store)
-	pair(caption, CAPTION, dial)
 
 
 ## 2つから選ぶ行。右が「入」にあたる。

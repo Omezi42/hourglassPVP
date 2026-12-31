@@ -11,6 +11,9 @@ const PRIZE := "越えると 砂金 %d"
 const DONE := "越えた"
 const BOSS_DONE := "倒した"
 
+## はじめの7日の窓(GameDesign.md 23章)。
+var welcome := WelcomeOffer.new(self)
+
 var _field: GateField
 var _gate: SoloGateData
 var _level := SoloChallenge.Level.BEGINNER
@@ -35,7 +38,7 @@ static func prepare() -> void:
 	var gates := SoloGateLibrary.all_gates() + SoloGateLibrary.all_bosses()
 	var keys := gates.map(func(gate: SoloGateData) -> String: return gate.vessel)
 	HourglassForms.request(keys, HourglassForms.scale_for(GateStand.BASE))
-	HourglassForms.request(DeckRow.vessel_keys(), DeckRow.vessel_step(DeckRow.PORTRAIT_TALL))
+	DeckRow.prepare()
 
 
 func open() -> void:
@@ -57,6 +60,13 @@ func open() -> void:
 func opened() -> void:
 	_note_progress()
 	_field.celebrate(_shown, _shown_count)
+
+
+## 1局を終えて戻ったとき。越えた動きを見せ終えてから、はじめの7日の今日のぶんを出す(ホームを開かずに
+## 初日を終える人にも渡すため。GameDesign.md 18章)。
+func offer_welcome_days() -> void:
+	await _field.settled()
+	welcome.offer()
 
 
 func _note_progress() -> void:

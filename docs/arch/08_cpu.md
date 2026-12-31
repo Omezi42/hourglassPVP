@@ -126,10 +126,7 @@
 | `CardCpuSettingsPanel`(`scripts/ui/card_cpu_settings_panel.gd`) | 対局の設定の窓。1行に選べる値をすべて並べる(`SandChoice`)。`CardCpuDifficultyPicker` の子として上に重ねる。「決める」で保存、「やめる」で捨て、どちらも `closed` |
 | `CpuMatchSettings`(`scripts/logic/cpu_match_settings.gd`、`RefCounted`) | 詳細設定の値(先手/後手・相手のデッキ・速さ・両者のHP・マリガン・コイン・手札を見せる)と `user://cpu_match_settings.json` への保存。`is_practice()`・`first_side(rng)`・`pick_foe_deck(rng)` を持つ |
 
-- **CPU戦のときだけ**、デッキ選択(`CardDeckListScreen.open_pick()`)の直後に `CardCpuDifficultyPicker` を開く。
-  `Main._start_cpu_match()` の直前に一度だけ開く(デッキ選択とモーダルの2段を
-  `DeckFlow.pick_then()` へ渡す1つのCallableへ畳み込むと分岐が読みにくくなるため、
-  CPU戦の入口関数側で明示的に1段追加する)
+- **CPU戦のときだけ**、`MatchFlow.ask_cpu()` が選ぶ画面の上に `CardCpuDifficultyPicker` を開き、`picked` で `start_cpu(settings)` へ進む
 - 思考レベルは `CardCpuDifficultySave`(`user://cpu_difficulty.json`)が持つ(`CardCpuStrategy.resolve_difficulty()` と待っている間のCPU戦が読むため)。
   それ以外の値を `CpuMatchSettings` が持つ。どちらも `CardDeckSave` と同じ「Autoloadを使わずstaticで持つ」流儀
 - 相手のデッキは文字列のキーで持つ:空文字がランダム、CPUデッキのid、`own:N`(保存デッキの位置)。保存デッキが消えて位置が無くなったらランダムへ落とす

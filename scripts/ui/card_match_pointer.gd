@@ -58,7 +58,7 @@ func _overlay_open() -> bool:
 		s.mulligan_open()
 		or s._log.visible
 		or s._pile.is_open()
-		or s._menu._panel.visible
+		or s._menu.is_open()
 		or s._emote.popup_open()
 	)
 

@@ -5,7 +5,7 @@ extends SandScreen
 ## 対局の前の場面(`CardMatchOpening`)へそのままつながる。
 
 signal back_pressed
-## 対戦が成立した。`Main._on_ranked_match_found()` がそのまま受け取れる形にしてある。
+## 対戦が成立した。`MatchFlow.on_ranked_found()` がそのまま受け取れる形にしてある。
 signal matched(match_id: String, my_side: int, opponent_uid: String)
 ## 待っている間のCPU戦(GameDesign.md 11章)。`Main` がCPU戦を始める。
 signal cpu_requested

@@ -1,6 +1,6 @@
 class_name DeckRow
 extends Control
-## 砂の上に並べた、使うデッキ(GameDesign.md 27章「画面」)。名前・「替える」・デッキの砂時計をコスト順に。
+## 砂の上に並べた、使うデッキ(GameDesign.md 9章「対局の種類を選ぶ画面」・27章「画面」)。名前・「替える」・デッキの砂時計をコスト順に。
 
 signal change_pressed
 
@@ -55,6 +55,11 @@ func reload() -> void:
 	_name = FIRST_DECK if decks.is_empty() else str(decks[CardDeckSave.selected_index()]["name"])
 	_keys = vessel_keys()
 	arrange(_portrait)
+
+
+## 開くコマに器の絵をまとめて描くと長く止まるので、前の画面から頼んで、少しずつ描いておく。
+static func prepare() -> void:
+	HourglassForms.request(vessel_keys(), vessel_step(PORTRAIT_TALL))
 
 
 ## いま選んでいるデッキの砂時計。コスト順。

@@ -20,7 +20,6 @@ const WORKING := "生成しています"
 const OFFLINE := "つながらないため生成できません"
 
 var _card: CardData
-var _with_shop := false
 var _message := ""
 var _busy := false
 
@@ -30,11 +29,9 @@ func _init() -> void:
 	wide = WIDE
 
 
-## `with_shop` が真なら「ショップのパックへ」も置く(デッキ編集の錠前から)。
-func open(card: CardData, with_shop := false) -> void:
+func open(card: CardData) -> void:
 	_card = card
 	title = card.display_name
-	_with_shop = with_shop
 	_message = ""
 	rise()
 
@@ -87,8 +84,7 @@ func _fill() -> void:
 		allow_go(false, SHORT % (cost - dust))
 	elif _busy:
 		allow_go(false, WORKING)
-	if _with_shop:
-		set_side(SHOP, _on_shop)
+	set_side(SHOP, _on_shop)
 
 
 func _on_craft() -> void:

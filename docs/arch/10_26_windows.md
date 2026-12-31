@@ -45,7 +45,7 @@
 
 ## 窓の一覧
 
-`ConfirmModal`(確認と知らせ)・`SettingsPanel`・`LearnMenu`・`CardDeckFilter`・`CardPresetPicker`・`CardDeckSharePanel`・`CraftModal`・
+`ConfirmModal`(確認と知らせ)・`SettingsPanel`・`VolumeWindow`・`LearnMenu`・`CardDeckFilter`・`CardPresetPicker`・`CardDeckSharePanel`・`CraftModal`・
 `DailyMissionPanel`・`NoticeBoardPanel`・`WelcomeDaysPanel`・`ShopSetPreview`・`AccountCredentialDialog`・`CardCpuDifficultyPicker`・
 `CreditsWindow`・`LicenseWindow`・`WordWindow`・`DemoWindow`(図鑑)・`CardCpuSettingsPanel`・`WaitingCpuPrompt`・`CardSeasonCeremonyPanel`・`CardPileViewer`。
 

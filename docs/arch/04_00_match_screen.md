@@ -71,7 +71,7 @@
   **同士討ちは2段目も相手の駒**(`CardMatchEffectTarget.picks_foe_pair()`)。1段目が攻撃する駒、2段目が攻撃される駒で、手の `target` は `slot` に攻撃される駒、`CardTurncoatEffects.ATTACKER_KEY` に攻撃する駒を載せる
   (`slot` を攻撃される駒のままにするのは、攻撃する駒の指定が無い棋譜もそのまま再生できるため)。2段の選択から `target` を組むのは `CardMatchEffectTarget.pair_target()` だけが行う
 - **ターン終了の前の対象選択**は `CardMatchSelection.TURN_END`(`slot` が聞いている駒)。印は `CardView.pinned`(札の字は `pin_tag`。ここでは出さない)と、選んである駒への砂粒の弧
-- **対局の入口**: `DeckFlow.pick_then()` が導線を `Callable` として控え、デッキ選択画面(`CardDeckListScreen` の PICK)で選ばれたら `CardDeckSave.set_selected_index()` を書いてから呼ぶ。保存デッキが無いときだけ選択画面を挟まない。CPU戦は `start_cpu_match()` → `CardMatchCpu` が `Timer`(`CPU_THINK_SECONDS`)→ `CardCpuStrategy.choose_action()` を1手ずつ
+- **対局の入口**: `MatchFlow`(4.0.6節)が選んでいるデッキでそのまま始める。持っていないカードの入ったデッキのときだけ、`DeckFlow.ready_then()` が始める処理を `Callable` として控え、デッキ選択画面(`CardDeckListScreen` の PICK)で選ばれたら `CardDeckSave.set_selected_index()` を書いてから呼ぶ。CPU戦は `start_cpu_match()` → `CardMatchCpu` が `Timer`(`CPU_THINK_SECONDS`)→ `CardCpuStrategy.choose_action()` を1手ずつ
 
 ## 4.0.3 演出の仕組み
 
@@ -171,7 +171,12 @@ v1.0(位相制)の画面・クラス・`data/hourglasses/*.tres` は削除済み
 - `Main` を単体で生成したとき(テスト)は自分で `TitleScreen` を作る
 - `TitleScreen`(`.tscn` は根とスクリプトだけ。中身はコードで組む): `SandScreen` を継ぎ、今日の砂時計・砂に埋もれた題字・開始の文言・「アカウント」を持って `start_requested` を出す。色は `SpotlightMemory.recall()` で前に読めた日のものを先に使う(通信を待たずに出すため)。押されると `play_launch()`(砂時計が半回転し、文言が消える)
 - `Main._show_only()`: 前も次も `SandScreen` なら `hand_over()`(地形が動いてつながる。10.24節)、片方でもそうでなければクロスフェード(`modulate:a` の Tween、実行中の Tween は kill してから作り直す、遷移中は透明な `ColorRect` で入力を塞ぐ)。タイトルの開始は `_on_title_start_requested()` が「`warm_up()` の完了を待つ(文言を「読み込み中」にする)→ `play_launch()` → `_show_only()`」。`.tscn` を持たない画面の多くは、初めて触れたときに作る(`Main` のプロパティの getter が `_add_screen()` で生成・接続し、隠して止めたまま待機の帯の直前へ差し込んで `_screens` へ加える。引き渡しのコマで全画面の `_ready()` が走ると1コマが約1.5秒止まるため)。作ったかどうかを見るとき(戻り先との比較・対局後の片付け)は裏の変数(`_card_room_screen` など)を読む。ランクマッチの専用画面は待機の帯・待っている間のCPU戦とつながるため `_ready()` で作る。隠した画面は `process_mode` を `DISABLED` にして丸ごと止め(`_set_screen_running()`。見えない画面の `_process`・Tween・入力を回さないため)、`HttpJson` の通信だけは `ALWAYS` で最後まで進める
-- **入口の画面(ホームと、選ぶ画面2つ)は `Main._hub` に控え、そこから入った先の「戻る」は `_show_hub_back()` で最後に出した入口へ帰す**(対局が終わった後はホーム)
+- **入口の画面(ホームと、選ぶ画面2つ)は `Main._hub` に控え、そこから入った先の「戻る」は `_show_hub_back()` で最後に出した入口へ帰す**
+- **対局の出入りは `MatchFlow`(`scripts/ui/match_flow.gd`、`Main.match_flow`)が持つ**(`Main` の行数の上限のため)。入る処理(CPU戦・ランクマッチ・ルームマッチ・パズル・誘導対局・復帰・待っている間のCPU戦)は、どれも帰す画面を渡して `enter(from)` を呼び、対局画面の「戻る」は `return_screen` へ帰す
+  - CPU戦とルームマッチは `_hub`。ランクマッチは、ほかの画面を見ている間に見つかったらその画面、待機画面にいたら `_hub`。関門と今週の主は `SoloFlow` が渡す
+  - 結果の「デッキを替える」(`deck_pressed`)は、始めたときに控えた `_again` を `DeckFlow.pick_for()` へ渡す(CPU戦は同じ設定でもう1局、ランクマッチは待機へ)
+- **前に出していた画面へ帰すときは `Main.show_again(screen)` を通す。**使うデッキ・持っているカード・進み具合は離れているあいだに変わるため、画面ごとの読み直しをここへ集める
+- 行き来は `tools/tests/match_path_smoke.gd`(`Main` を丸ごと起こす)が見る。ランクマッチは本物の列へ並ぶため入らない
 - BGMの切り替えも `_show_only()` から1箇所で(`_track_for()`。9章)
 
 ## 4.0.7 ホーム画面・選ぶ画面
@@ -196,7 +201,7 @@ v1.0(位相制)の画面・クラス・`data/hourglasses/*.tres` は削除済み
 | `SkyMotes` | 空の砂粒。1度だけ描き、動きは頂点シェーダー(毎コマ描き直さないため) |
 
 - **今日のカードは `HomeScreen.look_up_today()` が日の区切り(`SpotlightMemory.day_key()`、JSTの正午)を越えたときだけ `CardSpotlight.fetch()` で読む**。色を替えるのは `Main`(`day_changed`)で、対局など地形の無い画面を出している間は、次に地形の画面を出すときまで待つ
-- **選ぶ画面は `ChoiceScreen`(`scripts/ui/choice_screen.gd`)を、対局の種類とソロモードの2つで使う**(同じ姿の地形 `choice`)。板は `ChoicePlank`(`SinkSlab` に、上に立つ器 `PlankVessel` と「つぎはここ」を足したもの)。`Main` が初めて触れたときに作り、出すたびに `open()`(手元の値)→ `opened()`(通信)を呼ぶ。上に立つ器は形のあるカード(`HourglassForms.has_vessel()`)だけを指す
+- **選ぶ画面は `ChoiceScreen`(`scripts/ui/choice_screen.gd`)を、対局の種類とソロモードの2つで使う**(同じ姿の地形 `choice`)。板は `ChoicePlank`(`SinkSlab` に、上に立つ器 `PlankVessel` と「つぎはここ」を足したもの)。手前の砂には関門の画面と同じ `DeckRow`(10.15節)を置き、器の絵はホームの `opened()` が `DeckRow.prepare()` で先に頼む(開くコマで描くと止まるため)。`Main` が初めて触れたときに作り、出すたびに `open()`(手元の値)→ `opened()`(通信)を呼ぶ。上に立つ器は形のあるカード(`HourglassForms.has_vessel()`)だけを指す
 - 状態は画面の外で変わるため、ホームを出すたびに `refresh_entries()` / `refresh_account()` で読み直す
 - **初回起動の判定は `UiState`**(`user://ui_state.json`)
 
