@@ -57,7 +57,7 @@ func _run() -> void:
 func _measure(name: String, screen: LearnPager) -> void:
 	await create_timer(SETTLE_SECONDS).timeout
 	# 次のページを先に組んで描いている間は、その見えない文も測ってしまう。
-	while not screen._ahead.is_stopped():
+	while screen._beside_text.visible or not screen._ahead.is_stopped():
 		await process_frame
 	_expected += 1
 	await _audit.check("%s/%s" % [_side, name], screen, _portrait)
