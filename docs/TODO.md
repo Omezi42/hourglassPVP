@@ -155,9 +155,9 @@ YouTubeは直近28日の再生がすべて検索経由で、ショートのフ�
 宣伝は、公開した版に大きな不具合が無いことを数日見てから始める。
 
 - [ ] 紹介PV(横 `pv_wide`・縦 `pv_tall`)を出す
-- [ ] 1/4〜1/10 の19:00に出すショート7本の採否を決める(撮影済み。`ask endure`・`ask wall`・`ask crescendo`・`flip drill`・`ask nova`・`ask three`・`ask aeon` の順)。
-      採用なら `post-shorts` Skill の手順で YouTube と X へ予約する。12/31〜1/3 は `ask colossus`・`ask sand`・`ask wheel`・`flip sand` を予約済み。
-      どれも `schedule.json` の割り振りとは別の投稿なので、印は付けない
+- [ ] 1/11以降の19:00に出すショートを決める。1/10までは YouTube と X へ1日1本ずつ予約済み
+      (1/1〜1/3 は `ask sand`・`ask wheel`・`flip sand`、1/4〜1/10 は `ask endure`・`ask wall`・`ask crescendo`・`flip drill`・`ask nova`・`ask three`・`ask aeon`)。
+      出たぶんの再生数と表示数を見て、続ける型を選ぶ。どれも `schedule.json` の割り振りとは別の投稿なので、印は付けない
 - [ ] 紹介のお願いを送る(一覧と文面は `scratchpad/proposals_1224/紹介のお願い_一覧と文面.md`。送るのはユーザー)。
       添える素材は `scratchpad/紹介用素材/` にそろえてある。先に置き場(攻略サイトの `/press/` を提案中)を決めて公開し、文面の【素材のリンク】へ入れる
 - [ ] アンケートを出す(案は `scratchpad/proposals_1224/アンケート_案.md`。フォームの作成と公開はユーザーの許可を待つ)
