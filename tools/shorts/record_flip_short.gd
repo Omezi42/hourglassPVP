@@ -78,15 +78,23 @@ func _set_scene() -> void:
 		used[side] = range(rows.size()).filter(func(i: int) -> bool: return rows[i] != "-")
 	state.hp[FOE] = scene["foe_hp"]
 	state.hand[MINE] = []
+	piece_limit = scene.get("piece_scale", piece_limit)
+	foe_foot_y = scene.get("foe_foot", foe_foot_y)
+	own_foot_y = scene.get("own_foot", own_foot_y)
 	arrange(used[FOE], used[MINE], 0)
 	show_state()
 
 
-## 自分の駒の数字に「攻撃力」「体力」を添える。どちらの数字が入れ替わったのかを初見で分かるようにするため。
+## 駒の数字に「攻撃力」「体力」を添える。どちらの数字が入れ替わったのかを初見で分かるようにするため。
+## 相手の駒には、台本の `tag_foe` があるときだけ添える。
 func _tag_stats() -> void:
 	overlay.tags = []
-	for slot: int in layout.own_slots:
-		var view := view_at(MINE, slot)
+	var views := layout.own_slots.map(func(slot: int) -> CardView: return view_at(MINE, slot))
+	if script_data["scene"].get("tag_foe", false):
+		views += layout.foe_slots.map(func(slot: int) -> CardView: return view_at(FOE, slot))
+	for view: CardView in views:
+		if view.card == null:
+			continue
 		var reach := Vector2(CardView.STAT_RADIUS * view.stat_scale + TAG_GAP, 0.0)
 		var place := view.get_transform()
 		overlay.tags.append(["攻撃力", place * (view.stats.at(false) - reach), true])

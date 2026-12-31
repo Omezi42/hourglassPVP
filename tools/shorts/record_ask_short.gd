@@ -29,6 +29,7 @@ func _prepare() -> void:
 	ink.signed = true
 	await _prepare_match()
 	_enter_match()
+	ink.hp_alpha = 1.0 if script_data["view"].get("hp", true) else 0.0
 
 
 func _process(delta: float) -> void:
@@ -55,6 +56,9 @@ func _match_layout() -> ShortLayout:
 	made.foe_foot = Vector2(view["foe_foot"][0], view["foe_foot"][1])
 	made.own_pitch = view["pitch"]
 	made.piece_scale = view["scale"]
+	made.foe_pitch = view.get("foe_pitch", made.foe_pitch)
+	made.foe_scale = view.get("foe_scale", 0.0)
+	made.stat_scale = view.get("stat_scale", made.stat_scale)
 	made.hand_scale *= float(view.get("hand_scale", 1.0))
 	return made
 
@@ -68,6 +72,9 @@ func _dress_match() -> void:
 	_hide_empty(match_screen._foe_slots, layout.foe_slots)
 	_hide_empty(match_screen._own_slots, layout.own_slots)
 	match_screen._stage.rail.visible = script_data["view"]["rail"]
+	# 相手のHPに触れない問いでは、帯を出さずに駒を大きくする。
+	var shows_hp: bool = script_data["view"].get("hp", true)
+	match_screen._foe_bar.modulate.a = 1.0 if shows_hp else 0.0
 	match_screen._hand.visible = not match_screen.state.hand[MINE].is_empty()
 
 
@@ -122,6 +129,29 @@ func _expect(left: int) -> void:
 	if real != left:
 		abort("相手のHPが台本と違います: 台本 %d / 実際 %d" % [left, real])
 	await until_foe_hp(real)
+
+
+## 画面に出す数が、対局の状態と同じかを確かめる。違うときは撮影をやめる。
+func _check(what: String, told: int, real: int) -> void:
+	if told != real:
+		abort("%sが台本と違います: 台本 %d / 実際 %d" % [what, told, real])
+
+
+func _unit(side: int, slot: int) -> CardInstance:
+	return match_screen.state.board[side][slot]
+
+
+## 局面の写しで手を続けて指した結果(使い終えたら `free()`)。
+func _imagine(actions: Array) -> MatchState:
+	var now := PuzzleSolver.clone(match_screen.state)
+	for action: Dictionary in actions:
+		MatchAction.apply(now, action)
+	return now
+
+
+## 自分の駒を手前へ引いて返す。
+func _turn_over(slot: int, seconds: float, release_at: float) -> void:
+	await _pull(_body(false, slot) + Vector2(0.0, PULL), seconds, release_at)
 
 
 # --- colossus: 攻撃力1でHP8を倒せる? -------------------------------------------------------
@@ -285,4 +315,276 @@ func _cut_wheel_last(index: int, at: float) -> void:
 	_look("last", 0.9)
 	await until(at + 0.15)
 	await _strike_face(0.45, at + 0.75, 0)
+	_snap_head(_cuts[index])
+
+
+# --- endure: 体力1で攻撃力6に耐えられる? ----------------------------------------------------
+
+
+func _cut_endure_ask(index: int, at: float) -> void:
+	_tagged = view_at(MINE, LONE_SLOT)
+	await _ask(index, at)
+	await until(_end_of("endure_ask") - 0.4)
+	finger.appear(_body(false, LONE_SLOT))
+
+
+func _cut_endure_turn(index: int, at: float) -> void:
+	_open(index)
+	await until(at + 0.1)
+	await _turn_over(LONE_SLOT, 0.8, at + 1.05)
+	_check("返した後の体力", 8, _unit(MINE, LONE_SLOT).health)
+
+
+func _cut_endure_end(index: int, at: float) -> void:
+	_open(index)
+	finger.appear(match_screen._end_turn_button.get_global_rect().get_center())
+	await until(at + 0.4)
+	finger.press()
+	await wait(TAP)
+	finger.release()
+	finger.leave()
+	await get_tree().process_frame
+	_check("落ちた後の体力", 7, _unit(MINE, LONE_SLOT).health)
+
+
+## 相手が殴ってくる。耐えたことと、相手が砕けたことを確かめる。
+func _cut_endure_hit(index: int, _at: float) -> void:
+	_untag()
+	_speak(index)
+	perform(MatchAction.attack(FOE, FOE_GUARD_SLOT, LONE_SLOT))
+	_check("残る体力", 1, _unit(MINE, LONE_SLOT).health)
+	_check("相手の駒の数", 0, _standing(FOE))
+	await settle()
+	_snap_head(_cuts[index])
+	_tagged = view_at(MINE, LONE_SLOT)
+
+
+func _standing(side: int) -> int:
+	return MatchState.BOARD_SIZE - match_screen.state.board[side].count(null)
+
+
+# --- wall: 体力11を1手で砕ける? ---------------------------------------------------------
+
+
+func _cut_wall_ask(index: int, at: float) -> void:
+	_tagged = view_at(FOE, FOE_GUARD_SLOT)
+	await _ask(index, at)
+	await until(at + 1.5)
+	finger.appear(_body(false, LONE_SLOT))
+	await until(at + 1.75)
+	finger.press()
+	await finger.glide(_body(true, FOE_GUARD_SLOT), 0.75)
+
+
+## 相手の上で止める。残る体力は、この攻撃を局面の写しで進めて確かめる。
+func _cut_wall_left(index: int, at: float) -> void:
+	_open(index)
+	var after := _imagine([MatchAction.attack(MINE, LONE_SLOT, FOE_GUARD_SLOT)])
+	_check("殴った後の体力", 8, after.board[FOE][FOE_GUARD_SLOT].health)
+	after.free()
+	await until(at + 1.0)
+	await finger.glide(_body(false, LONE_SLOT), 0.4)
+	finger.release()
+	finger.leave()
+
+
+## 反転権の粒を相手へ落とす。言い終わりまで、落とさずに待つ。
+func _cut_wall_flip(index: int, at: float) -> void:
+	_open(index)
+	finger.appear(_grain())
+	await until(at + 0.25)
+	await _pull(_body(true, FOE_GUARD_SLOT), 0.8, at + 2.5)
+	_untag()
+	_check("相手の駒の数", 0, _standing(FOE))
+
+
+func _cut_wall_break(index: int, _at: float) -> void:
+	_speak(index)
+	_snap_head(_cuts[index])
+
+
+# --- crescendo: 2ダメージでHP7を倒せる? -----------------------------------------------------
+
+
+func _cut_crescendo_ask(index: int, at: float) -> void:
+	await _ask(index, at)
+	await until(_end_of("crescendo_ask") - 0.35)
+	finger.appear(_body(false, LONE_SLOT))
+
+
+func _cut_crescendo_swap(index: int, at: float) -> void:
+	_open(index)
+	await until(at + 0.1)
+	await _turn_over(LONE_SLOT, 0.6, at + 0.85)
+
+
+func _cut_crescendo_one(index: int, _at: float) -> void:
+	_tell_damage(index)
+	finger.appear(_body(false, WHEEL_SLOT))
+
+
+func _cut_crescendo_two(index: int, at: float) -> void:
+	await _turn_over(WHEEL_SLOT, 0.4, at + 0.45)
+	_tell_damage(index)
+	finger.appear(_body(false, OWN_SHIELD_SLOT))
+
+
+func _cut_crescendo_three(index: int, at: float) -> void:
+	await until(at + 0.05)
+	await _turn_over(OWN_SHIELD_SLOT, 0.4, at + 0.5)
+	_tell_damage(index)
+
+
+func _cut_crescendo_four(index: int, at: float) -> void:
+	_speak(index)
+	await _grain_to(LONE_SLOT, at)
+	_tell_damage(index)
+
+
+func _cut_crescendo_five(index: int, at: float) -> void:
+	await _grain_to(OWN_SHIELD_SLOT, at)
+	_tell_damage(index)
+
+
+func _grain_to(slot: int, at: float) -> void:
+	finger.appear(_grain())
+	await until(at + 0.1)
+	await _pull(_body(false, slot), 0.4, at + 0.55)
+
+
+## いま使うと何ダメージかを局面の写しで確かめてから、見出しに出す。
+func _tell_damage(index: int) -> void:
+	var after := _imagine([MatchAction.cast(MINE, 0)])
+	var damage: int = match_screen.state.hp[FOE] - after.hp[FOE]
+	after.free()
+	if not "%dダメージ" % damage in _cuts[index]["head"]:
+		abort("カードのダメージが見出しと違います: %d" % damage)
+	_snap_head(_cuts[index])
+
+
+func _cut_crescendo_cast(index: int, at: float) -> void:
+	_speak(index)
+	finger.appear(match_screen.hand_card_center(0))
+	_look("last", 0.9)
+	await until(at + 0.2)
+	await _pull(Vector2(360.0, 720.0), 0.45, at + 0.7)
+	await _expect(0)
+	_snap_head(_cuts[index])
+
+
+# --- nova: 攻撃力0で6体を砕ける? --------------------------------------------------------
+
+
+func _cut_nova_ask(index: int, at: float) -> void:
+	_tagged = view_at(MINE, LONE_SLOT)
+	await _ask(index, at)
+	await until(_end_of("nova_ask") - 0.35)
+	finger.appear(_body(false, LONE_SLOT))
+
+
+func _cut_nova_turn(index: int, at: float) -> void:
+	_open(index)
+	await until(at + 0.1)
+	await _turn_over(LONE_SLOT, 0.9, at + 1.5)
+	_untag()
+	_check("相手の駒の数", 0, _standing(FOE))
+	_check("自分の駒の数", 0, _standing(MINE))
+
+
+func _cut_nova_boom(index: int, _at: float) -> void:
+	_speak(index)
+	_snap_head(_cuts[index])
+
+
+# --- three: どれを返せばHP14を倒せる? ------------------------------------------------------
+
+
+func _cut_three_ask(index: int, at: float) -> void:
+	await _ask(index, at)
+
+
+## 外れ。3体とも返し、そのまま3体で攻撃した結果を局面の写しで確かめる。
+func _cut_three_miss(index: int, _at: float) -> void:
+	headline("体力と攻撃力が\n入れ替わる")
+	_open(index)
+	var slots := [WHEEL_SLOT, LONE_SLOT, OWN_SHIELD_SLOT]
+	for slot: int in slots:
+		perform(MatchAction.flip(MINE, slot))
+		await wait(0.14)
+	var after := _imagine(
+		slots.map(func(slot: int) -> Dictionary: return MatchAction.attack(MINE, slot, -1))
+	)
+	_check("3体とも返した残り", 3, after.hp[FOE])
+	after.free()
+
+
+func _cut_three_left(index: int, at: float) -> void:
+	_stand_match()
+	_open(index)
+	finger.appear(_body(false, WHEEL_SLOT))
+	await until(at + 0.4)
+	await _turn_over(WHEEL_SLOT, 0.55, at + 1.05)
+
+
+func _cut_three_right(_index: int, at: float) -> void:
+	finger.appear(_body(false, OWN_SHIELD_SLOT))
+	await until(at + 0.2)
+	await _turn_over(OWN_SHIELD_SLOT, 0.55, at + 0.85)
+
+
+func _cut_three_one(index: int, at: float) -> void:
+	await _three_strike(index, at, WHEEL_SLOT, 10)
+
+
+func _cut_three_two(index: int, at: float) -> void:
+	await _three_strike(index, at, LONE_SLOT, 5)
+
+
+func _cut_three_last(index: int, at: float) -> void:
+	_look("last", 0.9)
+	await _three_strike(index, at, OWN_SHIELD_SLOT, 0)
+
+
+func _three_strike(index: int, at: float, slot: int, left: int) -> void:
+	_speak(index)
+	finger.appear(_body(false, slot))
+	await until(at + 0.1)
+	await _strike_face(0.4, at + 0.55, left)
+	_snap_head(_cuts[index])
+
+
+# --- aeon: 守護が3体 いま勝てる? ---------------------------------------------------------
+
+
+func _cut_aeon_ask(index: int, at: float) -> void:
+	_tagged = view_at(MINE, WHEEL_SLOT)
+	await _ask(index, at)
+	await until(_end_of("aeon_ask") - 0.35)
+	finger.appear(match_screen.hand_card_center(0))
+
+
+## 運ぶ札が数字の名前に重なるため、出し終えるまで名前を消しておく。
+func _cut_aeon_play(index: int, at: float) -> void:
+	_open(index)
+	_untag()
+	await until(at + 0.1)
+	await _pull(_body(false, LONE_SLOT), 0.9, at + 1.2)
+	_check("相手の駒の数", 0, _standing(FOE))
+
+
+func _cut_aeon_zero(index: int, _at: float) -> void:
+	_open(index)
+	_tagged = view_at(MINE, WHEEL_SLOT)
+
+
+func _cut_aeon_nine(index: int, _at: float) -> void:
+	_check("自分の攻撃力", 9, _unit(MINE, WHEEL_SLOT).attack)
+	_open(index)
+	finger.appear(_body(false, WHEEL_SLOT))
+
+
+func _cut_aeon_hit(index: int, at: float) -> void:
+	_untag()
+	_look("last", 0.9)
+	await _strike_face(0.5, at + 0.6, 0)
 	_snap_head(_cuts[index])

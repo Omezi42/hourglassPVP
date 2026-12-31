@@ -240,6 +240,538 @@
 					"head_px": 126
 				}
 			]
+		},
+		"endure": {
+			"seconds": 9.6,
+			"fade": 0.3,
+			"gain_db": 4,
+			"stage": {
+				"title": "",
+				"hint": "",
+				"foe_hp": 24,
+				"own_hp": 24,
+				"mana": 0,
+				"hand_ids": [],
+				"own_units": [
+					"-",
+					"-",
+					"-",
+					"wall:1:8"
+				],
+				"foe_units": [
+					"-",
+					"-",
+					"meteor:2:6"
+				]
+			},
+			"view": {
+				"own_slots": [
+					3
+				],
+				"foe_slots": [
+					2
+				],
+				"own_foot": [
+					360,
+					918
+				],
+				"foe_foot": [
+					360,
+					542
+				],
+				"pitch": 240,
+				"scale": 1.8,
+				"rail": true,
+				"foe_scale": 1.45,
+				"hp": false
+			},
+			"cuts": [
+				{
+					"id": "endure_ask",
+					"at": 0.0,
+					"head": "体力1で攻撃力6に\n耐えられる?",
+					"line": "体力1で攻撃力6に耐えられるのだ?",
+					"line_after": 0.05
+				},
+				{
+					"id": "endure_turn",
+					"at": 2.75,
+					"head": "ひっくり返すと\n体力8",
+					"line": "ひっくり返すと体力8なのだ!",
+					"line_after": 0.05,
+					"head_after": 0.9
+				},
+				{
+					"id": "endure_end",
+					"at": 4.75,
+					"head": "砂が1粒落ちて\n体力7",
+					"line": "ターンが終わると1粒落ちて体力7",
+					"line_after": 0.05,
+					"head_after": 0.75
+				},
+				{
+					"id": "endure_hit",
+					"at": 7.05,
+					"head": "体力1残って\n相手が砕けた",
+					"line": "体力1残って相手が砕けるのだ!",
+					"line_after": 0.1
+				}
+			]
+		},
+		"wall": {
+			"seconds": 9.2,
+			"fade": 0.3,
+			"gain_db": 4,
+			"stage": {
+				"title": "",
+				"hint": "",
+				"foe_hp": 24,
+				"own_hp": 24,
+				"mana": 0,
+				"hand_ids": [],
+				"own_units": [
+					"-",
+					"-",
+					"-",
+					"lock:5:3"
+				],
+				"foe_units": [
+					"-",
+					"-",
+					"wall:11:0"
+				]
+			},
+			"view": {
+				"own_slots": [
+					3
+				],
+				"foe_slots": [
+					2
+				],
+				"own_foot": [
+					360,
+					918
+				],
+				"foe_foot": [
+					360,
+					542
+				],
+				"pitch": 240,
+				"scale": 1.6,
+				"rail": true,
+				"foe_scale": 1.6,
+				"hp": false
+			},
+			"cuts": [
+				{
+					"id": "wall_ask",
+					"at": 0.0,
+					"head": "体力11を\n1手で砕ける?",
+					"line": "体力11の砂時計を1手で砕けるのだ?",
+					"line_after": 0.05
+				},
+				{
+					"id": "wall_left",
+					"at": 2.95,
+					"head": "殴っても\n残り8",
+					"line": "殴っても残り8なのだ",
+					"line_after": 0.05,
+					"head_after": 0.3
+				},
+				{
+					"id": "wall_flip",
+					"at": 4.6,
+					"head": "ひっくり返すと\n体力0になる",
+					"line": "攻撃力0の相手はひっくり返すと体力0なのだ!",
+					"line_after": 0.05,
+					"head_after": 0.9
+				},
+				{
+					"id": "wall_break",
+					"at": 7.85,
+					"head": "体力11が\n1手で砕けた",
+					"line": "1手で砕けたのだ!",
+					"line_after": 0.05
+				}
+			]
+		},
+		"crescendo": {
+			"seconds": 12.0,
+			"fade": 0.3,
+			"gain_db": 4,
+			"stage": {
+				"title": "",
+				"hint": "",
+				"foe_hp": 7,
+				"own_hp": 24,
+				"mana": 2,
+				"hand_ids": [
+					"crescendo"
+				],
+				"own_units": [
+					"-",
+					"grain:2:1",
+					"-",
+					"lock:6:2",
+					"-",
+					"sand:4:1"
+				],
+				"foe_units": [
+					"-",
+					"-",
+					"guard:5:3"
+				]
+			},
+			"view": {
+				"own_slots": [
+					1,
+					3,
+					5
+				],
+				"foe_slots": [
+					2
+				],
+				"own_foot": [
+					135,
+					860
+				],
+				"foe_foot": [
+					360,
+					546
+				],
+				"pitch": 225,
+				"scale": 1.24,
+				"rail": true,
+				"foe_scale": 1.33,
+				"hand_scale": 0.9
+			},
+			"cuts": [
+				{
+					"id": "crescendo_ask",
+					"at": 0.0,
+					"head": "2ダメージで\nHP7を倒せる?",
+					"line": "2ダメージのカードでHP7を倒せるのだ?",
+					"line_after": 0.05
+				},
+				{
+					"id": "crescendo_swap",
+					"at": 2.95,
+					"head": "体力と攻撃力が\n入れ替わる",
+					"line": "ひっくり返すと体力と攻撃力が入れ替わってカードのダメージが1増えるのだ",
+					"line_after": 0.05,
+					"head_after": 0.7
+				},
+				{
+					"id": "crescendo_one",
+					"at": 5.2,
+					"head": "カードは\n3ダメージ",
+					"line": "",
+					"line_after": 0.0
+				},
+				{
+					"id": "crescendo_two",
+					"at": 5.6,
+					"head": "カードは\n4ダメージ",
+					"line": "",
+					"line_after": 0.0
+				},
+				{
+					"id": "crescendo_three",
+					"at": 6.5,
+					"head": "カードは\n5ダメージ",
+					"line": "",
+					"line_after": 0.0,
+					"head_px": 108
+				},
+				{
+					"id": "crescendo_four",
+					"at": 7.5,
+					"head": "カードは\n6ダメージ",
+					"line": "どんどんひっくり返すのだ!",
+					"line_after": 0.05,
+					"head_px": 112
+				},
+				{
+					"id": "crescendo_five",
+					"at": 8.5,
+					"head": "カードは\n7ダメージ",
+					"line": "",
+					"line_after": 0.0,
+					"head_px": 116
+				},
+				{
+					"id": "crescendo_cast",
+					"at": 9.4,
+					"head": "相手のHP\n残り0",
+					"line": "7ダメージで決まりなのだ!",
+					"line_after": 0.05,
+					"head_px": 126
+				}
+			]
+		},
+		"nova": {
+			"seconds": 7.7,
+			"fade": 0.3,
+			"gain_db": 4,
+			"stage": {
+				"title": "",
+				"hint": "",
+				"foe_hp": 24,
+				"own_hp": 24,
+				"mana": 0,
+				"hand_ids": [],
+				"own_units": [
+					"-",
+					"-",
+					"-",
+					"nova:5:0"
+				],
+				"foe_units": [
+					"sand:4:1",
+					"dash:2:2",
+					"lock:5:3",
+					"twin:3:3",
+					"drill:4:2",
+					"vamp:5:1"
+				]
+			},
+			"view": {
+				"own_slots": [
+					3
+				],
+				"foe_slots": [
+					0,
+					1,
+					2,
+					3,
+					4,
+					5
+				],
+				"own_foot": [
+					360,
+					930
+				],
+				"foe_foot": [
+					75,
+					560
+				],
+				"pitch": 240,
+				"scale": 2.2,
+				"rail": false,
+				"foe_pitch": 114,
+				"foe_scale": 0.98,
+				"stat_scale": 0.72,
+				"hp": false
+			},
+			"cuts": [
+				{
+					"id": "nova_ask",
+					"at": 0.0,
+					"head": "攻撃力0で\n6体を砕ける?",
+					"line": "攻撃力0で6体とも砕けるのだ?",
+					"line_after": 0.05
+				},
+				{
+					"id": "nova_turn",
+					"at": 2.5,
+					"head": "ひっくり返すと\n体力0",
+					"line": "ひっくり返すと体力0で砕けるのだ",
+					"line_after": 0.05,
+					"head_after": 0.9
+				},
+				{
+					"id": "nova_boom",
+					"at": 4.65,
+					"head": "6体とも\n砕けた",
+					"line": "攻撃力5ぶんのダメージで6体とも砕けたのだ!",
+					"line_after": 0.05,
+					"head_px": 126
+				}
+			]
+		},
+		"three": {
+			"seconds": 12.6,
+			"fade": 0.3,
+			"gain_db": 4,
+			"stage": {
+				"title": "",
+				"hint": "",
+				"foe_hp": 14,
+				"own_hp": 24,
+				"mana": 0,
+				"hand_ids": [],
+				"own_units": [
+					"-",
+					"sand:4:1",
+					"-",
+					"meteor:2:5",
+					"-",
+					"lock:5:2"
+				],
+				"foe_units": []
+			},
+			"view": {
+				"own_slots": [
+					1,
+					3,
+					5
+				],
+				"foe_slots": [],
+				"own_foot": [
+					135,
+					858
+				],
+				"foe_foot": [
+					360,
+					546
+				],
+				"pitch": 225,
+				"scale": 1.6,
+				"rail": false
+			},
+			"cuts": [
+				{
+					"id": "three_ask",
+					"at": 0.0,
+					"head": "どれを返せば\nHP14を倒せる?",
+					"line": "どれをひっくり返せばHP14を倒せるのだ?",
+					"line_after": 0.05
+				},
+				{
+					"id": "three_miss",
+					"at": 3.15,
+					"head": "3体とも返すと\n残り3",
+					"line": "3体とも返すと3残るのだ",
+					"line_after": 0.05,
+					"head_after": 1.1
+				},
+				{
+					"id": "three_left",
+					"at": 5.5,
+					"head": "攻撃力5は\nそのまま",
+					"line": "攻撃力のほうが多い1体は返さないのだ!",
+					"line_after": 0.05
+				},
+				{
+					"id": "three_right",
+					"at": 6.9,
+					"head": "攻撃力5は\nそのまま",
+					"line": "",
+					"line_after": 0.0
+				},
+				{
+					"id": "three_one",
+					"at": 8.3,
+					"head": "4ダメージ\n残り10",
+					"line": "4ダメージ",
+					"line_after": 0.6,
+					"head_px": 104
+				},
+				{
+					"id": "three_two",
+					"at": 9.55,
+					"head": "5ダメージ\n残り5",
+					"line": "5ダメージ",
+					"line_after": 0.6,
+					"head_px": 112
+				},
+				{
+					"id": "three_last",
+					"at": 10.8,
+					"head": "5ダメージ\n残り0",
+					"line": "5ダメージで決まりなのだ!",
+					"line_after": 0.45,
+					"head_px": 126
+				}
+			]
+		},
+		"aeon": {
+			"seconds": 10.2,
+			"fade": 0.3,
+			"gain_db": 4,
+			"stage": {
+				"title": "",
+				"hint": "",
+				"foe_hp": 9,
+				"own_hp": 24,
+				"mana": 2,
+				"hand_ids": [
+					"aeon"
+				],
+				"own_units": [
+					"-",
+					"boiler:9:1"
+				],
+				"foe_units": [
+					"-",
+					"shield:4:0",
+					"guard:8:0",
+					"gate:9:0"
+				]
+			},
+			"view": {
+				"own_slots": [
+					1,
+					3
+				],
+				"foe_slots": [
+					1,
+					2,
+					3
+				],
+				"own_foot": [
+					225,
+					862
+				],
+				"foe_foot": [
+					140,
+					560
+				],
+				"pitch": 300,
+				"scale": 1.5,
+				"rail": false,
+				"foe_pitch": 220,
+				"foe_scale": 1.3,
+				"hand_scale": 0.9
+			},
+			"cuts": [
+				{
+					"id": "aeon_ask",
+					"at": 0.0,
+					"head": "守護が3体\nいま勝てる?",
+					"line": "守護が3体もいるのにこのターンで勝てるのだ?",
+					"line_after": 0.05
+				},
+				{
+					"id": "aeon_play",
+					"at": 2.8,
+					"head": "1枚で全部\nひっくり返す",
+					"line": "アイオーンで全員ひっくり返すのだ!",
+					"line_after": 0.05
+				},
+				{
+					"id": "aeon_zero",
+					"at": 5.0,
+					"head": "攻撃力0の守護は\n体力0",
+					"line": "守護は体力0で砕けるのだ",
+					"line_after": 0.05
+				},
+				{
+					"id": "aeon_nine",
+					"at": 7.0,
+					"head": "自分は\n攻撃力9",
+					"line": "自分は攻撃力9なのだ!",
+					"line_after": 0.05
+				},
+				{
+					"id": "aeon_hit",
+					"at": 8.3,
+					"head": "相手のHP\n残り0",
+					"line": "",
+					"line_after": 0.0,
+					"head_px": 126
+				}
+			]
 		}
 	}
 }

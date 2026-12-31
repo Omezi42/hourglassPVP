@@ -188,6 +188,8 @@ func _prepare() -> void:
 	_show_only(_title)
 	_title.settle()
 	await _warm_up()
+	# 題字の出る動きを最後まで流す。途中で隠すと、題字の場面の頭で続きが動き、濃い題字が2コマ出る。
+	await wait(TitleScreen.INTRO_SECONDS)
 	await _prepare_match()
 	_stand_solo(SOLO_UNIT)
 	for id in VESSELS:

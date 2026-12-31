@@ -57,6 +57,10 @@ var match_screen: CardMatchScreen
 var overlay: Overlay
 var layout: ShortLayout
 var script_data: Dictionary = {}
+## 駒の大きさの上限と、奥と手前の駒の足元の高さ。背の高い器が縦に並ぶときに台本から変える。
+var piece_limit := MAX_PIECE_SCALE
+var foe_foot_y := FOE_FOOT_Y
+var own_foot_y := OWN_FOOT_Y
 
 var _stage: SubViewport
 var _voice_player: AudioStreamPlayer
@@ -76,12 +80,17 @@ class ShortLayout:
 
 	var foe_slots: Array = []
 	var own_slots: Array = []
+	## 相手の列だけを別の大きさにするときの縮尺。0なら `piece_scale` から決まる。
+	var foe_scale := 0.0
 
 	func _init() -> void:
 		var base := CardMatchLayout._make_portrait()
 		for entry in base.get_property_list():
 			if int(entry["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
 				set(entry["name"], base.get(entry["name"]))
+
+	func row_scale(opponent: bool) -> float:
+		return foe_scale if opponent and foe_scale > 0.0 else super.row_scale(opponent)
 
 	func slot_foot(opponent: bool, slot: int) -> Vector2:
 		var used := foe_slots if opponent else own_slots
@@ -224,9 +233,9 @@ func arrange(foe_slots: Array, own_slots: Array, hand_count: int) -> void:
 	layout.foe_pitch = _pitch(foe_slots, ROW)
 	layout.own_pitch = _pitch(own_slots, own_row)
 	var narrow := minf(layout.foe_pitch, layout.own_pitch)
-	layout.piece_scale = minf(MAX_PIECE_SCALE, narrow / PIECE_WIDTH)
-	layout.foe_foot = Vector2(_first_x(foe_slots, ROW, layout.foe_pitch), FOE_FOOT_Y)
-	layout.own_foot = Vector2(_first_x(own_slots, own_row, layout.own_pitch), OWN_FOOT_Y)
+	layout.piece_scale = minf(piece_limit, narrow / PIECE_WIDTH)
+	layout.foe_foot = Vector2(_first_x(foe_slots, ROW, layout.foe_pitch), foe_foot_y)
+	layout.own_foot = Vector2(_first_x(own_slots, own_row, layout.own_pitch), own_foot_y)
 	layout.stat_scale = STAT_SCALE
 	layout.label_scale = LABEL_SCALE
 	layout.rail_rect = BORDER

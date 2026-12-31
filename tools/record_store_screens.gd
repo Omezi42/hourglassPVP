@@ -1,23 +1,27 @@
 extends "res://tools/record_pv.gd"
-## 配信ページ(itch.io 等)に載せるスクリーンショット5枚(1280x720)を書き出す。
+## 配信ページ(itch.io 等)と紹介用の素材に載せるスクリーンショット5枚(1920x1080)を書き出す。
 ## PVの台本(record_pv.gd)の画面の組み立てを流用し、テロップを付けずに撮る。
+## 画面は SubViewport の中に置く(窓の大きさは作業領域に合わせて縮むため)。
 ##
-## 実行(実際の描画結果を読むため --headless は付けない):
+## 実行(実際の描画結果を読むため --headless は付けない。遊んでいる保存データを読まないよう、
+## 環境変数 APPDATA を `tools/shorts/out/user` へ向けておく):
 ##   godot --path . res://tools/record_store_screens.tscn -- <出力先フォルダ>
 
 ## 盤面を撮る前に演出が落ち着くのを待つ秒数。
 const SETTLE_SECONDS := 0.8
-## 反転を撮るときの時間の流れ(Pitfalls.md「演出のスクリーンショット」)。
-const FLIP_TIME_SCALE := 0.2
-## 反転を始めてから撮るまでの実時間。
-const FLIP_CAPTURE_DELAY := 0.35
+const FRAME := Vector2i(1920, 1080)
+## 題字が砂から出きるまで。
+const TITLE_SECONDS := 4.0
+## 反転を撮る角度(半回転を PI とする)。
+const FLIP_TURN := PI * 0.32
 const FLIP_ZOOM := 1.4
-const ALMANAC_CARD_ID := "tempest"
+const ALMANAC_CARD_ID := "lance"
 const DECK_PRESET_ID := "basic"
 ## 描き終えてから読み出すまでに待つコマ数。
 const SETTLE_FRAMES := 3
 
 var _out_dir := ""
+var _stage: SubViewport
 
 
 func _run() -> void:
@@ -34,11 +38,21 @@ func _run() -> void:
 	get_tree().quit()
 
 
+func _screen_host() -> Node:
+	_stage = SubViewport.new()
+	_stage.size = FRAME
+	_stage.size_2d_override = ScreenOrientation.base_size()
+	_stage.size_2d_override_stretch = true
+	_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_stage)
+	return _stage
+
+
 func _save(name: String) -> void:
 	for i in SETTLE_FRAMES:
 		await RenderingServer.frame_post_draw
 	var path := _out_dir.path_join(name)
-	get_viewport().get_texture().get_image().save_png(path)
+	_stage.get_texture().get_image().save_png(path)
 	print("SAVED=%s" % path)
 
 
@@ -52,7 +66,7 @@ func _show_only(screen: Control) -> void:
 
 func _shot_title() -> void:
 	_show_only(title_screen)
-	await _wait(SETTLE_SECONDS)
+	await _wait(TITLE_SECONDS)
 	await _save("01_title.png")
 
 
@@ -79,7 +93,7 @@ func _shot_board() -> void:
 	await _save("02_board.png")
 
 
-## 反転の途中。駒に寄り、時間を遅くして傾いた瞬間を撮る。
+## 反転の途中。駒に寄り、器が傾いた瞬間を撮る。
 func _shot_flip() -> void:
 	var my := match_screen.my_side
 	match_screen.state.current_turn = my
@@ -87,11 +101,12 @@ func _shot_flip() -> void:
 	_zoom_set_pivot(view.position + view.size * 0.5)
 	match_screen.scale = Vector2.ONE * FLIP_ZOOM
 	await _wait(SETTLE_SECONDS)
-	Engine.time_scale = FLIP_TIME_SCALE
 	match_screen._perform(MatchAction.flip(my, 1))
-	await get_tree().create_timer(FLIP_CAPTURE_DELAY, true, false, true).timeout
+	while view.art_layer.turn < FLIP_TURN:
+		await get_tree().process_frame
+	get_tree().paused = true
 	await _save("03_flip.png")
-	Engine.time_scale = 1.0
+	get_tree().paused = false
 	match_screen.scale = Vector2.ONE
 
 
@@ -109,9 +124,16 @@ func _shot_deck() -> void:
 	var editor := CardDeckEditorScreen.new()
 	editor.anchor_right = 1.0
 	editor.anchor_bottom = 1.0
-	add_child(editor)
+	_stage.add_child(editor)
 	editor.settle()
+	_unlock(editor)
 	editor._set_deck(CardPresetDecks.deck_of(DECK_PRESET_ID))
 	await StillBaker.finish()
 	await _wait(SETTLE_SECONDS)
 	await _save("05_deck.png")
+
+
+## 持っていない札の鍵と暗がりを外す(カードの絵を見せる写真のため)。
+func _unlock(editor: CardDeckEditorScreen) -> void:
+	editor._wall.dress = func(tile: CardTile) -> void:
+		tile.show_count(editor._deck.count(tile.card), CardOwnership.cap(tile.card), false)

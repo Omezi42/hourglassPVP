@@ -62,6 +62,73 @@
 					"actions": []
 				}
 			]
+		},
+		"drill": {
+			"scene": {
+				"foe_hp": 4,
+				"tag_foe": true,
+				"piece_scale": 1.3,
+				"foe_foot": 536,
+				"own_foot": 812,
+				"foe": [
+					"-",
+					"-",
+					"guard:7:1",
+					"-",
+					"-",
+					"-"
+				],
+				"own": [
+					"-",
+					"-",
+					"drill:5:1",
+					"-",
+					"-",
+					"-"
+				]
+			},
+			"beats": [
+				{
+					"title": "相手の守護は\n体力7→1!",
+					"line": "相手を[ひっくり返す]と|体力1なのだ!",
+					"actions": [
+						{
+							"type": "flip_right",
+							"side": 0,
+							"target_side": 1,
+							"slot": 2
+						}
+					]
+				},
+				{
+					"title": "自分は\n攻撃力1→5!",
+					"line": "自分も[ひっくり返せば]|攻撃力5なのだ!",
+					"actions": [
+						{
+							"type": "flip",
+							"side": 0,
+							"slot": 2
+						}
+					]
+				},
+				{
+					"title": "守護を貫いて\nとどめ!",
+					"line": "[貫通]で余った4ダメージは|相手のHPに入るのだ!",
+					"actions": [
+						{
+							"type": "attack",
+							"side": 0,
+							"slot": 2,
+							"target_slot": 2
+						}
+					]
+				},
+				{
+					"title": "体力と攻撃力を\n入れ替えて戦う",
+					"line": "体力と攻撃力を[入れ替えて]|戦うゲームなのだ!",
+					"actions": []
+				}
+			]
 		}
 	}
 }
