@@ -6,8 +6,6 @@ signal change_pressed
 
 const LABEL := "使うデッキ"
 const CHANGE := "替える"
-## 1つも保存していないときに使うデッキの名前。
-const FIRST_DECK := "基本"
 const TOP := 608.0
 const PORTRAIT_TOP := 1122.0
 const LABEL_AT := Vector2(52.0, 38.0)
@@ -51,8 +49,7 @@ func _init() -> void:
 
 ## いま選んでいるデッキを読み直す。
 func reload() -> void:
-	var decks := CardDeckSave.list_decks()
-	_name = FIRST_DECK if decks.is_empty() else str(decks[CardDeckSave.selected_index()]["name"])
+	_name = CardDeckSave.selected_name()
 	_keys = vessel_keys()
 	arrange(_portrait)
 

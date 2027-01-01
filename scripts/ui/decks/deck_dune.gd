@@ -21,6 +21,8 @@ const SINK_SECONDS := 0.08
 const RISE_SECONDS := 0.17
 const SWAP_SECONDS := WAVE_SECONDS + RISE_SECONDS
 
+## お試しの中身を見せる(持っていないカードも埋もれさせない)。
+var lent := false
 var _view: SandView
 ## 立つ地形の姿と、縦でそのぶん下げる量(みんなのデッキの1件)。
 var _pose := POSE
@@ -49,7 +51,7 @@ func show_deck(cards: Array, moving: bool) -> void:
 	_stands = []
 	var last_cost := -1
 	for card in kinds_of(cards):
-		var lacking := cards.count(card) > AccountService.deck_limit(card)
+		var lacking := not lent and cards.count(card) > AccountService.deck_limit(card)
 		_stands.append(DeckStand.new(card, card.cost != last_cost, lacking))
 		last_cost = card.cost
 	_line_up()

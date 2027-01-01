@@ -35,6 +35,8 @@ func _run() -> void:
 	await _short_deck()
 	await _short_deck_solo()
 	await _fight_from_decks()
+	await _trial_deck()
+	await _without_decks()
 	await _shop_ways()
 	for line in _problems:
 		print(line)
@@ -176,6 +178,54 @@ func _fight_from_decks() -> void:
 	decks._battle_plank.pressed.emit()
 	await _at(_main.battle_choice, "デッキの「対局する」")
 	_expect(CardDeckSave.selected_index() == SECOND, "「対局する」のデッキが使うデッキにならない")
+
+
+## お試しデッキを選ぶと、持っていないカードが入っていてもCPU戦へ入れる。ランクマッチだけは選び直させる。
+func _trial_deck() -> void:
+	var choice: ChoiceScreen = _main.battle_choice
+	var decks: CardDeckListScreen = _main.deck_flow.list_screen
+	var ready: ReadyDeckScreen = _main.deck_flow.ready_screen
+	_main._show_choice(choice)
+	choice.deck_change_requested.emit()
+	decks.ready_requested.emit()
+	await _at(ready, "一覧から用意されたデッキ")
+	ready.back_pressed.emit()
+	await _at(decks, "用意されたデッキから一覧へ戻る")
+	decks.ready_requested.emit()
+	var row: Dictionary = CardPresetDecks.TRIALS[0]
+	ready.deck_picked.emit(row["id"])
+	await _at(choice, "お試しを選んだ")
+	_expect(choice._deck_row._name == row["name"], "砂に並ぶデッキがお試しに替わらない")
+	choice.cpu_requested.emit()
+	var picker: CardCpuDifficultyPicker = _main.card_cpu_difficulty_picker
+	_expect(picker.visible, "お試しでCPU戦の強さの窓が出ない")
+	picker.close()
+	_main.match_flow._ready_for_ranked()
+	await _at(decks, "お試しのままランクマッチ")
+	decks.ready_requested.emit()
+	_expect(ready._groups.size() == 1, "ランクマッチで弾のお試しが選べる")
+	ready.back_pressed.emit()
+	decks.back_pressed.emit()
+	await _at(choice, "ランクマッチのデッキ選びをやめる")
+	CardDeckSave.set_selected_index(FIRST)
+	_expect(CardDeckSave.selected_ready().is_empty(), "自分のデッキを選んでもお試しのまま")
+
+
+## 自分のデッキが無い人は「基本」でそのまま始まり、「替える」で用意されたデッキが「基本」を選んで開く。
+func _without_decks() -> void:
+	var kept := CardDeckSave.list_decks()
+	CardDeckSave.save_decks([])
+	var choice: ChoiceScreen = _main.battle_choice
+	var ready: ReadyDeckScreen = _main.deck_flow.ready_screen
+	_main._show_choice(choice)
+	_expect(CardDeckSave.can_fight(true), "保存の無い人が「基本」でランクマッチへ入れない")
+	choice.deck_change_requested.emit()
+	await _at(ready, "保存の無い人の「替える」")
+	_expect(ready._row()["id"] == "basic", "「基本」を選んだ状態で開かない")
+	ready.back_pressed.emit()
+	await _at(choice, "保存の無い人が選ぶのをやめる")
+	CardDeckSave.save_decks(kept)
+	CardDeckSave.set_selected_index(FIRST)
 
 
 ## ショップは、開いた画面へ帰る。開封の「デッキへ」は一覧へ、編集から来ていれば編集へ。

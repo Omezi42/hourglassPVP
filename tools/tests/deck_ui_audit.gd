@@ -11,7 +11,7 @@ const SAVE := "user://audit_decks.json"
 const LONG_NAME := "まわれまわれ砂の時計"
 ## 一覧を開いたときのデッキの数。
 const COUNTS: Array[int] = [0, 1, 4, 9]
-const PER_SIDE := 22
+const PER_SIDE := 29
 ## 一覧が同時に持つ札の上限(見えている段と、その前後)。
 const MAX_TILES := 45
 ## みんなのデッキの一覧が同時に持つ尾根の上限。
@@ -49,6 +49,7 @@ func _run() -> void:
 		ScreenOrientation.force_portrait_for_test(portrait)
 		_stage.size = ScreenOrientation.base_size()
 		await _audit_list()
+		await _audit_ready()
 		await _audit_editor()
 		await _audit_intros()
 		await _audit_intro_deck()
@@ -122,6 +123,44 @@ func _audit_list() -> void:
 			await _audit.check_turned("%s/一覧の板" % _side, screen, screen._plank)
 		screen.queue_free()
 		await process_frame
+
+
+## 用意されたデッキ。弾ごとの並びと、写したあと、ランクマッチ用(基本セットだけ)。
+func _audit_ready() -> void:
+	_write(1)
+	var screen := ReadyDeckScreen.new()
+	_open(screen)
+	screen.open(CardDeckListScreen.USE)
+	for i in screen._groups.size():
+		screen._go_to(i)
+		await _measure("用意されたデッキ %s" % screen._groups[i]["name"], screen, DeckDune.POSE)
+	_check_swipe(screen)
+	screen._copy()
+	await _measure("用意されたデッキ 写した", screen, DeckDune.POSE)
+	if CardDeckSave.list_decks().size() != 2:
+		_audit.problems.append("%s: 写しても自分のデッキが増えない" % _side)
+	screen.open(CardDeckListScreen.FIGHT, true)
+	await _measure("用意されたデッキ ランクマッチ", screen, DeckDune.POSE)
+	await _audit.check_turned("%s/用意されたデッキの板" % _side, screen, screen._plank)
+	screen.queue_free()
+	await process_frame
+
+
+## 砂の上を左右へ払うと、隣の弾へ移る。端の弾の先へは行かない。
+func _check_swipe(screen: ReadyDeckScreen) -> void:
+	var from := screen._slots.get_global_rect().get_center()
+	screen._go_to(1)
+	for step: Array in [[1.0, 0], [1.0, 0], [-1.0, 1]]:
+		for pressed: bool in [true, false]:
+			var event := InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = pressed
+			event.position = from
+			if not pressed:
+				event.position.x += SandSwipe.REACH * 2.0 * step[0]
+			screen._input(event)
+		if screen._group != step[1]:
+			_audit.problems.append("%s: 払っても隣の弾へ移らない" % _side)
 
 
 func _audit_peek(screen: CardDeckListScreen) -> void:

@@ -14,6 +14,8 @@ signal deck_picked(index: int)
 signal fight_requested(index: int)
 ## 「みんなのデッキ」(GameDesign.md 26章)を開く。
 signal intros_requested
+## 「用意されたデッキ」(GameDesign.md 18章)を開く。
+signal ready_requested
 
 enum Mode { MANAGE, PICK }
 
@@ -22,6 +24,7 @@ const PICK_TITLE := "使うデッキを選ぶ"
 const SORT := "並び替え"
 const SORT_DONE := "並び替えを終える"
 const INTRO := "みんなのデッキ"
+const READY := "用意されたデッキ"
 const EDIT := "編集する"
 const CREATE := "新しく作る"
 const FIGHT := "このデッキで対局"
@@ -49,13 +52,13 @@ const PORTRAIT_WORD_AT := Vector2(692.0, 76.0)
 const PORTRAIT_WORD_PX := 24
 const PORTRAIT_WORD_GAP := 30.0
 const PORTRAIT_REACH := Vector2(12.0, 26.0)
-const NAME_AT := Vector2(56.0, 146.0)
-const NAME_PX := 44
-const NOTE_AT := Vector2(57.0, 182.0)
+const NAME_AT := Vector2(56.0, 158.0)
+const NAME_PX := 54
+const NOTE_AT := Vector2(57.0, 196.0)
 const NOTE_PX := 18
-const PORTRAIT_NAME_AT := Vector2(32.0, 186.0)
-const PORTRAIT_NAME_PX := 54
-const PORTRAIT_NOTE_AT := Vector2(33.0, 232.0)
+const PORTRAIT_NAME_AT := Vector2(32.0, 198.0)
+const PORTRAIT_NAME_PX := 64
+const PORTRAIT_NOTE_AT := Vector2(33.0, 246.0)
 const PORTRAIT_NOTE_PX := 23
 const NEWS_STEP := 1.6
 ## 板。下の端は手前の砂に埋まるので、字は見えている高さの中へ置く。
@@ -91,6 +94,7 @@ var _news := ""
 var _back := SandWord.make_back(TITLE)
 var _sort_word := SandWord.make(SORT, SandWord.On.NIGHT)
 var _intro_word := SandWord.make(INTRO, SandWord.On.NIGHT)
+var _ready_word := SandWord.make(READY, SandWord.On.NIGHT)
 var _head := Control.new()
 var _reader := CardReader.new()
 var _dune: DeckDune
@@ -109,7 +113,7 @@ func _init() -> void:
 	_dune = DeckDune.new(_view, _reader)
 	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_head.draw.connect(_draw_head)
-	for part: Control in [_head, _dune, _slots, _back, _sort_word, _intro_word]:
+	for part: Control in [_head, _dune, _slots, _back, _sort_word, _intro_word, _ready_word]:
 		face.add_child(part)
 	add_child(_reader)
 
@@ -121,6 +125,7 @@ func _ready() -> void:
 	_back.pressed.connect(_go_back)
 	_sort_word.pressed.connect(_sort.bind(true))
 	_intro_word.pressed.connect(intros_requested.emit)
+	_ready_word.pressed.connect(ready_requested.emit)
 	_plank.pressed.connect(_act)
 	_battle_plank.pressed.connect(func() -> void: fight_requested.emit(_index))
 	_peek_plank.pressed.connect(_open_peek)
@@ -199,7 +204,8 @@ func _reload(index: int) -> void:
 	_decks = CardDeckSave.list_decks()
 	_index = clampi(index, 0, _decks.size() - 1) if not _decks.is_empty() else -1
 	var picking := _mode == Mode.PICK
-	_slots.show_decks(_decks, _index, picking, CardDeckSave.selected_index() if picking else -1)
+	var uses_own := picking and CardDeckSave.selected_ready().is_empty()
+	_slots.show_decks(_decks, _index, picking, CardDeckSave.selected_index() if uses_own else -1)
 	_slots.sort_mode(_sorting)
 	_dune.show_deck(_cards(), false)
 	_dress()
@@ -230,9 +236,11 @@ func _dress() -> void:
 	_back.label = PICK_TITLE if picking else TITLE
 	_sort_word.visible = not picking and not _sorting and _decks.size() > 1
 	_intro_word.visible = not picking and not _sorting
+	_ready_word.visible = picking
 	var at := PORTRAIT_WORD_AT if portrait else WORD_AT
 	var px := PORTRAIT_WORD_PX if portrait else WORD_PX
 	var reach := PORTRAIT_REACH if portrait else SandWord.REACH
+	_ready_word.place(at, px, HORIZONTAL_ALIGNMENT_RIGHT, reach)
 	_intro_word.place(at, px, HORIZONTAL_ALIGNMENT_RIGHT, reach)
 	at.x = _intro_word.position.x - (PORTRAIT_WORD_GAP if portrait else WORD_GAP)
 	_sort_word.place(at, px, HORIZONTAL_ALIGNMENT_RIGHT, reach)
@@ -271,42 +279,51 @@ func _place_planks() -> void:
 		main.size.x += shift
 	else:
 		main.end.x = battle.position.x - (PORTRAIT_PLANK_GAP if portrait else PLANK_GAP)
-	_seat(_plank, main, PORTRAIT_PLANK_PX if portrait else PLANK_PX)
-	_seat(_battle_plank, battle, PORTRAIT_SIDE_PX if portrait else SIDE_PX)
-	_seat(_peek_plank, peek, PORTRAIT_SIDE_PX if portrait else SIDE_PX)
-	_seat(_delete_plank, last, PORTRAIT_SIDE_PX if portrait else SIDE_PX)
+	seat(_plank, main, PORTRAIT_PLANK_PX if portrait else PLANK_PX, portrait)
+	seat(_battle_plank, battle, PORTRAIT_SIDE_PX if portrait else SIDE_PX, portrait)
+	seat(_peek_plank, peek, PORTRAIT_SIDE_PX if portrait else SIDE_PX, portrait)
+	seat(_delete_plank, last, PORTRAIT_SIDE_PX if portrait else SIDE_PX, portrait)
 
 
-func _seat(plank: SandSlab, rect: Rect2, px: int) -> void:
+static func seat(plank: SandSlab, rect: Rect2, px: int, tall: bool) -> void:
 	plank.position = rect.position
 	plank.custom_minimum_size = rect.size
 	plank.size = rect.size
 	plank.font_size = px
-	plank.text_height = PORTRAIT_PLANK_TEXT if portrait else PLANK_TEXT
+	plank.text_height = PORTRAIT_PLANK_TEXT if tall else PLANK_TEXT
 	plank.queue_redraw()
 
 
+## 空に書くデッキの名前(「用意されたデッキ」と共用)。
+static func draw_name(item: CanvasItem, title: String, tall: bool) -> void:
+	var at := PORTRAIT_NAME_AT if tall else NAME_AT
+	var room := ScreenOrientation.base_size().x - at.x * 2.0
+	var color := SandPalette.today().text
+	var px := PORTRAIT_NAME_PX if tall else NAME_PX
+	SandText.line(item, title, at, px, color, HORIZONTAL_ALIGNMENT_LEFT, room)
+
+
+## 名前と、空のときの案内・足りない枚数・届いた知らせ。
 func _draw_head() -> void:
 	var palette := SandPalette.today()
-	var at := PORTRAIT_NAME_AT if portrait else NAME_AT
-	var px := PORTRAIT_NAME_PX if portrait else NAME_PX
 	var note_at := PORTRAIT_NOTE_AT if portrait else NOTE_AT
 	var note_px := PORTRAIT_NOTE_PX if portrait else NOTE_PX
-	var cards := _cards()
 	var title := EMPTY_NAME
 	var note := EMPTY_PICK_NOTE if _mode == Mode.PICK else EMPTY_NOTE % MatchState.DECK_SIZE
 	var color := palette.soft
-	if not cards.is_empty():
+	if not _cards().is_empty():
 		title = str(_deck()["name"])
-		note = summary(cards)
+		note = ""
 		if _shortage() > 0:
 			note = SHORT % _shortage()
 			color = palette.accent
-	var room := ScreenOrientation.base_size().x - at.x * 2.0
-	SandText.line(_head, title, at, px, palette.text, HORIZONTAL_ALIGNMENT_LEFT, room)
-	SandText.line(_head, note, note_at, note_px, color, HORIZONTAL_ALIGNMENT_LEFT, room)
+	var room := ScreenOrientation.base_size().x - note_at.x * 2.0
+	draw_name(_head, title, portrait)
+	if not note.is_empty():
+		SandText.line(_head, note, note_at, note_px, color, HORIZONTAL_ALIGNMENT_LEFT, room)
 	if not _news.is_empty():
-		note_at.y += note_px * NEWS_STEP
+		if not note.is_empty():
+			note_at.y += note_px * NEWS_STEP
 		SandText.line(
 			_head, _news, note_at, note_px, palette.accent, HORIZONTAL_ALIGNMENT_LEFT, room
 		)

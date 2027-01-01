@@ -11,6 +11,7 @@ const KEY_HOME_SEEN := "home_seen"
 const KEY_TUTORIAL_DONE := "tutorial_done"
 const KEY_FIRST_PLAY_DATE := "first_play_date"
 const KEY_SPOTLIGHT := "spotlight"
+const KEY_READY_DECK := "ready_deck"
 
 static var _save_path := SAVE_PATH
 static var _loaded := false
@@ -73,6 +74,19 @@ static func set_spotlight(day: String, art_key: String) -> void:
 	if spotlight() == next:
 		return
 	_state[KEY_SPOTLIGHT] = next
+	_save()
+
+
+## 使うデッキに選んでいる、用意されたデッキの id(GameDesign.md 18章)。自分のデッキを使うなら空。
+static func ready_deck() -> String:
+	_ensure_loaded()
+	return str(_state.get(KEY_READY_DECK, ""))
+
+
+static func set_ready_deck(id: String) -> void:
+	if ready_deck() == id:
+		return
+	_state[KEY_READY_DECK] = id
 	_save()
 
 

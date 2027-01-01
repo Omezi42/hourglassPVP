@@ -27,8 +27,6 @@ const REACH := Vector2(12.0, 26.0)
 var tiles := CodeTiles.new()
 var time_limit := true
 var deck_name := ""
-## デッキを1つも持っていないと、選び直せない。
-var can_change_deck := true
 ## 作る・参加の通信を待つあいだ、押した板の字をこれへ替える。
 var pending := ""
 var pending_create := false
@@ -181,7 +179,7 @@ func refresh() -> void:
 	tiles.set_editable(not busy)
 	_pad.set_disabled(busy)
 	_time.chosen = 0 if time_limit else 1
-	_deck.disabled = busy or not can_change_deck
+	_deck.disabled = busy
 	create_slab.queue_redraw()
 	_join.queue_redraw()
 	_words.repaint()

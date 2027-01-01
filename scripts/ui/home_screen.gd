@@ -176,13 +176,7 @@ func refresh_account() -> void:
 
 
 func _deck_note() -> String:
-	var decks := CardDeckSave.list_decks()
-	# 保存デッキが無くてもプリセット「基本」で対戦できる(GameDesign.md 18章)。
-	var deck_name := String(CardPresetDecks.PRESETS[0]["name"])
-	if not decks.is_empty():
-		var index := clampi(CardDeckSave.selected_index(), 0, decks.size() - 1)
-		deck_name = String(decks[index]["name"])
-	return DECK_NOTE % [deck_name, CardDeckSave.selected_deck().size()]
+	return DECK_NOTE % [CardDeckSave.selected_name(), CardDeckSave.selected_deck().size()]
 
 
 ## 今日のカードを読む(正午をまたいだときと、まだ読めていないときだけ)。読めたら画面の色もその砂に替わる。

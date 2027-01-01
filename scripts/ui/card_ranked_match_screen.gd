@@ -262,7 +262,7 @@ func begin_match() -> void:
 	if _step == Step.WAITING or _step == Step.FOUND:
 		return
 	deck = CardDeckSave.selected_deck().duplicate()
-	_deck_name = _selected_name()
+	_deck_name = CardDeckSave.selected_name()
 	await _enter_queue()
 
 
@@ -309,12 +309,6 @@ func _enter_queue() -> void:
 
 func _still(waiting_round: int) -> bool:
 	return waiting_round == _round and _step == Step.WAITING
-
-
-static func _selected_name() -> String:
-	var decks := CardDeckSave.list_decks()
-	var index := CardDeckSave.selected_index()
-	return str(decks[index].get("name", "")) if index >= 0 and index < decks.size() else ""
 
 
 ## キューに入って相手を待っている(他の画面にいる間も真)。

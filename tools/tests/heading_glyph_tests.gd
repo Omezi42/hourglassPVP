@@ -27,7 +27,7 @@ static func _names() -> PackedStringArray:
 		names.append(gate.display_name)
 	for tier in RankRules.ladder():
 		names.append(RankRules.display_name(tier))
-	for preset: Dictionary in CardPresetDecks.PRESETS:
+	for preset: Dictionary in CardPresetDecks.PRESETS + CardPresetDecks.TRIALS:
 		names.append(preset["name"])
 	return names
 

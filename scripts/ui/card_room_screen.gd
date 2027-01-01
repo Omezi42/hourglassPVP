@@ -32,7 +32,6 @@ const JOIN_FAILURES := {
 	"version_older": "新しい版が公開されています。再読み込みしてください",
 	"version_newer": "相手が古い版です。相手に再読み込みしてもらってください",
 }
-const PRESET_DECK := "基本(プリセット)"
 const LOADING_NAME := "読み込み中"
 ## 表示名を付けていない相手。自分の名札の既定(`AccountService.display_name_or_default()`)と揃える。
 const NAMELESS := "ゲスト"
@@ -163,14 +162,9 @@ func _seated() -> bool:
 
 
 func _refresh() -> void:
-	var decks := CardDeckSave.list_decks()
-	var deck := PRESET_DECK
-	if not decks.is_empty():
-		deck = str(decks[clampi(CardDeckSave.selected_index(), 0, decks.size() - 1)]["name"])
+	var deck := CardDeckSave.selected_name()
 	_entrance.time_limit = _time_limit
 	_entrance.deck_name = deck
-	_entrance.can_change_deck = not decks.is_empty()
-	_lobby.can_change_deck = not decks.is_empty()
 	_lobby.own.name = AccountService.display_name_or_default()
 	_lobby.own.title = UserProfileLibrary.get_title_display(AccountService.title_id())
 	_lobby.own.icon_id = AccountService.icon_id()

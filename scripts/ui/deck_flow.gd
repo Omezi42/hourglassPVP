@@ -15,7 +15,17 @@ var list_screen: CardDeckListScreen:
 			list_screen.deck_picked.connect(_on_picked)
 			list_screen.fight_requested.connect(_fight_with)
 			list_screen.intros_requested.connect(_open_intros)
+			list_screen.ready_requested.connect(_open_ready)
 		return list_screen
+## 用意されたデッキ(GameDesign.md 18章)。使うデッキを選ぶときだけ開く。
+var ready_screen: ReadyDeckScreen:
+	get:
+		if ready_screen == null:
+			ready_screen = ReadyDeckScreen.new()
+			_main._add_screen(ready_screen)
+			ready_screen.back_pressed.connect(_leave_ready)
+			ready_screen.deck_picked.connect(_on_ready_picked)
+		return ready_screen
 var editor_screen: CardDeckEditorScreen:
 	get:
 		if editor_screen == null:
@@ -50,6 +60,11 @@ var _main: Control
 var _pending := Callable()
 ## デッキ選択を終えた(または取りやめた)ときに帰す、開いた元の画面。
 var _pick_return: Control
+var _use_label := CardDeckListScreen.USE
+## ランクマッチのために選んでいる(弾のお試しは使えない)。
+var _ranked := false
+## 用意されたデッキを、自分のデッキの一覧から開いたか(戻る先が変わる)。
+var _ready_from_list := false
 
 
 func _init(main: Control) -> void:
@@ -69,24 +84,55 @@ func edit(index: int) -> void:
 	_main._show_only(editor_screen)
 
 
-## 選んでいるデッキで `screen` から対局へ進む。持っていないカードが入っていて使えないときだけ、
+## 選んでいるデッキで `screen` から対局へ進む。その対局で使えないデッキのときだけ、
 ## 先にデッキ選択を開く(GameDesign.md 9章・21章)。自分のデッキで始める入口は、必ずここを通す。
 func ready_then(
-	start: Callable, screen: Control = _main._hub, use_label := CardDeckListScreen.FIGHT
+	start: Callable,
+	screen: Control = _main._hub,
+	use_label := CardDeckListScreen.FIGHT,
+	ranked := false
 ) -> void:
-	if CardDeckSave.within_limit(CardDeckSave.selected_deck()):
+	if CardDeckSave.can_fight(ranked):
 		start.call()
 	else:
-		pick_for(screen, start, use_label)
+		pick_for(screen, start, use_label, ranked)
 
 
 ## `screen` で使うデッキを選び直す。選んでもやめても `screen` へ戻り、選んだら続けて `then` を呼ぶ。
-func pick_for(screen: Control, then := Callable(), use_label := CardDeckListScreen.USE) -> void:
+## 自分のデッキが1つも無ければ、用意されたデッキを直接開く。
+func pick_for(
+	screen: Control, then := Callable(), use_label := CardDeckListScreen.USE, ranked := false
+) -> void:
 	_pending = then
+	_use_label = use_label
+	_ranked = ranked
 	# 一覧を見ている間に始まった対局(GameDesign.md 11章)からは、その前にいた入口へ帰す。
-	_pick_return = _main._hub if screen == list_screen else screen
+	_pick_return = _main._hub if screen == list_screen or screen == ready_screen else screen
+	if CardDeckSave.list_decks().is_empty():
+		_open_ready(false)
+		return
 	list_screen.open_pick(use_label)
 	_main._show_only(list_screen)
+
+
+func _open_ready(from_list := true) -> void:
+	_ready_from_list = from_list
+	ready_screen.open(_use_label, _ranked)
+	_main._show_only(ready_screen)
+
+
+## 一覧から来ていれば、選ぶ途中の一覧へ戻す(写したデッキもそこに並ぶ)。
+func _leave_ready() -> void:
+	if not _ready_from_list:
+		_leave_list()
+		return
+	list_screen.open_pick(_use_label)
+	_main._show_only(list_screen, true)
+
+
+func _on_ready_picked(id: String) -> void:
+	UiState.set_ready_deck(id)
+	_go_on()
 
 
 ## 管理の一覧の「対局する」。そのデッキを使うデッキにして、対局の種類を選ぶ画面へ。
@@ -102,6 +148,10 @@ func _fight_with(index: int) -> void:
 ## 1つ選んだ。以後の初期値として覚えてから、待たせていた導線へ進む。
 func _on_picked(index: int) -> void:
 	CardDeckSave.set_selected_index(index)
+	_go_on()
+
+
+func _go_on() -> void:
 	var start := _pending
 	var back_to := _return_screen()
 	_forget_pick()

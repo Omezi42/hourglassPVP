@@ -119,18 +119,20 @@ func _test_deck_code_round_trips() -> void:
 	)
 
 
-## プリセットは3つとも30枚・同名2枚までに収まっていること(GameDesign.md 18章)。
+## 用意されたデッキはどれも30枚・同名の上限までに収まり、顔の砂時計が中に入っていること(GameDesign.md 18章)。
 func _test_preset_decks_are_legal() -> void:
-	for preset in CardPresetDecks.PRESETS:
+	for preset: Dictionary in CardPresetDecks.PRESETS + CardPresetDecks.TRIALS:
 		var deck := CardPresetDecks.deck_of(preset["id"])
+		var face := CardLibrary.find_by_id(preset["face"])
+		_assert.call(deck.has(face), "preset %s should hold its face" % preset["id"])
 		_assert.call(
 			deck.size() == MatchState.DECK_SIZE,
 			"preset %s should hold %d cards" % [preset["id"], MatchState.DECK_SIZE]
 		)
 		for card: CardData in deck:
 			_assert.call(
-				deck.count(card) <= CardDeckSave.COPY_LIMIT,
-				"preset %s should not hold more than 2 copies of %s" % [preset["id"], card.id]
+				deck.count(card) <= CardOwnership.cap(card),
+				"preset %s should not hold too many copies of %s" % [preset["id"], card.id]
 			)
 
 

@@ -13,23 +13,10 @@ const COLUMNS := 4
 const PORTRAIT_COLUMNS := 2
 const GLIDE_SECONDS := 0.22
 const VANISH_SECONDS := 0.15
-## 大きさ・足元・器の高さ・名前・名前の字・2行目の高さ・2行目の字・印の高さ。
-const BIG := [
-	Vector2(298.0, 146.0), Vector2(58.0, 124.0), 104.0, Vector2(122.0, 78.0), 22, 107.0, 15, 119.0
-]
-const SMALL := [
-	Vector2(298.0, 76.0), Vector2(46.0, 70.0), 66.0, Vector2(92.0, 35.0), 19, 58.0, 14, 66.0
-]
-const TALL := [
-	Vector2(338.0, 134.0),
-	Vector2(54.0, 122.0),
-	108.0,
-	Vector2(117.0, 66.0),
-	28,
-	102.0,
-	21,
-	114.0,
-]
+## 大きさ・足元・器の高さ・名前(左端と、高さの真ん中)・名前の字・2行目の字。
+const BIG := [Vector2(298.0, 146.0), Vector2(58.0, 124.0), 104.0, Vector2(122.0, 72.0), 30, 15]
+const SMALL := [Vector2(298.0, 76.0), Vector2(46.0, 70.0), 66.0, Vector2(92.0, 36.0), 24, 14]
+const TALL := [Vector2(338.0, 134.0), Vector2(54.0, 122.0), 108.0, Vector2(117.0, 66.0), 36, 21]
 
 var _portrait := false
 var _slots: Array[DeckSlot] = []
@@ -51,10 +38,7 @@ func _init() -> void:
 
 ## 並べ直す。`picking` のときは「新しく作る」を置かず、使えないデッキを暗くする。
 func show_decks(decks: Array, index: int, picking: bool, last_used: int) -> void:
-	for child in _field.get_children():
-		_field.remove_child(child)
-		child.queue_free()
-	_slots.clear()
+	_clear()
 	_new_slot = null
 	for i in decks.size():
 		var slot := DeckSlot.make(decks[i])
@@ -69,6 +53,13 @@ func show_decks(decks: Array, index: int, picking: bool, last_used: int) -> void
 	choose(index)
 	_lay(false)
 	_reveal.call_deferred()
+
+
+func _clear() -> void:
+	for child in _field.get_children():
+		_field.remove_child(child)
+		child.queue_free()
+	_slots.clear()
 
 
 func _wire(slot: DeckSlot) -> void:

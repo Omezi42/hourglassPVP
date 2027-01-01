@@ -41,7 +41,6 @@ var own := MeetingPlate.Player.new()
 ## 相手。まだ席に着いていなければ null。
 var foe: MeetingPlate.Player
 var starting := false
-var can_change_deck := true
 ## 「対局を開始」に添える1行(開始できなかったわけ)。
 var trouble := ""
 var foe_vessel := WaitingVessel.new()
@@ -193,7 +192,7 @@ func refresh() -> void:
 	_start.disabled = foe == null or starting
 	_close.disabled = starting
 	_exit.disabled = starting
-	_deck.disabled = starting or not can_change_deck
+	_deck.disabled = starting
 	for old in _plates.get_children():
 		old.queue_free()
 	_plates.add_child(MeetingPlate.make(own, MeetingPlate.Seat.OWN, portrait))

@@ -90,17 +90,41 @@ static func selected_index() -> int:
 
 
 static func set_selected_index(index: int) -> void:
+	UiState.set_ready_deck("")
 	var raw := _load_raw()
 	raw["selected"] = index
 	_store_changed(raw)
 
 
-## いま選ばれているデッキ。1つも保存していないプレイヤーはプリセットの「基本」で
-## 対局へ入る(GameDesign.md 18章)。
+## 使うデッキに選んでいる、用意されたデッキの行。自分のデッキを使うなら空。1つも保存していない
+## プレイヤーはプリセットの「基本」で対局へ入る(GameDesign.md 18章)。
+static func selected_ready() -> Dictionary:
+	var row := CardPresetDecks.row_of(UiState.ready_deck())
+	if row.is_empty() and list_decks().is_empty():
+		return CardPresetDecks.PRESETS[0]
+	return row
+
+
+static func selected_name() -> String:
+	var ready := selected_ready()
+	return str(ready["name"] if not ready.is_empty() else list_decks()[selected_index()]["name"])
+
+
+## 使うデッキのまま対局を始められるか。お試しは、持っていないカードが入っていてもランクマッチ以外で使える
+## (GameDesign.md 18章・21章)。
+static func can_fight(ranked: bool) -> bool:
+	var ready := selected_ready()
+	if not ready.is_empty():
+		return not (ranked and CardPresetDecks.is_trial(ready["id"]))
+	return within_limit(selected_deck())
+
+
+## いま選ばれているデッキ。
 static func selected_deck() -> Array:
+	var ready := selected_ready()
+	if not ready.is_empty():
+		return CardPresetDecks.build(ready["cards"])
 	var decks := list_decks()
-	if decks.is_empty():
-		return CardPresetDecks.basic()
 	return decks[clampi(selected_index(), 0, decks.size() - 1)]["cards"]
 
 

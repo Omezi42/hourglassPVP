@@ -5,6 +5,7 @@ extends RefCounted
 ## いま保存していない構築(消したデッキ・受け取ったデッキなど)の見出し。
 const UNKNOWN_DECK_NAME := "いま保存していない構築"
 const PRESET_NAME := "%s(プリセット)"
+const TRIAL_NAME := "%s(お試し)"
 const KINDS := {
 	CurrencyRules.MatchKind.RANKED: "ランクマッチ",
 	CurrencyRules.MatchKind.RANDOM: "ランダムマッチ",
@@ -106,11 +107,12 @@ static func merge_unknown_decks(rows: Array, known: Dictionary) -> Array:
 ## プリセットから引き直す。
 static func _known_decks() -> Dictionary:
 	var known := {}
-	for preset: Dictionary in CardPresetDecks.PRESETS:
+	for preset: Dictionary in CardPresetDecks.PRESETS + CardPresetDecks.TRIALS:
 		var cards := CardPresetDecks.deck_of(str(preset["id"]))
 		if not cards.is_empty():
 			known[CardDeckCode.fingerprint(cards)] = {
-				"name": PRESET_NAME % preset["name"], "cards": cards
+				"name": (TRIAL_NAME if preset.has("pack") else PRESET_NAME) % preset["name"],
+				"cards": cards
 			}
 	# 保存したデッキを後から入れる。プリセットをそのまま保存した場合は、
 	# プレイヤーが付けた名前のほうを出す。

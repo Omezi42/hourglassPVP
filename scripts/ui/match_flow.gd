@@ -63,7 +63,11 @@ func ask_ranked() -> void:
 		_main._show_only(_main.card_ranked_match_screen)
 		return
 	FunnelService.reach(FunnelService.ONLINE_TRY)
-	_main.deck_flow.ready_then(_begin_ranked)
+	_ready_for_ranked()
+
+
+func _ready_for_ranked() -> void:
+	_main.deck_flow.ready_then(_begin_ranked, _main._hub, CardDeckListScreen.FIGHT, true)
 
 
 func _begin_ranked() -> void:
@@ -102,8 +106,7 @@ func _open_room() -> void:
 
 ## ルームマッチ画面の「変更」。
 func change_room_deck() -> void:
-	if not CardDeckSave.list_decks().is_empty():
-		_main.deck_flow.pick_for(_main.card_room_screen, _main.card_room_screen.open)
+	_main.deck_flow.pick_for(_main.card_room_screen, _main.card_room_screen.open)
 
 
 ## 持ち時間の入/切は部屋の設定であり、ここで対局画面まで運ぶ(GameDesign.md 5章)。
@@ -196,14 +199,15 @@ func _settle() -> void:
 func _on_matchmaking_requested() -> void:
 	_main._match_screen().abandon_match()
 	_settle()
-	_begin_ranked()
+	_ready_for_ranked()
 
 
 ## 結果の「デッキを替える」。選んだデッキで次の1局を始める。やめたら、対局へ入った画面へ帰す。
 func _on_deck_requested() -> void:
 	_main._match_screen().abandon_match()
 	_settle()
-	_main.deck_flow.pick_for(return_screen, _again, CardDeckListScreen.FIGHT)
+	var ranked := _again == _begin_ranked
+	_main.deck_flow.pick_for(return_screen, _again, CardDeckListScreen.FIGHT, ranked)
 
 
 ## 誘導対局の結果の「最初の関門へ」(GameDesign.md 18章)。ホームを経ずに関門の画面へ進む。
