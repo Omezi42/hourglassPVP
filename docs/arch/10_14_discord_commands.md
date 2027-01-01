@@ -6,8 +6,8 @@
 | `tools/build_card_art.py` | カードの詳細の絵を `functions/data/card_art/{id}.webp`(1200×630)へ書き出す。下の2つを順に呼び、描くほうは4つに分けて同時に回す。引数にidを並べればそのカードだけ、無ければ全カード(約1分半。いまは無いカードの絵は消える)。文が収まらないカードがあれば止まる。**名前・数字・札の文・器の形・砂の色を変えたカードは書き出し直す**(絵に焼き込まれているため) |
 | `tools/export_card_parts.gd` | 上が呼ぶ。器の絵(砂は攻撃力と体力の数字どおり)・砂術の紋章と、名前・数字・全文(`CardWords.paragraphs()`)・配色を書き出す。共有の画像の `export_share_art.gd`(10.21節)を継ぎ、違う所だけを替える |
 | `functions/card_canvas.js`(Node.js) | 詳細の絵1枚を描く(`tools/draw_card_art.js` が呼ぶ)。空・砂丘・器・書体は共有の画像と同じ部品(`sand_scene.js`・`share_canvas.js`)。文の折り方はゲームの札(`CardFaceType`)と同じ式を書き写している |
-| `tools/record_effect_video.gd` / `.tscn` | 図鑑と同じ実演(`CardEffectPreview`。本物の対局画面の切り抜き)を幅960pxで画面中央に置き、`cycle_finished` までの1周をPNG連番として書き出す。切り抜く矩形と録り始めのコマ番号(枠へ最初の絵が映った後)をファイルへ書く。**ゲーム内の実演をそのまま録り、動画専用の描画を持たない** |
-| `tools/discord/build_effect_video.sh` | 上記で録った連番を `ffmpeg`(H.264・30fps・CRF 23)でMP4へエンコードし `functions/data/effect_videos/{id}.mp4` へ書き出す(1本およそ100〜200KB)。引数にidを並べればそのカードだけ、無ければ全カード。**Discordの紹介投稿に添える動画も同じファイルを使い、出力先を1か所にする** |
+| `tools/record_effect_video.gd` / `.tscn` | 図鑑と同じ実演(`CardEffectPreview`。本物の対局画面の切り抜き)を幅960pxで画面中央に置き、`cycle_finished` までの1周をPNG連番として書き出す。渡したidを1回の起動で続けて録る(起動の待ちを枚数ぶん払わないため)。**録る前に全段の局面を組んで `StillBaker` の焼き待ちを済ませる**(録り始めのコマがDiscordの静止画になり、手札の絵が抜けて見えるため)。切り抜く矩形と、カードごとの始まりと終わりのコマ番号をファイルへ書く。**ゲーム内の実演をそのまま録り、動画専用の描画を持たない** |
+| `tools/discord/build_effect_video.sh` | 上記で録った連番を `ffmpeg`(H.264・30fps・CRF 23)でMP4へエンコードし `functions/data/effect_videos/{id}.mp4` へ書き出す(1本およそ100〜400KB)。引数にidを並べればそのカードだけ、無ければ全カード。`JOBS`(同時に動かすGodotの数)と `BATCH`(1回の起動で録る枚数)で分けて回す。録れなかったカードは前の動画を残し、`NG` と出して0以外で終わる。**Discordの紹介投稿に添える動画も同じファイルを使い、出力先を1か所にする** |
 | `functions/discord_commands.js`(Node.js) | `/card` `/deck` `/link` `/profile` と `/link` のフォーム送信のハンドラ。`discordInteractions` から呼ばれる |
 | `functions/.env` | `AUTH_WEB_API_KEY`(`data/firebase_config.tres` の `api_key` と同じ値)。`/link` がID/パスワードを確かめるのに使う。クライアントに埋め込んでいる公開の値なのでコミットしてよい。`FIREBASE_` で始まる名前は予約されていてデプロイが止まる |
 | `functions/discord_deck_intro.js`(Node.js) | デッキ紹介(26章)のボタン・選択肢・コメントのフォームと、「ゲームに追加」のハンドラ。`discordInteractions` から `custom_id` で呼ばれる |
