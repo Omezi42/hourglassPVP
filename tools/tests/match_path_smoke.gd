@@ -33,6 +33,7 @@ func _run() -> void:
 	await _cpu_and_back(_main.home_screen.solo_requested, "solo_choice")
 	await _change_deck_on_sand()
 	await _short_deck()
+	await _short_deck_solo()
 	await _fight_from_decks()
 	await _shop_ways()
 	for line in _problems:
@@ -122,6 +123,45 @@ func _short_deck() -> void:
 	var picker: CardCpuDifficultyPicker = _main.card_cpu_difficulty_picker
 	_expect(picker.visible, "選び直しても、強さの窓へ進まない")
 	picker.close()
+	CardDeckSave.set_selected_index(SHORT)
+	choice.room_requested.emit()
+	await _at(decks, "足りないデッキでルームマッチ")
+	decks.deck_picked.emit(FIRST)
+	await _at(_main.card_room_screen, "選び直してルームマッチへ")
+	_main.card_room_screen.back_pressed.emit()
+	await _at(choice, "ルームマッチから戻る")
+
+
+## 関門と今週の主も同じ。選び直しても、選んであった相手と強さのまま始まるか。
+func _short_deck_solo() -> void:
+	_main._show_home_back()
+	_main.home_screen.solo_requested.emit()
+	var gate: GateScreen = _main.solo_flow.gate_screen
+	var weekly: WeeklyBossScreen = _main.solo_flow.weekly_screen
+	var decks: CardDeckListScreen = _main.deck_flow.list_screen
+	for screen: ChallengeScreen in [gate, weekly]:
+		CardDeckSave.set_selected_index(SHORT)
+		_main.solo_flow.show(screen)
+		if screen == gate:
+			gate._on_level_picked(SoloChallenge.Level.EXPERT)
+		var wanted := screen._challenge()
+		screen._plank.go_pressed.emit()
+		await _at(decks, "足りないデッキで%s" % screen.name)
+		decks.back_pressed.emit()
+		await _at(screen, "選び直すのをやめて%s" % screen.name)
+		screen._plank.go_pressed.emit()
+		decks.deck_picked.emit(FIRST)
+		var stage: Control = _main._match_screen()
+		await _at(stage, "選び直して%sの1局" % screen.name)
+		var started: SoloChallenge = stage.solo._challenge
+		if started == null:
+			_problems.append("%sの1局が始まらない" % screen.name)
+			continue
+		var same: bool = started.gate == wanted.gate and started.level == wanted.level
+		_expect(same, "%s: 選んであった相手と強さで始まらない" % screen.name)
+		_expect(CardDeckSave.within_limit(started.deck), "%s: 足りないデッキで始まる" % screen.name)
+		stage.emit_signal("back_pressed")
+		await _at(screen, "1局から%sへ戻る" % screen.name)
 
 
 func _fight_from_decks() -> void:

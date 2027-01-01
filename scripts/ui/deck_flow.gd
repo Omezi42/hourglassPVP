@@ -69,13 +69,15 @@ func edit(index: int) -> void:
 	_main._show_only(editor_screen)
 
 
-## 選んでいるデッキで対局を始める。持っていないカードが入っていて使えないときだけ、
-## 先にデッキ選択を開く(GameDesign.md 9章・21章)。
-func ready_then(start: Callable) -> void:
+## 選んでいるデッキで `screen` から対局へ進む。持っていないカードが入っていて使えないときだけ、
+## 先にデッキ選択を開く(GameDesign.md 9章・21章)。自分のデッキで始める入口は、必ずここを通す。
+func ready_then(
+	start: Callable, screen: Control = _main._hub, use_label := CardDeckListScreen.FIGHT
+) -> void:
 	if CardDeckSave.within_limit(CardDeckSave.selected_deck()):
 		start.call()
 	else:
-		pick_for(_main._hub, start, CardDeckListScreen.FIGHT)
+		pick_for(screen, start, use_label)
 
 
 ## `screen` で使うデッキを選び直す。選んでもやめても `screen` へ戻り、選んだら続けて `then` を呼ぶ。

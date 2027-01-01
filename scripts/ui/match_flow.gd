@@ -92,6 +92,10 @@ func on_ranked_found(match_id: String, my_side: int, opponent_uid: String) -> vo
 ## ルームマッチは専用画面へ直行する。デッキはその画面の中でも選び直せる(GameDesign.md 9章)。
 func ask_room() -> void:
 	FunnelService.reach(FunnelService.ONLINE_TRY)
+	_main.deck_flow.ready_then(_open_room, _main._hub, CardDeckListScreen.USE)
+
+
+func _open_room() -> void:
 	_main.card_room_screen.open()
 	_main._show_only(_main.card_room_screen)
 

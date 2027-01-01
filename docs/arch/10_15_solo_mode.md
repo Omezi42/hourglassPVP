@@ -100,7 +100,7 @@ GameDesign.md 27章の実装方針。**「誰に・どの強さで・どのデ�
 
 - 地形は `sand_poses/gates` と `weekly_boss`。稜線は手前の砂の面(`SandFront`)で、器は `SandView.ledge(i)`(i番目の面の手前・次の面の奥)に立てる。板は `SandView.buried()` へ置く(関門の面は横3・縦5で、番号では指せないため)
 - 選んだ器の後ろへ日を動かすのは `SandLand.move_disc()`。動いた先は控えて、その画面の姿として使い続ける(`settle()` / `travel()` で元の位置へ戻さないため)
-- 画面の切り替えは `SoloFlow`(`scripts/ui/solo_flow.gd`)が持つ(`Main` の行数の上限のため)
+- 画面の切り替えは `SoloFlow`(`scripts/ui/solo_flow.gd`)が持つ(`Main` の行数の上限のため)。「挑む」は `DeckFlow.ready_then()` を通し、選び直したら `SoloChallenge.deck` だけを差し替えて始める(選んだ相手と強さを保つため)
 
 ## ソロモード限定カードの所有
 

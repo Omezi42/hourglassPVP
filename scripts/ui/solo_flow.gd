@@ -37,6 +37,12 @@ func show(screen: ChallengeScreen, going_back := false) -> void:
 
 
 func _battle(challenge: SoloChallenge, screen: ChallengeScreen) -> void:
+	_main.deck_flow.ready_then(_start.bind(challenge, screen), screen)
+
+
+## デッキを選び直していても、選んであった相手と強さのまま始める。
+func _start(challenge: SoloChallenge, screen: ChallengeScreen) -> void:
+	challenge.deck = CardDeckSave.selected_deck()
 	var stage: Control = _main._match_screen()
 	stage.solo.start(challenge)
 	_main.match_flow.enter(screen)
