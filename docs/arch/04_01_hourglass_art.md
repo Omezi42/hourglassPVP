@@ -101,7 +101,7 @@ pckから除外した後も true を返すことがあり、有無の判定に�
 
 | クラス | 責務 |
 |---|---|
-| `CardPresetDecks`(`scripts/logic/card_preset_decks.gd`, static) | プリセット3つを「idと枚数の表」として持つ。30枚に足りない場合はコストの安い順に埋めるため、**表が古くなっても対局へ入れなくなることはない** |
+| `CardPresetDecks`(`scripts/logic/card_preset_decks.gd`, static) | 用意されたデッキを「idと枚数の表」として持つ(基本セットの `PRESETS` と、弾の `TRIALS`。お試しの行だけ `pack` を持ち、`is_trial()` がこれで見分ける)。`face` は並びに立てる砂時計。30枚に足りない場合はコストの安い順に埋めるため、**表が古くなっても対局へ入れなくなることはない** |
 | `CardPresetPicker`(`scripts/ui/card_preset_picker.gd`) | プリセットを選ぶモーダル。名前だけでは何のデッキか分からないため、狙いの一文を必ず添える |
 | `CardMatchTutorial`(`scripts/ui/card_match_tutorial.gd`) | 誘導対局の進行そのもの。3つの盤面を順に組み(`_start_board()`)、台本の手の達成を `MatchState` のシグナルで判定する。いまどの段か(手を待つ・落ち着くのを待つ・説明中・勝ち・移り変わり・締め)は `Phase` が持つ。関門(`gate_*()`)・CPUの手(`cpu_action()`)の入口もここが持つ(判定の中身は `TutorialMoves`)。**言葉・印・スキップ・移り変わりは子の部品へ任せ、ここは「いつ・何を」だけを決める**。言葉は、攻撃と設置の演出の終わり(`strike_busy()` / `effects.placing()`)を待ってから替える。CPUの間合いは `cpu_delay()` が答え、`CardMatchCpu` はCPUのタイマーをこれで始める(文の長さに比例) |
 | `TutorialVoice`(`scripts/ui/tutorial/tutorial_voice.gd`) | すなえると、その言葉・「つぎへ」・3つの点。枠を持たず `SandText` で直に書く。置き方は場所(`Place` = 対局中 / 結果)と向きから `plan_for()` が答え、決まった幅と高さに収まるまで字を縮める(`_fits()`)。台本の文の `[ ]` で囲んだ語を砂色、「体力」「攻撃力」を数字の丸の色にする。何を言うかは知らない |

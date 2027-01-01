@@ -26,8 +26,17 @@
 - `open_list()` / `edit(index)`: 一覧・編集を開く
 - `pick_for(screen, then, use_label)`: 使うデッキを選び直す。選んでもやめても `screen` へ戻し、選んだときは続けて `then` を呼ぶ。
   一覧を見ている間に始まった対局から来たときは `_hub` へ帰す(一覧自身へは帰せないため)
-- `ready_then(start, screen, use_label)`: 選んでいるデッキで `start` を呼ぶ。持っていないカードが入っていれば、先に `screen` から `pick_for()` を挟む。
+- `ready_then(start, screen, use_label)`: 選んでいるデッキで `start` を呼ぶ。その対局で使えないデッキなら、先に `screen` から `pick_for()` を挟む。
   **自分のデッキで始める入口(CPU戦・ランクマッチ・ルームマッチ・関門・今週の主)は、必ずここを通す**(1つでも素通りすると、持っていないカードで対局できるため)
+- どちらも末尾の `ranked` で、ランクマッチのためかを受け取る。使えるデッキかは `CardDeckSave.can_fight(ranked)` が決める
+- 自分のデッキが1つも無ければ、`pick_for()` は一覧の代わりに `ReadyDeckScreen` を開く
 - 管理の「対局する」(`fight_requested`)は、そのデッキを使うデッキにして対局の種類を選ぶ画面を開く。途中の対局が残っていればホームへ帰す(新しい対局で復帰の記録を上書きしないため)
+
+**用意されたデッキ(GameDesign.md 18章)は `ReadyDeckScreen` + `ReadySlots` が出す。**`CardDeckListScreen` のモードを増やさないのは、
+切り替え・写す・板の並びが違い、共用するのは砂丘・板の置き方(`seat()`)・名前(`draw_name()`)だけのため。`DeckDune.lent` を立てると、持っていないカードも埋もれない。
+
+- 使うデッキに選んだ用意されたデッキは、id を `UiState.ready_deck()`(この端末の控え)へ持つ。デッキの保存データはアカウントへ同期され、
+  そこへ混ぜると自分のデッキの番号と食い違うため。自分のデッキを選ぶ(`set_selected_index()`)と空に戻る
+- **使うデッキの中身と名前は `CardDeckSave.selected_deck()` / `selected_name()` だけから読む**(一覧と番号から引くと、用意されたデッキを選んでいるときに違うデッキになる)
 
 **並び替えは専用のモードに入って行う**(GameDesign.md 9章)。入れ替えは1つ隣との交換(‹ ›)とし、押すたびに保存する。

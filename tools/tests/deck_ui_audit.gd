@@ -11,7 +11,7 @@ const SAVE := "user://audit_decks.json"
 const LONG_NAME := "まわれまわれ砂の時計"
 ## 一覧を開いたときのデッキの数。
 const COUNTS: Array[int] = [0, 1, 4, 9]
-const PER_SIDE := 29
+const PER_SIDE := 28
 ## 一覧が同時に持つ札の上限(見えている段と、その前後)。
 const MAX_TILES := 45
 ## みんなのデッキの一覧が同時に持つ尾根の上限。

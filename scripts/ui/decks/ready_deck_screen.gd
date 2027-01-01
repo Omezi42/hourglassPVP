@@ -17,6 +17,9 @@ const AIM_AT := Vector2(57.0, 198.0)
 const AIM_PX := 21
 const PORTRAIT_AIM_AT := Vector2(33.0, 248.0)
 const PORTRAIT_AIM_PX := 27
+## 縦では、太陽に重ならない幅で折る。
+const PORTRAIT_AIM_ROOM := 410.0
+const AIM_LEADING := 1.35
 const TAB_RIGHT := Vector2(1228.0, 57.0)
 const TAB_PX := 22
 const TAB_GAP := 38.0
@@ -210,8 +213,10 @@ func _draw_head() -> void:
 	var px := PORTRAIT_AIM_PX if portrait else AIM_PX
 	var line := str(_row()["summary"]) if _news.is_empty() else _news
 	var color := palette.text if _news.is_empty() else palette.accent
-	var room := ScreenOrientation.base_size().x - at.x * 2.0
-	SandText.line(_head, line, at, px, color, HORIZONTAL_ALIGNMENT_LEFT, room)
+	var room := PORTRAIT_AIM_ROOM if portrait else ScreenOrientation.base_size().x - at.x * 2.0
+	for row in SandText.paragraph(line, px, room):
+		SandText.line(_head, row, at, px, color, HORIZONTAL_ALIGNMENT_LEFT, room)
+		at.y += px * AIM_LEADING
 
 
 # --- 操作 ---------------------------------------------------------------
