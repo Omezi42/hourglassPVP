@@ -152,7 +152,7 @@ YouTubeは直近28日の再生がすべて検索経由で、ショートのフ�
       (1/1〜1/3 は `ask sand`・`ask wheel`・`flip sand`、1/4〜1/10 は `ask endure`・`ask wall`・`ask crescendo`・`flip drill`・`ask nova`・`ask three`・`ask aeon`)。
       出たぶんの再生数と表示数を見て、続ける型を選ぶ。どれも `schedule.json` の割り振りとは別の投稿なので、印は付けない
 - [ ] 紹介のお願いを送る(一覧と文面は `scratchpad/proposals_1224/紹介のお願い_一覧と文面.md`。送るのはユーザー)。
-      添える素材は `scratchpad/紹介用素材/` にそろえてある。先に Discord の #ゲームurl へ置き(1ファイル10MBまでなので、大きい動画3本は `Discord用/` の縮めた版を使う。投稿はユーザーの返事を待つ)、文面の【素材のリンク】を招待リンクとチャンネル名に替える
+      添える素材は Discord の #素材 に置いてあり、文面にも招待リンクとチャンネル名を入れてある(元のファイルは `scratchpad/紹介用素材/`)
 
 ### アプリ版(PWA)(GameDesign.md 10章 / Architecture.md 4.6節)
 
