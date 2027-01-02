@@ -37,6 +37,7 @@ func run(assert_true: Callable) -> void:
 	await _test_match_stats_go_pending_on_read_failure()
 	await _test_global_stats_untouched_on_read_failure()
 	await _test_funnel_send_fails_on_read_failure()
+	await _test_shortage_waits_for_a_read()
 
 	_client.queue_free()
 	AccountService.reset()
@@ -188,3 +189,18 @@ func _restore(backup: Variant) -> void:
 		return
 	var file := FileAccess.open(AccountStore.SAVE_PATH, FileAccess.WRITE)
 	file.store_string(str(backup))
+
+
+## 読み取りに失敗したあいだは不足と見なさず、読めたら(文書がまだ無い人も)所持数で数える。
+func _test_shortage_waits_for_a_read() -> void:
+	_reset_state()
+	var unheld := CardLibrary.find_by_id("middle")
+	_client.fail_reads = 1
+	await AccountService.load_profile(_client, UID)
+	_assert.call(CardDeckSave.within_limit([unheld]), "a failed read is not a shortage")
+	await AccountService.load_profile(_client, UID)
+	_assert.call(not CardDeckSave.within_limit([unheld]), "a read profile counts holdings")
+	_reset_state()
+	_client.store.clear()
+	await AccountService.load_profile(_client, UID)
+	_assert.call(not CardDeckSave.within_limit([unheld]), "a new player holds no pack cards")

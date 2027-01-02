@@ -39,6 +39,8 @@ func _run() -> void:
 	_stage = SubViewport.new()
 	root.add_child(_stage)
 	CardDeckSave.save_path = SAVE
+	# 所持数を読み終えた人として測る(読めるまでは「n枚不足」を出さない)。
+	AccountService.apply_local_fields({"card_counts": {}})
 	var args := OS.get_cmdline_user_args()
 	var expected := 0
 	for portrait: bool in [false, true]:

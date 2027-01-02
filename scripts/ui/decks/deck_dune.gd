@@ -51,7 +51,7 @@ func show_deck(cards: Array, moving: bool) -> void:
 	_stands = []
 	var last_cost := -1
 	for card in kinds_of(cards):
-		var lacking := not lent and cards.count(card) > AccountService.deck_limit(card)
+		var lacking := not lent and cards.count(card) > AccountService.usable_copies(card)
 		_stands.append(DeckStand.new(card, card.cost != last_cost, lacking))
 		last_cost = card.cost
 	_line_up()
