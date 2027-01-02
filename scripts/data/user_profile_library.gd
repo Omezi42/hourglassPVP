@@ -129,10 +129,15 @@ const ICONS: Dictionary = {
 		"name": "すなえる",
 		"path": "res://assets/mascot/mascot_avatar.png",
 	},
+	"sheep":
+	{
+		"name": "綿羊",
+		"path": "res://assets/hourglasses/emblems/sheep.png",
+	},
 }
 
-## 最初から持っているアイコン(GameDesign.md 14章)。ここに無いものはショップ(21章)で
-## 解放する。**この並びから外したidが自動的に売り物になる**ため、アイコンを足すときに
+## 最初から持っているアイコン(GameDesign.md 14章)。ここにも `GIFT_ICON_IDS` にも無いものはショップ(21章)で
+## 解放する。**どちらにも無いidが自動的に売り物になる**ため、アイコンを足すときに
 ## ショップ側へ書き足す作業は発生しない。
 const INITIAL_ICON_IDS: Array[String] = [
 	"sand",
@@ -144,6 +149,9 @@ const INITIAL_ICON_IDS: Array[String] = [
 	"halo",
 	"burst",
 ]
+
+## プレゼント(GameDesign.md 33章)で配るアイコン。ショップには並べない。
+const GIFT_ICON_IDS: Array[String] = ["sheep"]
 
 const TITLES: Dictionary = {
 	"none":
@@ -194,6 +202,11 @@ static func get_available_title_ids() -> Array:
 	for id in INITIAL_TITLE_IDS:
 		list.append(id)
 	return list
+
+
+## ショップに並べるアイコンか。
+static func is_sold(icon_id: String) -> bool:
+	return not INITIAL_ICON_IDS.has(icon_id) and not GIFT_ICON_IDS.has(icon_id)
 
 
 static func get_icon_name(icon_id: String) -> String:

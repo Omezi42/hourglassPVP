@@ -5,6 +5,7 @@ extends RefCounted
 ## 未サインイン・通信失敗のときは退避しない(押せなくしておけば失うものが無いため)。
 
 const OWNED_SETS := "owned_card_sets"
+const OWNED_ICONS := "owned_icons"
 const SKIN_FIELDS: Array[String] = ["owned_skins", "disabled_skins", "enabled_skins"]
 
 
@@ -17,6 +18,16 @@ static func _add_skin_apology(data: Dictionary, fields: Dictionary, gift: GiftDa
 	data["currency"] = int(fields.get("currency", 0)) + gift.amount * owned.size()
 	for key in SKIN_FIELDS:
 		data[key] = []
+
+
+## まだ持っていなければ、所有の並びへ足す。
+static func _add_owned(data: Dictionary, fields: Dictionary, key: String, id: String) -> void:
+	var owned: Array = fields.get(key, [])
+	if owned.has(id):
+		return
+	var next_owned := owned.duplicate()
+	next_owned.append(id)
+	data[key] = next_owned
 
 
 ## 受け取れたら true。既に受け取っていた(別のタブで受け取った)ときは、印を読み直して false を返す。
@@ -41,11 +52,9 @@ static func claim(client: FirestoreClient, uid: String, gift: GiftData) -> bool:
 		}
 		match gift.kind:
 			GiftData.Kind.CARD_SET:
-				var owned: Array = fields.get(OWNED_SETS, [])
-				if not owned.has(gift.set_id):
-					var next_owned := owned.duplicate()
-					next_owned.append(gift.set_id)
-					data[OWNED_SETS] = next_owned
+				_add_owned(data, fields, OWNED_SETS, gift.set_id)
+			GiftData.Kind.ICON:
+				_add_owned(data, fields, OWNED_ICONS, gift.icon_id)
 			GiftData.Kind.CURRENCY:
 				if gift.audience == GiftData.Audience.EVERYONE:
 					data["currency"] = int(fields.get("currency", 0)) + gift.amount
@@ -56,7 +65,7 @@ static func claim(client: FirestoreClient, uid: String, gift: GiftData) -> bool:
 			precondition = {"updateTime": doc["update_time"]}
 		if await client.commit([client.update_write(path, data, precondition)]):
 			AccountService.apply_local_fields(data)
-			if data.has(OWNED_SETS):
+			if data.has(OWNED_SETS) or data.has(OWNED_ICONS):
 				AccountService.save_unlocks_locally()
 			return true
 	return false

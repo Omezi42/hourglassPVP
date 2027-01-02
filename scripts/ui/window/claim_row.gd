@@ -15,6 +15,7 @@ const COUNT_WIDE := 74.0
 const PICTURE := 74.0
 const PICTURE_TALL := 58.0
 const PICTURE_LEFT := 27.0
+const MEDAL_RADIUS := 24.0
 const RIGHT := 156.0
 const BUTTON := Vector2(132.0, 46.0)
 const BUTTON_PX := 19
@@ -34,6 +35,8 @@ var now := 0
 var goal := 0
 ## 左に立てる砂時計。
 var card: CardData
+## 左に置く、アイコンの丸い札(`card` があるときは出さない)。
+var icon_id := ""
 var done := false
 var can_claim := true
 ## 右に「受け取る」の場所を空ける。
@@ -84,7 +87,7 @@ func _right() -> float:
 
 
 func _left() -> float:
-	return PICTURE * _unit if card != null else 0.0
+	return PICTURE * _unit if card != null or not icon_id.is_empty() else 0.0
 
 
 func _draw() -> void:
@@ -98,6 +101,10 @@ func _draw() -> void:
 	if card != null:
 		var foot := Vector2(PICTURE_LEFT * _unit, (size.y + PICTURE_TALL * _unit) * 0.5)
 		SandMarks.likeness(self, foot, PICTURE_TALL * _unit, card)
+	elif not icon_id.is_empty():
+		ShopMedal.paint(
+			self, icon_id, Vector2(PICTURE_LEFT * _unit, size.y * 0.5), MEDAL_RADIUS * _unit
+		)
 	if goal > 0:
 		var ground := at + Vector2(0.0, HEAP_DROP * _unit)
 		var broad := right - at.x - COUNT_WIDE * _unit

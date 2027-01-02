@@ -61,7 +61,7 @@ GameDesign.md 14章(アカウント)・15章(通貨)の実装方針。認証は 
 | `cpu_reward_count` | int | その日付にCPU戦で報酬を得た回数 |
 | `bonus_win_date` | String | 1日3勝ボーナスを数えている日付(日本時間、`DailyMissionService.today()`) |
 | `bonus_win_count` | int | その日付にボーナスを得た勝ち数(上限 `CurrencyRules.BONUS_WIN_LIMIT`) |
-| `owned_icons` | Array[String] | ショップで買ったアイコンのid。初期解放の8種は含めない |
+| `owned_icons` | Array[String] | 買った・受け取ったアイコンのid。初期解放の8種は含めない |
 | `owned_emotes` | Array[String] | ショップで買ったエモートのid。初期解放の4種は含めない |
 | `card_counts` / `sand_dust` / `pack_pity` / `free_pack_date` | — | 弾のカードの所持数・砂粒・天井のパック数・無料パックの日。10.8.1節 |
 | `owned_titles` | Array[String] | 所有を絞る称号のid(「発案者」「箱庭王」)。初期の2種(「駆け出し決闘者」「称号なし」)は含めない。10.17節 |

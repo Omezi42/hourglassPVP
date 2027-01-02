@@ -18,6 +18,7 @@ const NO_GIFT := "いま受け取れるプレゼントはありません"
 const OFFLINE := "通信できるときに受け取れます"
 const FAILED := "いま受け取れませんでした。接続を確かめてください"
 const GOT_SET := "受け取りました。デッキ編集ですぐ使えます"
+const GOT_ICON := "受け取りました。アカウント画面で選べます"
 const UNTIL := "%s(%d月%d日まで)"
 
 var _tab := Tab.NOTICES
@@ -156,6 +157,8 @@ func _fill_gifts() -> void:
 		if gift.kind == GiftData.Kind.CURRENCY:
 			var payout := GiftLibrary.payout(gift)
 			row.reward = CurrencyRules.label_text(payout) if payout > 0 else ""
+		elif gift.kind == GiftData.Kind.ICON:
+			row.icon_id = gift.icon_id
 		else:
 			var ids := CardSetLibrary.card_ids(gift.set_id)
 			row.card = CardLibrary.find_by_id(ids[0]) if not ids.is_empty() else null
@@ -189,7 +192,9 @@ func _on_claimed(gift: GiftData, row: ClaimRow, from: Rect2) -> void:
 	_said = ""
 	if not ok and not GiftLibrary.is_claimed(gift):
 		_said = FAILED
-	elif ok and gift.kind != GiftData.Kind.CURRENCY:
+	elif ok and gift.kind == GiftData.Kind.ICON:
+		_said = GOT_ICON
+	elif ok and gift.kind == GiftData.Kind.CARD_SET:
 		_said = GOT_SET
 	elif ok and payout > 0:
 		reward_claimed.emit(from, payout)

@@ -27,7 +27,7 @@ const EMOTE_PRICE := 200
 static func items() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for icon_id in UserProfileLibrary.get_available_icon_ids():
-		if not UserProfileLibrary.INITIAL_ICON_IDS.has(icon_id):
+		if UserProfileLibrary.is_sold(icon_id):
 			list.append({"kind": Kind.ICON, "id": str(icon_id)})
 	for emote_id in EmoteLibrary.get_emote_ids():
 		if not EmoteLibrary.DEFAULT_EMOTE_IDS.has(emote_id):

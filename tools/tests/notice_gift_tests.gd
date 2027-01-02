@@ -16,6 +16,7 @@ func run(assert_true: Callable) -> void:
 	_test_announcement_text()
 	_test_announcement_unread()
 	_test_gift_listing()
+	_test_gift_icons()
 	await _test_gift_claim()
 	await _test_skin_apology()
 
@@ -98,6 +99,21 @@ func _test_gift_listing() -> void:
 	_assert.call(not old.expired(PAST), "期限の日はまだ受け取れる")
 
 
+## 配るアイコンは定義があり、ショップに並ばない。
+func _test_gift_icons() -> void:
+	for gift in GiftLibrary.all():
+		if gift.kind != GiftData.Kind.ICON:
+			continue
+		_assert.call(UserProfileLibrary.ICONS.has(gift.icon_id), "%s のアイコンが存在する" % gift.id)
+		_assert.call(
+			UserProfileLibrary.GIFT_ICON_IDS.has(gift.icon_id), "%s は配るアイコンに載っている" % gift.id
+		)
+	for icon_id in UserProfileLibrary.GIFT_ICON_IDS:
+		_assert.call(
+			not ShopCatalog.sells(ShopCatalog.Kind.ICON, icon_id), "%s はショップに並ばない" % icon_id
+		)
+
+
 func _test_gift_claim() -> void:
 	AccountService.reset()
 	var tree := Engine.get_main_loop() as SceneTree
@@ -125,6 +141,16 @@ func _test_gift_claim() -> void:
 	gold.amount = 300
 	_assert.call(await GiftService.claim(client, UID, gold), "砂金のプレゼントも受け取れる")
 	_assert.call(int(fields["currency"]) == 310, "砂金が足される")
+
+	var badge := GiftData.new()
+	badge.id = "test_icon"
+	badge.kind = GiftData.Kind.ICON
+	badge.icon_id = "sheep"
+	_assert.call(await GiftService.claim(client, UID, badge), "アイコンのプレゼントも受け取れる")
+	_assert.call((fields["owned_icons"] as Array) == ["sheep"], "同じ書き込みでアイコンが渡る")
+	_assert.call(AccountService.owned_icon_ids().has("sheep"), "すぐ選べる")
+	_assert.call(not await GiftService.claim(client, UID, badge), "アイコンも2回は受け取れない")
+	_assert.call((fields["owned_icons"] as Array).size() == 1, "アイコンは重ならない")
 
 	client.fail_reads = 1
 	var other := GiftData.new()
