@@ -32,6 +32,8 @@ func _run() -> void:
 	await _cpu_and_back(_main.home_screen.battle_requested, "battle_choice")
 	await _cpu_and_back(_main.home_screen.solo_requested, "solo_choice")
 	await _change_deck_on_sand()
+	await _unread_cards()
+	AccountService.apply_local_fields({"card_counts": {}})
 	await _short_deck()
 	await _short_deck_solo()
 	await _fight_from_decks()
@@ -110,6 +112,19 @@ func _change_deck_on_sand() -> void:
 	await _at(choice, "替え終えた")
 	var shown: String = choice._deck_row._name
 	_expect(shown == CardDeckSave.list_decks()[SECOND]["name"], "砂に並ぶデッキが替わらない")
+
+
+## 所持数をまだ読めていないあいだは、不足とは見なさずに進ませる。
+func _unread_cards() -> void:
+	AccountService.reset()
+	CardDeckSave.set_selected_index(SHORT)
+	var choice: ChoiceScreen = _main.battle_choice
+	_main._show_choice(choice)
+	choice.cpu_requested.emit()
+	await _at(choice, "所持数を読む前にCPU戦")
+	var picker: CardCpuDifficultyPicker = _main.card_cpu_difficulty_picker
+	_expect(picker.visible, "所持数を読む前に、デッキを選び直させる")
+	picker.close()
 
 
 ## 持っていないカードの入ったデッキのままなら、始める前に選び直させる。

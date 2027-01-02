@@ -20,8 +20,8 @@ static var save_path := SAVE_PATH
 
 ## 保存済みのデッキ一覧。1件は {"name": String, "cards": Array[CardData], "within_limit": bool, "shortage": int}。
 ## 壊れている・カードが揃わない件は落とす(30枚に満たないデッキで対局へ入れないため)。
-## **所持数の上限(`AccountService.deck_limit()`)を超えるデッキは落とさず、`within_limit` を false にして返す。**
-## 落とすと、次の保存で持ち主のデッキが消える(読み込みが済む前や通信できない間は所持数が少なく見える)。
+## **使える枚数(`AccountService.usable_copies()`)を超えるデッキは落とさず、`within_limit` を false にして返す。**
+## 落とすと、次の保存で持ち主のデッキが消える。
 static func list_decks() -> Array:
 	var decks: Array = []
 	for entry in _load_raw().get("decks", []):
@@ -53,13 +53,13 @@ static func within_limit(cards: Array) -> bool:
 	return shortage(cards) == 0
 
 
-## 所持数の範囲を超えて入っている枚数の合計(GameDesign.md 21章「n枚不足」)。
+## 使える枚数を超えて入っている枚数の合計(GameDesign.md 21章「n枚不足」)。
 static func shortage(cards: Array) -> int:
 	var seen := {}
 	var missing := 0
 	for card: CardData in cards:
 		seen[card.id] = int(seen.get(card.id, 0)) + 1
-		if int(seen[card.id]) > AccountService.deck_limit(card):
+		if int(seen[card.id]) > AccountService.usable_copies(card):
 			missing += 1
 	return missing
 

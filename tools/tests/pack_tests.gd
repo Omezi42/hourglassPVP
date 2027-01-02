@@ -232,6 +232,12 @@ func _test_ownership() -> void:
 		"the copy limit stays two"
 	)
 	AccountService.reset()
+	_assert.call(CardDeckSave.within_limit([middle]), "unread holdings are not a shortage")
+	_assert.call(
+		not CardDeckSave.within_limit([base, base, base]),
+		"the copy limit holds before holdings are read"
+	)
+	_assert.call(AccountService.deck_limit(middle) == 0, "the deck editor stays locked until read")
 
 
 func _test_open_packs() -> void:

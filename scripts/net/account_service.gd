@@ -21,6 +21,8 @@ static var _profile: Dictionary = _empty_profile()
 static var _profile_cache: Dictionary = {}
 ## 廃止したカードスキンの所持枚数(`owned_skins` の件数。プレゼント「スキン廃止のおわび」の対象)。
 static var _retired_skin_count := 0
+## 所持数を読めたか。読めるまでは、持っているカードも0枚に見える。
+static var _knows_cards := false
 
 
 ## ログアウト・ログインでアカウントが変わったときに呼ぶ。
@@ -28,6 +30,7 @@ static func reset() -> void:
 	_profile = _empty_profile()
 	_profile_cache.clear()
 	_retired_skin_count = 0
+	_knows_cards = false
 	AccountSyncService.reset()
 
 
@@ -192,6 +195,12 @@ static func card_count(card_id: String) -> int:
 ## デッキへ入れられる枚数 = min(2(レジェンドは1), 所持数)。
 static func deck_limit(card: CardData) -> int:
 	return CardOwnership.deck_limit_in(_ownership_fields(), card)
+
+
+## 組んであるデッキのうち、対局で使える枚数。所持数をまだ読めていないあいだは問わない
+## (持っているカードのデッキまで使えなくなるため。GameDesign.md 21章)。
+static func usable_copies(card: CardData) -> int:
+	return deck_limit(card) if _knows_cards else CardOwnership.cap(card)
 
 
 ## 保存された `card_counts`(card_id → 枚数)。移行ぶんの2枚扱いは含まない(`card_count()` が足す)。
@@ -444,8 +453,10 @@ static func save_unlocks_locally() -> void:
 static func load_profile(client: FirestoreClient, uid: String) -> void:
 	if uid == "":
 		return
-	var fields: Dictionary = await client.get_document(_path(uid))
+	var doc: Dictionary = await client.get_document_meta(_path(uid))
+	var fields: Dictionary = doc["fields"]
 	_profile = _empty_profile()
+	_knows_cards = read_succeeded(doc)
 	for key in fields:
 		_profile[key] = fields[key]
 	_retired_skin_count = _skin_count(fields)
@@ -650,6 +661,7 @@ static func path(uid: String) -> String:
 static func apply_local_fields(data: Dictionary) -> void:
 	for key in data:
 		_profile[key] = data[key]
+	_knows_cards = _knows_cards or data.has("card_counts")
 	if data.has(OWNED_SKINS):
 		_retired_skin_count = _skin_count(data)
 
