@@ -6,7 +6,7 @@
 | `data/announcements/{version}.tres` | 直近20回ぶん。**手で書かない**。`tools/discord/sync_announcements.py` が `tools/discord/drafts/update-*.md` から作り直す(古い回は消す) |
 | `AnnouncementLibrary`(`scripts/data/announcement_library.gd`, static) | 回の一覧(新しい順)・読んでいない回の数・既読の記録(`user://announcements.json` に最後に開いた版だけ) |
 | `AnnouncementText`(`scripts/data/announcement_text.gd`, static) | Discordの書き方を `RichTextLabel` のBBCodeへ変える。`**見出し**` の行は見出し、`- ` は行頭の点、`-# ` の行(リンク)は落とす。`[` は `[lb]` に逃がす |
-| `GiftData`(`scripts/data/gift_data.gd`) | プレゼント1件。`id`・`title`・`description`・`kind`(`CARD_SET` / `CURRENCY`)・`set_id`・`amount`・`expires`(日本時間の「YYYY-MM-DD」。その日まで受け取れる。空なら期限なし)・`audience`(`EVERYONE` / `SKIN_BUYERS`) |
+| `GiftData`(`scripts/data/gift_data.gd`) | プレゼント1件。`id`・`title`・`description`・`kind`(`CARD_SET` / `CURRENCY` / `ICON`)・`set_id`・`amount`・`icon_id`・`expires`(日本時間の「YYYY-MM-DD」。その日まで受け取れる。空なら期限なし)・`audience`(`EVERYONE` / `SKIN_BUYERS`) |
 | `data/gifts/{id}.tres` | 配っているプレゼント。1件足すのは `.tres` を1個置くだけ |
 | `GiftLibrary`(`scripts/data/gift_library.gd`, static) | プレゼントの一覧(期限内のもの)と、受け取っていない件数 |
 | `GiftService`(`scripts/net/gift_service.gd`, static) | 受け取り。`players/{uid}.claimed_gifts`(Array[String])への追加と品の付与を**1回の `commit()`**で書く |
@@ -26,6 +26,8 @@
   受け取りでは、砂金の加算・`claimed_gifts` への追加・`owned_skins` / `disabled_skins` / `enabled_skins` を空にする書き込みを同じ1回の `commit()` で行う。
   件数は受け取りの読み直しで数え直す(控えた値で書くと、別の端末で受け取った後に二重に足すため)。件数が0なら印だけ付ける
 - カードのプレゼントは、どの `PackDefinition` にも含まれないカードセットを指す(10.8.1節。ガチャに入らず、ショップに並ばず、CPUのデッキにも入らない)。手に入れた時点で2枚を持つ
+- アイコンのプレゼントは `owned_icons` へ `icon_id` を足す。配るアイコンは `UserProfileLibrary.GIFT_ICON_IDS` にも書く(ショップに並べないため。10.8節)。
+  プレゼントを下げた後も、受け取った人が使い続けるので `ICONS` の定義は消さない
 - はじめの7日の2日目に選べるテーマは `PackDefinition` に含まれるものだけで、プレゼントのセットは出ない
 - ヘッダーの「お知らせ」は `HomeScreen` が置く(ルールブックの左。紋章は `UiPaint.Emblem.LETTER`)。赤い丸は `UiKit.badge()`
   (件数0なら数を描かない)。ホームを出すたび(`refresh_account()`)と窓を閉じたときに描き直す
