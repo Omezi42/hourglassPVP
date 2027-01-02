@@ -47,6 +47,14 @@ const SETS: Dictionary = {
 		"card_ids": ["present"],
 		"price": 0,
 	},
+	"gift_sheep":
+	{
+		"id": "gift_sheep",
+		"display_name": "シープ(配布)",
+		"description": "お知らせのプレゼントで手に入る。ショップでは売らない。",
+		"card_ids": ["sheep"],
+		"price": 0,
+	},
 	## 基本セット以後初のショップ販売カードセット(GameDesign.md 8章)。
 	## 「総量(体力+攻撃力)がちょうど5」を条件に発動するコンボ系5枚。
 	"combo_five":
@@ -446,6 +454,7 @@ const ORDERED_IDS: Array[String] = [
 	"solo_ward",
 	"solo_goad",
 	"gift_present",
+	"gift_sheep",
 	"combo_five",
 	"still_time",
 	"grave_sand",

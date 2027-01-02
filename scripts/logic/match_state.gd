@@ -146,6 +146,8 @@ var flips_this_turn: Dictionary = {}
 ## 側ごとの、連続した時間切れの回数。持ち時間を短くする段(GameDesign.md 5章)と
 ## 敗北の判定の両方がこれを見る。**手として送り合うため両者で同じ値になる。**
 var turn_forfeits: Dictionary = {}
+## この対局で場に出した砂時計の数(Side をキーにした {カードid: 数})。手からも効果でも数える(シープが読む)。
+var entered_counts: Dictionary = {}
 
 ## ソロモード(GameDesign.md 27章)の特殊ルール用の上書き。**既定値のままなら
 ## PvP・通常のCPU戦・リーサルパズル・誘導対局を一切変えない**。`CardMatchSolo`が
@@ -215,6 +217,7 @@ func start_match(
 		_deck_exhausted[side] = false
 		coin_available[side] = false
 		turn_forfeits[side] = 0
+		entered_counts[side] = {}
 		var slots: Array = []
 		slots.resize(BOARD_SIZE)
 		board[side] = slots

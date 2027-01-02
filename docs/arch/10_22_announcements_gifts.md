@@ -37,6 +37,13 @@
 下書きを仕上げる → `python tools/discord/sync_announcements.py` で `.tres` を作り直す → ビルド → unityroomへ上げる → 投稿、の順にする。
 ビルドの後に下書きを書くと、その回のお知らせがその回のpckに入らない。
 
+## 山札へカードを加える効果(シープ。GameDesign.md 6章)
+
+- `CardFlockEffects`(`scripts/logic/card_flock_effects.gd`)が2つの効果の解決とCPUの見積もりを持つ。`CardThirdEffects` の表に載る
+  - `ADD_TOTAL_PER_SAME_PLAYED`: `MatchState.entered_counts`(Side → {カードid: 数})を見て総量を足す
+  - `ADD_CARD_NEAR_DECK_TOP`: `card_id` を山札の上から `value` 枚のどこかへ入れる。位置は対局の乱数(`_rng`)から引き、疲労の印を下ろす
+- 数えるのは `CardPourSandEffects.fire_entered()`(手からも効果でも、駒が場に出た後に必ず通る)。設置効果の後なので、自分自身は数に入らない
+
 ## 相手の手札へカードを加える効果(プレゼント。GameDesign.md 6章)
 
 - `CardEnums.EffectType.ADD_CARD_TO_HAND`(末尾に追加)。`card_id` のカードを、`target` が指すプレイヤー

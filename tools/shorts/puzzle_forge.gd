@@ -58,6 +58,8 @@ const UNFIT_EFFECTS := [
 	CardEnums.EffectType.MILL_SPELL_DAMAGE,
 	CardEnums.EffectType.PLAY_DECK_TOP,
 	CardEnums.EffectType.WIN_IF_DECK_EMPTY,
+	CardEnums.EffectType.ADD_TOTAL_PER_SAME_PLAYED,
+	CardEnums.EffectType.ADD_CARD_NEAR_DECK_TOP,
 	# 墓地
 	CardEnums.EffectType.ADD_TOTAL_PER_GRAVE,
 	CardEnums.EffectType.RECOVER_FROM_GRAVE,

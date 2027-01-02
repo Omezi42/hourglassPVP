@@ -74,7 +74,10 @@ static func live_note(state: MatchState, side: int, card: CardData) -> String:
 ## 出た駒自身は働かない。出た駒が既に砕けていれば何も起きない。
 static func fire_entered(state: MatchState, side: int, slot: int) -> void:
 	var entered: CardInstance = state.board[side][slot]
-	if entered == null or entered.is_dead():
+	if entered == null:
+		return
+	CardFlockEffects.note_entered(state, side, entered)
+	if entered.is_dead():
 		return
 	for unit: CardInstance in state.units(side):
 		if unit == entered or unit.is_dead():

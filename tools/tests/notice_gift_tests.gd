@@ -13,6 +13,8 @@ func run(assert_true: Callable) -> void:
 	_assert = assert_true
 	_test_present_draws_and_gives_itself()
 	_test_present_set_is_not_sold()
+	_test_sheep()
+	_test_sheep_ends_fatigue()
 	_test_announcement_text()
 	_test_announcement_unread()
 	_test_gift_listing()
@@ -50,6 +52,66 @@ func _test_present_set_is_not_sold() -> void:
 	_assert.call(card.set_id == "gift_present", "プレゼントは配布のセット")
 	_assert.call(CardSetLibrary.price("gift_present") == 0, "配布のセットは売らない")
 	_assert.call(not CardSetLibrary.purchasable_ids().has("gift_present"), "はじめの7日のセット選びにも出ない")
+
+
+## シープ: 出すたびに1ずつ大きくなり、山札の上から5枚のどこかへ次の1枚が加わる。
+func _test_sheep() -> void:
+	var sheep := CardLibrary.find_by_id("sheep")
+	_assert.call(sheep != null and sheep.set_id == "gift_sheep", "シープは配布のセット")
+	_assert.call(CardSetLibrary.price("gift_sheep") == 0, "シープは売らない")
+	for seed_value in range(1, 21):
+		var state := _sheep_match(seed_value)
+		var side := MatchState.Side.A
+		for count in 3:
+			state.hand[side].insert(0, sheep)
+			state.mana[side] = MatchState.MAX_MANA
+			var hand_before: int = state.hand[side].size()
+			var deck_before: int = state.deck[side].size()
+			_assert.call(state.play_card(side, 0, count), "シープを出せる")
+			var unit: CardInstance = state.board[side][count]
+			_assert.call(
+				unit.total_sand() == sheep.total_sand + count, "%d匹目は総量+%d" % [count + 1, count]
+			)
+			_assert.call(state.hand[side].size() == hand_before - 1, "手札は増えない")
+			_assert.call(state.deck[side].size() == deck_before + 1, "山札が1枚増える")
+			state.deck[side].erase(sheep)
+		state.hand[side].insert(0, sheep)
+		state.mana[side] = MatchState.MAX_MANA
+		state.play_card(side, 0, 3)
+		_assert.call(state.deck[side].find(sheep) in range(0, 5), "加わるのは上から5枚のどこか")
+		var twin := SpellForecast.fork(state)
+		_assert.call(CardFlockEffects.entered_count(twin, side, "sheep") == 4, "予測の写しも出した数を持つ")
+		twin.free()
+		_assert.call(
+			CardFlockEffects.entered_count(state, MatchState.Side.B, "sheep") == 0, "相手の数は別に数える"
+		)
+		state.free()
+
+
+## 山札が尽きた後に出すと山札が1枚になり、疲労が止まる。
+func _test_sheep_ends_fatigue() -> void:
+	var state := _sheep_match(7)
+	var side := MatchState.Side.A
+	state.deck[side].clear()
+	state._deck_exhausted[side] = true
+	state.hand[side].insert(0, CardLibrary.find_by_id("sheep"))
+	state.play_card(side, 0, 0)
+	_assert.call(state.deck[side].size() == 1, "空の山札にも加わる")
+	var hp_before: int = state.hp[side]
+	state.end_turn()
+	_assert.call(state.hp[side] == hp_before, "山札があるうちは疲労を受けない")
+	state.free()
+
+
+func _sheep_match(seed_value: int) -> MatchState:
+	var state := MatchState.new()
+	var deck: Array = []
+	for i in MatchState.DECK_SIZE:
+		deck.append(CardLibrary.find_by_id("sand"))
+	state.start_match(deck, deck.duplicate(), MatchState.Side.A, seed_value)
+	state.mana[MatchState.Side.A] = MatchState.MAX_MANA
+	state.max_mana[MatchState.Side.A] = MatchState.MAX_MANA
+	return state
 
 
 func _test_announcement_text() -> void:

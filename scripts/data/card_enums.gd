@@ -334,6 +334,10 @@ enum EffectType {
 	SWAP_ALL_UNITS,
 	## 自分と相手のHPを入れ替える(ヤヌス)。回復でもダメージでもない。value は使わない。
 	SWAP_PLAYER_HP,
+	## この対局で自分がほかに出した同じカード1体につき、この砂時計の総量を value 増やす(シープ)。
+	ADD_TOTAL_PER_SAME_PLAYED,
+	## card_id のカードを、自分の山札の上から value 枚のどこかへ1枚加える(シープ)。「引く」ではない。
+	ADD_CARD_NEAR_DECK_TOP,
 }
 
 ## コンボ系カードの発動条件が確認する範囲(GameDesign.md 6章)。

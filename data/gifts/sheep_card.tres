@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GiftData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/gift_data.gd" id="script_gift"]
+
+[resource]
+script = ExtResource("script_gift")
+id = "sheep_card"
+title = "ひつじのおくりもの"
+description = "砂時計「シープ」。受け取るとすぐデッキに入れられます"
+kind = 0
+set_id = "gift_sheep"
+amount = 0
+icon_id = ""
+expires = ""

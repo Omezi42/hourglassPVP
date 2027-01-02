@@ -67,6 +67,8 @@ const MATCH_SLOT := 4
 const GRAVE_IDS := ["sand", "grain"]
 ## 墓地に積む撃ち終えた砂術の枚数。数える効果(グリモア)が1点で終わらない実演にする。
 const GRAVE_SPELLS := 3
+## 場に出した数を数える効果(シープ)の実演で、先に出しておいた数。
+const ENTERED_BEFORE := 2
 const HAND_FILLER := ["sand", "grain"]
 const FULL_MANA := MatchState.MAX_MANA
 ## ドーンの実演で出す前の最大マナ(上限未満)。
@@ -305,6 +307,9 @@ static func _reset(state: MatchState, side: int, card: CardData) -> void:
 	# 山札から砂術を探すカード(砂占い)は、探す先の砂術を山札に1枚置く(空振りの実演にしない)。
 	if _has_effect(card, CardEnums.EffectType.TUTOR_SPELL):
 		state.deck[side].push_front(_card(SPELL_ID))
+	# ほかに出した数で大きくなるカード(シープ)は、既に何体か出した後の場面にする。
+	if _has_effect(card, CardEnums.EffectType.ADD_TOTAL_PER_SAME_PLAYED):
+		state.entered_counts[side] = {card.id: ENTERED_BEFORE}
 	_place(state, side, ALLY_SLOT, _card(ALLY[0]), ALLY[1], ALLY[2])
 	_place(state, foe, FOE_TARGET_SLOT, _card(FOE_TARGET[0]), FOE_TARGET[1], FOE_TARGET[2])
 	_place(state, foe, FOE_HEAVY_SLOT, _card(FOE_HEAVY[0]), FOE_HEAVY[1], FOE_HEAVY[2])

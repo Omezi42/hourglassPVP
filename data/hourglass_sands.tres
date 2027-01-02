@@ -209,6 +209,7 @@ entries = {
 "shaft": {"sand": [0.64, 0.66, 0.74], "texture": "grain"},
 "shatter": {"sand": [0.86, 0.36, 0.32]},
 "shatter_still": {"sand": [0.64, 0.98, 0.98], "texture": "crystal"},
+"sheep": {"sand": [0.52, 0.58, 0.97], "texture": "stardust"},
 "shell": {"sand": [0.55, 0.90, 0.93]},
 "shield": {"sand": [0.3, 0.4, 0.72], "texture": "grain"},
 "shot": {"sand": [0.930, 0.660, 0.240]},
